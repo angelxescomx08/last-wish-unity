@@ -8,8 +8,7 @@ Characters, enemies and their animations (user rules, FINAL, 2026-10-30): they a
 Texture atlases use Point filtering, no mipmaps, NPOT scale None, uncompressed, maximum size 8192.
 Keep .meta files and Packages/packages-lock.json in version control. Never commit Library, Temp, Logs, UserSettings, TestResults, builds or credentials.
 Git (user rule 2026-10-27): work, commit and push directly on main; never create separate branches.
-Run EditMode and PlayMode tests before publishing changes; inspect logs and XML results, not just the process-launch exit code.
-Tools/Validate.ps1 provides extra compile/domain checks and does not replace Unity tests.
+Tests (user rule 2026-11-27): run Unity tests (EditMode, PlayMode) and Tools/Validate.ps1 only when the user asks for them, including before commits and pushes. When they are run, inspect logs and XML results, not just the process-launch exit code; Tools/Validate.ps1 provides extra compile/domain checks and does not replace Unity tests.
 Update README.md and docs/port-status.md when migration scope or architecture changes.
 
 ## Persistent project memory — 2026-10-31: Unity-only

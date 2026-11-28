@@ -930,12 +930,12 @@ python Tools/VfxLab/export_enemy_art.py --styles                               #
 ```
 
 1. Dibujar/ajustar en el módulo de arte, mirar el GIF fotograma a fotograma.
-2. Exportar al juego y mirar las capturas reales: pruebas PlayMode `RogueCardArtTests` → `TestResults/rogue-hand-*.png`,
+2. Exportar al juego y, si el usuario pide las pruebas, mirar las capturas reales: pruebas PlayMode `RogueCardArtTests` → `TestResults/rogue-hand-*.png`,
    `MageCardArtTests` → `TestResults/mage-hand-*.png`, `WarriorCardArtTests` → `TestResults/warrior-hand-*.png` y
    `RogueLootCardArtTests` → `TestResults/rogue-loot-*.png`, `WarriorLootCardArtTests` → `TestResults/warrior-loot-*.png`
    (mano, carta sostenida, mazo). Para una pieza nueva, una prueba
    igual con capturas.
-3. Pruebas EditMode y PlayMode completas (AGENTS.md).
+3. Pruebas EditMode y PlayMode completas, solo cuando el usuario las pida (AGENTS.md).
 
 Con el editor abierto: `Temp/vfxlab-tests.request` con `EditMode` o `PlayMode` (opcionalmente seguido de una clase)
 hace que Unity importe lo cambiado, recompile, ejecute y deje el resultado en `TestResults/remote-*.txt`.
