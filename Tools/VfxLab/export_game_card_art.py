@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Exports the animated card illustrations to the game (Last Wish, Unity port): the rogue's basic cards (rogue_art.py,
 the VFX Lab art) and all her loot cards (rogue_pool_art.py .. rogue_pool_art_6.py), the mage's (mage_art.py) and the
-warrior's (warrior_art.py) basic cards, and the warrior's loot cards (warrior_pool_art.py ..).
+warrior's (warrior_art.py) basic cards, the warrior's and the mage's loot cards (warrior_pool_art.py ..,
+mage_pool_art.py ..), the neutral cards (neutral_art.py) and the status cards and tokens (status_art.py).
 
 The game draws cards on its own canvas without HDR or bloom, so each illustration is baked into two sheets:
   Assets/Resources/Game/Cards/Anim/<card id>.png       colour frames, already lit (base + emissive, hot cores to white), x2
@@ -29,6 +30,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
 import mage_art     # noqa: E402
+import mage_pool_art  # noqa: E402
+import mage_pool_art_2  # noqa: E402
+import mage_pool_art_3  # noqa: E402
+import mage_pool_art_4  # noqa: E402
+import neutral_art  # noqa: E402
 import rogue_art    # noqa: E402
 import rogue_pool_art  # noqa: E402
 import rogue_pool_art_2  # noqa: E402
@@ -41,6 +47,7 @@ import warrior_pool_art  # noqa: E402
 import warrior_pool_art_2  # noqa: E402
 import warrior_pool_art_3  # noqa: E402
 import warrior_pool_art_4  # noqa: E402
+import status_art  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 FPS = 12
@@ -171,6 +178,65 @@ CARDS = [
     (warrior_pool_art_4, 'golpe_vampirico', 'wr_golpe_vampirico', 0, (255, 116, 100), (120, 236, 120)),
     (warrior_pool_art_4, 'muralla_infranqueable', 'wr_muralla_infranqueable', 0, (244, 220, 156), (232, 238, 255)),
     (warrior_pool_art_4, 'voluntad_hierro', 'wr_voluntad_hierro', 0, (169, 200, 242), (255, 116, 100)),
+    (mage_pool_art, 'bola_fuego', 'mg_bola_fuego', 10, (255, 214, 150), (255, 128, 72)),
+    (mage_pool_art, 'brisa', 'mg_brisa', 10, (232, 253, 255), (170, 236, 240)),
+    (mage_pool_art, 'chispa', 'm_chispa', 10, (255, 214, 150), (255, 128, 72)),
+    (mage_pool_art, 'chispa_arcana', 'mg_chispa_arcana', 8, (150, 240, 255), (199, 155, 255)),
+    (mage_pool_art, 'gota', 'mg_gota', 12, (212, 236, 255), (110, 176, 255)),
+    (mage_pool_art, 'grieta', 'mg_grieta', 12, (242, 220, 174), (214, 168, 100)),
+    (mage_pool_art, 'lengua_fuego', 'mg_lengua_fuego', 8, (255, 214, 150), (255, 128, 72)),
+    (mage_pool_art, 'marea', 'mg_marea', 8, (212, 236, 255), (110, 176, 255)),
+    (mage_pool_art, 'muro_roca', 'mg_muro_roca', 8, (242, 220, 174), (124, 196, 255)),
+    (mage_pool_art, 'piedra', 'mg_piedra', 10, (242, 220, 174), (214, 168, 100)),
+    (mage_pool_art, 'rafaga', 'mg_rafaga', 10, (232, 253, 255), (170, 236, 240)),
+    (mage_pool_art, 'vision_caos', 'm_vision_del_caos', 6, (199, 155, 255), (255, 150, 220)),
+    (mage_pool_art_2, 'burbuja', 'mg_burbuja', 8, (212, 236, 255), (124, 196, 255)),
+    (mage_pool_art_2, 'ciclon', 'mg_ciclon', 8, (232, 253, 255), (170, 236, 240)),
+    (mage_pool_art_2, 'concentracion', 'm_concentracion', 0, (150, 226, 255), (199, 155, 255)),
+    (mage_pool_art_2, 'hechizo_menor', 'm_hechizo_menor', 10, (199, 155, 255), (150, 240, 255)),
+    (mage_pool_art_2, 'llamarada', 'mg_llamarada', 10, (255, 214, 150), (255, 128, 72)),
+    (mage_pool_art_2, 'muro_mana', 'e_muro_de_mana', 12, (150, 226, 255), (124, 196, 255)),
+    (mage_pool_art_2, 'ola', 'mg_ola', 10, (212, 236, 255), (110, 176, 255)),
+    (mage_pool_art_2, 'piel_granito', 'mg_piel_granito', 14, (242, 220, 174), (124, 196, 255)),
+    (mage_pool_art_2, 'vapor_hirviente', 'mg_vapor_hirviente', 8, (255, 150, 220), (110, 176, 255)),
+    (mage_pool_art_3, 'arremetida', 'a_arremetida', 10, (150, 240, 255), (199, 155, 255)),
+    (mage_pool_art_3, 'avivar', 'mg_avivar', 12, (255, 214, 150), (170, 236, 240)),
+    (mage_pool_art_3, 'barrera_magica', 'm_barrera_magica', 10, (150, 240, 255), (124, 196, 255)),
+    (mage_pool_art_3, 'capa_hierro', 'e_capa_hierro', 10, (232, 238, 255), (124, 196, 255)),
+    (mage_pool_art_3, 'corriente', 'mg_corriente', 8, (232, 253, 255), (150, 226, 255)),
+    (mage_pool_art_3, 'diluvio', 'mg_diluvio', 10, (212, 236, 255), (110, 176, 255)),
+    (mage_pool_art_3, 'embestida', 'a_embestida', 8, (199, 155, 255), (214, 168, 100)),
+    (mage_pool_art_3, 'ojo_huracan', 'mg_ojo_huracan', 0, (232, 253, 255), (255, 150, 220)),
+    (mage_pool_art_3, 'rayo', 'm_rayo', 12, (150, 240, 255), (124, 196, 255)),
+    (mage_pool_art_3, 'remolino', 'mg_remolino', 4, (232, 253, 255), (255, 150, 220)),
+    (mage_pool_art_3, 'terremoto', 'mg_terremoto', 12, (242, 220, 174), (214, 168, 100)),
+    (mage_pool_art_4, 'archimago', 'mg_archimago', 0, (255, 150, 220), (199, 155, 255)),
+    (mage_pool_art_4, 'avalancha', 'mg_avalancha', 10, (242, 220, 174), (214, 168, 100)),
+    (mage_pool_art_4, 'catalizador', 'mg_catalizador', 6, (255, 150, 220), (199, 155, 255)),
+    (mage_pool_art_4, 'combustion', 'mg_combustion', 0, (255, 214, 150), (255, 128, 72)),
+    (mage_pool_art_4, 'convergencia', 'mg_convergencia', 0, (255, 150, 220), (170, 236, 240)),
+    (mage_pool_art_4, 'corazon_igneo', 'mg_corazon_igneo', 0, (255, 214, 150), (255, 128, 72)),
+    (mage_pool_art_4, 'descarga', 'ep_descarga', 8, (150, 240, 255), (199, 155, 255)),
+    (mage_pool_art_4, 'escudo_arcano', 'ep_escudo_arcano', 10, (150, 240, 255), (124, 196, 255)),
+    (mage_pool_art_4, 'furia', 'a_furia', 9, (255, 116, 100), (255, 176, 74)),
+    (mage_pool_art_4, 'tormenta', 'ep_tormenta', 7, (150, 240, 255), (110, 176, 255)),
+    (neutral_art, 'absorcion', 'm_absorcion', 10, (199, 155, 255), (150, 240, 255)),
+    (neutral_art, 'escudo_solido', 'e_escudo_solido', 8, (232, 238, 255), (124, 196, 255)),
+    (neutral_art, 'fortaleza', 'e_fortaleza', 10, (194, 228, 255), (205, 213, 236)),
+    (neutral_art, 'golpe_ferreo', 'a_golpe_ferreo', 0, (255, 208, 138), (255, 176, 74)),
+    (neutral_art, 'golpe_mortal', 'ep_golpe_mortal', 4, (255, 116, 100), (200, 58, 64)),
+    (neutral_art, 'guardia_solida', 'e_guardia_solida', 12, (194, 228, 255), (205, 213, 236)),
+    (neutral_art, 'impulso', 'm_impulso', 8, (194, 228, 255), (124, 196, 255)),
+    (neutral_art, 'parada', 'e_parada', 0, (232, 238, 255), (255, 116, 100)),
+    (neutral_art, 'patada', 'a_patada', 9, (232, 238, 255), (199, 155, 255)),
+    (neutral_art, 'poder_oculto', 'ep_poder_oculto', 14, (199, 155, 255), (150, 240, 255)),
+    (neutral_art, 'punio', 'a_punio', 9, (255, 208, 138), (255, 176, 74)),
+    (neutral_art, 'retribucion', 'e_retribucion', 14, (194, 228, 255), (124, 196, 255)),
+    (neutral_art, 'vision', 'm_vision', 5, (199, 155, 255), (150, 240, 255)),
+    (status_art, 'daga_oculta', 't_daga_oculta', 7, (199, 155, 255), (150, 240, 255)),
+    (status_art, 'espora', 'status_espora', 12, (226, 255, 176), (143, 224, 74)),
+    (status_art, 'herida', 'status_herida', 0, (255, 116, 100), (200, 58, 64)),
+    (status_art, 'moho', 'status_moho', 9, (164, 176, 82), (150, 226, 255)),
 ]
 
 def lit(base, glow):

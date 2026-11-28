@@ -173,6 +173,15 @@ Segunda Piel, Torbellino de Acero, Torre, Transfusión). `warrior_pool_art_4.py`
 Furia Desatada, Gran Golpe, Gran Muralla, Ira Carmesí, Piel de Acero, Bastión, Berserker, Doblar Escudo, Ejecución,
 Escudo Impenetrable, Golpe Vampírico, Muralla Infranqueable, Voluntad de Hierro). En total, 119 de 178 cartas animadas.
 
+Después, el botín del Mago y el resto (27-11-2026): ya están animadas las 178 cartas del juego. El Mago no aparece en sus
+cartas; cada dibujo es el hechizo. Una carga de elemento es su glifo sobre el sigilo enemigo (llama, gota, piedra, remolino,
+en las tintas del juego), una reacción junta dos glifos y estalla en rosa, y Vacío vacía su fila de cristales de maná y
+despierta un anillo violeta. `Tools/VfxLab/mage_pool_art.py`: las 12 comunes y el vocabulario compartido;
+`mage_pool_art_2.py`: las 9 poco comunes; `mage_pool_art_3.py`: las 11 raras; `mage_pool_art_4.py`: las 10 épicas y
+legendarias. `Tools/VfxLab/neutral_art.py`: las 13 neutrales (Parada, Puñetazo, Visión, Absorción, Escudo Sólido, Golpe
+Férreo, Guardia Sólida, Impulso, Patada, Retribución, Fortaleza, Golpe Mortal, Poder Oculto). `Tools/VfxLab/status_art.py`:
+los estados y la ficha (Daga Oculta, Espora, Herida, Moho).
+
 ```powershell
 python Tools/VfxLab/export_game_card_art.py           # escribe Cards/Anim (hojas, halos y anim.json)
 python Tools/VfxLab/export_game_card_art.py --check   # comprueba que coinciden con el generador

@@ -24,6 +24,8 @@ Referencias aprobadas (mirarlas antes de dibujar):
 | Cartas básicas de la Guerrera (su espada y su escudo, sin personaje) | `Tools/VfxLab/warrior_art.py` |
 | Cartas del botín de la Pícara (sus dagas, cartas, venenos, humo, capa, botas y dados, sin personaje) | `Tools/VfxLab/rogue_pool_art.py`, `_2.py` … `_6.py` |
 | Cartas del botín de la Guerrera (su equipo, su vida como corazón de cristal, sin personaje) | `Tools/VfxLab/warrior_pool_art.py`, `_2.py` … `_4.py` |
+| Cartas del botín del Mago (cada dibujo es el hechizo: glifos de elemento, reacciones, Vacío) | `Tools/VfxLab/mage_pool_art.py`, `_2.py` … `_4.py` |
+| Cartas neutrales, estados y fichas (un objeto o un gesto, sin personaje) | `Tools/VfxLab/neutral_art.py`, `Tools/VfxLab/status_art.py` |
 | Qué cartas tienen ya ilustración animada (lista generada) | `docs/card-art.md` (`Tools/VfxLab/card_art_status.py`) |
 | Hojas del juego | `Assets/Resources/Game/Cards/Anim/` |
 | **Personajes y enemigos: método y diseño obligatorios (§3.1)** — ábrelo en el navegador | `Tools/VfxLab/mage_hero.html` → `Assets/Resources/Game/Heroes/mage*` |
@@ -504,6 +506,48 @@ Escudo Impenetrable (una flecha, una bola de fuego y un hacha se rompen contra l
 enjambre de murciélagos de sangre al corazón, que se llena), Muralla Infranqueable (en una ventisca el rombo se sella en oro
 y no se va al girar el reloj) y Voluntad de Hierro (su corazón enjaulado en hierro: las gotas grandes se rompen en los
 barrotes y solo pasa una gota pequeña).
+
+**El botín del Mago** (`mage_pool_art.py` … `mage_pool_art_4.py`, 27-11-2026: con ellos están animadas sus 45 cartas).
+Sin figura, como sus cartas básicas: cada dibujo es el hechizo. Un dibujo por mecánica, igual en todas: **elemento en un
+enemigo** = su glifo sobre el sigilo, uno por carga (Fuego = una llama, Agua = una gota, Tierra = una piedra facetada,
+Aire = un remolino; `elem_glyph`, `elem_pips`) en las tintas del juego (`FIRE_INK`, `WATER_INK`, `EARTH_INK`,
+`AIR_INK`); **reacción** = los dos glifos se atraen y estallan en el rosa de `REACTION_INK` con un anillo, una estrella y
+chispas (`reaction_burst`), y luego su efecto (vapor, barro, tormenta de arena…); **Vacío** (quedarse con 0 de maná) = su
+fila de cristales de maná se vacía y despierta un anillo violeta alrededor (`mana_row`, `spend`); **todos los enemigos** =
+tres sigilos; escudo, robar y maná como en el resto (rombo azul, carta que sube, cristal azul); **poder** = el círculo de
+runas. Escenarios propios: su torre (`wizard_tower`), un cañón de noche (`night_badlands`), un acantilado sobre el mar
+(`sea_cliff`), un páramo con viento (`windy_heath`), una cueva que gotea, el santuario arcano (`arcane_hall`) y una
+tormenta (`storm_sky`). Comunes (`mage_pool_art.py`, con el vocabulario compartido): Bola de Fuego, Brisa, Chispa, Chispa
+Arcana, Gota, Grieta, Lengua de Fuego, Marea, Muro de Roca, Piedra, Ráfaga y Visión del Caos. Poco comunes (`_2`):
+Burbuja, Ciclón, Concentración, Hechizo Menor, Llamarada, Muro de Maná, Ola, Piel de Granito y Vapor Hirviente. Raras
+(`_3`): Arremetida (tres anillos rúnicos y una lanza de luz que los atraviesa), Avivar (una ráfaga duplica las llamas del
+sigilo), Barrera Mágica (paneles de cristal brotan del suelo), Capa de Hierro (su capa de escamas se cierra fila a fila),
+Corriente Ascendente (una corriente de aire sube cartas y un cristal), Diluvio (lluvia sobre tres sigilos y, con Vacío,
+un torrente en cada uno), Embestida (un carnero espectral carga), Ojo del Huracán (un huracán visto desde arriba lanza una
+carta en cada reacción), Rayo, Remolino y Terremoto. Épicas y legendarias (`_4`): Avalancha (cada piedra del sigilo llama
+a una roca que baja rodando por la ladera), Catalizador (un cristal rosa marca el sigilo y la reacción estalla dos
+veces), Combustión (las llamas se hunden en los sigilos, que explotan uno tras otro; con Vacío, los tres), Corazón Ígneo
+(un corazón de fuego late y cada sigilo prende una llama), Furia (un círculo carmesí en el cielo escupe un meteoro),
+Archimago (los cuatro elementos giran como una corona; la reacción salta en arcos rosas a los otros sigilos),
+Convergencia (cuatro orbes desde cuatro puertas, en orden, y dos reacciones), Descarga (la tormenta de una esfera de cristal
+se descarga en un rayo; dos cartas), Escudo Arcano (una cúpula de celdas hexagonales se monta desde el suelo; dos cartas) y
+Tormenta (el viento cierra su rombo mientras dos rayos caen sobre el sigilo).
+
+**Cartas neutrales, estados y fichas** (`neutral_art.py`, `status_art.py`, 27-11-2026: con ellas están animadas las 178
+cartas del juego). Sin figura: un objeto o un gesto, dibujado entero en cada fotograma, sobre los escenarios de la
+Pícara y la Guerrera; el daño cae en el sigilo carmesí, el escudo es el rombo azul y robar, la carta que sube. Neutrales:
+Parada (un tajo carmesí muere en una rodela de acero), Puñetazo (un puño vendado golpea el sigilo), Visión (se abre un ojo
+en la niebla de una bola de cristal y salen dos cartas), Absorción (un remolino violeta se traga las motas y suelta tres
+cartas), Escudo Sólido (un escudo de roble se gira, brilla su hierro y sale una carta), Golpe Férreo (una maza de hierro
+cae sobre el sigilo delante de la forja), Guardia Sólida (tres flechas se clavan en un escudo de torre en la muralla),
+Impulso (una estela azul cruza el páramo y frena en el rombo), Patada (una bota se levanta del tatami y clava la suela
+en el sigilo), Retribución (cada carta del descarte manda una esquirla y el rombo gana un anillo por carta), Fortaleza
+(una muralla con almenas sube hilada a hilada y se vuelve a hundir), Golpe Mortal (una calavera carmesí marca el sigilo y
+un tajo lo parte en dos) y Poder Oculto (un huevo de piedra se agrieta, se abre sobre un corazón de cristal y suelta
+cuatro cartas). Estados y fichas: Daga Oculta (la carta sube del mazo, su marca salta de sigilo en sigilo, se vuelve la
+daga y vuela al elegido), Espora (una seta del pantano revienta en esporas verdes que gotean tres gotas de veneno),
+Herida (una carta inerte con un tajo que late y sangra despacio) y Moho (el moho cubre su cristal de maná, apaga su luz,
+se seca y se deshace; el cristal vuelve a encenderse).
 
 ---
 

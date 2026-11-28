@@ -340,9 +340,25 @@ Small domain additions for presentation (rules unchanged, tests green):
   All 50 warrior cards are animated (119 of 178 cards). Enemy sigils turn a whole number of times per loop
   (`warrior_pool_art.foe_sigil`). `CardArtAnimationTests` gains `WarriorLoot`, `EveryWarriorCardIsAnimated`,
   `TheWarriorLootCardsAreAnimated` and `TheWarriorLootCardsAreDrawnBehindAHollowFaceToo` (fresh face costs 124..170);
-  the "not animated yet" checks use `mg_bola_fuego`. `WarriorLootCardArtTests` (PlayMode, captures
-  `TestResults/warrior-loot-*.png`) compiles and has not been run yet (it takes captures).
-* Cards without an entry keep `Cards/Art` (unchanged, `GenerateCardArt.py --check` still passes).
+  `WarriorLootCardArtTests` (PlayMode, captures `TestResults/warrior-loot-*.png`) compiles and has not been run yet
+  (it takes captures).
+* The last 59 cards followed on 2026-11-27, so all 178 cards are animated. The 42 mage loot cards are in four modules by
+  rarity: `Tools/VfxLab/mage_pool_art.py` (12 commons plus the mage's shared vocabulary), `mage_pool_art_2.py`
+  (9 uncommons), `mage_pool_art_3.py` (11 rares) and `mage_pool_art_4.py` (10 epics and legendaries). There is no figure;
+  each picture is the spell. One picture per mechanic: an element stack is its glyph over the enemy sigil in the game's
+  element inks (flame, drop, faceted stone, swirl), a reaction pulls two glyphs together and bursts in `REACTION_INK`
+  pink, Vacío drains her row of mana crystals and wakes a violet ring round it, and three sigils mean all enemies. The
+  13 neutral cards are in `neutral_art.py` and the status cards and the token (Daga Oculta, Espora, Herida, Moho) in
+  `status_art.py`: one object or gesture each (buckler, wrapped fist, crystal ball, mace, tower shield, boot, rising
+  wall, stone egg, toadstool, wounded card, mould on a mana crystal). `CardArtAnimationTests` gains `MageLoot`,
+  `Neutral` and `Status`, `EveryMageCardIsAnimated`, `EveryNeutralCardIsAnimated` (it also checks that every card of
+  `RunContent.Cards` is animated), `TheStatusCardsAndTheTokenAreAnimated` and
+  `TheMageLootNeutralAndStatusCardsAreDrawnBehindAHollowFaceToo` (fresh face costs 171..229). The old "not animated
+  yet" checks are gone: `CardsWithoutASheetAreUnchanged` draws a made-up card with no sheet. EditMode 704/704 and
+  PlayMode 36/36 in batch mode. `export_game_card_art.py --check` reports 3 pixel-drifted sheets that predate this
+  change (`r_capa_de_sombras`, its halo, `r_maestra_de_dagas`: 8 pixels each); they were left as committed.
+* Cards without an entry would keep `Cards/Art` (unchanged, `GenerateCardArt.py --check` still passes); since
+  2026-11-27 every card has one.
 
 ## Gachapón sounds (beyond the original)
 

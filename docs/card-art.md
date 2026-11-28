@@ -9,11 +9,11 @@ Cada ilustración animada mide 88×64 a 12 fps (24 fotogramas, bucle sin costura
 | Clase | Animadas | Iniciales animadas |
 |---|---|---|
 | Guerrera | 50 / 50 | 3 / 3 |
-| Mago | 3 / 45 | 3 / 3 |
+| Mago | 45 / 45 | 3 / 3 |
 | Pícara | 66 / 66 | 3 / 3 |
-| Neutral | 0 / 13 | — |
-| Estados y fichas | 0 / 4 | — |
-| **Total** | **119 / 178** | |
+| Neutral | 13 / 13 | — |
+| Estados y fichas | 4 / 4 | — |
+| **Total** | **178 / 178** | |
 
 Ilustración fija: 178 / 178 cartas.
 
@@ -72,55 +72,55 @@ Ilustración fija: 178 / 178 cartas.
 | 49 | Muralla Infranqueable | `wr_muralla_infranqueable` | Habilidad | Legendaria | Épico | ✅ |
 | 50 | Voluntad de Hierro | `wr_voluntad_hierro` | Poder | Legendaria | Épico | ✅ |
 
-## Mago (3 / 45 animadas)
+## Mago (45 / 45 animadas)
 
 | # | Carta | Id | Tipo | Rareza | Origen | Animada |
 |---|---|---|---|---|---|---|
 | 1 | Chispa Ígnea | `chispa_ignea_base` | Ataque | Común | Inicial | ✅ |
 | 2 | Proyectil Arcano | `proyectil_base` | Ataque | Común | Inicial | ✅ |
 | 3 | Égida | `egida_base` | Habilidad | Común | Inicial | ✅ |
-| 4 | Bola de Fuego | `mg_bola_fuego` | Ataque | Común | Acero | — |
-| 5 | Brisa | `mg_brisa` | Habilidad | Común | Magia | — |
-| 6 | Chispa | `m_chispa` | Ataque | Común | Magia | — |
-| 7 | Chispa Arcana | `mg_chispa_arcana` | Ataque | Común | Acero | — |
-| 8 | Gota | `mg_gota` | Ataque | Común | Acero | — |
-| 9 | Grieta | `mg_grieta` | Ataque | Común | Acero | — |
-| 10 | Lengua de Fuego | `mg_lengua_fuego` | Ataque | Común | Acero | — |
-| 11 | Marea | `mg_marea` | Habilidad | Común | Escudo | — |
-| 12 | Muro de Roca | `mg_muro_roca` | Habilidad | Común | Escudo | — |
-| 13 | Piedra | `mg_piedra` | Ataque | Común | Acero | — |
-| 14 | Ráfaga | `mg_rafaga` | Ataque | Común | Acero | — |
-| 15 | Visión del Caos | `m_vision_del_caos` | Habilidad | Común | Magia | — |
-| 16 | Burbuja | `mg_burbuja` | Habilidad | Poco común | Escudo | — |
-| 17 | Ciclón | `mg_ciclon` | Ataque | Poco común | Acero | — |
-| 18 | Concentración | `m_concentracion` | Habilidad | Poco común | Magia | — |
-| 19 | Hechizo Menor | `m_hechizo_menor` | Ataque | Poco común | Magia | — |
-| 20 | Llamarada | `mg_llamarada` | Ataque | Poco común | Acero | — |
-| 21 | Muro de Maná | `e_muro_de_mana` | Habilidad | Poco común | Escudo | — |
-| 22 | Ola | `mg_ola` | Ataque | Poco común | Acero | — |
-| 23 | Piel de Granito | `mg_piel_granito` | Poder | Poco común | Escudo | — |
-| 24 | Vapor Hirviente | `mg_vapor_hirviente` | Ataque | Poco común | Acero | — |
-| 25 | Arremetida | `a_arremetida` | Ataque | Rara | Acero | — |
-| 26 | Avivar | `mg_avivar` | Habilidad | Rara | Magia | — |
-| 27 | Barrera Mágica | `m_barrera_magica` | Habilidad | Rara | Magia | — |
-| 28 | Capa de Hierro | `e_capa_hierro` | Habilidad | Rara | Escudo | — |
-| 29 | Corriente Ascendente | `mg_corriente` | Habilidad | Rara | Magia | — |
-| 30 | Diluvio | `mg_diluvio` | Ataque | Rara | Acero | — |
-| 31 | Embestida | `a_embestida` | Ataque | Rara | Acero | — |
-| 32 | Ojo del Huracán | `mg_ojo_huracan` | Poder | Rara | Magia | — |
-| 33 | Rayo | `m_rayo` | Ataque | Rara | Magia | — |
-| 34 | Remolino | `mg_remolino` | Habilidad | Rara | Magia | — |
-| 35 | Terremoto | `mg_terremoto` | Ataque | Rara | Acero | — |
-| 36 | Avalancha | `mg_avalancha` | Ataque | Épica | Épico | — |
-| 37 | Catalizador | `mg_catalizador` | Habilidad | Épica | Magia | — |
-| 38 | Combustión | `mg_combustion` | Ataque | Épica | Épico | — |
-| 39 | Corazón Ígneo | `mg_corazon_igneo` | Poder | Épica | Épico | — |
-| 40 | Furia | `a_furia` | Ataque | Épica | Acero | — |
-| 41 | Archimago | `mg_archimago` | Poder | Legendaria | Épico | — |
-| 42 | Convergencia | `mg_convergencia` | Ataque | Legendaria | Épico | — |
-| 43 | Descarga | `ep_descarga` | Ataque | Legendaria | Épico | — |
-| 44 | Escudo Arcano | `ep_escudo_arcano` | Habilidad | Legendaria | Épico | — |
-| 45 | Tormenta | `ep_tormenta` | Ataque | Legendaria | Épico | — |
+| 4 | Bola de Fuego | `mg_bola_fuego` | Ataque | Común | Acero | ✅ |
+| 5 | Brisa | `mg_brisa` | Habilidad | Común | Magia | ✅ |
+| 6 | Chispa | `m_chispa` | Ataque | Común | Magia | ✅ |
+| 7 | Chispa Arcana | `mg_chispa_arcana` | Ataque | Común | Acero | ✅ |
+| 8 | Gota | `mg_gota` | Ataque | Común | Acero | ✅ |
+| 9 | Grieta | `mg_grieta` | Ataque | Común | Acero | ✅ |
+| 10 | Lengua de Fuego | `mg_lengua_fuego` | Ataque | Común | Acero | ✅ |
+| 11 | Marea | `mg_marea` | Habilidad | Común | Escudo | ✅ |
+| 12 | Muro de Roca | `mg_muro_roca` | Habilidad | Común | Escudo | ✅ |
+| 13 | Piedra | `mg_piedra` | Ataque | Común | Acero | ✅ |
+| 14 | Ráfaga | `mg_rafaga` | Ataque | Común | Acero | ✅ |
+| 15 | Visión del Caos | `m_vision_del_caos` | Habilidad | Común | Magia | ✅ |
+| 16 | Burbuja | `mg_burbuja` | Habilidad | Poco común | Escudo | ✅ |
+| 17 | Ciclón | `mg_ciclon` | Ataque | Poco común | Acero | ✅ |
+| 18 | Concentración | `m_concentracion` | Habilidad | Poco común | Magia | ✅ |
+| 19 | Hechizo Menor | `m_hechizo_menor` | Ataque | Poco común | Magia | ✅ |
+| 20 | Llamarada | `mg_llamarada` | Ataque | Poco común | Acero | ✅ |
+| 21 | Muro de Maná | `e_muro_de_mana` | Habilidad | Poco común | Escudo | ✅ |
+| 22 | Ola | `mg_ola` | Ataque | Poco común | Acero | ✅ |
+| 23 | Piel de Granito | `mg_piel_granito` | Poder | Poco común | Escudo | ✅ |
+| 24 | Vapor Hirviente | `mg_vapor_hirviente` | Ataque | Poco común | Acero | ✅ |
+| 25 | Arremetida | `a_arremetida` | Ataque | Rara | Acero | ✅ |
+| 26 | Avivar | `mg_avivar` | Habilidad | Rara | Magia | ✅ |
+| 27 | Barrera Mágica | `m_barrera_magica` | Habilidad | Rara | Magia | ✅ |
+| 28 | Capa de Hierro | `e_capa_hierro` | Habilidad | Rara | Escudo | ✅ |
+| 29 | Corriente Ascendente | `mg_corriente` | Habilidad | Rara | Magia | ✅ |
+| 30 | Diluvio | `mg_diluvio` | Ataque | Rara | Acero | ✅ |
+| 31 | Embestida | `a_embestida` | Ataque | Rara | Acero | ✅ |
+| 32 | Ojo del Huracán | `mg_ojo_huracan` | Poder | Rara | Magia | ✅ |
+| 33 | Rayo | `m_rayo` | Ataque | Rara | Magia | ✅ |
+| 34 | Remolino | `mg_remolino` | Habilidad | Rara | Magia | ✅ |
+| 35 | Terremoto | `mg_terremoto` | Ataque | Rara | Acero | ✅ |
+| 36 | Avalancha | `mg_avalancha` | Ataque | Épica | Épico | ✅ |
+| 37 | Catalizador | `mg_catalizador` | Habilidad | Épica | Magia | ✅ |
+| 38 | Combustión | `mg_combustion` | Ataque | Épica | Épico | ✅ |
+| 39 | Corazón Ígneo | `mg_corazon_igneo` | Poder | Épica | Épico | ✅ |
+| 40 | Furia | `a_furia` | Ataque | Épica | Acero | ✅ |
+| 41 | Archimago | `mg_archimago` | Poder | Legendaria | Épico | ✅ |
+| 42 | Convergencia | `mg_convergencia` | Ataque | Legendaria | Épico | ✅ |
+| 43 | Descarga | `ep_descarga` | Ataque | Legendaria | Épico | ✅ |
+| 44 | Escudo Arcano | `ep_escudo_arcano` | Habilidad | Legendaria | Épico | ✅ |
+| 45 | Tormenta | `ep_tormenta` | Ataque | Legendaria | Épico | ✅ |
 
 ## Pícara (66 / 66 animadas)
 
@@ -193,31 +193,31 @@ Ilustración fija: 178 / 178 cartas.
 | 65 | Tormenta de Acero | `r_tormenta_de_acero` | Poder | Legendaria | Épico | ✅ |
 | 66 | Tormenta de Veneno | `ep_tormenta_veneno` | Habilidad | Legendaria | Épico | ✅ |
 
-## Neutral (0 / 13 animadas)
+## Neutral (13 / 13 animadas)
 
 | # | Carta | Id | Tipo | Rareza | Origen | Animada |
 |---|---|---|---|---|---|---|
-| 1 | Parada | `e_parada` | Habilidad | Común | Escudo | — |
-| 2 | Puñetazo | `a_punio` | Ataque | Común | Acero | — |
-| 3 | Visión | `m_vision` | Habilidad | Común | Magia | — |
-| 4 | Absorción | `m_absorcion` | Habilidad | Poco común | Magia | — |
-| 5 | Escudo Sólido | `e_escudo_solido` | Habilidad | Poco común | Escudo | — |
-| 6 | Golpe Férreo | `a_golpe_ferreo` | Ataque | Poco común | Acero | — |
-| 7 | Guardia Sólida | `e_guardia_solida` | Habilidad | Poco común | Escudo | — |
-| 8 | Impulso | `m_impulso` | Habilidad | Poco común | Magia | — |
-| 9 | Patada | `a_patada` | Ataque | Poco común | Acero | — |
-| 10 | Retribución | `e_retribucion` | Habilidad | Poco común | Escudo | — |
-| 11 | Fortaleza | `e_fortaleza` | Habilidad | Rara | Escudo | — |
-| 12 | Golpe Mortal | `ep_golpe_mortal` | Ataque | Legendaria | Épico | — |
-| 13 | Poder Oculto | `ep_poder_oculto` | Habilidad | Legendaria | Épico | — |
+| 1 | Parada | `e_parada` | Habilidad | Común | Escudo | ✅ |
+| 2 | Puñetazo | `a_punio` | Ataque | Común | Acero | ✅ |
+| 3 | Visión | `m_vision` | Habilidad | Común | Magia | ✅ |
+| 4 | Absorción | `m_absorcion` | Habilidad | Poco común | Magia | ✅ |
+| 5 | Escudo Sólido | `e_escudo_solido` | Habilidad | Poco común | Escudo | ✅ |
+| 6 | Golpe Férreo | `a_golpe_ferreo` | Ataque | Poco común | Acero | ✅ |
+| 7 | Guardia Sólida | `e_guardia_solida` | Habilidad | Poco común | Escudo | ✅ |
+| 8 | Impulso | `m_impulso` | Habilidad | Poco común | Magia | ✅ |
+| 9 | Patada | `a_patada` | Ataque | Poco común | Acero | ✅ |
+| 10 | Retribución | `e_retribucion` | Habilidad | Poco común | Escudo | ✅ |
+| 11 | Fortaleza | `e_fortaleza` | Habilidad | Rara | Escudo | ✅ |
+| 12 | Golpe Mortal | `ep_golpe_mortal` | Ataque | Legendaria | Épico | ✅ |
+| 13 | Poder Oculto | `ep_poder_oculto` | Habilidad | Legendaria | Épico | ✅ |
 
-## Estados y fichas (0 / 4 animadas)
+## Estados y fichas (4 / 4 animadas)
 
 Cartas que meten los enemigos (Espora, Moho, Herida) o que crean otras cartas (Daga Oculta).
 
 | # | Carta | Id | Tipo | Rareza | Origen | Animada |
 |---|---|---|---|---|---|---|
-| 1 | Daga Oculta | `t_daga_oculta` | Ataque | Común | — | — |
-| 2 | Espora | `status_espora` | Estado | Común | — | — |
-| 3 | Herida | `status_herida` | Estado | Común | — | — |
-| 4 | Moho | `status_moho` | Estado | Común | — | — |
+| 1 | Daga Oculta | `t_daga_oculta` | Ataque | Común | — | ✅ |
+| 2 | Espora | `status_espora` | Estado | Común | — | ✅ |
+| 3 | Herida | `status_herida` | Estado | Común | — | ✅ |
+| 4 | Moho | `status_moho` | Estado | Común | — | ✅ |

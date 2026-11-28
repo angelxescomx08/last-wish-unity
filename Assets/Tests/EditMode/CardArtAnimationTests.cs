@@ -44,9 +44,27 @@ namespace LastWish.Tests
             "ep_bastion", "wr_berserker", "wr_doblar_escudo", "ep_ejecucion", "ep_escudo_impenet", "wr_golpe_vampirico",
             "wr_muralla_infranqueable", "wr_voluntad_hierro",
         };
-        private const string NotYetAnimated = "mg_bola_fuego";   // a mage loot card: still art until its turn comes
+        private static readonly string[] MageLoot =
+        {
+            "mg_bola_fuego", "mg_brisa", "m_chispa", "mg_chispa_arcana", "mg_gota", "mg_grieta", "mg_lengua_fuego",
+            "mg_marea", "mg_muro_roca", "mg_piedra", "mg_rafaga", "m_vision_del_caos",
+            "mg_burbuja", "mg_ciclon", "m_concentracion", "m_hechizo_menor", "mg_llamarada", "e_muro_de_mana", "mg_ola",
+            "mg_piel_granito", "mg_vapor_hirviente",
+            "a_arremetida", "mg_avivar", "m_barrera_magica", "e_capa_hierro", "mg_corriente", "mg_diluvio", "a_embestida",
+            "mg_ojo_huracan", "m_rayo", "mg_remolino", "mg_terremoto",
+            "mg_archimago", "mg_avalancha", "mg_catalizador", "mg_combustion", "mg_convergencia", "mg_corazon_igneo",
+            "ep_descarga", "ep_escudo_arcano", "a_furia", "ep_tormenta",
+        };
+        private static readonly string[] Neutral =
+        {
+            "e_parada", "a_punio", "m_vision", "m_absorcion", "e_escudo_solido", "a_golpe_ferreo", "e_guardia_solida",
+            "m_impulso", "a_patada", "e_retribucion", "e_fortaleza", "ep_golpe_mortal", "ep_poder_oculto",
+        };
+        // the cards combat puts in the deck: the status cards (CombatState.StatusCard) and the Daga Oculta token
+        private static readonly string[] Status = { "t_daga_oculta", "status_espora", "status_herida", "status_moho" };
         private static readonly string[] Starters = Rogue.Concat(Mage).Concat(Warrior).ToArray();
-        private static readonly string[] All = Starters.Concat(RogueLoot).Concat(WarriorLoot).ToArray();
+        private static readonly string[] All =
+            Starters.Concat(RogueLoot).Concat(WarriorLoot).Concat(MageLoot).Concat(Neutral).Concat(Status).ToArray();
 
         private sealed class Recorder : IRenderBackend
         {
@@ -87,7 +105,8 @@ namespace LastWish.Tests
         [Test] public void EveryHeroStarterCardIsAnimated()
         {
             var (g, _) = Game();
-            Assert.That(CardArtAnimations.Ids(g.Art), Is.EquivalentTo(All), "the starter cards and every rogue and warrior loot card");
+            Assert.That(CardArtAnimations.Ids(g.Art), Is.EquivalentTo(All),
+                "the starter cards, every hero's loot, the neutral cards, the status cards and the token");
             var deck = RunContent.StarterDeck(HeroKind.Rogue).Select(c => c.Id).Distinct();
             Assert.That(deck, Is.EquivalentTo(Rogue), "every basic rogue card has its animation");
             Assert.That(RunContent.StarterDeck(HeroKind.Mage).Select(c => c.Id).Distinct(), Is.EquivalentTo(Mage),
@@ -100,7 +119,7 @@ namespace LastWish.Tests
                 Assert.That((anim.Frames, anim.Fps, anim.Duration), Is.EqualTo((24, 12f, 2f)), id);
                 Assert.That(anim.Still, Is.InRange(0, anim.Frames - 1), id);
             }
-            Assert.That(CardArtAnimations.For(g.Art, NotYetAnimated), Is.Null, "cards not animated yet keep their still art");
+            Assert.That(CardArtAnimations.For(g.Art, "no_such_card"), Is.Null, "a card without a sheet has no animation");
             Assert.That(CardArtAnimations.For(g.Art, null), Is.Null);
             Assert.That(CardArtAnimations.For(null, "punalada_base"), Is.Null);
         }
@@ -177,6 +196,50 @@ namespace LastWish.Tests
                 Assert.That(card.ClassId, Is.EqualTo("warrior"), id + ": a warrior card");
                 Assert.That(card.Rarity, Is.InRange(1, 5), id + ": from her loot, common to legendary");
                 Assert.That(RunContent.StarterDeck(HeroKind.Warrior).Any(c => c.Id == id), Is.False, id + " is not a starter card");
+                var anim = CardArtAnimations.For(g.Art, id);
+                Assert.That(anim, Is.Not.Null, id);
+                Assert.That((anim.Frames, anim.Fps, anim.Duration), Is.EqualTo((24, 12f, 2f)), id);
+                Assert.That(anim.Still, Is.InRange(0, anim.Frames - 1), id);
+            }
+        }
+
+        [Test] public void EveryMageCardIsAnimated()
+        {
+            var (g, _) = Game();
+            var loot = RunContent.Cards.Where(c => c.ClassId == "mage").Select(c => c.Id).ToArray();
+            var starters = RunContent.StarterDeck(HeroKind.Mage).Select(c => c.Id).Distinct().ToArray();
+            Assert.That(loot.Length + starters.Length, Is.EqualTo(45), "the mage's 45 cards (42 loot + 3 starters)");
+            foreach (var id in loot.Concat(starters))
+                Assert.That(CardArtAnimations.For(g.Art, id), Is.Not.Null, id + " has its animated illustration");
+            Assert.That(MageLoot, Is.EquivalentTo(loot), "the list here is every loot card she can find");
+            foreach (var id in MageLoot)
+                Assert.That(RunContent.StarterDeck(HeroKind.Mage).Any(c => c.Id == id), Is.False, id + " is not a starter card");
+        }
+
+        [Test] public void EveryNeutralCardIsAnimated()
+        {
+            var (g, _) = Game();
+            var neutral = RunContent.Cards.Where(c => c.ClassId == "neutral").Select(c => c.Id).ToArray();
+            Assert.That(neutral, Is.EquivalentTo(Neutral), "the 13 cards any hero can find");
+            foreach (var id in Neutral)
+            {
+                var anim = CardArtAnimations.For(g.Art, id);
+                Assert.That(anim, Is.Not.Null, id);
+                Assert.That((anim.Frames, anim.Fps, anim.Duration), Is.EqualTo((24, 12f, 2f)), id);
+            }
+            var classes = RunContent.Cards.Select(c => c.ClassId).Distinct();
+            Assert.That(classes, Is.SubsetOf(new[] { "rogue", "warrior", "mage", "neutral" }));
+            foreach (var card in RunContent.Cards)
+                Assert.That(CardArtAnimations.For(g.Art, card.Id), Is.Not.Null, card.Id + ": every card of the pool is animated");
+        }
+
+        [Test] public void TheStatusCardsAndTheTokenAreAnimated()
+        {
+            var (g, _) = Game();
+            foreach (var id in Status)
+            {
+                if (id.StartsWith("status_", StringComparison.Ordinal))
+                    Assert.That(CombatState.StatusCard(id).Id, Is.EqualTo(id), id + " is a real status card");
                 var anim = CardArtAnimations.For(g.Art, id);
                 Assert.That(anim, Is.Not.Null, id);
                 Assert.That((anim.Frames, anim.Fps, anim.Duration), Is.EqualTo((24, 12f, 2f)), id);
@@ -286,6 +349,29 @@ namespace LastWish.Tests
             }
         }
 
+        private static CardDefinition StatusOrToken(string id) => id.StartsWith("status_", StringComparison.Ordinal)
+            ? CombatState.StatusCard(id)
+            : new CardDefinition(id, "Daga Oculta", 0, 0, 0, playOnDraw: true, kind: CardKind.Attack);
+
+        [Test] public void TheMageLootNeutralAndStatusCardsAreDrawnBehindAHollowFaceToo()
+        {
+            var cards = MageLoot.Concat(Neutral).Select(id => RunContent.Cards.First(c => c.Id == id))
+                .Concat(Status.Select(StatusOrToken)).ToArray();
+            for (var i = 0; i < cards.Length; i++)
+            {
+                var id = cards[i].Id;
+                var (g, render) = Game();
+                g.Time = 1.1f;
+                CardWidget.DrawAt(g.Canvas, g, cards[i], 640, 600, Fresh(171 + i), 1.3f, 3f);   // 171..229: a fresh face per card
+                var screen = render.Quads.Where(q => q.target == null).ToList();
+                var art = screen.FindIndex(q => q.tex == "Cards/Anim/" + id);
+                var halo = screen.FindIndex(q => q.tex == "Cards/Anim/" + id + "_halo");
+                var face = screen.FindIndex(q => q.tex != null && q.tex.StartsWith("card_face_"));
+                Assert.That(art >= 0 && art < halo && halo < face, Is.True, id + ": art, light, then the face over them");
+                Assert.That(render.Quads.Any(q => q.tex == "Cards/Art/" + id), Is.False, id + ": the old still is not used");
+            }
+        }
+
         [Test] public void TiltedAndScaledHandCardsAnimateToo()
         {
             var (g, render) = Game();
@@ -310,13 +396,13 @@ namespace LastWish.Tests
             Assert.That(anim.Frame(anim.Still).Texture.Key, Is.EqualTo("Cards/Anim/esquiva_base"));
         }
 
-        [Test] public void OtherCardsAreUnchanged()
+        [Test] public void CardsWithoutASheetAreUnchanged()
         {
             var (g, render) = Game();
-            var card = RunContent.Cards.First(c => c.Id == NotYetAnimated);
+            var card = new CardDefinition("test_sin_animacion", "Prueba", 1, 5, 0, kind: CardKind.Attack);   // no sheet, no still
             CardWidget.Draw(g.Canvas, g, card, 100, 300, Fresh(44));
-            Assert.That(render.Quads.Any(q => q.tex != null && q.tex.StartsWith("Cards/Anim/")), Is.False);
-            Assert.That(render.Quads.Any(q => q.target != null && q.tex == "Cards/Art/" + NotYetAnimated), Is.EqualTo(g.Art.HasCardArt(NotYetAnimated)));
+            Assert.That(render.Quads.Any(q => q.tex != null && q.tex.StartsWith("Cards/Anim/")), Is.False, "nothing animated is drawn");
+            Assert.That(render.Quads.Any(q => q.target == null), Is.True, "the card is still drawn");
         }
 
         [Test] public void UnaffordableAndFadingCardsDimTheLight()
