@@ -167,13 +167,20 @@
           if (aux.T) aux.T[i] = s.t;
           if (aux.V) aux.V[i] = ((px - s.x) * s.nx + (py - s.y) * s.ny) / Math.max(0.5, s.r);
         }
-      // the centre line stays one 4-connected path however thin it gets
+      // the centre line stays one 4-connected path however thin it gets (samples further apart than a pixel are joined
+      // by a line, and every diagonal step gets its corner)
       let prev = null;
+      const mark = (q, s) => {
+        const i = idx(q[0], q[1]); if (i < 0 || (free && !free(i) && lab[i] !== L)) return;
+        if (lab[i] !== L) { lab[i] = L; took.push(i); if (aux.T) aux.T[i] = s.t; if (aux.V) aux.V[i] = 0; }
+      };
       for (const s of S) {
         const p = [Math.floor(s.x), Math.floor(s.y)];
-        for (const q of prev && p[0] !== prev[0] && p[1] !== prev[1] ? [[p[0], prev[1]], p] : [p]) {
-          const i = idx(q[0], q[1]); if (i < 0 || (free && !free(i) && lab[i] !== L)) continue;
-          if (lab[i] !== L) { lab[i] = L; took.push(i); if (aux.T) aux.T[i] = s.t; if (aux.V) aux.V[i] = 0; }
+        const path = prev ? line(prev[0], prev[1], p[0], p[1]) : [p];
+        let last = prev;
+        for (const q of path) {
+          if (last && q[0] !== last[0] && q[1] !== last[1]) mark([q[0], last[1]], s);
+          mark(q, s); last = q;
         }
         prev = p;
       }

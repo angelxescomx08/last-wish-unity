@@ -254,7 +254,11 @@ efectos y la API de fotogramas que lee el exportador), `page.js` y `page.css` (e
 figura entera en cada fotograma. Con el kit: **el Murciélago Vampiro** (`bat.html`, alas con brazo, muñeca y tres dedos por
 fotograma), **la Seta Explosiva** (`bomb.html`, sombrero con verrugas y mecha encendida; su explosión acaba vacía), **el
 Gólem de Musgo** (`golem.html`), **el Acólito de Ceniza** (`acolyte.html`, máscara de porcelana e incensario con cadena),
-**el Diablillo** (`imp.html`) y **el Mímico** (`mimic.html`). Los demás enemigos siguen con sus hojas anteriores hasta
+**el Diablillo** (`imp.html`) y **el Mímico** (`mimic.html`); también los élites y jefes originales: **el Verdugo**
+(`executioner.html`), **la Bruja del Pantano** (`hag.html`), **la Gárgola** (`gargoyle.html`), **el Minotauro**
+(`minotaur.html`), **el Escorpión Rey** (`scorpion.html`), **la Reina Micélida** (`mycelid.html`), **la Tejedora**
+(`weaver.html`) y **el Caballero Hueco** (`knight.html`; sus espadas flotantes `knight_blade.png` las sigue moviendo el
+juego). Los demás enemigos siguen con sus hojas anteriores hasta
 rehacerlos; una página que solo tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe.
 
 ```powershell

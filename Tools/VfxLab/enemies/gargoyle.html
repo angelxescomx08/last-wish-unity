@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite de la Gárgola</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #f2b35e; }</style>
+
+<div class="page">
+  <header>
+    <h1>La <span>Gárgola</span></h1>
+    <p class="lede">Élite de Last Wish dibujada con código, con el método de los héroes. En cada fotograma la figura entera —el torso de piedra agazapado, la cabeza de demonio con cuernos y fauces, los brazos con garras apoyados en el suelo, las patas traseras, la cola y las dos alas de piedra— es una sola silueta con un único contorno. Cada miembro, la cola y cada ala (muñeca y dedos) se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 192×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="gargoyle-art">
+/* La Gárgola drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the far
+   wing and far limbs, the tail (a curved spine written per frame), the hind legs crouched, the torso (a spine from the hips
+   up to the chest, its widths written per frame), the demon's head with its horns, brow, ears and fanged jaw, the arms
+   down to their claws on the floor, the near wing (wrist, three fingers and the stone membrane between them). Stone that
+   cracks with an amber light inside when it wakes. One outline; nothing is tweened or rotated at play time. Two layers:
+   paint and light (the eyes and the cracks). 192x124 cells, it crouches on the shadow line (row 120) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 192, CH = 124, GROUND = 120, ROOT_X = 120, Z = 1.55;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  const RAMP = {
+    stone: ramp(['#16151f', '#22202f', '#302d41', '#423e56', '#58536e', '#716b88', '#8f89a6']),
+    memb: ramp(['#14131c', '#1e1c29', '#2a2738', '#38344a', '#47425c']),
+    horn: ramp(['#3a332c', '#5a4e42', '#7d6d5a', '#a39077', '#c9b597'])
+  };
+  const AMBER = ramp(['#3a1d08', '#7a3e10', '#c46f1c', '#f2b35e', '#ffe6b0']);
+  const LA = [1.0, 0.66, 0.25];
+  const AX = { core: K.white, col: AMBER[3], edge: AMBER[2], light: LA };
+
+  const L_ = {}; ['EMPTY', 'MEMB_B', 'BONE_B', 'LIMB_B', 'TAIL', 'LEG', 'BODY', 'HEAD', 'MOUTH', 'FANG', 'HORN', 'LIMB', 'CLAW', 'MEMB', 'BONE'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y: where it crouches (y < 0 rises); torso: the spine's four points [u (towards the hero), d (height)] in body units
+  // from the hips' place on the floor, widths [hips, belly, chest]; head [u, d] and tilt (degrees, + towards the hero),
+  // jaw (degrees); arms [near, far]: shoulder-to-claw spine points [u, d] (absolute), claws [angle, hook, length];
+  // legs [near, far]: hip-to-foot spine points; tail: spine points from the hips; wn / wf: the wings (s, e, w, fingers, bil)
+  // in outward units from the shoulder blade; cracks: the amber light inside the stone (0..1); eyes; flash; fade.
+  const IDLE = { x: 0, y: 0, jaw: 6, tilt: 0, eyes: 1, cracks: 0.25, flash: 0, fade: 0 };
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), HA = new Float32Array(N), HB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const W = (u, d) => [gx - u * Z, gy - d * Z];
+    const empty = i => lab[i] === 0;
+    const limb = (L, pts, w0, w1, free) => { const S = R.spine(pts.map(q => W(...q)), t => lerp(w0, w1, t) * Z, 36); R.fillSpine(lab, L, S, free, { T, V }); return S; };
+    const claws = (S, cl, L, free) => { const e = S[S.length - 1]; cl.forEach(([deg, hook, len]) => R.stroke(lab, L, e.x, e.y, Math.PI - rad(deg), hook, len * Z, 0.85, 0.42, free, T)); return [e.x, e.y]; };
+    const wing = (w, near) => {
+      const sh = W(...p.torso.p[3].map((v, k) => v + (k === 0 ? -4 : 3))), fs = near ? 1 : 0.82;
+      const S = o => [sh[0] + (o[0] - w.s[0]) * fs * Z, sh[1] + (o[1] - w.s[1]) * Z];
+      const arm = [w.s, [lerp(w.s[0], w.e[0], 0.75), lerp(w.s[1], w.e[1], 0.75)], [lerp(w.e[0], w.w[0], 0.3), lerp(w.e[1], w.w[1], 0.3)], w.w].map(S);
+      const fingers = w.f.map(([a, l, h]) => { const pts = []; let ox = w.w[0], oy = w.w[1]; for (let s = 0; s <= l; s += 0.4) { const v = s / l, an = rad(a) + h * 2 * Math.pow(v, 1.4); pts.push(S([ox, oy])); ox += Math.cos(an) * 0.4; oy += Math.sin(an) * 0.4; } return pts; });
+      const wr = S(w.w), tips = fingers.map(f => f[f.length - 1]), hip = W(p.torso.p[1][0] - 3, p.torso.p[1][1] + 2);
+      const scal = (A, Bp, depth) => { const mx = (A[0] + Bp[0]) / 2, my = (A[1] + Bp[1]) / 2, cx = mx + (wr[0] - mx) * depth, cy = my + (wr[1] - my) * depth, o = []; for (let k = 1; k <= 10; k++) { const t = k / 10, s = 1 - t; o.push([s * s * A[0] + 2 * s * t * cx + t * t * Bp[0], s * s * A[1] + 2 * s * t * cy + t * t * Bp[1]]); } return o; };
+      const armS = R.spine(arm, t => (2.4 - 1.0 * t) * Z * fs, 24);
+      const poly = [sh, ...armS.map(s => [s.x, s.y]), ...fingers[0]];
+      for (let j = 0; j < tips.length - 1; j++) poly.push(...scal(tips[j], tips[j + 1], w.bil * 0.5));
+      poly.push(...scal(tips[tips.length - 1], hip, w.bil * 0.35));
+      const LM = near ? L_.MEMB : L_.MEMB_B, LB = near ? L_.BONE : L_.BONE_B;
+      // (in flight the near wing beats in front of the body: wingFront)
+      const fr = near ? (i => lab[i] === 0 || lab[i] === L_.MEMB_B || lab[i] === L_.BONE_B || lab[i] === L_.TAIL || lab[i] === L_.LIMB_B || (p.wingFront && (lab[i] === L_.BODY || lab[i] === L_.LEG))) : empty;
+      R.fillRegion(lab, LM, poly, fr, (i, x, y) => { T[i] = Math.hypot(x - wr[0], y - wr[1]) / (w.f[0][1] * Z); });
+      const fb = i => fr(i) || lab[i] === LM;
+      fingers.forEach(pts => R.fillSpine(lab, LB, pts.map((q, k) => ({ x: q[0], y: q[1], r: 0.7, t: k / pts.length, tx: 0, ty: 0, nx: 0, ny: 1 })), fb, { T }));
+      R.fillSpine(lab, LB, armS, fb, { T });
+      R.stroke(lab, LB, wr[0], wr[1], -Math.PI / 2 - 0.5, -0.7, 3 * Z, 0.8, 0.45, fb, T);
+    };
+    wing(p.wf, false);
+    const farArm = limb(L_.LIMB_B, p.arms[1].p, 2.6, 1.9, empty); claws(farArm, p.arms[1].claws, L_.LIMB_B, empty);
+    limb(L_.LIMB_B, p.legs[1], 3.6, 2.2, empty);
+    limb(L_.TAIL, p.tail, 2.0, 0.65, empty);
+    // the arrowhead at the tail's tip
+    { const tS = p.tail.map(q => W(...q)), tip = tS[3], dir = Math.atan2(tS[3][1] - tS[2][1], tS[3][0] - tS[2][0]);
+      for (let yy = Math.floor(tip[1] - 6); yy <= tip[1] + 6; yy++) for (let xx = Math.floor(tip[0] - 6); xx <= tip[0] + 6; xx++) { const i = idx(xx, yy); if (i < 0 || !empty(i)) continue; const qx = xx + 0.5 - tip[0], qy = yy + 0.5 - tip[1], a = (qx * Math.cos(dir) + qy * Math.sin(dir)) / Z, b = (-qx * Math.sin(dir) + qy * Math.cos(dir)) / Z; if (a > -0.5 && a < 3.6 && Math.abs(b) < (a < 1.2 ? 0.4 + a * 1.2 : 1.8 - (a - 1.2) * 0.75)) lab[i] = L_.TAIL; } }
+    // the torso: a spine with its widths (haunch, belly, chest)
+    const [w0, w1, w2] = p.torso.w;
+    R.fillSpine(lab, L_.BODY, R.spine(p.torso.p.map(q => W(...q)), t => (t < 0.5 ? lerp(w0, w1, t / 0.5) : lerp(w1, w2, (t - 0.5) / 0.5)) * Z, 40), null, { T, V });
+    limb(L_.LEG, p.legs[0], 4.0, 2.4, i => lab[i] !== L_.HEAD);
+    // the head: a demon's skull with a heavy brow, a snout, a jaw that opens about its hinge, ears and horns
+    const [hx, hy] = W(...p.head), ht = rad(p.tilt), hc = Math.cos(ht), hs = Math.sin(ht), ja = rad(p.jaw);
+    for (let yy = Math.floor(hy - 20); yy <= hy + 20; yy++) for (let xx = Math.floor(hx - 22); xx <= hx + 20; xx++) {
+      const i = idx(xx, yy); if (i < 0 || yy >= GROUND) continue;
+      const du = (hx - xx - 0.5) / Z, dd = (hy - yy - 0.5) / Z, a = du * hc - dd * hs, b = du * hs + dd * hc;
+      HA[i] = a; HB[i] = b;
+      let L = 0;
+      if ((a / 6.2) ** 2 + ((b - 0.6) / 5.4) ** 2 <= 1) L = L_.HEAD;                                         // the skull
+      if (a > 2 && a < 10 && b > -3.6 && b < 1.6 - 0.25 * (a - 2)) L = L_.HEAD;                             // the snout
+      const ra = a - 0, rb = b + 1.8, ca = ra * Math.cos(ja) + rb * Math.sin(ja), cb = -ra * Math.sin(ja) + rb * Math.cos(ja);
+      if (ca > 0 && ca < 9.2 && cb < 0 && cb > -2.4 + 0.12 * ca) L = L_.HEAD;                               // the jaw
+      else if (p.jaw > 8 && b < -1.4 && cb > 0 && a > 1.5 && a < 9.5) L = L_.MOUTH;
+      if (L) { lab[i] = L; }
+    }
+    const H = (a, b) => [hx - (a * hc + b * hs) * Z, hy - (-a * hs + b * hc) * Z];
+    // fangs, the ear and the horns
+    for (const fa of [8.2, 4.6]) { const [qx, qy] = H(fa, -1.6); R.stroke(lab, L_.FANG, qx, qy, Math.PI / 2 + ht * 0.0, 0, (1.4 + 0.08 * p.jaw) * Z, 0.6, 0.4, i => lab[i] === L_.MOUTH || lab[i] === 0, T); }
+    R.fillSpine(lab, L_.HEAD, R.spine([H(-3, 3), H(-6, 4.5), H(-8.5, 6.5), H(-10.5, 8.5)], t => Math.max(0.62, 2.2 * (1 - t) * Z), 20), i => lab[i] === 0 || lab[i] === L_.MEMB_B || lab[i] === L_.BONE_B, { T });
+    [[1.6, 4.4], [-1.6, 4.0]].forEach(([a0, b0], j) => R.fillSpine(lab, L_.HORN, R.spine([H(a0, b0), H(a0 + 0.8, b0 + 5), H(a0 - 2.5, b0 + 9), H(a0 - 7, b0 + 10)], t => Math.max(0.62, (1.7 - 0.2 * j) * (1 - t) ** 0.7 * Z), 30), j ? (i => lab[i] === 0 || lab[i] === L_.MEMB_B || lab[i] === L_.BONE_B) : (i => lab[i] !== L_.HORN || true), { T }));
+    const nearArm = limb(L_.LIMB, p.arms[0].p, 2.9, 2.1, i => lab[i] !== L_.MOUTH && lab[i] !== L_.FANG); const clawN = claws(nearArm, p.arms[0].claws, L_.CLAW, i => lab[i] !== L_.HEAD);
+    wing(p.wn, true);
+    const lost = R.keep(lab, W(...p.torso.p[1]));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 46 - 4 : -99);
+    return { p, lab, lab0, T, V, HA, HB, gx, gy, W, H, lost, clawN, eyes: [H(3.6, 1.6), H(0.6, 1.8)], mouth: H(8, -2), chest: W(...p.torso.p[3]), body: W(...p.torso.p[2]) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const noise = i => vnoise((i % CW) * 0.45, ((i / CW) | 0) * 0.45) - 0.5;
+    const crack = i => { const v = vnoise((i % CW) * 0.11 + 5, ((i / CW) | 0) * 0.11); return Math.abs(v - 0.5) < 0.018; };
+    const mB = z(L_.MEMB_B), bB = z(L_.BONE_B), limbB = z(L_.LIMB_B), tail = z(L_.TAIL), leg = z(L_.LEG), body = z(L_.BODY), head = z(L_.HEAD), mouth = z(L_.MOUTH), fang = z(L_.FANG), horn = z(L_.HORN), limb = z(L_.LIMB), claw = z(L_.CLAW), mem = z(L_.MEMB), bone = z(L_.BONE);
+    paintZone(c, mB, RAMP.memb, i => 0.3 - 0.15 * T[i], 0.5); paintZone(c, bB, RAMP.stone, () => 0.35, 0.4);
+    paintZone(c, limbB, RAMP.stone, i => 0.22 - 0.1 * V[i], 0.5);
+    paintZone(c, tail, RAMP.stone, i => 0.45 - 0.25 * V[i], 0.5);
+    paintZone(c, body, RAMP.stone, i => 0.62 - 0.28 * V[i] + 0.12 * noise(i), 0.55);
+    paintZone(c, leg, RAMP.stone, i => 0.55 - 0.3 * V[i] + 0.1 * noise(i), 0.55);
+    put(c, and(body, or(nb(leg, 1, 0), nb(leg, -1, 0), nb(leg, 0, -1))), K.ink);
+    paintZone(c, head, RAMP.stone, i => 0.66 + 0.04 * F.HA[i] + 0.04 * F.HB[i] + 0.1 * noise(i), 0.55);
+    put(c, and(head, R.mask((x, y, i) => F.HB[i] > 2.4 && F.HB[i] < 3.4 && F.HA[i] > -1.5 && F.HA[i] < 6)), RAMP.stone[6]);   // the brow
+    put(c, and(head, R.mask((x, y, i) => F.HB[i] > 0.2 && F.HB[i] < 2.4 && F.HA[i] > -0.5 && F.HA[i] < 5.5)), RAMP.stone[1]);   // the deep sockets
+    put(c, mouth, K.void1); put(c, fang, RAMP.stone[6]);
+    paintZone(c, horn, RAMP.horn, i => 0.3 + 0.6 * T[i], 0.5);
+    paintZone(c, limb, RAMP.stone, i => 0.72 - 0.3 * V[i] + 0.1 * noise(i), 0.55);
+    put(c, and(or(body, leg, head), or(nb(limb, 1, 0), nb(limb, -1, 0), nb(limb, 0, -1))), K.ink);
+    paintZone(c, claw, RAMP.stone, i => 0.5 + 0.4 * T[i], 0.4);
+    paintZone(c, mem, RAMP.memb, i => 0.62 - 0.25 * T[i] + 0.06 * noise(i), 0.6);
+    paintZone(c, bone, RAMP.stone, i => 0.66 - 0.2 * T[i], 0.4);
+    put(c, and(mem, nb(bone, 0, -1)), RAMP.memb[1]);
+    // the amber light in its cracks (it wakes)
+    const ck = p.cracks * (1 - p.fade);
+    if (ck > 0.02) { const cr = and(or(body, leg, limb, head), R.mask((x, y, i) => crack(i))); put(c, cr, ck > 0.6 ? AMBER[3] : ck > 0.35 ? AMBER[2] : AMBER[1]); add(g, cr, LA, 0.45 * ck); }
+    const fig = and(m, not(mouth), not(fang), not(claw), not(mB), not(bB), not(limbB));
+    R.rims(c, g, m, fig, { topTo: F.gx + 10, topOnly: or(mem, bone, tail, horn) });
+    // eyes: amber embers in the sockets
+    // Petrificar: the whole figure goes to dull grey stone (its paint is pulled to a cold grey of its own lightness)
+    if (p.stone > 0) for (let i = 0; i < N; i++) if (m[i]) { const o = i * 4, l = 0.3 * c.px[o] + 0.59 * c.px[o + 1] + 0.11 * c.px[o + 2], k = p.stone * 0.85; c.px[o] += (l * 0.95 - c.px[o]) * k; c.px[o + 1] += (l * 0.97 - c.px[o + 1]) * k; c.px[o + 2] += (l * 1.12 - c.px[o + 2]) * k; }
+    const ek = p.eyes * (1 - p.fade) * (1 - 0.9 * (p.stone || 0));
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => {
+      [[0, 0], [-1, 0], [1, 0]].slice(0, k === 0 ? 3 : 2).forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.HEAD) return;
+        putPx(c, ex + dx, ey + dy, j === 0 ? AMBER[4] : AMBER[3]); addPx(g, ex + dx, ey + dy, LA, (j === 0 ? 1.0 : 0.55) * ek);
+      });
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, RAMP.stone[5], AMBER[2], LA, 0.3);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: the torso's spine and the head, both arms down to each claw, both legs,
+  // the tail's curve and both wings (wrist and fingers) are written for that frame; in flight the wings are drawn from the
+  // wingbeat table below, one drawing per frame. Nothing is interpolated or rotated at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  const Wg = (s, e, w, f, bil) => ({ s, e, w, f, bil });
+  // the folded wings of the crouch, the wings flung open, and a wingbeat of six drawings for flight
+  const FOLD_N = Wg([0, 0], [3, -9], [5, -17], [[35, 17, 0.1], [68, 15, 0.06], [100, 12, 0.03]], 0.55), FOLD_F = Wg([0, 0], [5, -9], [8, -16], [[25, 16, 0.1], [58, 14, 0.06], [90, 11, 0.03]], 0.58);
+  const OPEN_N = Wg([0, 0], [6, -9], [12, -15], [[-40, 17, 0.14], [0, 15, 0.08], [40, 12, 0.04]], 0.35), OPEN_F = Wg([0, 0], [7, -8], [14, -11], [[-25, 16, 0.14], [15, 14, 0.08], [55, 11, 0.04]], 0.38);
+  const BEAT = [
+    [Wg([0, 0], [5, -10], [9, -18], [[-60, 17, 0.14], [-20, 15, 0.08], [20, 12, 0.03]], 0.4), Wg([0, 0], [6, -10], [11, -16], [[-45, 16, 0.14], [-5, 14, 0.08], [35, 11, 0.03]], 0.42)],
+    [Wg([0, 0], [7, -6], [13, -8], [[-20, 17, 0.12], [15, 15, 0.06], [50, 12, 0.02]], 0.32), Wg([0, 0], [8, -5], [14, -6], [[-10, 16, 0.12], [25, 14, 0.06], [60, 11, 0.02]], 0.34)],
+    [Wg([0, 0], [7, -1], [12, 2], [[15, 16, 0.2], [50, 14, 0.1], [85, 11, 0.03]], 0.4), Wg([0, 0], [8, 0], [13, 3], [[25, 15, 0.2], [60, 13, 0.1], [95, 10, 0.03]], 0.42)],
+    [Wg([0, 0], [5, 1], [8, 4], [[60, 15, -0.2], [90, 13, -0.1], [120, 10, -0.03]], 0.6), Wg([0, 0], [6, 1], [9, 4], [[70, 14, -0.2], [100, 12, -0.1], [130, 9, -0.03]], 0.62)],
+    [Wg([0, 0], [4, -5], [6, -9], [[60, 15, -0.25], [90, 13, -0.12], [120, 10, -0.03]], 0.58), Wg([0, 0], [5, -5], [7, -8], [[70, 14, -0.25], [100, 12, -0.12], [130, 9, -0.03]], 0.6)],
+    [Wg([0, 0], [4, -9], [7, -16], [[-10, 16, 0.08], [30, 14, 0.04], [70, 11, 0.02]], 0.5), Wg([0, 0], [5, -9], [8, -15], [[0, 15, 0.08], [40, 13, 0.04], [80, 10, 0.02]], 0.52)]
+  ];
+  const SWEPT = [Wg([0, 0], [7, -7], [14, -10], [[20, 17, -0.1], [45, 15, -0.06], [70, 12, -0.02]], 0.5), Wg([0, 0], [8, -6], [15, -8], [[28, 16, -0.1], [53, 14, -0.06], [78, 11, -0.02]], 0.52)];
+  const CROUCH = (o = {}) => Object.assign({
+    torso: { p: [[-7, 9], [-4, 15], [0, 22], [3, 28]], w: [8, 8.2, 7.6] }, head: [8.5, 34], tilt: 4, jaw: 6,
+    arms: [{ p: [[6, 27], [10, 18], [12, 9], [13.5, 1.6]], claws: [[0, 0.3, 3.0], [30, 0.4, 2.8], [-20, 0.3, 2.6]] }, { p: [[0, 27], [4, 18], [6, 9], [7.5, 1.6]], claws: [[0, 0.3, 2.8], [30, 0.4, 2.6]] }],
+    legs: [[[-5, 12], [1, 9], [0, 4], [3, 1.5]], [[-8, 12], [-3, 9], [-4, 4], [-1.5, 1.5]]],
+    tail: [[-9, 8], [-14, 5], [-18, 10], [-21, 15]], wn: FOLD_N, wf: FOLD_F }, o);
+  /** In flight: the body level, the legs and tail trailing, the claws reaching by `reach` (0 tucked .. 1 at full stretch),
+      the wings from the wingbeat table (k), or swept back in a dive (k < 0). */
+  const FLY = (o, k, reach, dive = 0) => {
+    const a = dive * 18, tor = [[-8, 14 + dive * 3], [-3, 16 + dive * 2], [3, 18], [8, 20 - dive * 3]];
+    return Object.assign({ wingFront: 1, torso: { p: tor, w: [7.4, 8, 7.4] }, head: [13 + dive * 2, 23 - dive * 4], tilt: 10 + a, jaw: 8 + 20 * reach,
+      arms: [{ p: [[9, 19 - dive * 2], [13 + 4 * reach, 17 - dive * 3], [17 + 6 * reach, 14 - dive * 4 - 2 * reach], [20 + 8 * reach, 12 - dive * 5 - 3 * reach]], claws: [[-30 + 40 * reach, 0.5, 3.4], [0 + 40 * reach, 0.5, 3.6], [30 + 40 * reach, 0.5, 3.2]] },
+             { p: [[4, 18], [8 + 2 * reach, 15], [11 + 4 * reach, 12 - dive * 3], [13 + 6 * reach, 10 - dive * 4]], claws: [[20, 0.4, 2.8], [50, 0.4, 2.6]] }],
+      legs: [[[-6, 13], [-10, 11], [-13, 9 + dive * 2], [-16, 9 + dive * 3]], [[-8, 13], [-12, 12], [-15, 11 + dive * 2], [-18, 11 + dive * 3]]],
+      tail: [[-9, 14], [-15, 15 + dive * 2], [-20, 13 + dive * 4], [-25, 15 + dive * 6]],
+      wn: k < 0 ? SWEPT[0] : BEAT[k][0], wf: k < 0 ? SWEPT[1] : BEAT[k][1] }, o);
+  };
+  /** The idle: crouched and still as a statue, it breathes slowly (the chest rises a pixel), the wings shift on its back,
+      the tail's tip twitches, the amber in its cracks pulses. */
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), br = Math.round(s);
+    return withP(IDLE, CROUCH({ cracks: 0.25 + 0.1 * Math.sin(2 * a), eyes: 1 + 0.1 * Math.sin(2 * a),
+      torso: { p: [[-7, 9], [-4, 15], [0, 22 + br * 0.5], [3, 28 + br]], w: [8, 8.2, 7.6] }, head: [8.5, 34 + br],
+      arms: [{ p: [[6, 27 + br], [10, 18], [12, 9], [13.5, 1.6]], claws: [[0, 0.3, 3.0], [30, 0.4, 2.8], [-20, 0.3, 2.6]] }, { p: [[0, 27 + br], [4, 18], [6, 9], [7.5, 1.6]], claws: [[0, 0.3, 2.8], [30, 0.4, 2.6]] }],
+      tail: [[-9, 8], [-14, 5], [-18, 10 + Math.round(s * 1.5)], [-21, 15 + 2 * Math.sin(a + 1)]],
+      wn: Wg([0, 0], [3, -9], [5, -17 - br * 0.5], [[35, 17, 0.1], [68, 15, 0.06], [100, 12, 0.03]], 0.55), wf: Wg([0, 0], [5, -9], [8, -16 - br * 0.5], [[25, 16, 0.1], [58, 14, 0.06], [90, 11, 0.03]], 0.58) }));
+  }
+  const REAR = (o) => CROUCH(Object.assign({ torso: { p: [[-7, 9], [-3, 16], [2, 24], [6, 30]], w: [8, 8.2, 7.6] }, head: [12, 36], tilt: 14, jaw: 26, wn: OPEN_N, wf: OPEN_F,
+    legs: [[[-5, 12], [2, 9], [1, 4], [4, 1.5]], [[-8, 12], [-3, 9], [-5, 4], [-3, 1.5]]], tail: [[-9, 8], [-15, 9], [-19, 15], [-20, 22]] }, o));
+  const NEAR = (p, claws) => ({ p, claws }), FARA = { p: [[3, 28], [6, 21], [8, 13], [9, 5]], claws: [[20, 0.4, 2.8], [50, 0.4, 2.6]] };
+  const POSES = {
+    // Zarpazo de Piedra: it rears back and raises its near claw, lunges and rakes the hero on frame 3 (the arm's smear),
+    // the claw follows through low and it settles back into its crouch
+    attack: [
+      REAR({ x: 2, cracks: 0.5, eyes: 1.3, jaw: 14, tilt: 2, arms: [NEAR([[9, 29], [12, 33], [14, 38], [13, 42]], [[-110, 0.5, 3.4], [-80, 0.5, 3.6], [-50, 0.5, 3.2]]), FARA] }),
+      REAR({ x: 0, cracks: 0.65, eyes: 1.5, jaw: 20, tilt: 6, arms: [NEAR([[9, 29], [13, 33], [17, 36], [19, 37]], [[-70, 0.5, 3.6], [-40, 0.5, 3.8], [-10, 0.5, 3.4]]), FARA] }),
+      REAR({ x: -6, cracks: 0.75, eyes: 1.6, jaw: 26, tilt: 14, arms: [NEAR([[11, 30], [17, 31], [22, 30], [26, 27]], [[-40, 0.4, 3.8], [-10, 0.4, 4.0], [20, 0.4, 3.6]]), FARA] }),
+      REAR({ x: -8, cracks: 0.8, eyes: 1.6, jaw: 26, tilt: 14, arms: [NEAR([[11, 30], [17, 31], [23, 29], [28, 25]], [[-30, 0.6, 4], [0, 0.6, 4.2], [30, 0.6, 3.6]]), FARA] }),
+      REAR({ x: -8, cracks: 0.7, eyes: 1.5, jaw: 20, tilt: 12, arms: [NEAR([[11, 29], [16, 26], [20, 21], [22, 16]], [[30, 0.5, 3.6], [60, 0.5, 3.8], [90, 0.5, 3.4]]), FARA] }),
+      REAR({ x: -6, cracks: 0.55, eyes: 1.3, jaw: 14, tilt: 9, arms: [NEAR([[10, 29], [14, 23], [16, 15], [17, 8]], [[20, 0.4, 3.2], [50, 0.4, 3.0], [0, 0.3, 2.8]]), FARA], wn: Wg([0, 0], [5, -9], [9, -16], [[0, 17, 0.12], [35, 15, 0.07], [70, 12, 0.03]], 0.45) }),
+      CROUCH({ x: -3, cracks: 0.4, eyes: 1.2, torso: { p: [[-7, 9], [-3.5, 15.5], [1, 22.5], [4, 28.5]], w: [8, 8.2, 7.6] }, head: [9.5, 34.5], tilt: 6, jaw: 10 }),
+      CROUCH({ x: -1, cracks: 0.32, eyes: 1.1, head: [9, 34], jaw: 7 }),
+      CROUCH({ cracks: 0.28, eyes: 1.05 })
+    ],
+    // Picado: it leaps up and beats into the air, hovers, then swoops on the hero three times, claws first (frames 6, 9
+    // and 12), climbing away between them, and glides back down onto its perch
+    dive: [
+      CROUCH({ y: 1, cracks: 0.5, eyes: 1.3, torso: { p: [[-7, 8], [-4, 13], [0, 19], [3, 25]], w: [8.2, 8.4, 7.8] }, head: [8.5, 30], wn: BEAT[0][0], wf: BEAT[0][1] }),
+      FLY({ x: 1, y: -8, cracks: 0.6, eyes: 1.4 }, 1, 0),
+      FLY({ x: 2, y: -18, cracks: 0.6, eyes: 1.4 }, 2, 0),
+      FLY({ x: 4, y: -24, cracks: 0.65, eyes: 1.5 }, 4, 0),
+      FLY({ x: 4, y: -27, cracks: 0.7, eyes: 1.6 }, 0, 0.2),
+      FLY({ x: -10, y: -16, cracks: 0.75, eyes: 1.7 }, -1, 0.6, 0.6),
+      FLY({ x: -24, y: -5, cracks: 0.85, eyes: 1.8 }, -1, 1, 0.8),
+      FLY({ x: -16, y: -17, cracks: 0.75, eyes: 1.6 }, 1, 0.3),
+      FLY({ x: -12, y: -12, cracks: 0.75, eyes: 1.6 }, -1, 0.6, 0.6),
+      FLY({ x: -26, y: -3, cracks: 0.85, eyes: 1.8 }, -1, 1, 0.8),
+      FLY({ x: -18, y: -16, cracks: 0.75, eyes: 1.6 }, 2, 0.3),
+      FLY({ x: -12, y: -12, cracks: 0.8, eyes: 1.7 }, -1, 0.7, 0.6),
+      FLY({ x: -26, y: -4, cracks: 0.9, eyes: 1.9 }, -1, 1, 0.9),
+      FLY({ x: -16, y: -18, cracks: 0.75, eyes: 1.6 }, 4, 0.2),
+      FLY({ x: -8, y: -22, cracks: 0.65, eyes: 1.5 }, 0, 0),
+      FLY({ x: -2, y: -18, cracks: 0.55, eyes: 1.4 }, 1, 0),
+      FLY({ x: 0, y: -10, cracks: 0.45, eyes: 1.3 }, 2, 0),
+      CROUCH({ y: -2, cracks: 0.4, eyes: 1.2, wn: OPEN_N, wf: OPEN_F, jaw: 10 }),
+      CROUCH({ y: 1, cracks: 0.32, eyes: 1.1, torso: { p: [[-7, 8], [-4, 13.5], [0, 20], [3, 26]], w: [8.2, 8.4, 7.8] }, head: [8.5, 32] })
+    ],
+    // Petrificar: it hunches down and wraps its wings round itself, the amber dies and it turns to dull stone; it holds,
+    // then the stone cracks with light and it wakes
+    petrify: [
+      CROUCH({ cracks: 0.2, eyes: 0.9, stone: 0.15, head: [8, 32], wn: Wg([0, 0], [4, -8], [8, -13], [[60, 17, 0.12], [90, 15, 0.08], [120, 12, 0.04]], 0.6) }),
+      CROUCH({ y: 1, cracks: 0.12, eyes: 0.6, stone: 0.35, head: [7.5, 30], torso: { p: [[-7, 8], [-4, 13.5], [0, 20], [3, 26]], w: [8.2, 8.4, 7.8] }, wn: Wg([0, 0], [5, -6], [10, -8], [[80, 17, 0.14], [110, 15, 0.08], [140, 12, 0.04]], 0.65), wf: Wg([0, 0], [6, -7], [9, -11], [[60, 15, 0.1], [90, 13, 0.06], [120, 10, 0.03]], 0.62) }),
+      CROUCH({ y: 2, cracks: 0.05, eyes: 0.3, stone: 0.6, head: [7, 28], torso: { p: [[-7, 7], [-4, 12], [0, 18], [3, 24]], w: [8.4, 8.6, 8] }, wn: Wg([0, 0], [6, -4], [11, -4], [[100, 16, 0.16], [130, 14, 0.1], [160, 11, 0.04]], 0.7), wf: Wg([0, 0], [7, -6], [11, -9], [[70, 15, 0.1], [100, 13, 0.06], [130, 10, 0.03]], 0.65) }),
+      CROUCH({ y: 2, cracks: 0, eyes: 0.1, stone: 0.85, head: [7, 28], torso: { p: [[-7, 7], [-4, 12], [0, 18], [3, 24]], w: [8.4, 8.6, 8] }, wn: Wg([0, 0], [6, -3], [12, -2], [[110, 16, 0.16], [140, 14, 0.1], [170, 11, 0.04]], 0.72), wf: Wg([0, 0], [7, -6], [11, -9], [[70, 15, 0.1], [100, 13, 0.06], [130, 10, 0.03]], 0.65) }),
+      CROUCH({ y: 2, cracks: 0, eyes: 0, stone: 1, head: [7, 28], torso: { p: [[-7, 7], [-4, 12], [0, 18], [3, 24]], w: [8.4, 8.6, 8] }, wn: Wg([0, 0], [6, -3], [12, -2], [[110, 16, 0.16], [140, 14, 0.1], [170, 11, 0.04]], 0.72), wf: Wg([0, 0], [7, -6], [11, -9], [[70, 15, 0.1], [100, 13, 0.06], [130, 10, 0.03]], 0.65) }),
+      CROUCH({ y: 2, cracks: 0, eyes: 0, stone: 1, head: [7, 28], torso: { p: [[-7, 7], [-4, 12], [0, 18], [3, 24]], w: [8.4, 8.6, 8] }, wn: Wg([0, 0], [6, -3], [12, -2], [[110, 16, 0.16], [140, 14, 0.1], [170, 11, 0.04]], 0.72), wf: Wg([0, 0], [7, -6], [11, -9], [[70, 15, 0.1], [100, 13, 0.06], [130, 10, 0.03]], 0.65) }),
+      CROUCH({ y: 2, cracks: 0, eyes: 0, stone: 1, head: [7, 28], torso: { p: [[-7, 7], [-4, 12], [0, 18], [3, 24]], w: [8.4, 8.6, 8] }, wn: Wg([0, 0], [6, -3], [12, -2], [[110, 16, 0.16], [140, 14, 0.1], [170, 11, 0.04]], 0.72), wf: Wg([0, 0], [7, -6], [11, -9], [[70, 15, 0.1], [100, 13, 0.06], [130, 10, 0.03]], 0.65) }),
+      CROUCH({ y: 2, cracks: 0, eyes: 0, stone: 1, head: [7, 28], torso: { p: [[-7, 7], [-4, 12], [0, 18], [3, 24]], w: [8.4, 8.6, 8] }, wn: Wg([0, 0], [6, -3], [12, -2], [[110, 16, 0.16], [140, 14, 0.1], [170, 11, 0.04]], 0.72), wf: Wg([0, 0], [7, -6], [11, -9], [[70, 15, 0.1], [100, 13, 0.06], [130, 10, 0.03]], 0.65) }),
+      CROUCH({ y: 2, cracks: 0.9, eyes: 0.6, stone: 0.8, head: [7, 28], torso: { p: [[-7, 7], [-4, 12], [0, 18], [3, 24]], w: [8.4, 8.6, 8] }, wn: Wg([0, 0], [6, -3], [12, -2], [[110, 16, 0.16], [140, 14, 0.1], [170, 11, 0.04]], 0.72), wf: Wg([0, 0], [7, -6], [11, -9], [[70, 15, 0.1], [100, 13, 0.06], [130, 10, 0.03]], 0.65) }),
+      CROUCH({ y: 1, cracks: 1, eyes: 1.4, stone: 0.45, head: [8, 31], jaw: 14, torso: { p: [[-7, 8], [-4, 13.5], [0, 20], [3, 26]], w: [8.2, 8.4, 7.8] }, wn: Wg([0, 0], [5, -6], [10, -8], [[60, 17, 0.12], [90, 15, 0.08], [120, 12, 0.04]], 0.6) }),
+      CROUCH({ cracks: 0.7, eyes: 1.3, stone: 0.15, head: [8.5, 33], jaw: 10, wn: Wg([0, 0], [4, -8], [6, -15], [[40, 17, 0.1], [72, 15, 0.06], [104, 12, 0.03]], 0.56) }),
+      CROUCH({ cracks: 0.4, eyes: 1.1, head: [8.5, 34], jaw: 7 })
+    ],
+    // Despertar: it rears up with its wings flung wide and roars, the amber in its cracks blazing, then settles
+    cast: [
+      CROUCH({ cracks: 0.4, eyes: 1.2, head: [8.5, 34], jaw: 10 }),
+      REAR({ cracks: 0.6, eyes: 1.4, jaw: 18, arms: [NEAR([[10, 29], [13, 22], [15, 14], [16, 6]], [[10, 0.3, 3], [40, 0.4, 2.8], [-10, 0.3, 2.6]]), FARA] }),
+      REAR({ cracks: 0.85, eyes: 1.7, jaw: 32, tilt: 20, head: [12, 38], arms: [NEAR([[10, 29], [13, 22], [15, 14], [16, 6]], [[10, 0.3, 3], [40, 0.4, 2.8], [-10, 0.3, 2.6]]), FARA], wn: Wg([0, 0], [7, -11], [13, -19], [[-50, 18, 0.14], [-10, 16, 0.08], [30, 13, 0.04]], 0.3), wf: Wg([0, 0], [8, -10], [15, -15], [[-35, 17, 0.14], [5, 15, 0.08], [45, 12, 0.04]], 0.32) }),
+      REAR({ cracks: 1, eyes: 2, jaw: 36, tilt: 24, head: [12, 38.5], arms: [NEAR([[10, 29], [13, 22], [15, 14], [16, 6]], [[10, 0.3, 3], [40, 0.4, 2.8], [-10, 0.3, 2.6]]), FARA], wn: Wg([0, 0], [7, -11], [13, -19], [[-55, 18, 0.14], [-15, 16, 0.08], [25, 13, 0.04]], 0.28), wf: Wg([0, 0], [8, -10], [15, -15], [[-40, 17, 0.14], [0, 15, 0.08], [40, 12, 0.04]], 0.3) }),
+      REAR({ cracks: 1.1, eyes: 2.1, jaw: 38, tilt: 24, head: [12, 38.5], arms: [NEAR([[10, 29], [13, 22], [15, 14], [16, 6]], [[10, 0.3, 3], [40, 0.4, 2.8], [-10, 0.3, 2.6]]), FARA], wn: Wg([0, 0], [7, -11], [13, -19], [[-55, 18, 0.14], [-15, 16, 0.08], [25, 13, 0.04]], 0.28), wf: Wg([0, 0], [8, -10], [15, -15], [[-40, 17, 0.14], [0, 15, 0.08], [40, 12, 0.04]], 0.3) }),
+      REAR({ cracks: 1.1, eyes: 2.1, jaw: 36, tilt: 22, head: [12, 38], arms: [NEAR([[10, 29], [13, 22], [15, 14], [16, 6]], [[10, 0.3, 3], [40, 0.4, 2.8], [-10, 0.3, 2.6]]), FARA], wn: Wg([0, 0], [7, -11], [13, -19], [[-52, 18, 0.14], [-12, 16, 0.08], [28, 13, 0.04]], 0.3), wf: Wg([0, 0], [8, -10], [15, -15], [[-38, 17, 0.14], [2, 15, 0.08], [42, 12, 0.04]], 0.32) }),
+      REAR({ cracks: 1, eyes: 1.9, jaw: 30, tilt: 18, head: [11.5, 37], arms: [NEAR([[10, 29], [13, 22], [15, 14], [16, 6]], [[10, 0.3, 3], [40, 0.4, 2.8], [-10, 0.3, 2.6]]), FARA] }),
+      REAR({ cracks: 0.85, eyes: 1.7, jaw: 22, tilt: 12, head: [11, 36], arms: [NEAR([[9, 29], [12, 21], [14, 12], [15, 4]], [[0, 0.3, 3], [30, 0.4, 2.8], [-20, 0.3, 2.6]]), FARA] }),
+      CROUCH({ cracks: 0.7, eyes: 1.5, head: [9.5, 35], jaw: 14, tilt: 8 }),
+      CROUCH({ cracks: 0.5, eyes: 1.3, head: [9, 34.5], jaw: 9 }),
+      CROUCH({ cracks: 0.35, eyes: 1.12, jaw: 6.5 })
+    ],
+    // struck: knocked back, chips of stone fly off it, the wings flinch open; it hunches again
+    hurt: [
+      CROUCH({ x: 4, flash: 0.85, cracks: 0.6, eyes: 1.3, jaw: 22, tilt: -10, head: [7, 33], wn: OPEN_N, wf: OPEN_F, tail: [[-9, 8], [-15, 9], [-20, 14], [-24, 20]] }),
+      CROUCH({ x: 5, flash: 0.4, cracks: 0.5, eyes: 1.2, jaw: 18, tilt: -12, head: [6.5, 33], wn: Wg([0, 0], [5, -9], [9, -15], [[-10, 17, 0.14], [25, 15, 0.08], [60, 12, 0.04]], 0.4) }),
+      CROUCH({ x: 3, flash: 0.12, cracks: 0.4, eyes: 1.1, jaw: 10, tilt: -4, head: [7.5, 33.5] }),
+      CROUCH({ x: 1, cracks: 0.32, jaw: 6, tilt: 4, head: [8.5, 34] }),
+      CROUCH({ cracks: 0.28, jaw: 6, tilt: 5 }),
+      CROUCH({ cracks: 0.26, jaw: 6, tilt: 4 })
+    ],
+    // the death: struck, the amber flares and goes out, it topples forward onto its claws and breaks apart into rubble
+    // that crumbles from the floor up
+    death: [
+      CROUCH({ x: 4, flash: 0.9, cracks: 0.8, eyes: 1.4, jaw: 24, tilt: -10, head: [7, 33], wn: OPEN_N, wf: OPEN_F }),
+      CROUCH({ x: 5, flash: 0.35, cracks: 1.2, eyes: 1.6, jaw: 30, tilt: -14, head: [6.5, 33], wn: OPEN_N, wf: OPEN_F }),
+      CROUCH({ x: 4, cracks: 0.8, eyes: 0.8, stone: 0.3, jaw: 20, tilt: -2, head: [8, 33] }),
+      CROUCH({ x: 2, cracks: 0.4, eyes: 0.4, stone: 0.6, jaw: 14, tilt: 10, head: [10, 30], torso: { p: [[-7, 8], [-3, 13], [2, 18], [6, 22]], w: [8, 8.2, 7.6] },
+        arms: [{ p: [[9, 21], [12, 14], [14, 7], [15.5, 1.6]], claws: [[0, 0.3, 3], [30, 0.4, 2.8], [-20, 0.3, 2.6]] }, { p: [[4, 21], [7, 14], [9, 7], [10, 1.6]], claws: [[0, 0.3, 2.8], [30, 0.4, 2.6]] }] }),
+      CROUCH({ x: 0, cracks: 0.2, eyes: 0.1, stone: 0.85, jaw: 10, tilt: 22, head: [13, 22], torso: { p: [[-7, 7], [-2, 10], [4, 13], [9, 15]], w: [8, 8.2, 7.6] },
+        arms: [{ p: [[11, 14], [15, 9], [17, 5], [19, 1.6]], claws: [[-10, 0.3, 3], [20, 0.4, 2.8], [-30, 0.3, 2.6]] }, { p: [[6, 14], [9, 9], [11, 5], [13, 1.6]], claws: [[0, 0.3, 2.8], [30, 0.4, 2.6]] }],
+        legs: [[[-5, 11], [0, 8], [-1, 4], [2, 1.5]], [[-8, 11], [-4, 8], [-5, 4], [-2.5, 1.5]]], wn: Wg([0, 0], [6, -6], [10, -10], [[40, 16, 0.12], [70, 14, 0.08], [100, 11, 0.04]], 0.6) }),
+      CROUCH({ x: -1, cracks: 0.1, eyes: 0, stone: 1, jaw: 8, tilt: 30, head: [15, 15], torso: { p: [[-7, 6], [-1, 8], [6, 10], [11, 11]], w: [8, 8.2, 7.6] },
+        arms: [{ p: [[13, 10], [17, 7], [20, 4], [22, 1.6]], claws: [[-10, 0.3, 3], [20, 0.4, 2.8], [-30, 0.3, 2.6]] }, { p: [[8, 10], [11, 7], [14, 4], [16, 1.6]], claws: [[0, 0.3, 2.8], [30, 0.4, 2.6]] }],
+        legs: [[[-5, 10], [0, 7], [-1, 3.5], [2, 1.5]], [[-8, 10], [-4, 7], [-5, 3.5], [-2.5, 1.5]]], tail: [[-9, 6], [-15, 4], [-19, 6], [-23, 4]], wn: Wg([0, 0], [6, -4], [11, -6], [[50, 16, 0.12], [80, 14, 0.08], [110, 11, 0.04]], 0.6), wf: Wg([0, 0], [7, -4], [12, -5], [[40, 15, 0.1], [70, 13, 0.06], [100, 10, 0.03]], 0.6) })
+    ]
+  };
+  for (let k = 0; k < 5; k++) POSES.death.push(withP(POSES.death[5], { cracks: [0.5, 0.2, 0.1, 0, 0][k], stone: 1 }));
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['dive', 20, false], ['petrify', 13, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 3, DIVES = [6, 9, 12];
+  const CL = { cols: [AMBER[1], AMBER[2], AMBER[3]], light: LA, w: 1.8 };
+  const STONE_FX = { hot: RAMP.stone[6], col: RAMP.stone[5], dark: RAMP.stone[3], light: LA, gain: 0.2, solid: [RAMP.stone[3], RAMP.stone[5]] };
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    const [x, y] = F.clawN;
+    if (name === 'attack') {
+      if (f === STRIKE - 1 || f === STRIKE) R.crescent(c, g, x + 4, y - 6, 11, Math.PI * 1.35, Math.PI * 0.75, 0, f === STRIKE ? 1 : 0.6, 1, CL);
+      if (f === STRIKE) R.star4(c, g, x - 4, y, 4, AX);
+      R.sparks(c, g, x - 4, y, f - STRIKE + 0.6, 5, 8, 2, Math.PI, 1, STONE_FX);
+    } else if (name === 'dive') {
+      const k = DIVES.indexOf(f);
+      if (k >= 0) { R.crescent(c, g, x + 4, y - 4, 10, Math.PI * 1.3, Math.PI * 0.7, 0, 1, 1, CL); R.star4(c, g, x - 4, y, 4 + k, AX); }
+      if (DIVES.includes(f + 1)) R.speedLines(c, g, F.W(0, 20)[0] + 14, F.W(0, 20)[1] - 6, -0.85, 0.5, 1, 9 + f, { cols: [AMBER[2], K.steel3], light: LA, count: 5, spread: 9, start: 16 });
+      if (f === 1) R.puffs(c, g, F.gx, GROUND - 2, 1.2, 1, 31, 6, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 14 });
+      if (f === 18) R.puffs(c, g, F.gx, GROUND - 2, 1.2, 0.8, 33, 6, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 14 });
+    } else if (name === 'petrify') {
+      if (f >= 4 && f <= 7) R.star4(c, g, F.chest[0] + [6, -8, 2, -4][f - 4], F.chest[1] - [10, 4, 16, 8][f - 4], 3, { core: K.white, col: K.steel3, edge: K.steel2, light: LIGHT.cyan, gain: 0.7 });
+      if (f >= 8 && f <= 10) R.sparks(c, g, F.chest[0], F.chest[1], (f - 7.5) * 1.3, 41, 14, 2.4, -Math.PI / 2, 1.6, STONE_FX);
+      if (f === 8) R.star4(c, g, F.eyes[0][0], F.eyes[0][1], 4, AX);
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 7) R.motes(c, g, frac(f / 8), 57, 12, [F.gx - 30, F.gy - 70, F.gx + 26, F.gy - 10], { cols: [AMBER[3], AMBER[2]], lights: [LA, LA], gain: 0.6 });
+      if (f === 3) R.star4(c, g, F.eyes[0][0], F.eyes[0][1], 4, AX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).W(6, 28);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 12, 2.4, -0.2, 0.9, STONE_FX);
+      if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 4, AX);
+      if (name === 'death') {
+        if (f >= 4 && f <= 8) R.puffs(c, g, F.gx - 8, GROUND - 2, (f - 3.5) * 1.0, [1, 0.9, 0.7, 0.5, 0.3][f - 4], 61 + f, 8, { lo: K.dust0, hi: K.dust1, rise: 0.8, spread: 20 });
+        if (f >= 5 && f <= 9) R.sparks(c, g, F.gx - 10, GROUND - 6, (f - 4.5) * 1.2, 70, 10, 1.8, -Math.PI / 2, 1.3, STONE_FX);
+        if (f >= 11) R.motes(c, g, frac(f / 8), 97, 12, [F.gx - 30, GROUND - 30, F.gx + 26, GROUND - 2], { cols: [AMBER[2], RAMP.stone[5]], lights: [LA, LA], gain: 0.4 });
+      }
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: [STRIKE] }, dive: { strikes: DIVES } },
+    META: { moves: { rend: 'attack', dive: 'dive', petrify: 'petrify', awaken: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)), S0 = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: [(F.eyes[0][0] + F.eyes[1][0]) / 2, F.eyes[0][1]], body: F.body, claw: [S0.clawN[0] - 4, S0.clawN[1]] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: agazapada y quieta como una estatua; respira despacio, las alas se acomodan en la espalda, la punta de la cola se mueve y el ámbar de sus grietas late.'],
+      attack: ['Zarpazo de Piedra', 'Se yergue y alza la garra, arremete y araña al héroe en el fotograma 4 (el brazo en un barrido), la garra sigue hacia abajo y vuelve a agazaparse.'],
+      dive: ['Picado', 'Salta y sube aleteando, se cierne en el aire y cae tres veces sobre el héroe con las garras por delante (fotogramas 7, 10 y 13), remontando entre cada una; luego planea y se posa.'],
+      petrify: ['Petrificar', 'Se encoge y se envuelve en las alas, el ámbar se apaga y se vuelve piedra gris; aguanta y luego la piedra se agrieta de luz y despierta.'],
+      cast: ['Despertar', 'Se yergue con las alas abiertas y ruge con el ámbar de las grietas encendido; luego se asienta.'],
+      hurt: ['Daño', 'El golpe la echa atrás, le saltan esquirlas y abre las alas de golpe; vuelve a agazaparse.'],
+      death: ['Muerte', 'El golpe enciende el ámbar y lo apaga, cae hacia delante sobre las garras, se vuelve piedra muerta y se deshace en escombros desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 24 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

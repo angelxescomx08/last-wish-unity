@@ -213,9 +213,20 @@ Small domain additions for presentation (rules unchanged, tests green):
   (90, 100); attack 10 strike 4, cast 12, hurt 7, death 17), `imp` (144x100, (90, 96); attack 12 strikes 3/5/7, fireball 12
   strike 7, cast 12, hurt 7, death 17), `mimic` (144x100, (84, 96); attack 10 strike 4, lick 12 strikes 3/5/7, cast 12,
   hurt 7, death 17). Their `EnemyAnimator.Styles` points come from `--styles`; palettes and particles kept.
+* Original elites and bosses on the kit (27-11-2026): `executioner` (184x124, anchor (112, 120); attack 10 strike 4,
+  behead 12 strike 5, sharpen 12, cast 12), `hag` (184x124, (118, 120); attack 10 strike 4, voodoo 12 strikes 2/4/6,
+  brew 12, cast 12), `gargoyle` (192x124, (120, 120); attack 10 strike 3, dive 20 strikes 6/9/12, petrify 13, cast 12),
+  `minotaur` (192x124, (120, 120); attack 10 strike 5, charge 14 strike 6, paw 10, cast 12), `scorpion` (208x124,
+  (126, 120); attack 10 strikes 3/5, sting 10 strike 4, spray 10 strike 5, cast 12), `mycelid` (208x124, (128, 120);
+  attack 10 strike 3, spores 12 strike 6, cast 12), `weaver` (224x124, (138, 120); attack 10 strike 3, feast 12 strikes
+  3/5/7, web 12 strike 5, cast 12) and `knight` (208x124, (126, 120); attack 10 strike 4, double 10 strikes 3/6, command
+  12 strike 4 with `blades: true`, cast 12); all with idle 24, hurt 7 and death 17. The `boss`/`elite` keys, the move maps
+  and the knight's `blade` (`knight_blade.png`, 52 px, 16 rotations) are kept; the game still times the knight's
+  `command` volleys itself (`BladeFirst`/`BladeGap`/`BladeFlight`). The exporter now copies every event key, not only
+  `strikes`. Styles points from `--styles`, `ShadowW` about 7 times the page's shadow radius; palettes and particles kept.
 * Tests: `WraithArtTests` (EditMode, 7) and `HtmlEnemyArtTests` (EditMode, one case per redrawn enemy: sheet, clips,
-  timing, strikes, moves, cells, halo, actions; 10 enemies, 60 cases). `SheetsWithoutAHaloDrawNoLight` now picks any sheet
-  not redrawn yet. EditMode 550/550 and PlayMode 36/36 in batch mode (27-11-2026).
+  timing, strikes, moves, cells, halo, actions, boss/elite keys and the knight's blades; 18 enemies, 108 cases). `SheetsWithoutAHaloDrawNoLight` now picks any sheet
+  not redrawn yet. EditMode 598/598 and PlayMode 36/36 in batch mode (27-11-2026, after the elites and bosses).
 * Fix found by the PlayMode run: `CardWidget`'s static card-face cache and `HeroSheet`'s fade layer kept render targets
   made by an earlier backend; in a new boot their ids named other textures (`InvalidCastException` in
   `UnityRenderBackend.EndFrame`). Both now forget their surfaces when the canvas has a different backend.

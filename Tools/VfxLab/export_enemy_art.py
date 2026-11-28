@@ -201,7 +201,7 @@ def build(enemy):
                        for r, (name, n, loop) in enumerate(meta['animations'])},
     }
     if meta['events']:
-        data['events'] = {k: {'strikes': [int(f) for f in v['strikes']]} for k, v in meta['events'].items()}
+        data['events'] = {k: dict(v, strikes=[int(f) for f in v['strikes']]) for k, v in meta['events'].items()}   # strikes, plus flags such as blades
     data.update(meta['extra'])
     data['top_native'] = box[1]
     data['idle_bbox_native'] = box

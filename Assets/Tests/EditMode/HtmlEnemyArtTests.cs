@@ -20,6 +20,7 @@ namespace LastWish.Tests
             public Dictionary<string, int[]> Strikes;
             public Dictionary<string, string> Moves;
             public string[] Terminal = new string[0];
+            public bool Boss, Elite, Blades;
             public override string ToString() => Id;
         }
 
@@ -97,6 +98,63 @@ namespace LastWish.Tests
                 Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["lick"] = new[] { 3, 5, 7 } },
                 Moves = new Dictionary<string, string> { ["chomp"] = "attack", ["lick"] = "lick", ["feign"] = "cast", ["vengeance"] = "cast" },
             };
+            // the original elites and bosses
+            yield return new Spec
+            {
+                Name = "El Verdugo", Id = "executioner", CellW = 184, CellH = 124, AnchorX = 112, AnchorY = 120, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("behead", 12, false), ("sharpen", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["behead"] = new[] { 5 } },
+                Moves = new Dictionary<string, string> { ["chop"] = "attack", ["behead"] = "behead", ["sharpen"] = "sharpen", ["sentence"] = "cast", ["bloodlust"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Bruja del Pantano", Id = "hag", CellW = 184, CellH = 124, AnchorX = 118, AnchorY = 120, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("voodoo", 12, false), ("brew", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["voodoo"] = new[] { 2, 4, 6 } },
+                Moves = new Dictionary<string, string> { ["bolt"] = "attack", ["voodoo"] = "voodoo", ["cauldron"] = "brew", ["potion"] = "brew", ["hex"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Gárgola", Id = "gargoyle", CellW = 192, CellH = 124, AnchorX = 120, AnchorY = 120, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("dive", 20, false), ("petrify", 13, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3 }, ["dive"] = new[] { 6, 9, 12 } },
+                Moves = new Dictionary<string, string> { ["rend"] = "attack", ["dive"] = "dive", ["petrify"] = "petrify", ["awaken"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Minotauro", Id = "minotaur", CellW = 192, CellH = 124, AnchorX = 120, AnchorY = 120, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("charge", 14, false), ("paw", 10, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 }, ["charge"] = new[] { 6 } },
+                Moves = new Dictionary<string, string> { ["stomp"] = "attack", ["charge"] = "charge", ["paw"] = "paw", ["rage"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Escorpión Rey", Id = "scorpion", CellW = 208, CellH = 124, AnchorX = 126, AnchorY = 120, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("sting", 10, false), ("spray", 10, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3, 5 }, ["sting"] = new[] { 4 }, ["spray"] = new[] { 5 } },
+                Moves = new Dictionary<string, string> { ["pinch"] = "attack", ["sting"] = "sting", ["toxin"] = "spray", ["shell"] = "cast", ["frenzy"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Reina Micélida", Id = "mycelid", CellW = 208, CellH = 124, AnchorX = 128, AnchorY = 120, Boss = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("spores", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3 }, ["spores"] = new[] { 6 } },
+                Moves = new Dictionary<string, string> { ["roots"] = "attack", ["spores"] = "spores", ["bloom"] = "spores", ["mold"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "La Tejedora", Id = "weaver", CellW = 224, CellH = 124, AnchorX = 138, AnchorY = 120, Boss = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("feast", 12, false), ("web", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3 }, ["feast"] = new[] { 3, 5, 7 }, ["web"] = new[] { 5 } },
+                Moves = new Dictionary<string, string> { ["fang"] = "attack", ["feast"] = "feast", ["web"] = "web", ["brood"] = "web", ["cocoon"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Caballero Hueco", Id = "knight", CellW = 208, CellH = 124, AnchorX = 126, AnchorY = 120, Boss = true, Blades = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("double", 10, false), ("command", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["double"] = new[] { 3, 6 }, ["command"] = new[] { 4 } },
+                Moves = new Dictionary<string, string> { ["execute"] = "attack", ["double"] = "double", ["blade_dance"] = "command", ["summon"] = "cast", ["fury"] = "cast" },
+            };
         }
 
         private sealed class Recorder : IRenderBackend
@@ -135,6 +193,9 @@ namespace LastWish.Tests
             Assert.That(sheet.Top, Is.InRange(2, e.CellH * 2 - 40), "name and intent go above the figure");
             Assert.That(sheet.IdleBox.w > 20 && sheet.IdleBox.h > 20, Is.True, "the portrait holds the whole figure");
             Assert.That(sheet.HasHalo, Is.True, "drawn by code: it has its halo");
+            Assert.That((sheet.IsBoss, sheet.IsElite), Is.EqualTo((e.Boss, e.Elite)), "boss and elite keys kept from the old sheet");
+            Assert.That(sheet.BladeTexture != null && sheet.BladeSize == 52 && sheet.BladeRotations == 16, Is.EqualTo(e.Blades), "its floating swords");
+            if (e.Blades) Assert.That(EnemyAnimator.StyleFor(e.Id).Blades, Is.True, "the game flies the swords of its command");
         }
 
         [TestCaseSource(nameof(Specs))]

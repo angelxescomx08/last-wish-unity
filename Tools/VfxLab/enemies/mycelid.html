@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite de la Reina Micélida</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #a8f05a; }</style>
+
+<div class="page">
+  <header>
+    <h1>La <span>Reina Micélida</span></h1>
+    <p class="lede">Jefa de Last Wish dibujada con código, con el método de los héroes. En cada fotograma la figura entera —el gran sombrero carmesí con sus manchas que brillan, las láminas, la cara en la sombra del sombrero, el cuerpo pálido, los brazos de dedos largos como raíces, el velo de encaje que cae hasta el suelo y las raíces de la base— es una sola silueta con un único contorno. El cuerpo es un lomo con sus anchos y cada brazo y cada dedo se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 208×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="mycelid-art">
+/* La Reina Micélida drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map:
+   the roots splayed on the floor, the lace veil (a bell from under the cap to the floor, its net painted), the pale body
+   (a spine from the floor to under the cap, its widths and lean written for the frame), the face in the cap's shadow, the
+   gills, the great crimson cap (it swells and tips), the far and the near arm (spines with long root fingers, each finger's
+   angle and hook written per frame). One outline; nothing is tweened or rotated at play time. Two layers: paint and light
+   (the spots, the eyes and the spores glow). 208x124 cells, she stands on the shadow line (row 120) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 208, CH = 124, GROUND = 120, ROOT_X = 128, Z = 1.3;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  const RAMP = {
+    cap: ramp(['#1e0710', '#370c19', '#551425', '#771f33', '#9a2d42', '#bd4253']),
+    gill: ramp(['#120a10', '#1e1219', '#2c1b25', '#3b2532']),
+    body: ramp(['#18201a', '#263228', '#364738', '#4a5f4b', '#62795f', '#7f9779']),
+    veil: ramp(['#1e2a22', '#33453a', '#4f6656', '#728b78', '#9bb09d']),
+    root: ramp(['#1a1410', '#2b221a', '#3f3226', '#574634'])
+  };
+  const SP = ramp(['#16330f', '#2e6a1a', '#5fb52a', '#a8f05a', '#eaffc8']);
+  const LS = [0.45, 1.0, 0.25];
+  const SX = { core: K.white, col: SP[3], edge: SP[2], light: LS };
+
+  const L_ = {}; ['EMPTY', 'ARM_B', 'ROOT', 'VEIL', 'BODY', 'FACE', 'GILL', 'CAP', 'SPOT', 'ARM'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x; sq: the body's height (squash/stretch, mass kept); bend: the top leans towards the hero (px); tilt: the cap tips
+  // (degrees); swell: the cap puffs up (spores about to burst); veil: the lace swings back (+); eyes; glow: the spots;
+  // fa / ba: the arms OF THIS FRAME: shoulder-to-hand spine points [u, d] from the shoulder (d down), fingers [angle
+  // (0 towards the hero, 90 down), hook, length]; roots: how far the roots reach; flash, fade.
+  const IDLE = { x: 0, sq: 1, bend: 0, tilt: 0, swell: 0, veil: 0, eyes: 1, glow: 1, roots: 1, flash: 0, fade: 0 };
+  const SPOTS = [[-15, 6, 2.8], [-6, 10.5, 3.4], [4, 12, 3.0], [13, 8, 2.6], [20, 3.5, 2.0], [-21, 2.5, 1.8], [-1, 4.5, 2.2], [9, 3, 1.8]];
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), CA = new Float32Array(N), CB = new Float32Array(N), D = new Float32Array(N), U = new Float32Array(N);
+    const bx = ROOT_X + p.x, base = GROUND - 1, H = 52 * p.sq * Z, ws = 1 / Math.sqrt(p.sq);
+    // the body: a spine from the floor to under the cap, slender at the waist, the shoulders under the cap
+    const P = [[bx, base], [bx, base - H * 0.35], [bx - p.bend * 0.5, base - H * 0.7], [bx - p.bend, base - H]];
+    const S = R.spine(P, t => (t < 0.55 ? lerp(7.5, 4.2, t / 0.55) : lerp(4.2, 6.2, (t - 0.55) / 0.45)) * Z * ws, 50);
+    const top = S[S.length - 1], st = S[S.length - 3];
+    const ang = -Math.atan2(top.x - st.x, -(top.y - st.y)) + rad(p.tilt), cs = Math.cos(ang), sn = Math.sin(ang);
+    const cx = top.x, cy = top.y + 2 * Z;
+    const toCap = (a, b) => [cx - (a * cs + b * sn) * Z, cy - (-a * sn + b * cs) * Z];
+    const rx = 25 * (1 + 0.1 * p.swell), ry = 14 * (1 + 0.16 * p.swell);
+    // roots on the floor
+    for (const [side, len, curl] of [[-1, 9, 0.1], [1, 10, -0.15], [-1, 5, -0.5], [1, 6, -0.6], [-1, 13, 0.25]]) {
+      R.stroke(lab, L_.ROOT, bx + side * 6 * Z, base - 1.5, side < 0 ? Math.PI - 0.15 + curl * 0.3 : 0.15 - curl * 0.3, -side * 0.3, len * p.roots * Z, 1.7, 0.6, null, T);
+    }
+    // the far arm, behind everything
+    const arm = (a, near) => {
+      const sh = toCap(near ? 4 : -4, -6), Pp = a.p.map(([u, d]) => [sh[0] - u * Z, sh[1] + d * Z]);
+      const AS = R.spine([sh, ...Pp], t => lerp(2.2, 1.3, t) * Z * (near ? 1 : 0.85), 36);
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, AS, near ? (i => lab[i] !== L_.FACE) : (i => lab[i] === 0), { T, V });
+      const e = AS[AS.length - 1];
+      a.f.forEach(([deg, hook, len]) => R.stroke(lab, near ? L_.ARM : L_.ARM_B, e.x, e.y, Math.PI - rad(deg), hook, len * Z * (near ? 1 : 0.85), 0.8, 0.4, near ? (i => lab[i] !== L_.FACE) : (i => lab[i] === 0), T));
+      return [e.x, e.y];
+    };
+    const handB = arm(p.ba, false);
+    // the lace veil: a bell from just under the cap to the floor, swinging back
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, d = (base - y - 0.5) / Z, u = (bx - x - 0.5) / Z, top0 = (base - cy) / Z - 17;
+      D[i] = d; U[i] = u;
+      if (d < 0 || d > top0) continue;
+      const k = 1 - d / top0, fe = 4.5 + 13 * Math.pow(k, 1.3) - p.veil * 2 * k * k, be = 4.5 + 14 * Math.pow(k, 1.3) + p.veil * 4 * k * k;
+      const hem = 1.4 * Math.abs(Math.sin(u * 0.5 + p.veil)) + 0.5;
+      if (u <= fe && u >= -be && d > hem) lab[i] = L_.VEIL;
+    }
+    R.fillSpine(lab, L_.BODY, S, null, { T, V });
+    // the cap, its gills and spots; the face under it
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, du = (cx - x - 0.5) / Z, dd = (cy - y - 0.5) / Z, a = du * cs - dd * sn, b = du * sn + dd * cs;
+      CA[i] = a; CB[i] = b;
+      if ((a / (rx * 0.9)) ** 2 + ((b + 1.2) / 3.4) ** 2 <= 1 && b < -0.4) lab[i] = L_.GILL;
+      const brim = -1.6 + 1.0 * Math.sin(a * 0.45 + 0.8) + 0.5 * Math.sin(a * 1.1);
+      if ((a / rx) ** 2 + (Math.max(0, b) / ry) ** 2 <= 1 && b >= brim) {
+        lab[i] = L_.CAP;
+        for (const [sa, sb, sr] of SPOTS) { const qa = sa * (1 + 0.1 * p.swell), qb = sb * (1 + 0.16 * p.swell); if (((a - qa) / sr) ** 2 + ((b - qb) / (sr * 0.8)) ** 2 <= 1) { lab[i] = L_.SPOT; T[i] = Math.hypot(a - qa, b - qb) / sr; } }
+      }
+      if (lab[i] === L_.BODY && b < -2.5 && b > -9 && Math.abs(a - 1.5) < 4.2) lab[i] = L_.FACE;
+    }
+    const hand = arm(p.fa, true);
+    const lost = R.keep(lab, [bx, base - H * 0.5]);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 76 - 4 : -99);
+    return { p, lab, lab0, T, V, CA, CB, D, U, bx, base, cx, cy, rx, ry, toCap, lost, hand, handB, eyes: [toCap(4, -5.4), toCap(0.2, -5.6)], chest: toCap(0, -12), body: [bx, base - H * 0.4] };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, CA, CB, D, U } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const armB = z(L_.ARM_B), roots = z(L_.ROOT), veil = z(L_.VEIL), body = z(L_.BODY), face = z(L_.FACE), gill = z(L_.GILL), cap = z(L_.CAP), spot = z(L_.SPOT), arm = z(L_.ARM);
+    const capL = i => { const na = CA[i] / F.rx, nb_ = Math.max(0, CB[i]) / F.ry, nz = Math.sqrt(Math.max(0.04, 1 - na * na - nb_ * nb_)); return 0.5 + 0.5 * (na * 0.55 + nb_ * 0.7 + nz * 0.5) / 1.02; };
+    paintZone(c, armB, RAMP.body, i => 0.25, 0.5);
+    paintZone(c, roots, RAMP.root, i => 0.55 - 0.4 * T[i], 0.5);
+    // the veil: a lace net (diamond holes dark), lit from the upper left
+    paintZone(c, veil, RAMP.veil, i => 0.6 - 0.025 * U[i] * -1 * 0 - 0.012 * (U[i] < 0 ? -U[i] : 0) * 2 + 0.05 * Math.sin(U[i] * 0.4), 0.55);
+    const net = and(veil, R.mask((x, y, i) => { const a = U[i] * 0.55 + D[i] * 0.55, b = U[i] * 0.55 - D[i] * 0.55; return Math.abs(frac(a) - 0.5) > 0.36 || Math.abs(frac(b) - 0.5) > 0.36; }));
+    put(c, and(veil, not(net)), RAMP.veil[0]);
+    put(c, and(veil, R.mask((x, y, i) => D[i] < 2.4)), RAMP.veil[1]);
+    paintZone(c, body, RAMP.body, i => 0.62 - 0.24 * V[i] - 0.3 * smooth(0.82, 0.97, T[i]), 0.55);
+    put(c, face, RAMP.body[0]);
+    paintZone(c, gill, RAMP.gill, i => 0.3 + 0.5 * clamp01((CB[i] + 4) / 3.5) + (Math.abs(frac(CA[i] / 1.8) - 0.5) < 0.15 ? -0.35 : 0), 0.4);
+    paintZone(c, cap, RAMP.cap, i => capL(i) - 0.22 * clamp01((2.5 - CB[i]) / 4) + 0.05 * (vnoise(CA[i] * 0.5, CB[i] * 0.5) - 0.5), 0.6);
+    put(c, and(cap, not(down(cap)), not(down(spot))), RAMP.cap[0]);
+    const gk = p.glow * (1 - p.fade);
+    put(c, spot, i => gk > 0.55 ? (T[i] < 0.45 ? SP[4] : T[i] < 0.8 ? SP[3] : SP[2]) : gk > 0.2 ? (T[i] < 0.6 ? SP[2] : SP[1]) : (T[i] < 0.6 ? RAMP.cap[5] : RAMP.cap[4])); add(g, spot, LS, i => (0.55 - 0.3 * T[i]) * gk);
+    paintZone(c, arm, RAMP.body, i => 0.7 - 0.25 * V[i] - 0.2 * T[i], 0.5);
+    put(c, and(or(body, veil), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    const fig = and(m, not(face), not(armB), not(roots), not(gill), not(spot));
+    R.rims(c, g, m, fig, { topTo: F.cx + 10, topOnly: veil });
+    const ek = p.eyes * (1 - p.fade);
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => {
+      [[0, 0], [-1, 0], [0, -1], [-1, -1]].slice(0, k === 0 ? 4 : 2).forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.FACE) return;
+        putPx(c, ex + dx, ey + dy, j === 0 ? SP[4] : SP[3]); addPx(g, ex + dx, ey + dy, LS, (j === 0 ? 1.0 : 0.6) * ek);
+      });
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, SP[1], SP[2], LS, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- effects
+  /** Little mushrooms round her feet and spores drifting up (scenery for the frame, not part of the figure); `extra`
+      more of them sprout (Brote de Moho). */
+  function garden(c, g, F, t, extra = 0, motes = 10) {
+    const r = rng(3), xs = [-40, -30, 32, 42, -48, -58, 52, -22];
+    for (let k = 0; k < 5 + extra; k++) {
+      const x = Math.round(F.bx + xs[k]), h = Math.round(uni(r, 3, 6)), w = Math.round(uni(r, 3, 5));
+      for (let yy = GROUND - h; yy < GROUND; yy++) putPx(c, x, yy, RAMP.body[3]);
+      for (let dx = -w; dx <= w; dx++) for (let dy = 0; dy < 3; dy++) if (Math.abs(dx) <= w - dy) { putPx(c, x + dx, GROUND - h - dy, dy === 2 || Math.abs(dx) === w - dy ? K.ink : RAMP.cap[3]); }
+      putPx(c, x, GROUND - h - 1, SP[3]); addPx(g, x, GROUND - h - 1, LS, 0.4);
+    }
+    R.motes(c, g, t, 41, motes, [F.cx - 34, F.cy - 30, F.cx + 30, F.cy + 8], { cols: [SP[3], SP[2]], lights: [LS, LS], gain: 0.5, under: solid(F.lab) });
+  }
+  /** Raíces Estranguladoras: roots bursting out of the floor under the hero, `h` how far they have risen (each one its
+      own curl for the frame), drawn as a small figure of their own with an outline. */
+  function roots(c, g, x0, h, seed, glow = 0) {
+    if (h <= 0.02) return;
+    const lab = new Int8Array(N), T = new Float32Array(N), r = rng(seed);
+    for (let k = 0; k < 5; k++) {
+      const x = x0 + (k - 2) * 7 + uni(r, -2, 2), len = (14 + uni(r, 0, 14)) * h * Z, curl = uni(r, -1.2, 1.2) * (0.4 + h);
+      R.stroke(lab, 1, x, GROUND - 1, -Math.PI / 2 + uni(r, -0.3, 0.3), curl, len, 2.2, 0.6, null, T);
+    }
+    for (let i = GROUND * CW; i < N; i++) lab[i] = 0;
+    const m = solid(lab);
+    put(c, outline(m), K.ink);
+    paintZone(c, m, RAMP.root, i => 0.6 - 0.3 * T[i], 0.5);
+    put(c, and(m, not(left(m))), RAMP.root[3]);
+    if (glow > 0) { const tips = and(m, R.mask((x, y, i) => T[i] > 0.85)); put(c, tips, SP[3]); add(g, tips, LS, 0.5 * glow); }
+  }
+  /** A ring of mould creeping out over the floor round her. */
+  function mould(c, g, cx, k, t) {
+    if (k <= 0.02) return;
+    const rx = 12 + 30 * k, ry = 3;
+    for (let i = 0; i < 60; i++) {
+      const a = i / 60 * 2 * Math.PI, x = cx + Math.cos(a) * rx, y = GROUND - 2 + Math.sin(a) * ry;
+      if (!R.inCell(x, y) || y >= GROUND) continue;
+      putPx(c, x, y, i % 3 ? SP[1] : SP[2]); if (i % 6 === 0) { putPx(c, x, y - 1, SP[3]); addPx(g, x, y - 1, LS, 0.5 * k); }
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: the body's height and lean, the cap's tip and swell, the veil's swing,
+  // both arms and every finger, the roots at her base; nothing is interpolated or rotated at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  const Arm = (p, f) => ({ p, f });
+  const FA = Arm([[3, 5], [6, 10], [9, 13]], [[40, 0.6, 4], [70, 0.7, 4.6], [100, 0.6, 4]]), BA = Arm([[-3, 5], [-5, 10], [-6, 14]], [[80, -0.5, 3.6], [110, -0.5, 4]]);
+  const UPA = Arm([[4, -2], [8, -7], [10, -12]], [[-60, 0.4, 4.4], [-30, 0.4, 4.8], [0, 0.4, 4.2]]), UPB = Arm([[-4, -2], [-7, -7], [-8, -12]], [[-100, -0.4, 4], [-130, -0.4, 4.2]]);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), lag = Math.sin(a - 0.9);
+    return withP(IDLE, { sq: 1 + 0.02 * Math.round(s * 2) / 2, bend: Math.round(1.5 * Math.sin(a)), tilt: Math.round(3 * lag), veil: 0.4 * Math.sin(a - 1.3), glow: 1 + 0.2 * Math.sin(2 * a),
+      fa: Arm([[3, 5], [6, 10 + lag], [9, 13 + lag]], [[40, 0.6, 4], [70, 0.7, 4.6], [100, 0.6, 4]]),
+      ba: Arm([[-3, 5], [-5, 10], [-6, 14]], [[80, -0.5, 3.6], [110, -0.5, 4]]) });
+  }
+  const POSES = {
+    // Raíces Estranguladoras: she lifts her root-fingered hands, plunges them down towards the floor and the roots burst
+    // up under the hero and wrap round it on frame 3; they sink back and she straightens
+    attack: [
+      { sq: 1.02, bend: -1, tilt: -4, eyes: 1.3, glow: 1.2, veil: -0.2, fa: Arm([[4, 1], [7, -2], [9, -6]], [[-40, 0.5, 4.2], [-10, 0.5, 4.6], [20, 0.5, 4]]), ba: Arm([[-3, 2], [-5, -1], [-6, -5]], [[-80, -0.4, 3.6], [-110, -0.4, 4]]) },
+      { sq: 0.96, bend: 3, tilt: 6, eyes: 1.6, glow: 1.5, veil: 0.6, fa: Arm([[5, 6], [9, 12], [12, 17]], [[70, 0.3, 5], [90, 0.3, 5.4], [110, 0.3, 4.8]]), ba: Arm([[-2, 6], [0, 12], [1, 17]], [[90, -0.3, 4.4], [110, -0.3, 4.6]]) },
+      { sq: 0.94, bend: 4, tilt: 8, eyes: 1.8, glow: 1.8, veil: 0.8, roots: 1.4, fa: Arm([[5, 7], [9, 13], [12, 19]], [[80, 0.2, 5.4], [95, 0.2, 5.8], [110, 0.2, 5.2]]), ba: Arm([[-2, 7], [0, 13], [1, 19]], [[90, -0.2, 4.6], [110, -0.2, 4.8]]) },
+      { sq: 0.94, bend: 4, tilt: 8, eyes: 2, glow: 2, veil: 0.8, roots: 1.5, fa: Arm([[5, 7], [9, 13], [12, 19]], [[80, 0.2, 5.4], [95, 0.2, 5.8], [110, 0.2, 5.2]]), ba: Arm([[-2, 7], [0, 13], [1, 19]], [[90, -0.2, 4.6], [110, -0.2, 4.8]]) },
+      { sq: 0.95, bend: 3, tilt: 6, eyes: 1.8, glow: 1.7, veil: 0.6, roots: 1.3, fa: Arm([[5, 7], [9, 12], [12, 17]], [[75, 0.3, 5.2], [92, 0.3, 5.6], [110, 0.3, 5]]), ba: Arm([[-2, 7], [0, 12], [1, 17]], [[90, -0.3, 4.4], [110, -0.3, 4.6]]) },
+      { sq: 0.97, bend: 2, tilt: 3, eyes: 1.5, glow: 1.4, veil: 0.2, roots: 1.1, fa: Arm([[4, 6], [7, 11], [10, 14]], [[55, 0.5, 4.6], [80, 0.6, 5], [105, 0.5, 4.4]]), ba: BA },
+      { sq: 0.99, bend: 1, tilt: 1, eyes: 1.3, glow: 1.2, veil: -0.2, fa: FA, ba: BA },
+      { sq: 1.0, bend: 0, tilt: 0, eyes: 1.15, glow: 1.1, veil: -0.3, fa: FA, ba: BA },
+      { sq: 1.0, bend: 0, tilt: -1, eyes: 1.05, glow: 1.05, veil: 0, fa: FA, ba: BA }
+    ],
+    // Lluvia de Esporas: her cap swells as she rears with her arms thrown up, it bursts in a cloud of spores (frame 4) that
+    // rains down on the hero (frame 6); the cap settles back
+    spores: [
+      { sq: 1.01, tilt: -2, swell: 0.2, eyes: 1.2, glow: 1.3, fa: Arm([[3, 3], [6, 4], [9, 4]], [[0, 0.5, 4], [30, 0.6, 4.4], [60, 0.5, 4]]), ba: BA },
+      { sq: 1.03, bend: -1, tilt: -5, swell: 0.45, eyes: 1.4, glow: 1.6, veil: 0.3, fa: Arm([[4, 0], [7, -3], [9, -7]], [[-40, 0.4, 4.2], [-10, 0.4, 4.6], [20, 0.4, 4]]), ba: Arm([[-3, 1], [-5, -2], [-6, -6]], [[-80, -0.4, 3.8], [-110, -0.4, 4]]) },
+      { sq: 1.05, bend: -2, tilt: -8, swell: 0.7, eyes: 1.6, glow: 1.9, veil: 0.6, fa: UPA, ba: UPB },
+      { sq: 1.05, bend: -2, tilt: -8, swell: 0.85, eyes: 1.7, glow: 2.1, veil: 0.8, fa: UPA, ba: UPB },
+      { sq: 1.04, bend: -1, tilt: -6, swell: 0.3, eyes: 1.9, glow: 2.4, veil: 0.9, fa: Arm([[4, -2], [8, -6], [11, -10]], [[-70, 0.3, 4.6], [-40, 0.3, 5], [-10, 0.3, 4.4]]), ba: UPB },
+      { sq: 1.02, bend: 0, tilt: -3, swell: 0.1, eyes: 1.8, glow: 2, veil: 0.6, fa: Arm([[4, -1], [8, -4], [11, -7]], [[-50, 0.4, 4.4], [-20, 0.4, 4.8], [10, 0.4, 4.2]]), ba: UPB },
+      { sq: 1.0, bend: 1, tilt: 0, swell: 0, eyes: 1.6, glow: 1.7, veil: 0.3, fa: Arm([[4, 1], [7, 1], [10, -1]], [[-20, 0.5, 4.2], [10, 0.5, 4.6], [40, 0.5, 4]]), ba: Arm([[-3, 2], [-5, 1], [-6, -2]], [[-40, -0.4, 3.8], [-70, -0.4, 4]]) },
+      { sq: 0.99, bend: 1, tilt: 2, eyes: 1.4, glow: 1.4, veil: 0, fa: Arm([[3, 3], [6, 6], [9, 8]], [[20, 0.6, 4], [50, 0.7, 4.4], [80, 0.6, 4]]), ba: BA },
+      { sq: 1.0, bend: 0, tilt: 1, eyes: 1.25, glow: 1.25, veil: -0.2, fa: FA, ba: BA },
+      { sq: 1.0, bend: 0, tilt: 0, eyes: 1.12, glow: 1.12, veil: -0.1, fa: FA, ba: BA },
+      { sq: 1.0, bend: 0, tilt: -1, eyes: 1.05, glow: 1.05, veil: 0, fa: FA, ba: BA }
+    ],
+    // Brote de Moho: she folds her arms round herself, the spots glow, mould creeps out over the floor in a ring and new
+    // little mushrooms sprout round her; she opens again
+    cast: [
+      { sq: 0.99, tilt: 2, eyes: 1.2, glow: 1.3, fa: Arm([[2, 5], [3, 9], [1, 11]], [[160, 0.5, 4], [190, 0.6, 4.4], [220, 0.5, 4]]), ba: Arm([[-2, 5], [-1, 9], [1, 11]], [[20, 0.5, 3.6], [50, 0.5, 4]]) },
+      { sq: 0.97, tilt: 4, eyes: 1.4, glow: 1.6, veil: 0.2, fa: Arm([[2, 4], [2, 8], [-1, 9]], [[170, 0.5, 4], [200, 0.6, 4.4], [230, 0.5, 4]]), ba: Arm([[-2, 4], [0, 8], [3, 9]], [[10, 0.5, 3.6], [40, 0.5, 4]]) },
+      { sq: 0.96, tilt: 5, eyes: 1.6, glow: 1.9, veil: 0.3, roots: 1.3, fa: Arm([[2, 4], [2, 8], [-1, 9]], [[170, 0.5, 4], [200, 0.6, 4.4], [230, 0.5, 4]]), ba: Arm([[-2, 4], [0, 8], [3, 9]], [[10, 0.5, 3.6], [40, 0.5, 4]]) },
+      { sq: 0.96, tilt: 5, eyes: 1.7, glow: 2.1, veil: 0.3, roots: 1.4, fa: Arm([[2, 4], [2, 8], [-1, 9]], [[170, 0.5, 4], [200, 0.6, 4.4], [230, 0.5, 4]]), ba: Arm([[-2, 4], [0, 8], [3, 9]], [[10, 0.5, 3.6], [40, 0.5, 4]]) },
+      { sq: 0.96, tilt: 5, eyes: 1.8, glow: 2.2, veil: 0.2, roots: 1.4, fa: Arm([[2, 4], [2, 8], [-1, 9]], [[170, 0.5, 4], [200, 0.6, 4.4], [230, 0.5, 4]]), ba: Arm([[-2, 4], [0, 8], [3, 9]], [[10, 0.5, 3.6], [40, 0.5, 4]]) },
+      { sq: 0.97, tilt: 4, eyes: 1.8, glow: 2.1, veil: 0.1, roots: 1.3, fa: Arm([[2, 4], [2, 8], [-1, 9.5]], [[170, 0.5, 4], [200, 0.6, 4.4], [230, 0.5, 4]]), ba: Arm([[-2, 4], [0, 8], [3, 9.5]], [[10, 0.5, 3.6], [40, 0.5, 4]]) },
+      { sq: 0.98, tilt: 3, eyes: 1.6, glow: 1.8, veil: 0, roots: 1.2, fa: Arm([[2, 5], [3, 9], [1, 11]], [[160, 0.5, 4], [190, 0.6, 4.4], [220, 0.5, 4]]), ba: Arm([[-2, 5], [-1, 9], [1, 11]], [[20, 0.5, 3.6], [50, 0.5, 4]]) },
+      { sq: 0.99, tilt: 2, eyes: 1.4, glow: 1.5, roots: 1.1, fa: Arm([[3, 5], [5, 9], [6, 12]], [[100, 0.6, 4], [130, 0.7, 4.4], [160, 0.6, 4]]), ba: Arm([[-3, 5], [-4, 9], [-4, 13]], [[60, -0.5, 3.6], [90, -0.5, 4]]) },
+      { sq: 1.0, tilt: 1, eyes: 1.25, glow: 1.3, fa: FA, ba: BA },
+      { sq: 1.0, tilt: 0, eyes: 1.12, glow: 1.15, veil: -0.1, fa: FA, ba: BA },
+      { sq: 1.0, tilt: -1, eyes: 1.05, glow: 1.05, fa: FA, ba: BA }
+    ],
+    // struck: she reels back, the cap tips back and the veil flies forward; she sways back upright
+    hurt: [
+      { sq: 0.97, bend: -4, tilt: -10, veil: -1, flash: 0.85, eyes: 1.3, fa: Arm([[3, 2], [6, 1], [9, -1]], [[-20, 0.5, 4], [10, 0.5, 4.4], [40, 0.5, 4]]), ba: Arm([[-3, 3], [-6, 3], [-8, 2]], [[-30, -0.4, 3.6], [-60, -0.4, 4]]) },
+      { sq: 0.98, bend: -5, tilt: -12, veil: -1.2, flash: 0.4, eyes: 1.2, fa: Arm([[3, 2], [6, 2], [9, 1]], [[-10, 0.5, 4], [20, 0.5, 4.4], [50, 0.5, 4]]), ba: Arm([[-3, 3], [-6, 4], [-8, 4]], [[-20, -0.4, 3.6], [-50, -0.4, 4]]) },
+      { sq: 1.0, bend: -2, tilt: -5, veil: -0.4, flash: 0.12, fa: Arm([[3, 4], [6, 7], [9, 9]], [[20, 0.6, 4], [50, 0.7, 4.4], [80, 0.6, 4]]), ba: BA },
+      { sq: 1.0, bend: 1, tilt: 3, veil: 0.6, fa: FA, ba: BA },
+      { sq: 1.0, bend: 0, tilt: 1, veil: 0.2, fa: FA, ba: BA },
+      { sq: 1.0, bend: 0, tilt: -1, veil: 0, fa: FA, ba: BA }
+    ],
+    // the death: struck, the light of her spots and eyes gutters out, the cap wilts and droops, she sinks into her veil
+    // and rots away from the floor up in a cloud of spores
+    death: [
+      { sq: 0.97, bend: -4, tilt: -10, veil: -1, flash: 0.9, eyes: 1.4, glow: 1.6, fa: Arm([[3, 2], [6, 1], [9, -1]], [[-20, 0.5, 4], [10, 0.5, 4.4], [40, 0.5, 4]]), ba: Arm([[-3, 3], [-6, 3], [-8, 2]], [[-30, -0.4, 3.6], [-60, -0.4, 4]]) },
+      { sq: 0.98, bend: -5, tilt: -14, veil: -1.2, flash: 0.35, eyes: 1.2, glow: 1.2, fa: Arm([[3, 2], [6, 2], [9, 1]], [[-10, 0.5, 4], [20, 0.5, 4.4], [50, 0.5, 4]]), ba: Arm([[-3, 3], [-6, 4], [-8, 4]], [[-20, -0.4, 3.6], [-50, -0.4, 4]]) },
+      { sq: 0.96, bend: -1, tilt: -4, veil: -0.4, eyes: 0.7, glow: 0.7, fa: Arm([[3, 5], [5, 10], [6, 14]], [[80, 0.6, 4], [100, 0.7, 4.4], [120, 0.6, 4]]), ba: BA },
+      { sq: 0.92, bend: 2, tilt: 8, swell: -0.1, eyes: 0.4, glow: 0.45, fa: Arm([[3, 6], [4, 11], [4, 16]], [[90, 0.5, 4], [110, 0.6, 4.4], [130, 0.5, 4]]), ba: Arm([[-3, 6], [-4, 11], [-4, 16]], [[90, -0.4, 3.6], [110, -0.4, 4]]) },
+      { sq: 0.86, bend: 4, tilt: 16, swell: -0.15, eyes: 0.2, glow: 0.3, fa: Arm([[3, 6], [4, 11], [4, 16]], [[90, 0.5, 4], [110, 0.6, 4.4], [130, 0.5, 4]]), ba: Arm([[-3, 6], [-4, 11], [-4, 16]], [[90, -0.4, 3.6], [110, -0.4, 4]]) },
+      { sq: 0.8, bend: 6, tilt: 24, swell: -0.2, eyes: 0.1, glow: 0.2, fa: Arm([[3, 6], [4, 11], [4, 15]], [[90, 0.5, 4], [110, 0.6, 4.4], [130, 0.5, 4]]), ba: Arm([[-3, 6], [-4, 11], [-4, 15]], [[90, -0.4, 3.6], [110, -0.4, 4]]) },
+      { sq: 0.74, bend: 7, tilt: 30, swell: -0.25, eyes: 0, glow: 0.12, fa: Arm([[3, 6], [4, 10], [4, 14]], [[90, 0.5, 4], [110, 0.6, 4.4], [130, 0.5, 4]]), ba: Arm([[-3, 6], [-4, 10], [-4, 14]], [[90, -0.4, 3.6], [110, -0.4, 4]]) },
+      { sq: 0.7, bend: 8, tilt: 34, swell: -0.28, eyes: 0, glow: 0.08, fa: Arm([[3, 6], [4, 10], [4, 13]], [[90, 0.5, 4], [110, 0.6, 4.4], [130, 0.5, 4]]), ba: Arm([[-3, 6], [-4, 10], [-4, 13]], [[90, -0.4, 3.6], [110, -0.4, 4]]) },
+      { sq: 0.72, bend: 7.5, tilt: 32, swell: -0.28, eyes: 0, glow: 0.05, fa: Arm([[3, 6], [4, 10], [4, 13]], [[90, 0.5, 4], [110, 0.6, 4.4], [130, 0.5, 4]]), ba: Arm([[-3, 6], [-4, 10], [-4, 13]], [[90, -0.4, 3.6], [110, -0.4, 4]]) },
+      { sq: 0.7, bend: 8, tilt: 34, swell: -0.28, eyes: 0, glow: 0, fa: Arm([[3, 6], [4, 10], [4, 13]], [[90, 0.5, 4], [110, 0.6, 4.4], [130, 0.5, 4]]), ba: Arm([[-3, 6], [-4, 10], [-4, 13]], [[90, -0.4, 3.6], [110, -0.4, 4]]) },
+      { sq: 0.7, bend: 8, tilt: 34, swell: -0.28, eyes: 0, glow: 0, fa: Arm([[3, 6], [4, 10], [4, 13]], [[90, 0.5, 4], [110, 0.6, 4.4], [130, 0.5, 4]]), ba: Arm([[-3, 6], [-4, 10], [-4, 13]], [[90, -0.4, 3.6], [110, -0.4, 4]]) }
+    ]
+  };
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['spores', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 3, RAIN = 6;
+  const HERO_X = 30;
+  const SPF = { hot: SP[4], col: SP[3], dark: SP[1], light: LS };
+  /** A burst of spores: glowing specks thrown out, `age` frames after the burst, falling slowly. */
+  function sporeBurst(c, g, x, y, age, seed, n = 30, spread = 40) {
+    if (age < 0) return;
+    const r = rng(seed);
+    for (let i = 0; i < n; i++) {
+      const a = uni(r, Math.PI, 2 * Math.PI), sp = uni(r, 0.4, 1) * spread / 4, px = x + Math.cos(a) * sp * age * 0.9, py = y + Math.sin(a) * sp * age * 0.5 + 0.35 * age * age;
+      if (!R.inCell(px, py) || py >= GROUND - 1) continue;
+      putPx(c, px, py, i % 3 ? SP[3] : SP[4]); addPx(g, px, py, LS, 0.6 * Math.max(0, 1 - age / 9));
+    }
+  }
+
+  function draw(name, f, p, F, c, g, t) {
+    garden(c, g, F, t, name === 'cast' ? [0, 0, 1, 1, 2, 2, 3, 3, 3, 2, 1][f] || 0 : 0);
+    if (name === 'cast') mould(c, g, F.bx, [0, 0.1, 0.3, 0.5, 0.7, 0.85, 1, 0.9, 0.6, 0.3, 0.1][f] || 0, t);
+    paint(c, g, F, t);
+    if (name === 'attack') {
+      roots(c, g, HERO_X, [0, 0, 0.5, 1, 0.75, 0.4, 0.15, 0, 0][f] || 0, 7, f === STRIKE ? 1 : 0.4);
+      if (f === STRIKE) { R.star4(c, g, HERO_X, GROUND - 24, 5, SX); R.puffs(c, g, HERO_X, GROUND - 2, 1.2, 1, 41, 6, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 14 }); }
+      if (f === 2) R.puffs(c, g, HERO_X, GROUND - 2, 0.8, 1, 43, 6, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 14 });
+    } else if (name === 'spores') {
+      if (f >= 4) sporeBurst(c, g, F.cx, F.cy - 6, f - 3.6, 13, 34, 60);
+      if (f === 4) R.star4(c, g, F.cx, F.cy - 12, 6, SX);
+      if (f >= RAIN) { R.motes(c, g, frac(f / 6), 70, 16, [HERO_X - 24, 24, HERO_X + 24, GROUND - 4], { cols: [SP[3], SP[4]], lights: [LS, LS], gain: 0.6 }); if (f === RAIN) R.star4(c, g, HERO_X, 64, 5, SX); }
+    } else if (name === 'cast') {
+      if (f === 4) R.star4(c, g, F.cx, F.cy - 4, 4, SX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).toCap(10, 4);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 12, 2.2, -0.2, 0.9, { grav: 0.16, life: 5.5, solid: [RAMP.cap[3], RAMP.cap[5]], hot: SP[4], col: SP[3], dark: SP[1], light: LS });
+      if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 4, SX);
+      if (name === 'death' && f >= 3) R.motes(c, g, frac(f / 8), 93, 14, [F.bx - 40, F.cy - 20, F.bx + 34, GROUND - 2], { cols: [SP[3], SP[2]], lights: [LS, LS], gain: 0.55 });
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: [STRIKE] }, spores: { strikes: [RAIN] } },
+    META: { moves: { roots: 'attack', spores: 'spores', bloom: 'spores', mold: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: [(F.eyes[0][0] + F.eyes[1][0]) / 2, F.eyes[0][1]], body: F.body, claw: [HERO_X, GROUND - 24] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: el cuerpo se balancea despacio, el sombrero lo sigue tarde, el velo se mece, las manchas laten y suben esporas.'],
+      attack: ['Raíces Estranguladoras', 'Alza las manos de dedos de raíz, las hunde hacia el suelo y las raíces brotan bajo el héroe y lo atrapan en el fotograma 4; se hunden y ella se endereza.'],
+      spores: ['Lluvia de Esporas', 'El sombrero se hincha mientras se yergue con los brazos en alto, revienta en una nube de esporas (fotograma 5) que llueve sobre el héroe (fotograma 7); el sombrero vuelve a su sitio.'],
+      cast: ['Brote de Moho', 'Se abraza a sí misma, las manchas brillan, el moho se extiende en un anillo por el suelo y le brotan setitas alrededor; luego se abre.'],
+      hurt: ['Daño', 'El golpe la echa atrás, el sombrero se inclina atrás y el velo sale hacia delante; vuelve a erguirse.'],
+      death: ['Muerte', 'El golpe apaga la luz de sus manchas y sus ojos, el sombrero se marchita y cae, se hunde en su velo y se pudre desde el suelo en una nube de esporas. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 30 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

@@ -32,6 +32,7 @@ Referencias aprobadas (mirarlas antes de dibujar):
 | **Enemigos: el Espectro** (primer enemigo con el método; mangas y garras escritas fotograma a fotograma) | `Tools/VfxLab/enemies/wraith.html` → `Assets/Resources/Game/Enemies/wraith_*` (`export_enemy_art.py`) |
 | Enemigos sin brazos con el método: Babosa Ácida, Gusano de Tumba, Ojo Vigilante, Cráneo Ígneo | `Tools/VfxLab/enemies/slime.html`, `worm.html`, `eye.html`, `skull.html` |
 | Enemigos sobre el kit compartido (`kit.js`, `page.js`, `page.css`): Murciélago Vampiro, Seta Explosiva, Gólem de Musgo, Acólito de Ceniza, Diablillo, Mímico | `Tools/VfxLab/enemies/bat.html`, `bomb.html`, `golem.html`, `acolyte.html`, `imp.html`, `mimic.html` |
+| Élites y jefes originales sobre el kit: Verdugo, Bruja del Pantano, Gárgola, Minotauro, Escorpión Rey, Reina Micélida, Tejedora, Caballero Hueco | `Tools/VfxLab/enemies/executioner.html`, `hag.html`, `gargoyle.html`, `minotaur.html`, `scorpion.html`, `mycelid.html`, `weaver.html`, `knight.html` |
 
 ---
 
@@ -696,9 +697,28 @@ capucha puntiaguda con máscara de porcelana, túnica de ceniza con estola y bor
 Bendición de Ceniza (círculo de brasas), daño y muerte de rodillas en ceniza. **El Diablillo** (`imp.html`): cabeza
 grande con cuernos y sonrisa, alas, brazos con garras, piernas y cola con pala escritas por fotograma; Zarpazos (3, 5 y 7),
 Bola de Fuego (revienta en el 7), Burla, daño y muerte. **El Mímico** (`mimic.html`): arcón cuya tapa es la mandíbula,
-dientes en los dos bordes, ojos dentro de la boca y lengua; Dentellada, Lengüetazo (3, 5 y 7), Fingir, daño y muerte. Una
+dientes en los dos bordes, ojos dentro de la boca y lengua; Dentellada, Lengüetazo (3, 5 y 7), Fingir, daño y muerte. **Élites y jefes originales (27-11-2026)**, también sobre el kit: **el Verdugo** (`executioner.html`,
+celda 184×124): capucha roja con los ojos en sus agujeros, torso desnudo, mandil de cuero y un hacha a dos manos que va
+donde la dejan los puños; Hachazo y Decapitar con barridos de la hoja (Decapitar muerde el suelo), Afilar (piedra y
+chispas), Sentencia, daño y muerte de rodillas sobre el hacha. **La Bruja del Pantano** (`hag.html`): sombrero de pico
+doblado, nariz ganchuda, chal, faldas raídas, bastón nudoso con calavera y caldero a los pies; Rayo de Ciénaga, Muñeco Vudú
+(tres pinchazos con una aguja de hueso), Caldero Burbujeante, Maleficio (círculo de runas), daño y muerte hundida en sus
+faldas. **La Gárgola** (`gargoyle.html`): demonio de piedra agazapado, alas con muñeca y dedos escritos por fotograma, ámbar
+en las grietas; Zarpazo de Piedra, Picado (vuela y cae tres veces), Petrificar (se envuelve en las alas y se vuelve piedra
+gris), Despertar, daño y muerte en escombros. **El Minotauro** (`minotaur.html`): cabeza de toro con aro, joroba,
+taparrabos y pezuñas; Pisotón (onda y polvo), Embestida (cada zancada del galope dibujada), Escarbar, Furia, daño y muerte
+sobre los puños. **El Escorpión Rey** (`scorpion.html`): caparazón con corona de oro, ocho patas, pinzas que se abren en
+cada fotograma y cola arqueada; Pinzas (dos mordiscos), Aguijonazo, Toxina (chorro de veneno), Caparazón, daño y muerte con
+las patas dobladas. **La Reina Micélida** (`mycelid.html`): sombrero carmesí con manchas que brillan, velo de encaje y
+brazos de dedos de raíz; Raíces Estranguladoras (brotan del suelo bajo el héroe), Lluvia de Esporas, Brote de Moho (anillo
+y setitas), daño y muerte que se marchita. **La Tejedora** (`weaver.html`, celda 224×124): abdomen con marca carmesí, ocho
+ojos, colmillos y ocho patas con cadera, rodilla alta y punta por fotograma; Colmillo, Banquete (tres mordiscos), Hilos
+Pegajosos, Capullo de Seda, daño y muerte con las patas encogidas. **El Caballero Hueco** (`knight.html`): armadura vacía
+con yelmo cerrado y penacho, sobrevesta carmesí rota y brasas en la rendija y las juntas; Tajo del Verdugo, Doble tajo
+(hacia arriba y de vuelta hacia abajo), Danza de espadas (saluda y apunta; las espadas flotantes las mueve el juego),
+Llamar al acero (clava la espada, anillo de fuego), daño y muerte de rodillas sobre la espada. Una
 página que solo tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe. Pendientes de rehacer
-con el método: la Pícara (su hoja actual es por piezas) y los otros 55 enemigos.
+con el método: la Pícara (su hoja actual es por piezas) y los otros 47 enemigos.
 
 **Lecciones de la Babosa (12-11-2026), para cuerpos sin brazos:** el gel es un lomo con anchos unido al pie con una unión
 suave (sin juntas); una ola demasiado estrecha parecía un gusano: la masa se conserva (los anchos crecen cuando se estira).

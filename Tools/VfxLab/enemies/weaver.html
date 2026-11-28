@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite de La Tejedora</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #ff5ad8; }</style>
+
+<div class="page">
+  <header>
+    <h1>La <span>Tejedora</span></h1>
+    <p class="lede">Jefa de Last Wish dibujada con código, con el método de los héroes. En cada fotograma la figura entera —el abdomen enorme con su marca carmesí, el cefalotórax, la cabeza con sus ocho ojos, los colmillos y las ocho patas— es una sola silueta con un único contorno. Cada pata (cadera, rodilla alta y punta) se escribe en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 224×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="weaver-art">
+/* La Tejedora drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the far
+   legs behind, the great abdomen (it swells and bobs) with its crimson mark and its spinnerets, the cephalothorax, the head
+   with eight eyes and the two fangs (how far they open is written per frame), and the near legs, each a jointed spine
+   (hip, a knee high over the body, the tip on the floor or raised) written for the frame. One outline; nothing is tweened
+   or rotated at play time. Two layers: paint and light (the eyes and the mark). 224x124 cells, it stands on the shadow line
+   (row 120) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 224, CH = 124, GROUND = 120, ROOT_X = 138, Z = 1.45;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  const RAMP = {
+    chitin: ramp(['#0e0914', '#1a1024', '#281836', '#38224a', '#4a2e60', '#5f3d78']),
+    fang: RAMPS.bone
+  };
+  const MAG = ramp(['#3a0a30', '#7a1462', '#c22a9a', '#ff5ad8', '#ffd0f4']);
+  const LM = [1.0, 0.3, 0.85];
+  const MX = { core: K.white, col: MAG[3], edge: MAG[2], light: LM };
+
+  const L_ = {}; ['EMPTY', 'LEG_B', 'ABDOMEN', 'MARK', 'THORAX', 'HEAD', 'FANG', 'LEG'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y: the body's place (y < 0 rises); rear: the front lifts (body units); swell: the abdomen puffs up; fangs: how far
+  // they open (degrees); eyes; legsN / legsF: per leg [knee u, knee d, tip u, tip d] in body units from the leg's hip
+  // (four near legs, four far legs: front to back); flash, fade.
+  const IDLE = { x: 0, y: 0, rear: 0, swell: 0, fangs: 10, eyes: 1, flash: 0, fade: 0 };
+  const BH = 20;   // the body's height above the floor (body units)
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const W = (u, d) => [gx - u * Z, gy - d * Z];
+    const empty = i => lab[i] === 0;
+    const th = W(8, BH + p.rear * 0.6), hd = W(17, BH + 1 + p.rear), ab = W(-12, BH + 4 - p.rear * 0.3);
+    const leg = (k, near, q) => {
+      const hip = W(10 - k * 2.6 + (near ? 0 : 0.8), BH + p.rear * 0.5 - 1), kn = [hip[0] - q[0] * Z, hip[1] - q[1] * Z], tip = [hip[0] - q[2] * Z, hip[1] - q[3] * Z];
+      const S = R.spine([hip, [lerp(hip[0], kn[0], 0.7), kn[1] - 3 * Z], [kn[0] + (tip[0] - kn[0]) * 0.3, kn[1] - 1.5 * Z], tip], t => (t < 0.3 ? 1.6 : lerp(1.6, 0.62, (t - 0.3) / 0.7)) * Z * (near ? 1 : 0.85), 44);
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, S, near ? null : empty, { T, V });
+    };
+    p.legsF.forEach((q, k) => leg(k, false, q));
+    // the abdomen: a great egg behind, swelling
+    const ar = [15 * (1 + 0.08 * p.swell), 12 * (1 + 0.1 * p.swell)];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, a = (ab[0] - x - 0.5) / Z, b = (ab[1] - y - 0.5) / Z;
+      if ((a / ar[0]) ** 2 + (b / ar[1]) ** 2 <= 1) { lab[i] = L_.ABDOMEN; DA[i] = a; DB[i] = b; }
+      // the crimson mark: an hourglass on its back
+      if (lab[i] === L_.ABDOMEN && b > 3 && b < 11 && Math.abs(a + 1) < 0.6 + Math.abs(b - 7) * 0.65) lab[i] = L_.MARK;
+      const ta = (th[0] - x - 0.5) / Z, tb = (th[1] - y - 0.5) / Z;
+      if ((ta / 8) ** 2 + (tb / 6.4) ** 2 <= 1) { lab[i] = L_.THORAX; DA[i] = ta; DB[i] = tb; }
+      const ha = (hd[0] - x - 0.5) / Z, hb = (hd[1] - y - 0.5) / Z;
+      if ((ha / 5.2) ** 2 + (hb / 4.6) ** 2 <= 1) { lab[i] = L_.HEAD; DA[i] = ha; DB[i] = hb; }
+    }
+    // the fangs, under the head, opening by `fangs`
+    for (const [du, s] of [[2.5, 1], [-0.5, 0.85]]) { const [fx, fy] = W(17 + du + 1, BH - 2.4 + p.rear); R.stroke(lab, L_.FANG, fx, fy, Math.PI / 2 + rad(p.fangs) * (du > 0 ? 1 : -0.6), du > 0 ? 0.8 : -0.6, 4.6 * Z * s, 1.4, 0.45, null, T); }
+    p.legsN.forEach((q, k) => leg(k, true, q));
+    const lost = R.keep(lab, W(8, BH + p.rear * 0.6));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 60 - 4 : -99);
+    const eyes = [[2.6, 1.6], [0.6, 2.4], [3.6, 0.2], [-1.4, 2.6], [1.6, 0.4], [-0.6, 1.0], [4.0, 1.4], [-2.4, 1.4]].map(([a, b]) => W(17 + a, BH + 1 + p.rear + b));
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, W, lost, eyes, mouth: W(20, BH - 4 + p.rear), chest: W(8, BH), body: W(-4, BH + 2) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const sph = (i, rx, ry) => { const na = DA[i] / rx, nb_ = DB[i] / ry, nz = Math.sqrt(Math.max(0.04, 1 - na * na - nb_ * nb_)); return 0.5 + 0.5 * (na * 0.5 + nb_ * 0.65 + nz * 0.5) / 1.0; };
+    const legB = z(L_.LEG_B), abd = z(L_.ABDOMEN), mark = z(L_.MARK), thx = z(L_.THORAX), head = z(L_.HEAD), fang = z(L_.FANG), leg = z(L_.LEG);
+    paintZone(c, legB, RAMP.chitin, () => 0.22, 0.5);
+    paintZone(c, abd, RAMP.chitin, i => sph(i, 15, 12) - 0.05 + 0.05 * (vnoise(DA[i], DB[i]) - 0.5), 0.6);
+    put(c, and(abd, R.mask((x, y, i) => sph(i, 15, 12) > 0.93)), RAMP.chitin[5]);
+    const mk = 1 - p.fade; put(c, mark, MAG[2]); add(g, mark, LM, 0.3 * mk);
+    paintZone(c, thx, RAMP.chitin, i => sph(i, 8, 6.4), 0.55);
+    paintZone(c, head, RAMP.chitin, i => sph(i, 5.2, 4.6) + 0.05, 0.55);
+    paintZone(c, fang, RAMP.fang, i => 0.4 + 0.5 * T[i], 0.4);
+    // the legs are thin: their own pale highlight on the lit side instead of the cyan rim (it would eat them whole)
+    paintZone(c, leg, RAMP.chitin, i => 0.78 - 0.22 * V[i] - 0.12 * T[i] + (Math.abs(T[i] - 0.3) < 0.02 ? -0.3 : 0), 0.5);
+    put(c, and(leg, or(not(left(m)), not(up(m)))), RAMP.chitin[5]);
+    paintZone(c, legB, RAMP.chitin, () => 0.42, 0.5);
+    put(c, and(or(abd, thx, head), or(nb(leg, 0, -1), nb(leg, 1, 0), nb(leg, -1, 0))), K.ink);
+    const fig = and(m, not(legB), not(fang), not(mark), not(leg));
+    R.rims(c, g, m, fig, { topTo: F.gx + 30 });
+    const ek = p.eyes * (1 - p.fade);
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => { const i = idx(ex, ey); if (i < 0 || lab[i] !== L_.HEAD) return; putPx(c, ex, ey, k < 2 ? MAG[4] : MAG[3]); addPx(g, ex, ey, LM, (k < 2 ? 1 : 0.6) * ek); });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, MAG[1], MAG[2], LM, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: where the body is and how far the front lifts, the abdomen's swell, the
+  // fangs, and every one of the eight legs (knee and tip) are written for that frame; nothing is interpolated or rotated
+  // at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  // legs (front to back): knee [u, d] and tip [u, d] from the hip, in body units
+  const STAND_N = [[11, 13, 27, -18.5], [5, 15, 13, -18.5], [-5, 15, -10, -18.5], [-11, 12, -26, -18.5]];
+  const STAND_F = [[9, 11, 22, -18.5], [4, 13, 8, -18.5], [-4, 13, -14, -18.5], [-9, 10, -29, -18.5]];
+  const mod = (base, ch) => base.map((q, k) => ch[k] || q);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    const tap = (q, k) => { const lift = Math.max(0, Math.sin(2 * a - k * 1.7)) > 0.85 ? 1.5 : 0; return [q[0], q[1] + lift, q[2], q[3] + lift]; };
+    return withP(IDLE, { y: Math.round(-0.6 * s), swell: 0.3 + 0.3 * s, fangs: 10 + 6 * Math.max(0, Math.sin(2 * a)), eyes: 1 + 0.15 * Math.sin(3 * a),
+      legsN: STAND_N.map(tap), legsF: STAND_F.map((q, k) => tap(q, k + 2)) });
+  }
+  const RISEN = rear => ({ 2: [-5, 14, -10, -18.5 - rear], 3: [-11, 11, -26, -18.5 - rear] });
+  const reared = (rear, front) => ({ legsN: mod(STAND_N, Object.assign(RISEN(rear), front.n)), legsF: mod(STAND_F, Object.assign({ 2: [-4, 12, -14, -18.5 - rear], 3: [-9, 9, -29, -18.5 - rear] }, front.f)) });
+  const LIFT1 = { n: { 0: [12, 16, 22, 6], 1: [7, 16, 16, -6] }, f: { 0: [10, 15, 19, 4], 1: [5, 14, 12, -8] } };
+  const LIFT2 = { n: { 0: [12, 18, 24, 12], 1: [8, 18, 20, 4] }, f: { 0: [10, 16, 21, 9], 1: [6, 15, 16, 0] } };
+  const REACH = { n: { 0: [14, 12, 30, -4], 1: [9, 14, 22, -12] }, f: { 0: [12, 11, 26, -6], 1: [7, 12, 18, -14] } };
+  const GRAB = { n: { 0: [12, 10, 25, -16.5], 1: [8, 12, 18, -17.5] }, f: { 0: [10, 9, 22, -16.5], 1: [6, 11, 15, -17.5] } };
+  const POSES = {
+    // Colmillo: it rears up on its back legs with the front ones raised and the fangs spread, lunges and bites on frame
+    // 3, the front legs clamping down; it holds, and backs off
+    attack: [
+      withP({ rear: 3, fangs: 25, eyes: 1.3 }, reared(3, LIFT1)),
+      withP({ rear: 6, fangs: 40, eyes: 1.6, swell: 0.4 }, reared(6, LIFT2)),
+      withP({ x: -8, rear: 2, fangs: 46, eyes: 1.8 }, reared(2, REACH)),
+      withP({ x: -12, rear: -1, fangs: 4, eyes: 2 }, reared(-1, GRAB)),
+      withP({ x: -12, rear: -1, fangs: 8, eyes: 1.8 }, reared(-1, GRAB)),
+      withP({ x: -8, rear: 1, fangs: 16, eyes: 1.5 }, reared(1, { n: { 0: [12, 12, 26, -17.5] }, f: {} })),
+      withP({ x: -4, rear: 0.5, fangs: 12, eyes: 1.3, legsN: STAND_N, legsF: STAND_F }),
+      withP({ x: -2, fangs: 11, eyes: 1.15, legsN: mod(STAND_N, { 0: [11, 14.5, 27, -17] }), legsF: STAND_F }),
+      withP({ x: -1, fangs: 10, eyes: 1.05, legsN: STAND_N, legsF: STAND_F })
+    ],
+    // Banquete: it pounces on the hero and feeds in a frenzy, the head dipping to bite again and again (frames 3, 5 and 7)
+    // with the front legs pinning it, and lets go
+    feast: [
+      withP({ rear: 3, fangs: 30, eyes: 1.4, swell: 0.4 }, reared(3, LIFT1)),
+      withP({ x: -10, rear: 4, fangs: 44, eyes: 1.7, swell: 0.5 }, reared(4, REACH)),
+      withP({ x: -14, rear: 2, fangs: 40, eyes: 1.8, swell: 0.6 }, reared(2, GRAB)),
+      withP({ x: -15, rear: -2, fangs: 4, eyes: 2, swell: 0.7 }, reared(-2, GRAB)),
+      withP({ x: -14, rear: 2, fangs: 38, eyes: 1.9, swell: 0.8 }, reared(2, GRAB)),
+      withP({ x: -15, rear: -2, fangs: 4, eyes: 2.1, swell: 0.9 }, reared(-2, GRAB)),
+      withP({ x: -14, rear: 2, fangs: 40, eyes: 2, swell: 1 }, reared(2, GRAB)),
+      withP({ x: -15, rear: -2.5, fangs: 3, eyes: 2.2, swell: 1.1 }, reared(-2.5, GRAB)),
+      withP({ x: -10, rear: 1, fangs: 18, eyes: 1.7, swell: 1 }, reared(1, REACH)),
+      withP({ x: -5, rear: 0.5, fangs: 12, eyes: 1.4, swell: 0.8, legsN: STAND_N, legsF: STAND_F }),
+      withP({ x: -2, fangs: 10, eyes: 1.2, swell: 0.6, legsN: STAND_N, legsF: STAND_F })
+    ],
+    // Hilos Pegajosos: it rears back, the abdomen swelling, lunges its head forward and spits a thread of silk that bursts
+    // into a sticky web over the hero on frame 5; it settles
+    web: [
+      withP({ rear: 2, swell: 0.6, fangs: 14, eyes: 1.2 }, reared(2, LIFT1)),
+      withP({ x: 2, rear: 4, swell: 0.9, fangs: 18, eyes: 1.4 }, reared(4, LIFT1)),
+      withP({ x: 3, rear: 5, swell: 1.1, fangs: 22, eyes: 1.6 }, reared(5, LIFT2)),
+      withP({ x: -2, rear: 2, swell: 0.9, fangs: 34, eyes: 1.8 }, reared(2, REACH)),
+      withP({ x: -4, rear: 1, swell: 0.6, fangs: 40, eyes: 1.9 }, reared(1, REACH)),
+      withP({ x: -4, rear: 1, swell: 0.4, fangs: 36, eyes: 1.9 }, reared(1, REACH)),
+      withP({ x: -3, rear: 1, swell: 0.35, fangs: 24, eyes: 1.7 }, reared(1, { n: { 0: [12, 12, 26, -17.5] }, f: {} })),
+      withP({ x: -2, rear: 0.5, swell: 0.3, fangs: 16, eyes: 1.5, legsN: STAND_N, legsF: STAND_F }),
+      withP({ x: -1, swell: 0.3, fangs: 12, eyes: 1.3, legsN: STAND_N, legsF: STAND_F }),
+      withP({ swell: 0.3, fangs: 11, eyes: 1.15, legsN: STAND_N, legsF: STAND_F }),
+      withP({ swell: 0.3, fangs: 10, eyes: 1.05, legsN: STAND_N, legsF: STAND_F })
+    ],
+    // Capullo de Seda: it draws its legs in tight round its body and silk spirals round it into a cocoon (the eyes go dim
+    // inside); then it bursts the silk and stands again
+    cast: (() => {
+      const TUCK_N = [[8, 9, 12, -16], [4, 10, 6, -17], [-4, 10, -6, -17], [-8, 9, -12, -16]], TUCK_F = [[7, 8, 10, -16], [3, 9, 4, -17], [-3, 9, -8, -17], [-7, 8, -14, -16]];
+      const HALF_N = [[10, 11, 20, -17.5], [5, 13, 10, -18], [-5, 13, -8, -18], [-10, 11, -20, -17.5]], HALF_F = [[8, 10, 17, -17.5], [4, 11, 6, -18], [-4, 11, -11, -18], [-8, 9, -22, -17.5]];
+      return [
+        { y: 0, fangs: 6, eyes: 1, legsN: HALF_N, legsF: HALF_F, silk: 0.1 },
+        { y: 1, fangs: 4, eyes: 0.8, legsN: TUCK_N, legsF: TUCK_F, silk: 0.3 },
+        { y: 1, fangs: 2, eyes: 0.5, legsN: TUCK_N, legsF: TUCK_F, silk: 0.55 },
+        { y: 1, fangs: 2, eyes: 0.3, legsN: TUCK_N, legsF: TUCK_F, silk: 0.8 },
+        { y: 1, fangs: 2, eyes: 0.2, legsN: TUCK_N, legsF: TUCK_F, silk: 1 },
+        { y: 1, fangs: 2, eyes: 0.2, legsN: TUCK_N, legsF: TUCK_F, silk: 1 },
+        { y: 1, fangs: 2, eyes: 0.3, legsN: TUCK_N, legsF: TUCK_F, silk: 1 },
+        { y: 0, fangs: 20, eyes: 1.6, legsN: HALF_N, legsF: HALF_F, silk: 0.6, burst: 1 },
+        { y: 0, fangs: 14, eyes: 1.4, legsN: STAND_N, legsF: STAND_F, silk: 0.25, burst: 2 },
+        { y: 0, fangs: 12, eyes: 1.2, legsN: STAND_N, legsF: STAND_F, silk: 0.05, burst: 3 },
+        { y: 0, fangs: 10, eyes: 1.05, legsN: STAND_N, legsF: STAND_F }
+      ];
+    })(),
+    // struck: knocked back, the legs flail and skitter, the abdomen bounces; it plants them again
+    hurt: [
+      { x: 5, rear: 3, flash: 0.85, fangs: 30, eyes: 1.3, legsN: mod(STAND_N, { 0: [12, 16, 22, 4], 1: [7, 16, 16, -8] }), legsF: mod(STAND_F, { 0: [10, 15, 19, 2] }) },
+      { x: 6, rear: 2, flash: 0.4, fangs: 24, eyes: 1.2, swell: 0.6, legsN: mod(STAND_N, { 0: [12, 14, 24, -6], 3: [-12, 13, -27, -14] }), legsF: mod(STAND_F, { 3: [-10, 11, -30, -14] }) },
+      { x: 4, rear: 1, flash: 0.12, fangs: 16, swell: 0.5, legsN: mod(STAND_N, { 0: [11, 13, 26, -17] }), legsF: STAND_F },
+      { x: 2, rear: 0.5, fangs: 12, swell: 0.3, legsN: STAND_N, legsF: STAND_F },
+      { x: 1, fangs: 10, swell: 0.3, legsN: STAND_N, legsF: STAND_F },
+      { x: 0, fangs: 10, swell: 0.3, legsN: STAND_N, legsF: STAND_F }
+    ],
+    // the death: struck, it rears and shudders, then the legs curl in under it, the body drops onto the floor, the eyes
+    // go out, and it crumbles away from the floor up
+    death: (() => {
+      const curl = (k, near) => { const s = near ? 1 : 0.85; return [[6, 8, 9, 2], [3, 8, 5, 1], [-3, 8, -5, 1], [-6, 7, -9, 2]].map(([a, b, c2, d]) => [a * s, b - k, c2 * s, d - k]); };
+      return [
+        { x: 5, rear: 3, flash: 0.9, fangs: 34, eyes: 1.4, legsN: mod(STAND_N, { 0: [12, 16, 22, 4], 1: [7, 16, 16, -8] }), legsF: mod(STAND_F, { 0: [10, 15, 19, 2] }) },
+        { x: 6, rear: 5, flash: 0.35, fangs: 40, eyes: 1.2, legsN: mod(STAND_N, { 0: [12, 18, 20, 12], 1: [8, 18, 18, 6] }), legsF: mod(STAND_F, { 0: [10, 17, 18, 10] }) },
+        { x: 5, y: 2, rear: 1, fangs: 20, eyes: 0.8, legsN: [[10, 12, 20, -16], [5, 13, 11, -17], [-5, 13, -9, -17], [-10, 11, -21, -16]], legsF: [[8, 11, 17, -16], [4, 12, 7, -17], [-4, 12, -12, -17], [-8, 10, -23, -16]] },
+        { x: 4, y: 6, fangs: 12, eyes: 0.5, legsN: [[8, 10, 14, -10], [4, 11, 8, -11], [-4, 11, -7, -11], [-8, 10, -15, -10]], legsF: [[7, 9, 12, -10], [3, 10, 5, -11], [-3, 10, -9, -11], [-7, 9, -17, -10]] },
+        { x: 3, y: 10, fangs: 8, eyes: 0.25, legsN: curl(0, true), legsF: curl(0, false) },
+        { x: 3, y: 13, fangs: 4, eyes: 0.1, legsN: curl(1, true), legsF: curl(1, false) },
+        { x: 3, y: 12, fangs: 4, eyes: 0, legsN: curl(0.5, true), legsF: curl(0.5, false) },
+        { x: 3, y: 13, fangs: 3, eyes: 0, legsN: curl(1, true), legsF: curl(1, false) },
+        { x: 3, y: 13, fangs: 3, eyes: 0, legsN: curl(1.5, true), legsF: curl(1.5, false) },
+        { x: 3, y: 13, fangs: 3, eyes: 0, legsN: curl(2, true), legsF: curl(2, false) },
+        { x: 3, y: 13, fangs: 3, eyes: 0, legsN: curl(2, true), legsF: curl(2, false) }
+      ];
+    })()
+  };
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['feast', 12, false], ['web', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 3, BITES = [3, 5, 7], WEB = 5;
+  const SILK = ramp(['#4a4458', '#7d7690', '#b8b2c8', '#ece8f4']);
+  const webAt = F => [F.gx - 108, F.gy - 40];
+  /** A sticky web: spokes and rings of silk spread over `r` round (x, y). */
+  function net(c, g, x, y, r, k) {
+    if (k <= 0.02) return;
+    for (let s = 0; s < 8; s++) { const a = s / 8 * 2 * Math.PI + 0.2; for (const [qx, qy] of R.line(x, y, x + Math.cos(a) * r, y + Math.sin(a) * r * 0.9)) if (R.inCell(qx, qy) && qy < GROUND - 1) putPx(c, qx + 0.5, qy + 0.5, SILK[2], k); }
+    for (const rr of [0.35, 0.65, 0.95]) for (let s = 0; s < 40; s++) { const a = s / 40 * 2 * Math.PI, px = x + Math.cos(a) * r * rr, py = y + Math.sin(a) * r * rr * 0.9; if (R.inCell(px, py) && py < GROUND - 1) putPx(c, px, py, SILK[3], k); }
+    putPx(c, x, y, K.white); addPx(g, x, y, LM, 0.3 * k);
+  }
+  /** Capullo de Seda: silk strands spiralling round its body (front half over it); `burst`: the cocoon tearing apart. */
+  function cocoon(c, g, F, k, burst) {
+    const [cx, cy] = F.body, n = 170;
+    for (let s = 0; s < n; s++) {
+      const u = s / n; if (u > k) continue;
+      const a = u * 6 * 2 * Math.PI, rx = 28 - 6 * Math.abs(Math.sin(u * 3)), ry = 16, x = cx + 6 + Math.cos(a) * rx + (burst ? Math.cos(a) * burst * 6 : 0), y = cy + 2 + Math.sin(a) * ry * 0.5 - (u - 0.5) * 20 + (burst ? Math.sin(a) * burst * 4 : 0);
+      if (!R.inCell(x, y) || y >= GROUND - 1) continue;
+      putPx(c, x, y, s % 3 ? SILK[2] : SILK[3]); putPx(c, x + 1, y, SILK[1]); putPx(c, x, y + 1, SILK[2]);
+    }
+  }
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    const [mx, my] = F.mouth, BITE = { cols: [MAG[1], MAG[2], MAG[3]], light: LM, w: 1.6 };
+    if (name === 'attack') {
+      if (f === STRIKE) { R.crescent(c, g, mx - 2, my, 8, Math.PI * 1.3, Math.PI * 0.7, 0, 1, 1, BITE); R.star4(c, g, mx - 6, my + 2, 5, MX); }
+      if (f === STRIKE - 1) R.speedLines(c, g, F.gx, F.gy - 30, -1, 0, 0.8, 21, { cols: [MAG[2], K.steel3], light: LM, count: 5, spread: 10, start: 30 });
+    } else if (name === 'feast') {
+      if (BITES.includes(f)) { R.crescent(c, g, mx - 2, my, 7, Math.PI * 1.3, Math.PI * 0.7, 0, 1, 1, BITE); R.star4(c, g, mx - 6, my + 2, 3 + BITES.indexOf(f), MX); R.sparks(c, g, mx - 6, my + 2, 1, 50 + f, 6, 1.8, Math.PI * 1.3, 0.9, { hot: MAG[4], col: MAG[3], dark: MAG[1], light: LM, life: 3 }); }
+    } else if (name === 'web') {
+      const to = webAt(F), S0 = figure(withP(IDLE, POSES.web[4])).mouth;
+      if (f === 4) for (const [qx, qy] of R.line(S0[0] - 2, S0[1], to[0], to[1])) if (R.inCell(qx, qy)) putPx(c, qx + 0.5, qy + 0.5, SILK[3]);
+      if (f === 4) R.star4(c, g, S0[0] - 2, S0[1], 3, MX);
+      if (f >= WEB) net(c, g, to[0], to[1], [10, 14, 15, 15, 15, 14, 13][f - WEB] || 12, Math.max(0, 1 - (f - WEB) * 0.12));
+      if (f === WEB) R.star4(c, g, to[0], to[1], 5, MX);
+    } else if (name === 'cast') {
+      cocoon(c, g, F, p.silk || 0, p.burst || 0);
+      if (p.burst === 1) R.star4(c, g, F.body[0], F.body[1] - 6, 5, MX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).W(14, BH + 3);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.2, 0.9, { grav: 0.16, life: 5.5, solid: [RAMP.chitin[3], RAMP.chitin[5]], hot: MAG[4], col: MAG[3], dark: MAG[1], light: LM });
+      if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 4, MX);
+      if (name === 'death') {
+        if (f >= 4 && f <= 8) R.puffs(c, g, F.gx - 4, GROUND - 2, (f - 3.5) * 1.0, [1, 0.85, 0.7, 0.5, 0.3][f - 4], 61 + f, 8, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 22 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 97, 12, [F.gx - 40, GROUND - 30, F.gx + 34, GROUND - 2], { cols: [MAG[3], RAMP.chitin[5]], lights: [LM, LM], gain: 0.4 });
+      }
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: [STRIKE] }, feast: { strikes: BITES }, web: { strikes: [WEB] } },
+    META: { moves: { fang: 'attack', feast: 'feast', web: 'web', brood: 'web', cocoon: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)), S0 = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: [S0.mouth[0] - 6, S0.mouth[1] + 2] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: el abdomen sube y baja, las patas tamborilean a su turno, los colmillos se abren y los ojos parpadean.'],
+      attack: ['Colmillo', 'Se alza sobre las patas traseras con las delanteras en alto y los colmillos abiertos, arremete y muerde en el fotograma 4 con las patas delanteras cerrándose; aguanta y retrocede.'],
+      feast: ['Banquete', 'Salta sobre el héroe y se ceba con frenesí, bajando la cabeza a morder una y otra vez (fotogramas 4, 6 y 8) con las patas delanteras sujetándolo; luego lo suelta.'],
+      web: ['Hilos Pegajosos', 'Se echa atrás con el abdomen hinchado, adelanta la cabeza y escupe un hilo de seda que estalla en una telaraña sobre el héroe en el fotograma 6; luego se asienta.'],
+      cast: ['Capullo de Seda', 'Recoge las patas pegadas al cuerpo y la seda la envuelve en espiral hasta formar un capullo (los ojos se apagan dentro); luego rompe la seda y se levanta.'],
+      hurt: ['Daño', 'El golpe la echa atrás, las patas se agitan y resbalan y el abdomen rebota; vuelve a plantarlas.'],
+      death: ['Muerte', 'El golpe la hace encabritarse y temblar; luego las patas se encogen bajo ella, el cuerpo cae al suelo, se le apagan los ojos y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 40 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

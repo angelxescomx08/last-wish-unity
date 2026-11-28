@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite del Escorpión Rey</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #a8f05a; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>Escorpión Rey</span></h1>
+    <p class="lede">Élite de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el caparazón con sus placas y su corona de oro, las ocho patas, las dos pinzas y la cola que se arquea sobre el lomo hasta el aguijón— es una sola silueta con un único contorno. La cola, cada pata y cada pinza (cuánto se abre) se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 208×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="scorpion-art">
+/* El Escorpión Rey drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map:
+   the far legs and far pincer behind, the body (a low spine of plates from the head to the tail's root, its widths
+   written for the frame) with a gold crown on its head, the tail (a curved spine of five segments arching over the back,
+   the venom bulb and the hooked stinger), the near legs (each a jointed spine with its knee up, written per frame) and the
+   near pincer (arm, a bulbous hand and two fingers that open by the frame's angle). One outline; nothing is tweened or
+   rotated at play time. Two layers: paint and light (the eyes and the venom). 208x124 cells, it stands on the shadow line
+   (row 120) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 208, CH = 124, GROUND = 120, ROOT_X = 126, Z = 1.55;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  const RAMP = {
+    shell: ramp(['#140808', '#240e0c', '#381612', '#4f2119', '#6a2e20', '#86402a', '#a5573a']),
+    gold: RAMPS.gold
+  };
+  const VEN = ramp(['#16330f', '#2e6a1a', '#5fb52a', '#a8f05a', '#eaffc8']);
+  const LV = [0.45, 1.0, 0.25];
+  const VX = { core: K.white, col: VEN[3], edge: VEN[2], light: LV };
+
+  const L_ = {}; ['EMPTY', 'LEG_B', 'CLAW_B', 'BODY', 'CROWN', 'TAIL', 'BULB', 'STING', 'LEG', 'ARM', 'CLAW'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y: where it stands; rear: the front lifts (body units at the head); tail: the spine's four points [u, d] in body
+  // units from its root (+u towards the hero, +d up), its bulb's tilt (sting, degrees); pn / pf: the near and far pincer:
+  // the arm's elbow and hand [u, d] from the head, open (degrees between the fingers); legs: per leg [knee lift, foot u
+  // shift] (four near, four far); eyes; venom (the bulb's glow); flash, fade.
+  const IDLE = { x: 0, y: 0, rear: 0, eyes: 1, venom: 1, flash: 0, fade: 0, sting: 0 };
+  const BODY_H = 9;   // the body's height above the floor (body units)
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const W = (u, d) => [gx - u * Z, gy - d * Z];
+    const empty = i => lab[i] === 0;
+    const head = [16, BODY_H + 1 + p.rear], rootT = [-14, BODY_H + 2 + p.rear * 0.2];
+    const along = u => lerp(rootT[1], head[1], (u - rootT[0]) / (head[0] - rootT[0]));
+    // legs: four per side, from the body's underside out and down to the floor, each knee raised
+    const legAt = (k, near) => {
+      const u0 = 10 - k * 5.6, [lift, shift] = (near ? p.legsN : p.legsF)[k], hip = W(u0 + (near ? 0 : 1.5), along(u0) - 2.5);
+      const foot = [gx - (u0 + [11, 6, -5, -10][k] + shift + (near ? 0 : -1.5)) * Z, GROUND - 1.5], knee = [lerp(hip[0], foot[0], 0.62), hip[1] - (2.5 + lift) * Z];
+      const S = R.spine([hip, [knee[0], knee[1] - 1.5 * Z], [lerp(knee[0], foot[0], 0.35), knee[1] - 0.5 * Z], foot], t => (1.7 - 0.9 * t) * Z * (near ? 1 : 0.85), 34);
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, S, near ? (i => lab[i] !== L_.CLAW) : empty, { T });
+    };
+    for (let k = 0; k < 4; k++) legAt(k, false);
+    // the pincers: an arm from the head forward, a bulbous hand, two fingers
+    const pincer = (pc, near) => {
+      const sh = W(head[0] - 1, head[1] - 1 + (near ? 0 : 1.5)), el = W(head[0] + pc.e[0], head[1] + pc.e[1]), hd = W(head[0] + pc.h[0], head[1] + pc.h[1]);
+      const S = R.spine([sh, el, el, hd], t => (2.2 - 0.6 * t) * Z * (near ? 1 : 0.85), 30);
+      const LA = near ? L_.ARM : L_.CLAW_B, LC = near ? L_.CLAW : L_.CLAW_B, fr = near ? null : empty;
+      R.fillSpine(lab, LA, S, fr, { T });
+      const dir = Math.atan2(hd[1] - el[1], hd[0] - el[0]), ux = Math.cos(dir), uy = Math.sin(dir), s = near ? 1 : 0.85;
+      // the hand: a swollen egg
+      for (let yy = Math.floor(hd[1] - 12); yy <= hd[1] + 12; yy++) for (let xx = Math.floor(hd[0] - 12); xx <= hd[0] + 12; xx++) {
+        const i = idx(xx, yy); if (i < 0 || yy >= GROUND || (fr && !fr(i))) continue;
+        const qx = (xx + 0.5 - hd[0]) / Z / s, qy = (yy + 0.5 - hd[1]) / Z / s, a = qx * ux + qy * uy, b = -qx * uy + qy * ux;
+        if (((a - 2.8) / 5.6) ** 2 + (b / 3.6) ** 2 <= 1) { lab[i] = LC; T[i] = a; V[i] = b; }
+      }
+      // the two fingers, opening by `open`
+      const tipBase = [hd[0] + ux * 7.8 * Z * s, hd[1] + uy * 7.8 * Z * s], op = rad(pc.open) / 2;
+      R.stroke(lab, LC, tipBase[0] - uy * 1.5 * Z * s, tipBase[1] + ux * 1.5 * Z * s, dir - op, 0.5, 7.5 * Z * s, 2.0 * s, 0.5, fr, T);
+      R.stroke(lab, LC, tipBase[0] + uy * 1.5 * Z * s, tipBase[1] - ux * 1.5 * Z * s, dir + op, -0.5, 6.4 * Z * s, 1.8 * s, 0.5, fr, T);
+      return tipBase;
+    };
+    const tipF = pincer(p.pf, false);
+    // the body: a low spine of plates, wider in the middle
+    const BS = R.spine([W(...rootT), W(-4, along(-4) + 0.8), W(6, along(6) + 0.8), W(...head)], t => (4.0 + 3.0 * Math.sin(Math.PI * Math.min(1, t * 1.15)) - (t > 0.85 ? (t - 0.85) * 8 : 0)) * Z, 44);
+    R.fillSpine(lab, L_.BODY, BS, null, { T, V });
+    // the gold crown on its head: three points
+    for (const [du, h] of [[-1.5, 3.2], [1, 4.2], [3.5, 3.2]]) { const [cx, cy] = W(head[0] + du - 2, head[1] + 3.6); R.stroke(lab, L_.CROWN, cx, cy, -Math.PI / 2, 0, h * Z * 0.8, 1.2, 0.5, null, T); }
+    { const [cx, cy] = W(head[0], head[1] + 3.8); for (let yy = Math.floor(cy - 3); yy <= cy + 3; yy++) for (let xx = Math.floor(cx - 7); xx <= cx + 7; xx++) { const i = idx(xx, yy); if (i >= 0 && Math.abs(xx + 0.5 - cx) < 4.2 * Z && Math.abs(yy + 0.5 - cy) < 0.9 * Z) lab[i] = L_.CROWN; } }
+    // the tail: five segments arching over the back (one spine, widths taper, joints pinched), the bulb and stinger
+    const TP = p.tail.map(([u, d]) => W(rootT[0] - 1 + u, rootT[1] + 1 + d));
+    const TS = R.spine(TP, t => (3.0 - 1.2 * t) * Z * (1 - 0.18 * Math.pow(Math.abs(Math.cos(Math.PI * t * 5)), 6)), 60);
+    R.fillSpine(lab, L_.TAIL, TS, i => lab[i] !== L_.CROWN, { T, V });
+    const e = TS[TS.length - 1], q = TS[TS.length - 5], tdir = Math.atan2(e.y - q.y, e.x - q.x) + rad(p.sting), tux = Math.cos(tdir), tuy = Math.sin(tdir);
+    const bulb = [e.x + tux * 2.6 * Z, e.y + tuy * 2.6 * Z];
+    for (let yy = Math.floor(bulb[1] - 8); yy <= bulb[1] + 8; yy++) for (let xx = Math.floor(bulb[0] - 8); xx <= bulb[0] + 8; xx++) {
+      const i = idx(xx, yy); if (i < 0) continue;
+      const qx = (xx + 0.5 - bulb[0]) / Z, qy = (yy + 0.5 - bulb[1]) / Z, a = qx * tux + qy * tuy, b = -qx * tuy + qy * tux;
+      if ((a / 3.8) ** 2 + (b / 3.0) ** 2 <= 1) { lab[i] = L_.BULB; T[i] = a; V[i] = b; }
+    }
+    const stingTip = R.stroke(lab, L_.STING, bulb[0] + tux * 3.2 * Z, bulb[1] + tuy * 3.2 * Z, tdir, 1.4, 6 * Z, 1.4, 0.45, null, T);
+    for (let k = 0; k < 4; k++) legAt(k, true);
+    const tipN = pincer(p.pn, true);
+    const lost = R.keep(lab, W(0, along(0)));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 42 - 3 : -99);
+    return { p, lab, lab0, T, V, gx, gy, W, lost, head: W(...head), stingTip, bulb, tipN, tipF, eyes: [W(head[0] + 1.5, head[1] + 1.8), W(head[0] - 1.2, head[1] + 2)], chest: W(head[0] - 4, head[1]), body: W(0, along(0)) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const legB = z(L_.LEG_B), clawB = z(L_.CLAW_B), body = z(L_.BODY), crown = z(L_.CROWN), tail = z(L_.TAIL), bulb = z(L_.BULB), sting = z(L_.STING), leg = z(L_.LEG), arm = z(L_.ARM), claw = z(L_.CLAW);
+    paintZone(c, legB, RAMP.shell, () => 0.2, 0.5); paintZone(c, clawB, RAMP.shell, i => 0.25, 0.5);
+    // the carapace: plates across the spine (dark seams), glossy highlight on the top
+    paintZone(c, body, RAMP.shell, i => 0.6 - 0.35 * V[i] + (Math.abs(frac(T[i] * 7) - 0.5) > 0.44 ? -0.3 : 0), 0.55);
+    put(c, and(body, R.mask((x, y, i) => V[i] < -0.55 && Math.abs(frac(T[i] * 7) - 0.5) < 0.3)), RAMP.shell[6]);
+    put(c, and(body, R.mask((x, y, i) => V[i] < -0.4 && Math.abs(frac(T[i] * 7) - 0.5) < 0.12)), RAMP.gold[3]);   // gold studs down its back
+    paintZone(c, crown, RAMP.gold, i => 0.7, 0.4);
+    paintZone(c, tail, RAMP.shell, i => 0.62 - 0.35 * V[i] + (Math.abs(frac(T[i] * 5) - 0.5) > 0.42 ? -0.3 : 0), 0.55);
+    put(c, and(tail, R.mask((x, y, i) => V[i] < -0.5 && Math.abs(frac(T[i] * 5) - 0.5) < 0.25)), RAMP.shell[6]);
+    const vk = p.venom * (1 - p.fade);
+    paintZone(c, bulb, RAMP.shell, i => 0.55 - 0.1 * V[i], 0.5);
+    const glands = and(bulb, R.mask((x, y, i) => Math.abs(V[i] - 0.4) < 1.0 && T[i] > -2 && T[i] < 2.4));
+    put(c, glands, VEN[2]); add(g, glands, LV, 0.45 * vk);
+    paintZone(c, sting, RAMP.shell, i => 0.4 + 0.5 * T[i], 0.4);
+    put(c, and(sting, R.mask((x, y, i) => T[i] > 0.7)), VEN[3]); add(g, and(sting, R.mask((x, y, i) => T[i] > 0.7)), LV, 0.6 * vk);
+    paintZone(c, leg, RAMP.shell, i => 0.55 - 0.3 * T[i], 0.5);
+    paintZone(c, arm, RAMP.shell, i => 0.6 - 0.2 * T[i], 0.5);
+    paintZone(c, claw, RAMP.shell, i => 0.66 + 0.06 * T[i] - 0.12 * V[i], 0.55);
+    put(c, and(claw, not(up(claw))), RAMP.shell[6]);
+    put(c, and(or(body), or(nb(leg, 0, -1), nb(arm, 0, -1), nb(claw, 0, -1), nb(claw, 1, 0))), K.ink);
+    const fig = and(m, not(legB), not(clawB), not(crown), not(sting));
+    R.rims(c, g, m, fig, { topTo: F.gx + 20, topOnly: or(leg, tail) });
+    const ek = p.eyes * (1 - p.fade);
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => { const i = idx(ex, ey); if (i < 0 || !lab[i]) return; putPx(c, ex, ey, VEN[4]); addPx(g, ex, ey, LV, ek); putPx(c, ex - 1, ey, VEN[3]); addPx(g, ex - 1, ey, LV, 0.5 * ek); });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, VEN[1], VEN[2], LV, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: the body's height and lift, every leg (knee lift, foot shift), both
+  // pincers (elbow, hand, how far the fingers open) and the tail's whole arch and the stinger's tilt are written for that
+  // frame; nothing is interpolated or rotated at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  const LEGS = [[0, 0], [0.5, 0], [0, 0], [0.5, 0]];
+  const PN = { e: [5, -3], h: [10, -3], open: 14 }, PF = { e: [4, -1], h: [9, -0.5], open: 10 };
+  const TAIL = [[0, 0], [-6, 18], [10, 30], [18, 23]];
+  const P = o => Object.assign({ legsN: LEGS, legsF: LEGS, pn: PN, pf: PF, tail: TAIL, sting: 20 }, o);
+  /** The idle: it sways on its legs (each leg's knee lifts in turn), the pincers open and close a little, the tail
+      weaves over its back with the stinger poised, a drop of venom glistening. */
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), s2 = Math.sin(2 * a);
+    const step = k => [Math.max(0, Math.sin(a - k * 1.6)) * 1.2, 0];
+    return withP(IDLE, { y: Math.round(-0.5 * s), venom: 1 + 0.2 * Math.sin(4 * a),
+      legsN: [0, 1, 2, 3].map(step), legsF: [0, 1, 2, 3].map(k => step(k + 2)),
+      pn: { e: [5, -3], h: [10, -3 + 0.5 * s2], open: 14 + 8 * Math.max(0, s2) }, pf: { e: [4, -1], h: [9, -0.5], open: 10 },
+      tail: [[0, 0], [-6 + 0.5 * s, 18], [10 + s, 30], [18 + s, 23 + Math.round(s)]], sting: 20 + 6 * s });
+  }
+  const STEP = [[1.5, 1], [0, 0], [1.5, 0.5], [0, 0]];
+  const POSES = {
+    // Pinzas: it draws both pincers back, lunges and snaps the near one shut on the hero (frame 3), then the far one
+    // (frame 5), each opening wide before it bites, and backs off
+    attack: [
+      P({ rear: 1, eyes: 1.2, pn: { e: [3, 0], h: [6, 2], open: 30 }, pf: { e: [3, 1], h: [5, 3], open: 26 } }),
+      P({ x: -3, rear: 1.5, eyes: 1.4, legsN: STEP, pn: { e: [6, -2], h: [12, -1], open: 46 }, pf: { e: [3, 1], h: [6, 3], open: 26 } }),
+      P({ x: -6, rear: 1.5, eyes: 1.5, pn: { e: [8, -2], h: [16, -2], open: 52 }, pf: { e: [3, 1], h: [6, 2], open: 22 } }),
+      P({ x: -7, rear: 1, eyes: 1.7, pn: { e: [8, -2], h: [17, -2], open: 4 }, pf: { e: [3, 1], h: [6, 2], open: 22 } }),
+      P({ x: -7, rear: 1.5, eyes: 1.5, legsF: STEP, pn: { e: [6, -1], h: [10, -2], open: 20 }, pf: { e: [6, 0], h: [14, 0], open: 46 } }),
+      P({ x: -7, rear: 1, eyes: 1.7, pn: { e: [5, -1], h: [9, -2], open: 18 }, pf: { e: [7, 0], h: [16, 0], open: 4 } }),
+      P({ x: -4, rear: 0.5, eyes: 1.4, pn: { e: [5, -2], h: [10, -2.5], open: 16 }, pf: { e: [5, -0.5], h: [10, -0.5], open: 15 } }),
+      P({ x: -2, eyes: 1.2, legsN: STEP, pn: { e: [5, -3], h: [10, -3], open: 14 }, pf: { e: [4, -1], h: [9, -0.5], open: 12 } }),
+      P({ x: -1, eyes: 1.1 })
+    ],
+    // Aguijonazo: it draws the tail back over itself, whips it over in a smear and drives the stinger into the hero on
+    // frame 4, holds, and lets the tail recoil back over its back
+    sting: [
+      P({ rear: 1, venom: 1.3, eyes: 1.2, tail: [[0, 0], [-8, 16], [-2, 30], [8, 32]], sting: 0 }),
+      P({ rear: 1, venom: 1.5, eyes: 1.4, tail: [[0, 0], [-10, 14], [-6, 30], [2, 34]], sting: -10 }),
+      P({ x: -2, rear: 1.5, venom: 1.7, eyes: 1.5, pn: { e: [4, -1], h: [8, 1], open: 30 }, tail: [[0, 0], [0, 18], [18, 30], [30, 22]], sting: 30 }),
+      P({ x: -5, rear: 2, venom: 1.8, eyes: 1.6, pn: { e: [4, -1], h: [8, 2], open: 40 }, pf: { e: [3, 1], h: [7, 4], open: 36 }, tail: [[0, 0], [2, 18], [20, 28], [36, 16]], sting: 40 }),
+      P({ x: -6, rear: 2, venom: 2, eyes: 1.8, pn: { e: [4, -1], h: [8, 2], open: 40 }, pf: { e: [3, 1], h: [7, 4], open: 36 }, tail: [[0, 0], [2, 17], [21, 26], [38, 12]], sting: 50 }),
+      P({ x: -5, rear: 1.5, venom: 1.7, eyes: 1.6, pn: { e: [4, -1], h: [8, 1], open: 30 }, tail: [[0, 0], [1, 18], [18, 28], [32, 18]], sting: 40 }),
+      P({ x: -3, rear: 1, venom: 1.4, eyes: 1.4, tail: [[0, 0], [-4, 18], [12, 30], [24, 24]], sting: 30 }),
+      P({ x: -1, venom: 1.2, eyes: 1.2, tail: [[0, 0], [-5, 18], [11, 30], [19, 24]], sting: 24 }),
+      P({ venom: 1.1, eyes: 1.1, tail: [[0, 0], [-6, 18], [10, 30], [18, 23]], sting: 21 })
+    ],
+    // Toxina: it arches the tail up high, the venom bulb swelling, aims and sprays a jet of venom at the hero (it lands on
+    // frame 5), then lowers the tail
+    spray: [
+      P({ rear: 1, venom: 1.3, eyes: 1.2, tail: [[0, 0], [-4, 20], [6, 34], [14, 32]], sting: 10 }),
+      P({ rear: 1.5, venom: 1.6, eyes: 1.3, tail: [[0, 0], [-5, 21], [5, 36], [13, 35]], sting: 0 }),
+      P({ rear: 2, venom: 1.9, eyes: 1.5, tail: [[0, 0], [-6, 22], [4, 37], [12, 37]], sting: -10 }),
+      P({ rear: 2, venom: 2, eyes: 1.7, pn: { e: [4, -2], h: [8, 0], open: 30 }, tail: [[0, 0], [-3, 21], [8, 35], [17, 31]], sting: 30 }),
+      P({ rear: 2, venom: 2.2, eyes: 1.8, pn: { e: [4, -2], h: [8, 0], open: 34 }, tail: [[0, 0], [-3, 21], [8, 35], [17, 31]], sting: 40 }),
+      P({ rear: 2, venom: 2.2, eyes: 1.8, pn: { e: [4, -2], h: [8, 0], open: 34 }, tail: [[0, 0], [-3, 21], [8, 35], [17, 30.5]], sting: 42 }),
+      P({ rear: 1.5, venom: 1.6, eyes: 1.6, pn: { e: [4, -2], h: [8, -1], open: 26 }, tail: [[0, 0], [-3, 21], [8, 35], [17, 31]], sting: 40 }),
+      P({ rear: 1, venom: 1.3, eyes: 1.3, tail: [[0, 0], [-5, 19], [9, 32], [17, 26]], sting: 28 }),
+      P({ venom: 1.1, eyes: 1.1, tail: [[0, 0], [-6, 18], [10, 30], [18, 23]], sting: 22 })
+    ],
+    // Caparazón: it hunkers down behind its raised pincers, curls the tail tight over its back, and a gleam runs over its
+    // shell and its gold; then it rises again
+    cast: [
+      P({ y: 1, eyes: 1.1, pn: { e: [4, -1], h: [8, 2], open: 10 }, pf: { e: [3, 0], h: [7, 3], open: 8 }, tail: [[0, 0], [-6, 16], [6, 26], [12, 20]], sting: 30 }),
+      P({ y: 2, eyes: 1, pn: { e: [4, 1], h: [8, 5], open: 4 }, pf: { e: [3, 2], h: [7, 6], open: 4 }, tail: [[0, 0], [-6, 14], [4, 23], [9, 17]], sting: 40 }),
+      P({ y: 3, eyes: 0.9, pn: { e: [4, 2], h: [8, 6.5], open: 2 }, pf: { e: [3, 3], h: [7, 7.5], open: 2 }, tail: [[0, 0], [-6, 13], [3, 21], [7, 15]], sting: 50, shine: 0 }),
+      P({ y: 3, eyes: 0.9, pn: { e: [4, 2], h: [8, 6.5], open: 2 }, pf: { e: [3, 3], h: [7, 7.5], open: 2 }, tail: [[0, 0], [-6, 13], [3, 21], [7, 15]], sting: 50, shine: 0.25 }),
+      P({ y: 3, eyes: 0.9, pn: { e: [4, 2], h: [8, 6.5], open: 2 }, pf: { e: [3, 3], h: [7, 7.5], open: 2 }, tail: [[0, 0], [-6, 13], [3, 21], [7, 15]], sting: 50, shine: 0.5 }),
+      P({ y: 3, eyes: 0.9, pn: { e: [4, 2], h: [8, 6.5], open: 2 }, pf: { e: [3, 3], h: [7, 7.5], open: 2 }, tail: [[0, 0], [-6, 13], [3, 21], [7, 15]], sting: 50, shine: 0.75 }),
+      P({ y: 3, eyes: 0.9, pn: { e: [4, 2], h: [8, 6.5], open: 2 }, pf: { e: [3, 3], h: [7, 7.5], open: 2 }, tail: [[0, 0], [-6, 13], [3, 21], [7, 15]], sting: 50, shine: 1 }),
+      P({ y: 3, eyes: 1, pn: { e: [4, 2], h: [8, 6.5], open: 2 }, pf: { e: [3, 3], h: [7, 7.5], open: 2 }, tail: [[0, 0], [-6, 13], [3, 21], [7, 15]], sting: 50 }),
+      P({ y: 2, eyes: 1.1, pn: { e: [4, 1], h: [8, 4], open: 8 }, pf: { e: [3, 2], h: [7, 5], open: 6 }, tail: [[0, 0], [-6, 15], [6, 25], [12, 20]], sting: 36 }),
+      P({ y: 1, eyes: 1.1, pn: { e: [5, -1], h: [9, 0], open: 12 }, pf: { e: [4, 0], h: [8, 1], open: 9 }, tail: [[0, 0], [-6, 17], [9, 28], [16, 22]], sting: 26 }),
+      P({ eyes: 1.05 })
+    ],
+    // struck: knocked back, the legs skitter, the pincers fly up, the tail whips; it settles
+    hurt: [
+      P({ x: 4, rear: 2, flash: 0.85, eyes: 1.3, legsN: STEP, pn: { e: [4, -4], h: [7, -6], open: 30 }, pf: { e: [3, -3], h: [6, -5], open: 26 }, tail: [[0, 0], [-8, 16], [4, 30], [10, 28]], sting: 0 }),
+      P({ x: 5, rear: 1.5, flash: 0.4, eyes: 1.2, legsF: STEP, pn: { e: [4, -4], h: [7, -6], open: 26 }, pf: { e: [3, -3], h: [6, -5], open: 22 }, tail: [[0, 0], [-8, 17], [5, 30], [12, 27]], sting: 8 }),
+      P({ x: 3, rear: 0.5, flash: 0.12, eyes: 1.1, pn: { e: [5, -3], h: [9, -4], open: 18 }, tail: [[0, 0], [-6, 18], [9, 30], [17, 24]], sting: 18 }),
+      P({ x: 1, eyes: 1.05, tail: [[0, 0], [-6, 18], [10, 30], [19, 23]], sting: 22 }),
+      P({ eyes: 1, tail: [[0, 0], [-6, 18], [10, 30], [18.5, 23]], sting: 21 }),
+      P({ eyes: 1 })
+    ],
+    // the death: struck, it rears and flails, then its legs fold under it, the body sinks to the floor and the tail droops
+    // down behind it; the venom dies and it crumbles from the floor up
+    death: [
+      P({ x: 4, rear: 2, flash: 0.9, eyes: 1.4, pn: { e: [4, -4], h: [7, -6], open: 30 }, pf: { e: [3, -3], h: [6, -5], open: 26 }, tail: [[0, 0], [-8, 16], [4, 30], [10, 28]], sting: 0 }),
+      P({ x: 5, rear: 3, flash: 0.35, eyes: 1.2, legsN: STEP, pn: { e: [4, -5], h: [6, -8], open: 40 }, pf: { e: [3, -4], h: [5, -7], open: 36 }, tail: [[0, 0], [-9, 15], [-2, 28], [4, 30]], sting: -20 }),
+      P({ x: 4, y: 1, rear: 1, eyes: 0.8, venom: 0.7, legsF: STEP, pn: { e: [5, -2], h: [9, 0], open: 26 }, tail: [[0, 0], [-8, 15], [0, 25], [6, 22]], sting: -10 }),
+      P({ x: 3, y: 3, eyes: 0.5, venom: 0.5, legsN: [[-1, 0], [-1, 0], [-1, 0], [-1, 0]], legsF: [[-1, 0], [-1, 0], [-1, 0], [-1, 0]], pn: { e: [5, 1], h: [9, 3], open: 18 }, pf: { e: [4, 2], h: [8, 4], open: 14 }, tail: [[0, 0], [-8, 12], [-6, 20], [-2, 18]], sting: -20 }),
+      P({ x: 2, y: 5, eyes: 0.25, venom: 0.3, legsN: [[-2, 0], [-2, 0], [-2, 0], [-2, 0]], legsF: [[-2, 0], [-2, 0], [-2, 0], [-2, 0]], pn: { e: [5, 3], h: [10, 5], open: 14 }, pf: { e: [4, 4], h: [9, 6], open: 10 }, tail: [[0, 0], [-8, 9], [-11, 14], [-10, 12]], sting: -30 }),
+      P({ x: 2, y: 6, eyes: 0.1, venom: 0.15, legsN: [[-2.5, 0], [-2.5, 0], [-2.5, 0], [-2.5, 0]], legsF: [[-2.5, 0], [-2.5, 0], [-2.5, 0], [-2.5, 0]], pn: { e: [5, 4], h: [10, 6], open: 10 }, pf: { e: [4, 5], h: [9, 7], open: 8 }, tail: [[0, 0], [-8, 6], [-14, 8], [-17, 6]], sting: -40 }),
+      P({ x: 2, y: 7, eyes: 0, venom: 0, legsN: [[-3, 0], [-3, 0], [-3, 0], [-3, 0]], legsF: [[-3, 0], [-3, 0], [-3, 0], [-3, 0]], pn: { e: [5, 5], h: [10, 7], open: 8 }, pf: { e: [4, 5.5], h: [9, 7.5], open: 6 }, tail: [[0, 0], [-8, 4], [-15, 4], [-21, 2]], sting: -50 }),
+      P({ x: 2, y: 7, eyes: 0, venom: 0, legsN: [[-3, 0], [-3, 0], [-3, 0], [-3, 0]], legsF: [[-3, 0], [-3, 0], [-3, 0], [-3, 0]], pn: { e: [5, 5], h: [10, 7], open: 8 }, pf: { e: [4, 5.5], h: [9, 7.5], open: 6 }, tail: [[0, 0], [-8, 4], [-15, 3.5], [-21, 1.5]], sting: -55 })
+    ]
+  };
+  for (let k = 0; k < 4; k++) POSES.death.push(withP(POSES.death[7], {}));
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['sting', 10, false], ['spray', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const PINCH = [3, 5], STING = 4, SPRAY = 5;
+  const SHELL = { solid: [RAMP.shell[3], RAMP.shell[5]], hot: VEN[4], col: VEN[3], dark: VEN[1], light: LV, grav: 0.18, life: 5 };
+  const sprayTo = F => [F.gx - 92, F.gy - 34];
+  /** Toxina: a jet of venom droplets arcing from the stinger to the hero, `u` how far it has reached. */
+  function jet(c, g, x0, y0, x1, y1, from, to, k) {
+    for (let s = 0; s <= 40; s++) {
+      const u = s / 40; if (u < from || u > to) continue;
+      const x = lerp(x0, x1, u), y = lerp(y0, y1, u) - Math.sin(Math.PI * u) * 12 + Math.sin(u * 30) * 1.2;
+      putPx(c, x, y, u > to - 0.08 ? VEN[4] : VEN[3]); putPx(c, x, y - 1, VEN[3]); addPx(g, x, y, LV, 0.6 * k); if (s % 2 === 0) { putPx(c, x, y + 1, VEN[2]); }
+    }
+  }
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    const [sx, sy] = F.stingTip; putPx(c, sx, sy + 1, VEN[3]); addPx(g, sx, sy + 1, LV, 0.6 * p.venom);
+    if (name === 'attack') {
+      const k = PINCH.indexOf(f);
+      if (k >= 0) { const tip = k === 0 ? F.tipN : F.tipF; R.star4(c, g, tip[0] - 6, tip[1], 4, VX); R.sparks(c, g, tip[0] - 6, tip[1], 1.2, 30 + f, 8, 2, Math.PI, 1, SHELL); }
+    } else if (name === 'sting') {
+      if (f === STING - 1 || f === STING - 2) R.speedLines(c, g, sx + 8, sy - 6, -0.8, 0.6, 1, 17 + f, { cols: [VEN[3], K.steel3], light: LV, count: 4, spread: 5, start: 6 });
+      if (f === STING) { R.star4(c, g, sx - 2, sy + 1, 5, VX); R.sparks(c, g, sx - 2, sy + 1, 1.4, 5, 10, 2, Math.PI * 1.1, 1.0, { hot: VEN[4], col: VEN[3], dark: VEN[1], light: LV }); }
+    } else if (name === 'spray') {
+      const S0 = figure(withP(IDLE, POSES.spray[SPRAY])).stingTip, to = sprayTo(F);
+      const R0 = { 4: [0, 0.55], 5: [0.1, 1], 6: [0.55, 1] }[f];
+      if (R0) jet(c, g, S0[0] - 2, S0[1] + 1, to[0], to[1], R0[0], R0[1], 1);
+      if (f === SPRAY) { R.star4(c, g, to[0], to[1], 5, VX); R.sparks(c, g, to[0], to[1], 1.4, 7, 12, 2.2, -Math.PI / 2, 1.6, { hot: VEN[4], col: VEN[3], dark: VEN[1], light: LV }); }
+      if (f >= 6) R.puffs(c, g, to[0], to[1] + 6, f - 5.5, 1 - (f - 6) * 0.25, 51, 4, { rise: 1.2, spread: 4, lo: VEN[1], hi: VEN[2], light: LV, gain: 0.2 });
+    } else if (name === 'cast') {
+      if (p.shine !== undefined) R.star4(c, g, F.W(16 - 30 * p.shine, 14 - 2 * Math.sin(Math.PI * p.shine))[0], F.W(16 - 30 * p.shine, 14 - 2 * Math.sin(Math.PI * p.shine))[1], 3, { core: K.white, col: RAMPS.gold[4], edge: RAMPS.gold[3], light: [1, 0.85, 0.5], gain: 0.8 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).W(14, 12);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.2, 0.9, SHELL);
+      if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 4, VX);
+      if (name === 'death') {
+        if (f >= 4 && f <= 8) R.puffs(c, g, F.gx - 4, GROUND - 2, (f - 3.5) * 1.0, [1, 0.85, 0.7, 0.5, 0.3][f - 4], 61 + f, 8, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 22 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 97, 12, [F.gx - 40, GROUND - 26, F.gx + 34, GROUND - 2], { cols: [VEN[3], RAMP.shell[5]], lights: [LV, LV], gain: 0.4 });
+      }
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: PINCH }, sting: { strikes: [STING] }, spray: { strikes: [SPRAY] } },
+    META: { moves: { pinch: 'attack', sting: 'sting', toxin: 'spray', shell: 'cast', frenzy: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)), S0 = figure(withP(IDLE, POSES.attack[PINCH[0]])); return { chest: F.chest, eyes: [(F.eyes[0][0] + F.eyes[1][0]) / 2, F.eyes[0][1]], body: F.body, claw: [S0.tipN[0] - 6, S0.tipN[1]] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: se mece sobre las patas (cada rodilla se levanta a su turno), abre y cierra un poco las pinzas y la cola ondea sobre el lomo con el aguijón listo y una gota de veneno.'],
+      attack: ['Pinzas', 'Echa las pinzas atrás, arremete y cierra la cercana sobre el héroe (fotograma 4) y luego la lejana (fotograma 6), cada una abriéndose del todo antes de morder; luego retrocede.'],
+      sting: ['Aguijonazo', 'Recoge la cola sobre sí, la pasa por encima en un barrido y clava el aguijón en el héroe en el fotograma 5; aguanta y la cola vuelve sobre el lomo.'],
+      spray: ['Toxina', 'Arquea la cola muy alto con la glándula hinchada, apunta y lanza un chorro de veneno que cae sobre el héroe en el fotograma 6; luego baja la cola.'],
+      cast: ['Caparazón', 'Se agazapa tras las pinzas alzadas con la cola enroscada sobre el lomo y un brillo recorre el caparazón y su oro; luego se levanta.'],
+      hurt: ['Daño', 'El golpe lo echa atrás, las patas resbalan, las pinzas saltan y la cola da un latigazo; se asienta.'],
+      death: ['Muerte', 'El golpe lo hace encabritarse y agitarse; luego se le doblan las patas, el cuerpo cae al suelo y la cola se derrumba detrás; el veneno se apaga y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 34 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

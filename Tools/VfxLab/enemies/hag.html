@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite de la Bruja del Pantano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #a8f05a; }</style>
+
+<div class="page">
+  <header>
+    <h1>La <span>Bruja del Pantano</span></h1>
+    <p class="lede">Élite de Last Wish dibujada con código, con el método de los héroes. En cada fotograma la figura entera —el sombrero de pico doblado, la cara verde con la nariz ganchuda y los ojos en la sombra del ala, el pelo gris, el chal, las faldas raídas, los brazos, el bastón nudoso con su calavera y el caldero que tiene a los pies— es una sola silueta con un único contorno. Brazos y bastón se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 184×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="hag-art">
+/* La Bruja del Pantano drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the far arm, the hunched body (shawl over the shoulders, layered ragged skirts to the floor), the stringy grey hair,
+   the head under the hat (green skin, the long hooked nose and chin out in front, the eyes in the shadow of the brim), the
+   tall hat whose point bends back and sways, the near arm, the gnarled staff (a wobbling spine) with a small skull and
+   witchlight at its top, and the iron cauldron at her feet that touches her hem. Arms and staff are written per frame. One
+   outline; nothing is tweened or rotated at play time. Two layers: paint and light (the eyes, the witchlight, the brew).
+   184x124 cells, she stands on the shadow line (row 120) and faces left (towards the hero). */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 184, CH = 124, GROUND = 120, ROOT_X = 118, Z = 1.3;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  const RAMP = {
+    skin: ramp(['#141d12', '#203019', '#2f4424', '#405a31', '#557440', '#6d8f52']),
+    hat: ramp(['#0d0a12', '#17121f', '#221a2e', '#2f2440', '#3e3154']),
+    band: ramp(['#2a1a10', '#4a2e18', '#6e4624']),
+    doll: ramp(['#3a2c1c', '#5e4a30', '#86704a', '#ae9566']),
+    shawl: ramp(['#150d18', '#22142a', '#321e3d', '#432a52', '#563869']),
+    skirt: ramp(['#10130e', '#1a2016', '#252e1f', '#33402a', '#435437']),
+    hair: ramp(['#3a3640', '#5a5562', '#7f7a88', '#a6a1ae']),
+    wood: ramp(['#16100c', '#271c14', '#3a2b1e', '#52402c', '#6b553b']),
+    bone: RAMPS.bone, iron: RAMPS.iron
+  };
+  const SW = ramp(['#16330f', '#2e6a1a', '#5fb52a', '#a8f05a', '#eaffc8']);
+  const LS = [0.45, 1.0, 0.25];
+  const GX = { core: K.white, col: SW[3], edge: SW[2], light: LS };
+
+  const L_ = {}; ['EMPTY', 'ARM_B', 'HAND_B', 'HAIR', 'SKIRT', 'SHAWL', 'POT', 'BREW', 'HEAD', 'NOSE', 'SHADE', 'HAT', 'BAND', 'ARM', 'HAND', 'DOLL', 'NEEDLE', 'STAFF', 'SKULL'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x: where she stands; hunch: how far she stoops towards the hero (px at the head); sway: the skirts swing back (+);
+  // hat: the point blown back; eyes; light: the witchlight on the staff; brew: the cauldron's glow; flash, fade.
+  // fa / ba: the near and the far arm OF THIS FRAME: the sleeve's spine, four points [u (towards the hero), d (height)]
+  // in body units, half widths [shoulder, middle, cuff]; the hand at its end; fingers [angle, hook, length].
+  // staff: the near hand holds it at `grip` along it; foot [u, d] where its tip is, top [u, d] where its head is, wob:
+  // how much the gnarled wood wanders.
+  const IDLE = { x: 0, hunch: 0, sway: 0, hat: 0, eyes: 1, light: 1, brew: 1, flash: 0, fade: 0 };
+  const SH = 40, HC = 49;
+
+  function figure(p) {
+    const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const fwd = d => p.hunch * Math.pow(clamp01(d / HC), 1.4);
+    const KS = 1 - 0.36 * (p.kneel || 0);   // it sinks (the death): the whole figure is shorter, the skirts pool wider
+    const cxAt = d => gx - fwd(d) * Z, yAt = d => base - d * Z * KS, world = (u, d) => [cxAt(d) - u * Z, yAt(d)];
+    const empty = i => lab[i] === 0;
+    // the staff of this frame (its place first: the hands hold it where `hold` says)
+    const st = p.staff, sf = st.abs ? [st.foot[0], st.foot[1]] : world(...st.foot), stp = st.abs ? st.top : world(...st.top), wob = st.wob ?? 1;
+    const dx = stp[0] - sf[0], dy = stp[1] - sf[1], sl = Math.hypot(dx, dy), nx = -dy / sl, ny = dx / sl;
+    const SP = [0, 0.33, 0.66, 1].map((t, k) => [sf[0] + dx * t + nx * wob * [0, 1.2, -1, 0][k], sf[1] + dy * t + ny * wob * [0, 1.2, -1, 0][k]]);
+    const staffAt = t => KIT.bez(SP, t);
+    // the cauldron at her feet in front of her, on its own place on the floor
+    const pc = [gx - 19.5 * Z, base - 7.8 * Z];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, qa = (pc[0] - x - 0.5) / Z, qb = (pc[1] - y - 0.5) / Z;
+      if ((qa / 7.6) ** 2 + ((qb + 0.6) / 6.2) ** 2 <= 1 && qb < 4.2) { lab[i] = L_.POT; T[i] = qa; V[i] = qb; }
+      if (Math.abs(qb - 4.2) < 1.1 && Math.abs(qa) < 7.4) { lab[i] = L_.POT; T[i] = qa; V[i] = qb; }   // the rim
+      if (qb > 4.6 && qb < 6.4 && Math.abs(qa) < 6.2 - (qb - 4.6) * 0.5 + 0.8 * Math.sin(qa * 1.3 + p.brew * 3)) { lab[i] = L_.BREW; T[i] = qa; V[i] = qb; }
+      for (const s of [-4.5, 4.5]) if (qb < -5.8 && qb > -7.0 && Math.abs(qa - s) < 1.0) lab[i] = L_.POT;   // its little legs
+    }
+    // the far arm first (only where nothing is in front)
+    const arm = (a, near) => {
+      const P = a.p.map(([u, d]) => world(u, d)), [w0, w1, w2] = a.w;
+      if (a.hold !== undefined) P[3] = staffAt(a.hold);   // the hand closes on the staff
+      const S = R.spine(P, t => (w0 * (1 - t) * (1 - t) + 2 * w1 * t * (1 - t) + w2 * t * t) * Z * (near ? 1 : 0.9), 36);
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, S, near ? (i => lab[i] !== L_.SHADE && lab[i] !== L_.NOSE) : (i => empty(i) || lab[i] === L_.POT), { T, V });
+      const e = S[S.length - 1], q = S[S.length - 4], dir = Math.atan2(e.y - q.y, e.x - q.x);
+      const LH = near ? L_.HAND : L_.HAND_B, fr = near ? (i => lab[i] !== L_.SHADE && lab[i] !== L_.NOSE) : (i => empty(i) || lab[i] === L_.POT || lab[i] === L_.BREW);
+      (a.f || []).forEach(([deg, hook, len]) => R.stroke(lab, LH, e.x, e.y, dir + rad(deg), hook, len * Z, 0.75, 0.42, fr, T));
+      for (let yy = Math.floor(e.y - 3); yy <= e.y + 3; yy++) for (let xx = Math.floor(e.x - 3); xx <= e.x + 3; xx++) { const i = idx(xx, yy); if (i >= 0 && Math.hypot(xx + 0.5 - e.x, yy + 0.5 - e.y) <= 1.5 * Z && fr(i)) lab[i] = LH; }
+      return [e.x, e.y];
+    };
+    const handB = arm(p.ba, false);
+    // hair, skirts, shawl, head, hat
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, d = (base - y - 0.5) / (Z * KS), u = (cxAt(d) - x - 0.5) / Z;
+      D[i] = d; U[i] = u;
+      let L = lab[i];
+      // the stringy grey hair down her back
+      if (d > SH - 16 && d < HC + 2) { const k = (HC + 2 - d) / 18; for (let j = 0; j < 5; j++) { const c0 = -4.5 - j * 1.4 - k * (2 + j * 0.8) - p.sway * k * k * 1.5 + 0.6 * Math.sin(d * 0.5 + j); if (Math.abs(u - c0) < 0.75 && k < 0.55 + j * 0.1) L = L_.HAIR; } }
+      // the skirts: layered, ragged at the hem, swinging back
+      if (d < SH - 6) {
+        const k = clamp01((SH - 6 - d) / (SH - 6)), pool = 4 * (p.kneel || 0) * k * k, fe = 7 + 6.5 * k - p.sway * k * k + pool, be = 8 + 7 * k + p.sway * 2 * k * k + pool;
+        const hem = 1.2 * Math.abs(Math.sin(u * 0.7 + p.sway)) - 0.2;
+        if (u <= fe && u >= -be && d >= hem) L = L_.SKIRT;
+      }
+      // the shawl over her hunched shoulders, fringed
+      if (d >= SH - 12 && d < SH + 4) {
+        const sc = smooth(SH - 12, SH + 4, d), w = 11 - 5 * sc * sc, fringe = SH - 12 + 1.6 * Math.abs(Math.sin(u * 1.3));
+        if (Math.abs(u + 0.5) <= w && d >= fringe) L = L_.SHAWL;
+      }
+      // the head: green, under the brim; the long hooked nose and the chin out towards the hero
+      const ha = u - 3, hb = d - HC;
+      if ((ha / 5.8) ** 2 + (hb / 6.2) ** 2 <= 1) L = L_.HEAD;
+      if (hb < -1 && hb > -6.5 && ha > 2 && ha < 7.5 - (hb + 1) * -0.25 && ha < 4 + (hb + 6.5) * 0.8) L = L_.HEAD;   // the jutting chin
+      lab[i] = L;
+    }
+    // the nose: a hooked stroke out of the face, towards the hero (part of the head)
+    R.stroke(lab, L_.NOSE, ...world(6.5, HC + 0.6), Math.PI + 0.25, -0.9, 6.5 * Z, 1.6, 0.7, null, T);
+    // the shade of the brim over her eyes
+    for (let i = 0; i < N; i++) if (lab[i] === L_.HEAD && D[i] > HC + 0.2 && D[i] < HC + 3.4 && U[i] > 0.5) lab[i] = L_.SHADE;
+    // the hat: a wide floppy brim and a tall cone whose point bends back and sways
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, d = D[i], u = U[i];
+      const bd = d - (HC + 3.8), bu = u - 2.2;
+      if (Math.abs(bd + 0.03 * bu * bu * 0) < 1.3 - 0.008 * bu * bu && Math.abs(bu) < 12.5 + 0.5 * Math.sin(bu)) { lab[i] = L_.HAT; T[i] = 0; continue; }
+      if (bd >= 0.8 && bd <= 22) {
+        const q = (bd - 0.8) / 21.2, tc = 1.5 - (8 + 4 * p.hat) * Math.pow(q, 2.2) + 1.2 * Math.sin(q * 3) * q, w = 6.6 * Math.pow(1 - q, 1.05) + 0.62;
+        if (Math.abs(u - tc) <= w) { lab[i] = bd < 3 ? L_.BAND : L_.HAT; T[i] = q; }
+      }
+    }
+    const hand = arm(p.fa, true);
+    // the voodoo doll in her far hand (burlap, button eyes, the pins she has stuck in it), the bone needle in the near one
+    if (p.doll) {
+      const [hx2, hy2] = handB, dc = [hx2 - 1.5 * Z, hy2 - 4.2 * Z];
+      for (let yy = Math.floor(dc[1] - 11); yy <= dc[1] + 11; yy++) for (let xx = Math.floor(dc[0] - 10); xx <= dc[0] + 10; xx++) {
+        const i = idx(xx, yy); if (i < 0) continue;
+        const qx = (xx + 0.5 - dc[0]) / Z / 1.4, qy = (yy + 0.5 - dc[1]) / Z / 1.4;
+        const head = qx * qx + (qy + 2.6) ** 2 <= 2.1 * 2.1, body = (qx / 1.7) ** 2 + ((qy - 0.8) / 2.4) ** 2 <= 1, arms = Math.abs(qy + 0.2) < 0.6 && Math.abs(qx) < 3;
+        if (head || body || arms) { lab[i] = L_.DOLL; T[i] = qx; V[i] = qy; }
+      }
+    }
+    if (p.needle !== undefined) R.stroke(lab, L_.NEEDLE, hand[0], hand[1], rad(p.needle), 0, 7.5 * Z, 0.7, 0.4, i => lab[i] !== L_.SHADE, T);
+    // the staff: gnarled wood from its foot through the near hand to its head, a small skull on top
+    const SS = R.spine(SP, t => (1.15 - 0.2 * t) * Z * 0.75 + (Math.abs(frac(t * 4.3) - 0.5) < 0.06 ? 0.5 : 0), 48);
+    R.fillSpine(lab, L_.STAFF, SS, i => lab[i] !== L_.HAND && lab[i] !== L_.NOSE && lab[i] !== L_.SHADE, { T });
+    const sk = [stp[0] + (dx / sl) * 2.6 * Z, stp[1] + (dy / sl) * 2.6 * Z];
+    for (let yy = Math.floor(sk[1] - 6); yy <= sk[1] + 6; yy++) for (let xx = Math.floor(sk[0] - 6); xx <= sk[0] + 6; xx++) {
+      const i = idx(xx, yy); if (i < 0) continue;
+      const qx = (xx + 0.5 - sk[0]) / Z, qy = (yy + 0.5 - sk[1]) / Z;
+      if ((qx / 2.6) ** 2 + (qy / 2.4) ** 2 <= 1 || (qy > 1 && qy < 3.2 && qx > -2.4 && qx < 1.4)) { lab[i] = L_.SKULL; T[i] = qx; V[i] = qy; }
+    }
+    const lost = R.keep(lab, world(0, 18));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 62 - 4 : -99);
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, cxAt, yAt, world, hand, handB, skull: sk, pot: pc, doll: [handB[0] - 1.5 * Z, handB[1] - 4.2 * Z],
+      eyes: [world(4.6, HC + 1.6), world(1.6, HC + 1.8)], chest: world(1, SH - 4), body: world(0, 22) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, D, U, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const light = i => 0.62 - 0.03 * ((i % CW) + 0.5 - F.gx) / Z - 0.006 * (HC - D[i]) + 0.06 * Math.cos(U[i] * 0.9 + D[i] * 0.15);
+    const noise = i => vnoise((i % CW) * 0.4, ((i / CW) | 0) * 0.4) - 0.5;
+    const armB = z(L_.ARM_B), handB = z(L_.HAND_B), hair = z(L_.HAIR), skirt = z(L_.SKIRT), shawl = z(L_.SHAWL), pot = z(L_.POT), brew = z(L_.BREW);
+    const head = z(L_.HEAD), nose = z(L_.NOSE), shade = z(L_.SHADE), hat = z(L_.HAT), band = z(L_.BAND), arm = z(L_.ARM), hand = z(L_.HAND), staff = z(L_.STAFF), skull = z(L_.SKULL);
+    paintZone(c, armB, RAMP.shawl, i => 0.25 - 0.15 * V[i], 0.5); paintZone(c, handB, RAMP.skin, () => 0.35, 0.5);
+    paintZone(c, hair, RAMP.hair, i => 0.45 + 0.2 * Math.sin(U[i] * 3), 0.5);
+    paintZone(c, skirt, RAMP.skirt, i => light(i) + (Math.abs(frac(D[i] / 7 + 0.1 * Math.sin(U[i])) - 0.5) < 0.06 ? -0.25 : 0) + 0.1 * noise(i), 0.6);
+    put(c, and(skirt, R.mask((x, y, i) => D[i] < 1.8)), RAMP.skirt[1]);
+    paintZone(c, shawl, RAMP.shawl, i => light(i) + 0.05 + 0.08 * noise(i), 0.55);
+    put(c, and(shawl, not(down(shawl)), not(down(z(L_.ARM)))), RAMP.shawl[0]);
+    put(c, and(skirt, up(shawl)), RAMP.skirt[0]);
+    // the cauldron: black iron with a lit rim, the brew bubbling and glowing
+    paintZone(c, pot, RAMP.iron, i => 0.4 + 0.03 * T[i] + 0.04 * V[i], 0.5);
+    put(c, and(pot, R.mask((x, y, i) => Math.abs(V[i] - 4.2) < 1.1)), RAMP.iron[4]);
+    const bk = p.brew * (1 - p.fade);
+    paintZone(c, brew, SW, i => 0.45 + 0.3 * Math.sin(T[i] * 1.4 + t * 2 * Math.PI * 2) * 0.5, 0.6); add(g, brew, LS, 0.55 * bk);
+    // the face: green skin lit from the upper left; the nose and chin catch the light; the brim's shade dark
+    paintZone(c, head, RAMP.skin, i => 0.55 + 0.05 * (U[i] - 3) + 0.04 * (D[i] - HC) + 0.06 * noise(i), 0.5);
+    paintZone(c, nose, RAMP.skin, i => 0.75 - 0.3 * T[i], 0.4);
+    put(c, and(nose, not(down(nose))), RAMP.skin[2]);
+    put(c, shade, K.void1);
+    put(c, and(head, R.mask((x, y, i) => Math.abs(D[i] - HC + 3.6) < 0.45 && U[i] > 2.5 && U[i] < 6.5)), RAMP.skin[1]);   // the thin mouth
+    // the hat: dark felt with a rust band, the brim's edge lit
+    paintZone(c, hat, RAMP.hat, i => light(i) + 0.1 + 0.08 * noise(i), 0.55);
+    put(c, and(hat, not(up(hat)), R.mask((x, y, i) => T[i] === 0)), RAMP.hat[4]);
+    paintZone(c, band, RAMP.band, i => light(i), 0.4);
+    // the near arm and the hand; the staff and its skull
+    paintZone(c, arm, RAMP.shawl, i => 0.65 - 0.12 * T[i] - 0.25 * V[i], 0.55);
+    put(c, and(arm, not(up(arm))), RAMP.shawl[4]);
+    put(c, and(or(skirt, shawl), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, hand, RAMP.skin, i => 0.55 + 0.3 * T[i], 0.4);
+    const doll = z(L_.DOLL), needle = z(L_.NEEDLE);
+    paintZone(c, doll, RAMP.doll, i => 0.7 + 0.06 * T[i] - 0.05 * V[i], 0.5);
+    put(c, and(doll, R.mask((x, y, i) => Math.abs(V[i] + 2.8) < 0.5 && Math.abs(Math.abs(T[i]) - 0.9) < 0.45)), K.void1);   // button eyes
+    put(c, and(doll, R.mask((x, y, i) => Math.abs(T[i]) < 0.3 && V[i] > -0.6)), RAMP.band[0]);   // the stitched seam
+    for (let k = 0; k < (p.pins || 0); k++) { const [px, py] = [F.doll[0] + [-1, 1, 0][k] * 1.2 * Z, F.doll[1] + [0.2, 1.4, -0.6][k] * Z]; putPx(c, px + 1, py - 1, RAMP.bone[3]); putPx(c, px + 2, py - 2, RAMP.bone[4]); putPx(c, px + 2, py - 3, SW[3]); }
+    paintZone(c, needle, RAMP.bone, i => 0.6 + 0.35 * T[i], 0.4);
+    paintZone(c, staff, RAMP.wood, i => 0.5 + 0.2 * Math.sin(T[i] * 23), 0.5);
+    paintZone(c, skull, RAMP.bone, i => 0.65 + 0.05 * T[i] - 0.05 * V[i], 0.5);
+    const lk = p.light * (1 - p.fade);
+    const sockets = and(skull, R.mask((x, y, i) => (Math.abs(T[i] - 0.9) < 0.6 || Math.abs(T[i] + 0.7) < 0.5) && Math.abs(V[i] + 0.2) < 0.55));
+    put(c, sockets, lk > 0.3 ? SW[3] : K.void1); add(g, sockets, LS, 0.9 * lk);
+    // rim light
+    const fig = and(m, not(shade), not(armB), not(handB), not(staff), not(hair), not(brew));
+    R.rims(c, g, m, fig, { topTo: F.gx + 6 });
+    // eyes: two green sparks in the brim's shade
+    const ek = p.eyes * (1 - p.fade);
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => {
+      [[0, 0], [-1, 0]].slice(0, k === 0 ? 2 : 1).forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.SHADE) return;
+        putPx(c, ex + dx, ey + dy, j === 0 ? SW[4] : SW[3]); addPx(g, ex + dx, ey + dy, LS, (j === 0 ? 1.0 : 0.55) * ek);
+      });
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, SW[1], SW[2], LS, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- effects
+  /** The witchlight on the staff: a green flame over the skull (no outline), its tongues computed for the frame. */
+  function witchlight(c, g, F, t, k) {
+    if (k <= 0.02) return;
+    const [x, y] = F.skull, heat = new Float32Array(N);
+    [[0, 5, 2, 0.4], [-1.2, 3.4, 3, 2.1], [1.2, 3.8, 2, 4.0]].forEach(([dx, h0, cyc, off]) => {
+      const fl = 0.75 + 0.25 * Math.sin(2 * Math.PI * t * cyc * 3 + off), H = h0 * k * fl * Z;
+      for (let s = 0; s <= 1; s += 0.06) {
+        const w = (1.6 * Math.pow(1 - s, 0.8) + 0.3) * Z, cx = x + dx * Z + 0.2 * H * s * s, cy = y - 3 * Z - H * s;
+        for (let yy = Math.floor(cy - w); yy <= cy + w; yy++) for (let xx = Math.floor(cx - w); xx <= cx + w; xx++) { const d = Math.hypot(xx + 0.5 - cx, yy + 0.5 - cy) / w; if (d > 1) continue; const i = idx(xx, yy); if (i < 0 || F.lab[i]) continue; heat[i] = Math.max(heat[i], (1 - s) * 0.9 * (1 - 0.7 * d) + 0.12); }
+      }
+    });
+    for (let i = 0; i < N; i++) if (heat[i] > 0.12) { const xx = i % CW, yy = (i / CW) | 0, ti = Math.min(4, Math.floor(heat[i] * 4 + 0.5 + (B[i] - 0.5) * 0.9)); putPx(c, xx + 0.5, yy + 0.5, SW[ti]); addPx(g, xx + 0.5, yy + 0.5, LS, 0.2 + 0.2 * ti); }
+  }
+  /** Bubbles rising off the brew, and its green fumes. */
+  function bubbles(c, g, F, t, k) {
+    const r = rng(11), [px, py] = F.pot;
+    for (let i = 0; i < 5; i++) { const u = frac(t * 2 + r()), x = px + uni(r, -5, 5) * Z, y = py - 6 * Z - u * 14; if (u > 0.8) continue; putPx(c, x, y, u < 0.3 ? SW[4] : SW[3], k); addPx(g, x, y, LS, 0.5 * k * (1 - u)); }
+  }
+  /** Rayo de Ciénaga: a crackling green bolt from the skull to the hero. */
+  function bolt(c, g, x0, y0, x1, y1, k, seed = 3) {
+    const r = rng(seed), n = 9; let px = x0, py = y0;
+    for (let s = 1; s <= n; s++) {
+      const u = s / n, qx = x0 + (x1 - x0) * u + (s < n ? uni(r, -3, 3) : 0), qy = y0 + (y1 - y0) * u + (s < n ? uni(r, -4, 4) : 0);
+      for (const [lx, ly] of R.line(px, py, qx, qy)) { if (!R.inCell(lx, ly)) continue; putPx(c, lx + 0.5, ly + 0.5, SW[4]); addPx(g, lx + 0.5, ly + 0.5, LS, 0.9 * k); putPx(c, lx + 0.5, ly - 0.5, SW[2], 0.6); }
+      px = qx; py = qy;
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: her stoop and her skirts, the hat's point, both arms (the sleeve's
+  // spine; the hand closes on the staff where `hold` says), the staff (foot and head), the doll and the needle; nothing is
+  // interpolated or rotated at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  const S = (p, w, f, hold) => ({ p, w, f, hold });
+  const NW = [2.6, 2.6, 3.2], FWW = [2.4, 2.4, 2.8];
+  const GRIP = [[-30, 0.8, 2.2], [0, 0.9, 2.4], [30, 0.9, 2.0]], OPEN = [[10, 0.6, 2.2], [40, 0.7, 2.4], [70, 0.7, 2.0]];
+  const near = (p1, p2, hold, f = GRIP) => S([[3, SH - 1], p1, p2, p2], NW, f, hold);
+  const far = (p1, p2, p3, f = OPEN, hold) => S([[-3, SH - 1], p1, p2, p3], FWW, f, hold);
+  const STAFF = (foot, top, wob = 1) => ({ foot, top, wob });
+  const REST = { ba: far([-1, SH - 6], [3, SH - 10], [7, SH - 13]) };
+  /** The idle: stooped, she breathes; the point of the hat sways, the witchlight dances and the brew bubbles. */
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { hunch: 2 + Math.round(Math.sin(a)) * 0.6, sway: 0.3 * Math.sin(a - 1), hat: 0.3 * Math.sin(a + 0.8), light: 1 + 0.15 * Math.sin(4 * a), brew: 1 + 0.2 * Math.sin(2 * a),
+      fa: near([6, SH - 5], [8.5, SH - 8], 0.5), ba: far([-1, SH - 6], [3, SH - 10], [7, SH - 13 + s * 0.4]), staff: STAFF([13, 0.5], [12.5, SH + 16]) });
+  }
+  const POT = [19.5, 7.5];   // where the staff stands in the cauldron (body units)
+  const POSES = {
+    // Rayo de Ciénaga: she lifts the staff, draws it back over her shoulder, thrusts it at the hero and the bolt leaves the
+    // skull and strikes on frame 4; she lowers it
+    attack: [
+      withP(REST, { hunch: 1, light: 1.3, eyes: 1.1, fa: near([6, SH - 3], [8, SH - 4], 0.45), staff: STAFF([10, 6], [14, SH + 22]) }),
+      withP(REST, { hunch: -1, hat: 0.6, light: 1.6, eyes: 1.3, fa: near([5, SH - 2], [6, SH - 2], 0.42), staff: STAFF([7, 8], [1, SH + 22]) }),
+      withP(REST, { hunch: 3, hat: 0.4, light: 1.8, eyes: 1.5, sway: 0.6, fa: near([8, SH], [12, SH + 1], 0.32), staff: STAFF([6, SH - 8], [21, SH + 14], 0.8) }),
+      withP(REST, { hunch: 5, hat: 1, light: 2, eyes: 1.6, sway: 1, fa: near([9, SH], [14, SH + 1], 0.3), staff: STAFF([6, SH - 8], [28, SH + 8], 0.8) }),
+      withP(REST, { hunch: 5, hat: 1.1, light: 2.2, eyes: 1.8, sway: 1, fa: near([9, SH], [14, SH + 1], 0.3), staff: STAFF([6, SH - 8], [28, SH + 8], 0.8) }),
+      withP(REST, { hunch: 5, hat: 0.9, light: 1.8, eyes: 1.6, sway: 0.8, fa: near([9, SH], [14, SH + 1], 0.3), staff: STAFF([6, SH - 8], [28, SH + 9], 0.8) }),
+      withP(REST, { hunch: 3, hat: 0.5, light: 1.5, eyes: 1.4, sway: 0.4, fa: near([8, SH - 1], [11, SH - 1], 0.34), staff: STAFF([8, SH - 10], [22, SH + 12], 0.9) }),
+      withP(REST, { hunch: 2, hat: 0.2, light: 1.25, eyes: 1.2, fa: near([7, SH - 4], [9, SH - 6], 0.45), staff: STAFF([12, 4], [16, SH + 18]) }),
+      withP(REST, { hunch: 2, light: 1.1, fa: near([6, SH - 5], [8.5, SH - 8], 0.5), staff: STAFF([13, 1], [13, SH + 16.5]) })
+    ],
+    // Muñeco Vudú: she stands the staff in the cauldron, lifts the voodoo doll and stabs it three times with a bone needle
+    // (frames 2, 4 and 6, one more pin each time), cackles, and takes the staff back
+    voodoo: [
+      { hunch: 2, light: 1, eyes: 1.2, fa: near([6, SH - 2], [8, SH + 1]), ba: far([0, SH - 4], [4, SH - 3], [7, SH], OPEN), doll: 1, needle: -110, staff: STAFF(POT, [16, SH + 12], 0.6) },
+      { hunch: 1, hat: 0.4, eyes: 1.4, fa: near([5, SH + 2], [7, SH + 8]), ba: far([0, SH - 4], [4, SH - 3], [7, SH], OPEN), doll: 1, needle: 70, staff: STAFF(POT, [16, SH + 12], 0.6) },
+      { hunch: 3, hat: 0.8, eyes: 1.8, fa: near([6, SH - 1], [8, SH + 3]), ba: far([0, SH - 4], [4, SH - 3], [7, SH], OPEN), doll: 1, needle: 75, pins: 1, staff: STAFF(POT, [16, SH + 12], 0.6) },
+      { hunch: 1, hat: 0.5, eyes: 1.4, fa: near([5, SH + 2], [7, SH + 8]), ba: far([0, SH - 4], [4, SH - 3], [7, SH], OPEN), doll: 1, needle: 70, pins: 1, staff: STAFF(POT, [16, SH + 12], 0.6) },
+      { hunch: 3, hat: 0.9, eyes: 1.9, fa: near([6, SH - 1], [8, SH + 3]), ba: far([0, SH - 4], [4, SH - 3], [7, SH], OPEN), doll: 1, needle: 80, pins: 2, staff: STAFF(POT, [16, SH + 12], 0.6) },
+      { hunch: 1, hat: 0.6, eyes: 1.5, fa: near([5, SH + 2], [7, SH + 9]), ba: far([0, SH - 4], [4, SH - 3], [7, SH], OPEN), doll: 1, needle: 70, pins: 2, staff: STAFF(POT, [16, SH + 12], 0.6) },
+      { hunch: 4, hat: 1.1, eyes: 2.0, fa: near([6, SH - 1], [8, SH + 3]), ba: far([0, SH - 4], [4, SH - 3], [7, SH], OPEN), doll: 1, needle: 85, pins: 3, staff: STAFF(POT, [16, SH + 12], 0.6) },
+      { hunch: -1, hat: 1.4, eyes: 1.6, fa: near([6, SH + 2], [8, SH + 5]), ba: far([0, SH - 3], [4, SH], [6, SH + 4], OPEN), doll: 1, needle: -60, pins: 3, staff: STAFF(POT, [16, SH + 12], 0.6) },
+      { hunch: 1, hat: 0.8, eyes: 1.3, fa: near([6, SH - 3], [8, SH - 4]), ba: far([-1, SH - 6], [2, SH - 9], [4, SH - 12], OPEN), doll: 1, pins: 3, staff: STAFF(POT, [16, SH + 12], 0.6) },
+      { hunch: 2, hat: 0.4, eyes: 1.15, fa: near([7, SH - 4], [10, SH - 6], 0.5), ba: far([-1, SH - 6], [3, SH - 10], [7, SH - 13]), staff: STAFF([14, 1.5], [13.5, SH + 15]) },
+      { hunch: 2, hat: 0.2, eyes: 1.05, fa: near([6, SH - 5], [8.5, SH - 8], 0.5), ba: far([-1, SH - 6], [3, SH - 10], [7, SH - 13]), staff: STAFF([13, 0.5], [12.5, SH + 16]) }
+    ],
+    // Caldero Burbujeante: she plunges the staff into the cauldron and stirs it round with both hands, the brew boils up
+    // and a green plume bursts out of it (frame 6); she draws the staff back out
+    brew: [
+      { hunch: 4, light: 1, brew: 1.2, fa: near([7, SH - 4], [10, SH - 6], 0.45), ba: far([1, SH - 6], [5, SH - 8], [9, SH - 6], GRIP, 0.62), staff: STAFF([17, 9], [12, SH + 10]) },
+      { hunch: 5, brew: 1.4, fa: near([7, SH - 5], [10, SH - 7], 0.5), ba: far([1, SH - 6], [5, SH - 8], [9, SH - 6], GRIP, 0.68), staff: STAFF(POT, [10, SH + 6]) },
+      { hunch: 5, brew: 1.6, sway: 0.4, fa: near([8, SH - 5], [12, SH - 6], 0.5), ba: far([1, SH - 6], [6, SH - 7], [10, SH - 5], GRIP, 0.68), staff: STAFF(POT, [15, SH + 6]) },
+      { hunch: 6, brew: 1.8, sway: 0.2, fa: near([8, SH - 4], [13, SH - 4], 0.5), ba: far([1, SH - 6], [6, SH - 6], [11, SH - 3], GRIP, 0.68), staff: STAFF(POT, [19, SH + 8]) },
+      { hunch: 5, brew: 2.0, sway: -0.2, fa: near([7, SH - 4], [11, SH - 3], 0.5), ba: far([1, SH - 6], [5, SH - 6], [9, SH - 3], GRIP, 0.68), staff: STAFF(POT, [16, SH + 10]) },
+      { hunch: 4, brew: 2.2, eyes: 1.4, fa: near([7, SH - 4], [9, SH - 4], 0.5), ba: far([1, SH - 6], [4, SH - 7], [7, SH - 5], GRIP, 0.68), staff: STAFF(POT, [11, SH + 9]) },
+      { hunch: 2, hat: 0.8, brew: 2.6, eyes: 1.8, fa: near([6, SH - 3], [8, SH - 2], 0.48), ba: far([0, SH - 4], [3, SH - 2], [5, SH + 1], GRIP, 0.66), staff: STAFF(POT, [11, SH + 11]) },
+      { hunch: 1, hat: 1.1, brew: 2.2, eyes: 1.7, fa: near([6, SH - 3], [8, SH - 2], 0.48), ba: far([0, SH - 4], [3, SH - 2], [5, SH + 1], GRIP, 0.66), staff: STAFF(POT, [12, SH + 11]) },
+      { hunch: 2, hat: 0.6, brew: 1.8, eyes: 1.4, fa: near([6, SH - 4], [8, SH - 4], 0.5), ba: far([0, SH - 5], [3, SH - 6], [6, SH - 5], GRIP, 0.66), staff: STAFF([17, 9], [12, SH + 12]) },
+      { hunch: 2, hat: 0.3, brew: 1.4, eyes: 1.2, fa: near([6, SH - 5], [8.5, SH - 7], 0.5), ba: far([-1, SH - 6], [3, SH - 10], [7, SH - 13]), staff: STAFF([14, 3], [13, SH + 15]) },
+      { hunch: 2, brew: 1.15, fa: near([6, SH - 5], [8.5, SH - 8], 0.5), ba: far([-1, SH - 6], [3, SH - 10], [7, SH - 13]), staff: STAFF([13, 0.8], [12.5, SH + 16]) }
+    ],
+    // Maleficio: she lifts the staff high, the witchlight flaring, and points her far hand at the hero while a ring of hex
+    // runes turns in front of her; she lowers the staff
+    cast: [
+      { hunch: 1, light: 1.3, eyes: 1.2, fa: near([6, SH - 2], [8, SH], 0.45), ba: far([-1, SH - 6], [3, SH - 9], [6, SH - 11]), staff: STAFF([11, 6], [11, SH + 22]) },
+      { hunch: 0, light: 1.6, eyes: 1.4, hat: 0.4, fa: near([5, SH + 1], [7, SH + 4], 0.42), ba: far([0, SH - 5], [5, SH - 5], [9, SH - 4]), staff: STAFF([10, 10], [9, SH + 27]) },
+      { hunch: 0, light: 1.9, eyes: 1.7, hat: 0.6, fa: near([5, SH + 1], [7, SH + 5], 0.4), ba: far([1, SH - 4], [7, SH - 3], [12, SH - 2], [[-10, 0.2, 2.6], [10, 0.6, 2.2], [30, 0.7, 2]]), staff: STAFF([10, 11], [9, SH + 28]) },
+      { hunch: 1, light: 2.1, eyes: 1.9, hat: 0.7, fa: near([5, SH + 1], [7, SH + 5], 0.4), ba: far([1, SH - 3], [8, SH - 2], [14, SH - 1], [[-10, 0, 2.8], [10, 0.6, 2.2], [30, 0.7, 2]]), staff: STAFF([10, 11], [9, SH + 28]) },
+      { hunch: 1, light: 2.2, eyes: 2, hat: 0.8, fa: near([5, SH + 1], [7, SH + 5], 0.4), ba: far([1, SH - 3], [8, SH - 2], [14, SH - 1], [[-10, 0, 2.8], [10, 0.6, 2.2], [30, 0.7, 2]]), staff: STAFF([10, 11], [9, SH + 28]) },
+      { hunch: 1, light: 2.2, eyes: 2, hat: 0.9, fa: near([5, SH + 1], [7, SH + 5], 0.4), ba: far([1, SH - 3], [8, SH - 2], [14, SH - 1], [[-10, 0, 2.8], [10, 0.6, 2.2], [30, 0.7, 2]]), staff: STAFF([10, 11], [9, SH + 28]) },
+      { hunch: 1, light: 2.0, eyes: 1.9, hat: 0.8, fa: near([5, SH + 1], [7, SH + 5], 0.4), ba: far([1, SH - 3], [8, SH - 2], [14, SH - 1], [[-10, 0, 2.8], [10, 0.6, 2.2], [30, 0.7, 2]]), staff: STAFF([10, 11], [9, SH + 28]) },
+      { hunch: 1, light: 1.8, eyes: 1.7, hat: 0.6, fa: near([5, SH + 1], [7, SH + 4], 0.42), ba: far([1, SH - 4], [6, SH - 4], [10, SH - 4]), staff: STAFF([10, 9], [9, SH + 26]) },
+      { hunch: 1, light: 1.5, eyes: 1.4, hat: 0.4, fa: near([6, SH - 2], [8, SH], 0.45), ba: far([0, SH - 5], [4, SH - 8], [7, SH - 10]), staff: STAFF([11, 6], [11, SH + 22]) },
+      { hunch: 2, light: 1.2, eyes: 1.2, hat: 0.2, fa: near([6, SH - 4], [8.5, SH - 6], 0.48), ba: far([-1, SH - 6], [3, SH - 10], [7, SH - 12]), staff: STAFF([12.5, 2.5], [12.5, SH + 18]) },
+      { hunch: 2, light: 1.05, fa: near([6, SH - 5], [8.5, SH - 8], 0.5), ba: far([-1, SH - 6], [3, SH - 10], [7, SH - 13]), staff: STAFF([13, 0.6], [12.5, SH + 16]) }
+    ],
+    // struck: knocked back, the hat's point thrown forward, the staff swaying back; she hunches again
+    hurt: [
+      withP(REST, { x: 3, hunch: -2, sway: -1, hat: 1.6, flash: 0.85, eyes: 1.3, fa: near([5, SH - 4], [7, SH - 6], 0.5), staff: STAFF([13, 1], [8, SH + 16]) }),
+      withP(REST, { x: 4, hunch: -3, sway: -1.2, hat: 1.8, flash: 0.4, eyes: 1.2, fa: near([5, SH - 4], [7, SH - 6], 0.5), staff: STAFF([13, 1], [7, SH + 15.5]) }),
+      withP(REST, { x: 3, hunch: -1, sway: -0.5, hat: 1, flash: 0.12, fa: near([5.5, SH - 4.5], [8, SH - 7], 0.5), staff: STAFF([13, 1], [10, SH + 16]) }),
+      withP(REST, { x: 1, hunch: 1, sway: 0.3, hat: 0.2, fa: near([6, SH - 5], [8.5, SH - 8], 0.5), staff: STAFF([13, 0.8], [13.5, SH + 16]) }),
+      withP(REST, { hunch: 2, sway: 0.2, hat: 0.1, fa: near([6, SH - 5], [8.5, SH - 8], 0.5), staff: STAFF([13, 0.6], [12.8, SH + 16]) }),
+      withP(REST, { hunch: 2, fa: near([6, SH - 5], [8.5, SH - 8], 0.5), staff: STAFF([13, 0.5], [12.5, SH + 16]) })
+    ],
+    // the death: struck, the witchlight gutters out, she sinks down into her skirts, the staff topples against the
+    // cauldron, the brew goes dark, and she melts away into the swamp from the floor up
+    death: [
+      withP(REST, { x: 3, hunch: -2, sway: -1, hat: 1.6, flash: 0.9, eyes: 1.4, fa: near([5, SH - 4], [7, SH - 6], 0.5), staff: STAFF([13, 1], [8, SH + 16]) }),
+      withP(REST, { x: 4, hunch: -3, sway: -1.3, hat: 1.9, flash: 0.35, eyes: 1.1, light: 0.6, fa: near([5, SH - 4], [7, SH - 6], 0.5), staff: STAFF([13, 1], [7, SH + 15]) }),
+      withP(REST, { x: 3, hunch: 0, sway: -0.4, hat: 1.2, eyes: 0.7, light: 0.3, kneel: 0.15, fa: near([6, SH - 6], [8, SH - 9], 0.5), staff: STAFF([14, 1], [14, SH + 15]) }),
+      { x: 2, hunch: 3, sway: 0.4, hat: 0.6, eyes: 0.4, light: 0.1, brew: 0.7, kneel: 0.3, fa: near([6, SH - 7], [9, SH - 10]), ba: far([-1, SH - 7], [2, SH - 11], [4, SH - 14]), staff: STAFF([15, 1], [21, SH + 12]) },
+      { x: 2, hunch: 5, sway: 0.6, hat: 0.4, eyes: 0.2, light: 0, brew: 0.5, kneel: 0.45, fa: near([6, SH - 8], [9, SH - 12]), ba: far([-1, SH - 8], [2, SH - 12], [4, SH - 15]), staff: STAFF([15, 1], [24, SH + 6]) },
+      { x: 1, hunch: 7, sway: 0.4, hat: 0.6, eyes: 0.1, light: 0, brew: 0.35, kneel: 0.58, fa: near([6, SH - 9], [9, SH - 13]), ba: far([-1, SH - 9], [2, SH - 13], [4, SH - 16]), staff: STAFF([15, 1], [26, SH - 2]) },
+      { x: 1, hunch: 8, sway: 0.2, hat: 0.8, eyes: 0, light: 0, brew: 0.25, kneel: 0.66, fa: near([6, SH - 10], [9, SH - 14]), ba: far([-1, SH - 10], [2, SH - 14], [4, SH - 17]), staff: STAFF([15, 1], [27, SH - 8]) },
+      { x: 1, hunch: 8, sway: 0, hat: 1, eyes: 0, light: 0, brew: 0.2, kneel: 0.7, fa: near([6, SH - 10], [9, SH - 14]), ba: far([-1, SH - 10], [2, SH - 14], [4, SH - 17]), staff: STAFF([15, 1], [27, SH - 8]) },
+      { x: 1, hunch: 8, sway: 0, hat: 0.9, eyes: 0, light: 0, brew: 0.15, kneel: 0.7, fa: near([6, SH - 10], [9, SH - 14]), ba: far([-1, SH - 10], [2, SH - 14], [4, SH - 17]), staff: STAFF([15, 1], [27, SH - 8]) },
+      { x: 1, hunch: 8, sway: 0, hat: 0.9, eyes: 0, light: 0, brew: 0.1, kneel: 0.7, fa: near([6, SH - 10], [9, SH - 14]), ba: far([-1, SH - 10], [2, SH - 14], [4, SH - 17]), staff: STAFF([15, 1], [27, SH - 8]) },
+      { x: 1, hunch: 8, sway: 0, hat: 0.9, eyes: 0, light: 0, brew: 0.1, kneel: 0.7, fa: near([6, SH - 10], [9, SH - 14]), ba: far([-1, SH - 10], [2, SH - 14], [4, SH - 17]), staff: STAFF([15, 1], [27, SH - 8]) }
+    ]
+  };
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['voodoo', 12, false], ['brew', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, STABS = [2, 4, 6];
+  const boltEnd = F => [12, F.skull[1] + 14];
+  /** Maleficio: a ring of hex runes turning in front of her, towards the hero. */
+  function hexRing(c, g, cx, cy, t, k) {
+    if (k <= 0.02) return;
+    const n = 20;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 2 * Math.PI + t * 2 * Math.PI, x = cx + Math.cos(a) * 9, y = cy + Math.sin(a) * 12;
+      if (i / n > k) continue;
+      putPx(c, x, y, i % 4 === 0 ? SW[4] : SW[2]); addPx(g, x, y, LS, i % 4 === 0 ? 0.8 : 0.35);
+      if (i % 5 === 0) { putPx(c, x - 1, y, SW[3]); putPx(c, x + 1, y, SW[3]); putPx(c, x, y - 1, SW[3]); }
+    }
+  }
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    witchlight(c, g, F, t, p.light);
+    bubbles(c, g, F, t, p.brew);
+    if (name === 'attack') {
+      const S0 = figure(withP(IDLE, POSES.attack[STRIKE])), end = boltEnd(S0);
+      if (f >= 2 && f <= 3) R.star4(c, g, F.skull[0] - 3, F.skull[1], f === 2 ? 3 : 4, GX);
+      if (f >= 3 && f <= 5) bolt(c, g, F.skull[0] - 3, F.skull[1], end[0], end[1], [0.8, 1, 0.6][f - 3], 3 + f);
+      if (f === STRIKE) R.star4(c, g, end[0], end[1], 5, GX);
+      R.sparks(c, g, end[0], end[1], f - STRIKE + 0.6, 9, 10, 2.2, Math.PI * 1.9, 1.2, { hot: SW[4], col: SW[3], dark: SW[1], light: LS, life: 5 });
+    } else if (name === 'voodoo') {
+      const k = STABS.indexOf(f);
+      if (k >= 0) { R.star4(c, g, F.doll[0], F.doll[1], 3 + k, GX); R.star4(c, g, 14, 58, 4 + k, GX); R.sparks(c, g, 14, 58, 1.2, 40 + k, 8, 2, Math.PI, 1.2, { hot: SW[4], col: SW[3], dark: SW[1], light: LS, life: 4 }); }
+    } else if (name === 'brew') {
+      const [px, py] = F.pot;
+      if (f >= 5) R.puffs(c, g, px, py - 8 * Z, f - 4.5, Math.max(0, 1.2 - (f - 5) * 0.18), 71, 7, { rise: 2.4, spread: 6, grow: 0.6, lo: SW[1], hi: SW[2], light: LS, gain: 0.3 });
+      if (f === 6) R.star4(c, g, px, py - 10 * Z, 5, GX);
+      if (f >= 2 && f <= 8) R.sparks(c, g, px, py - 6 * Z, 1 + (f % 2) * 0.7, 80 + f, 6, 1.8, -Math.PI / 2, 0.8, { hot: SW[4], col: SW[3], dark: SW[1], light: LS, life: 4 });
+    } else if (name === 'cast') {
+      hexRing(c, g, 30, 64, t, [0, 0, 0.3, 0.6, 0.9, 1, 1, 0.8, 0.4, 0, 0][f] || 0);
+      if (f === 3) R.star4(c, g, F.skull[0] - 1, F.skull[1] - 4, 5, GX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).world(4, SH);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.2, 0.9, { grav: 0.16, life: 5.5, solid: [RAMP.shawl[3], RAMP.skirt[4]], hot: SW[4], col: SW[3], dark: SW[1], light: LS });
+      if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 4, GX);
+      if (name === 'death') {
+        const s1 = figure(withP(IDLE, POSES.death[2]));
+        if (f >= 2 && f <= 7) R.puffs(c, g, s1.skull[0], s1.skull[1] - 4, f - 1.5, 1 - (f - 2) * 0.15, 51, 4, { rise: 1.6, spread: 2 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 93, 14, [F.gx - 30, GROUND - 40, F.gx + 26, GROUND - 2], { cols: [SW[3], SW[2]], lights: [LS, LS], gain: 0.55 });
+      }
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: [STRIKE] }, voodoo: { strikes: STABS } },
+    META: { moves: { bolt: 'attack', voodoo: 'voodoo', cauldron: 'brew', potion: 'brew', hex: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)), S0 = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: [(F.eyes[0][0] + F.eyes[1][0]) / 2, F.eyes[0][1]], body: F.body, claw: boltEnd(S0) }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: encorvada, respira; el pico del sombrero se mece, la luz verde del bastón baila y el caldero borbotea.'],
+      attack: ['Rayo de Ciénaga', 'Alza el bastón, lo lleva atrás por encima del hombro, lo adelanta hacia el héroe y el rayo sale de la calavera y le da en el fotograma 5; luego lo baja.'],
+      voodoo: ['Muñeco Vudú', 'Deja el bastón en el caldero, levanta el muñeco y lo pincha tres veces con una aguja de hueso (fotogramas 3, 5 y 7, con un alfiler más cada vez); se ríe y recoge el bastón.'],
+      brew: ['Caldero Burbujeante', 'Mete el bastón en el caldero y lo remueve con las dos manos; el brebaje hierve y suelta un penacho verde (fotograma 7); saca el bastón.'],
+      cast: ['Maleficio', 'Levanta el bastón con la luz avivada y señala al héroe mientras gira un círculo de runas delante de ella; luego lo baja.'],
+      hurt: ['Daño', 'El golpe la echa atrás con el pico del sombrero hacia delante y el bastón balanceándose; vuelve a encorvarse.'],
+      death: ['Muerte', 'El golpe apaga la luz del bastón, se hunde entre sus faldas, el bastón cae contra el caldero, el brebaje se oscurece y se deshace en el pantano desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 22 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

@@ -410,6 +410,14 @@ Nunca toca las hojas originales ni las de héroes.
 | Acólito de Ceniza | `Tools/VfxLab/enemies/acolyte.html` | `acolyte_sheet.png` + `acolyte_halo.png`, celda 144×104 | 27-11-2026 |
 | Diablillo | `Tools/VfxLab/enemies/imp.html` | `imp_sheet.png` + `imp_halo.png`, celda 144×100 | 27-11-2026 |
 | Mímico | `Tools/VfxLab/enemies/mimic.html` | `mimic_sheet.png` + `mimic_halo.png`, celda 144×100 | 27-11-2026 |
+| El Verdugo | `Tools/VfxLab/enemies/executioner.html` | `executioner_sheet.png` + `executioner_halo.png`, celda 184×124 | 27-11-2026 |
+| Bruja del Pantano | `Tools/VfxLab/enemies/hag.html` | `hag_sheet.png` + `hag_halo.png`, celda 184×124 | 27-11-2026 |
+| Gárgola | `Tools/VfxLab/enemies/gargoyle.html` | `gargoyle_sheet.png` + `gargoyle_halo.png`, celda 192×124 | 27-11-2026 |
+| Minotauro | `Tools/VfxLab/enemies/minotaur.html` | `minotaur_sheet.png` + `minotaur_halo.png`, celda 192×124 | 27-11-2026 |
+| Escorpión Rey | `Tools/VfxLab/enemies/scorpion.html` | `scorpion_sheet.png` + `scorpion_halo.png`, celda 208×124 | 27-11-2026 |
+| Reina Micélida | `Tools/VfxLab/enemies/mycelid.html` | `mycelid_sheet.png` + `mycelid_halo.png`, celda 208×124 | 27-11-2026 |
+| La Tejedora | `Tools/VfxLab/enemies/weaver.html` | `weaver_sheet.png` + `weaver_halo.png`, celda 224×124 | 27-11-2026 |
+| Caballero Hueco | `Tools/VfxLab/enemies/knight.html` | `knight_sheet.png` + `knight_halo.png`, celda 208×124 (espadas: `knight_blade.png`) | 27-11-2026 |
 
 Cada página es a la vez el visor (ábrela en el navegador) y la fuente de la hoja. Los brazos, mangas y dedos se escriben
 fotograma a fotograma (regla del usuario del 12-11-2026); en los que no tienen brazos, la forma de todo el cuerpo (la Babosa:
@@ -422,8 +430,17 @@ daño 7, muerte 17; Murciélago: ataque 11 con mordiscos en el 4 y el 6, daño 7
 golpe en el 3, habilidad 10, `explode` 14 (terminal, revienta en el 5 y acaba vacía), daño 7, muerte 17; Gólem: ataque 10
 con golpe en el 4, habilidad 12, daño 7, muerte 17; Acólito: ataque 10 con golpe en el 4, habilidad 12, daño 7, muerte 17;
 Diablillo: ataque 12 con zarpazos en el 3, 5 y 7, `fireball` 12 con impacto en el 7, habilidad 12, daño 7, muerte 17;
-Mímico: ataque 10 con golpe en el 4, `lick` 12 con latigazos en el 3, 5 y 7, habilidad 12, daño 7, muerte 17), con halo.
-Las seis del 27-11-2026 usan el kit compartido `Tools/VfxLab/enemies/kit.js` (`page.js` y `page.css` para el visor). Pruebas:
+Mímico: ataque 10 con golpe en el 4, `lick` 12 con latigazos en el 3, 5 y 7, habilidad 12, daño 7, muerte 17; Verdugo:
+ataque 10 con golpe en el 4, `behead` 12 con golpe en el 5, `sharpen` 12, habilidad 12; Bruja: ataque 10 con golpe en el 4,
+`voodoo` 12 con pinchazos en el 2, 4 y 6, `brew` 12, habilidad 12; Gárgola: ataque 10 con golpe en el 3, `dive` 20 con
+picados en el 6, 9 y 12, `petrify` 13, habilidad 12; Minotauro: ataque 10 con golpe en el 5, `charge` 14 con cornada en el
+6, `paw` 10, habilidad 12; Escorpión Rey: ataque 10 con pinzas en el 3 y el 5, `sting` 10 con golpe en el 4, `spray` 10 con
+golpe en el 5, habilidad 12; Reina Micélida: ataque 10 con golpe en el 3, `spores` 12 con golpe en el 6, habilidad 12;
+Tejedora: ataque 10 con golpe en el 3, `feast` 12 con mordiscos en el 3, 5 y 7, `web` 12 con golpe en el 5, habilidad 12;
+Caballero Hueco: ataque 10 con golpe en el 4, `double` 10 con tajos en el 3 y el 6, `command` 12 con golpe en el 4 (las
+espadas flotantes las sigue lanzando el juego), habilidad 12; los ocho con daño 7 y muerte 17), con halo.
+Las catorce del 27-11-2026 usan el kit compartido `Tools/VfxLab/enemies/kit.js` (`page.js` y `page.css` para el visor);
+los élites y jefes conservan sus claves `boss` y `elite`, y el Caballero Hueco su `blade` (`knight_blade.png`). Pruebas:
 `WraithArtTests` y `HtmlEnemyArtTests` (una entrada por enemigo).
 
 ```powershell

@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite del Verdugo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #f5973a; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>Verdugo</span></h1>
+    <p class="lede">Élite de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la capucha roja con los ojos en sus agujeros, el torso desnudo, el mandil de cuero, las piernas con sus botas, los dos brazos y el hacha que sujetan— es una sola silueta con un único contorno. Los brazos son lomos curvos con hombro, codo y puño escritos en cada fotograma, y el hacha va donde la dejan las manos. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 184×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="executioner-art">
+/* El Verdugo drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the far
+   arm and far leg, the near leg, the bare barrel of its torso with the leather apron and belt, the red hood that covers its
+   head (two eye holes with embers in them) and falls onto its shoulders, the near arm, and the great axe both hands hold:
+   the haft is a spine from the pommel through both fists, the bearded blade sits at its head. The arms are curved spines
+   (shoulder, elbow, fist) written for the frame; the axe goes where the fists put it. One outline; nothing is tweened or
+   rotated at play time. Two layers: paint and light (the eyes and the edge of the blade when it strikes). 184x124 cells,
+   it stands on the shadow line (row 120) and faces left (towards the hero). */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 184, CH = 124, GROUND = 120, ROOT_X = 112, Z = 1.32;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  const RAMP = {
+    skin: ramp(['#161a18', '#222924', '#313a33', '#434f45', '#58665a', '#718072']),
+    hood: ramp(['#1c060a', '#330a11', '#500f1a', '#711725', '#922232', '#b0333f']),
+    leather: ramp(['#140c0b', '#221512', '#33211b', '#473024', '#5d412f']),
+    boot: ramp(['#0d0a10', '#17121b', '#241c29', '#332838']),
+    wood: ramp(['#1a100c', '#2c1c13', '#43301f', '#5d4430', '#7a5b40']),
+    steel: RAMPS.steel, iron: RAMPS.iron, gold: RAMPS.gold
+  };
+  const FIRE = RAMPS.fire;
+  const FX = { core: K.white, col: FIRE[4], edge: FIRE[3], light: LIGHT.ember };
+  const STEEL = { core: K.white, col: K.steel4, edge: K.steel3, light: LIGHT.white };
+
+  const L_ = {}; ['EMPTY', 'ARM_B', 'LEG_B', 'LEG', 'BOOT', 'BODY', 'APRON', 'BELT', 'CAPE', 'HOOD', 'EYEHOLE', 'ARM', 'FIST', 'HAFT', 'BLADE'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y: where it stands (y > 0: the knees bend); lean: the torso tips towards the hero (degrees); hd: the head;
+  // eyes; flash, fade; legs: [near, far] each [step (u of the foot), knee (how far it pushes forward)].
+  // fa / ba: the near and the far arm OF THIS FRAME: the elbow [u, d] in body units from the shoulder (the fist goes on
+  // the haft); w: half widths [shoulder, elbow, wrist]. axe: the haft OF THIS FRAME: pommel [u, d] in body units from the
+  // hips, angle (degrees on screen: 0 towards the hero, -90 up), bend (how much the haft bows in a smear), grips: where
+  // along it the near and far fist hold (0 pommel .. 1 head); smear: the blade stretched along the swing.
+  const IDLE = { x: 0, y: 0, lean: 0, hd: [0, 0], eyes: 1, flash: 0, fade: 0, legs: [[5, 0], [-6, 0]], hood: 0, breath: 0 };
+  const HIP = 26, SH = 46, HC = 54;   // heights (body units): hips, shoulders, hood centre
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0;
+    // the axe of this frame: the haft from its pommel, the blade at its head
+    const ax = p.axe, pom = toPx(ax.pommel[0], HIP - ax.pommel[1]), an = rad(ax.angle), L = 44 * Z;
+    const haftAt = t => { const bow = ax.bend * Math.sin(Math.PI * t) * Z; return [pom[0] + Math.cos(an) * L * t - Math.sin(an) * bow, pom[1] + Math.sin(an) * L * t + Math.cos(an) * bow]; };
+    const grip = [haftAt(ax.grips[0]), haftAt(ax.grips[1])];
+    // the far arm first: shoulder -> elbow -> the far fist on the haft
+    const arm = (a, near, fist) => {
+      const sh = toPx(near ? 10 : -9, SH - 2), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z];
+      const P = [sh, [lerp(sh[0], el[0], 0.7), lerp(sh[1], el[1], 0.7)], [lerp(el[0], fist[0], 0.35), lerp(el[1], fist[1], 0.35)], fist];
+      const [w0, w1, w2] = a.w;
+      const S = R.spine(P, t => (t < 0.5 ? lerp(w0, w1, t / 0.5) : lerp(w1, w2, (t - 0.5) / 0.5)) * Z * (near ? 1 : 0.92), 40);
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, S, near ? (i => lab[i] !== L_.EYEHOLE) : empty, { T, V });
+      // the fist round the haft
+      for (let yy = Math.floor(fist[1] - 5); yy <= fist[1] + 5; yy++) for (let xx = Math.floor(fist[0] - 5); xx <= fist[0] + 5; xx++) {
+        const i = idx(xx, yy); if (i < 0) continue;
+        if (Math.hypot(xx + 0.5 - fist[0], yy + 0.5 - fist[1]) <= 2.7 * Z && (near || empty(i))) lab[i] = near ? L_.FIST : L_.ARM_B;
+      }
+    };
+    // (Afilar: the far hand leaves the haft and runs a whetstone along the edge, `whet` 0..1 out from the haft)
+    const hd0 = haftAt(0.97), hd1 = haftAt(0.9), hl0 = Math.hypot(hd0[0] - hd1[0], hd0[1] - hd1[1]) || 1, hux0 = (hd0[0] - hd1[0]) / hl0, huy0 = (hd0[1] - hd1[1]) / hl0;
+    const es = ax.edge ?? 1, enx = -huy0 * es, eny = hux0 * es;
+    const whetAt = p.whet === undefined ? null : [hd0[0] + enx * (4 + 11 * p.whet) * Z * 1.22 - hux0 * 3 * Z, hd0[1] + eny * (4 + 11 * p.whet) * Z * 1.22 - huy0 * 3 * Z];
+    arm(p.ba, false, whetAt || grip[1]);
+    // the legs: thighs out of the apron, boots on the floor
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 5 : -5, HIP), foot = [gx - step * Z, GROUND - 2], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.48)];
+      const S = R.spine([hip, kn, kn, foot], t => (t < 0.7 ? 5.4 - 1.4 * t : 4.6) * Z * (near ? 1 : 0.92), 32);
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, S, i => empty(i) || (near && lab[i] === L_.LEG_B), { T, V });
+      for (let i = 0; i < N; i++) if ((lab[i] === L_.LEG || lab[i] === L_.LEG_B) && T[i] > 0.7) lab[i] = L_.BOOT;
+      // the boot's toe, towards the hero
+      R.stroke(lab, L_.BOOT, foot[0], foot[1] - 1.2 * Z, Math.PI, 0, 4.2 * Z, 2.6 * Z * 0.75, 2.0, i => empty(i) || lab[i] === L_.LEG_B || lab[i] === L_.BOOT, T);
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    const hx = 3 + p.hd[0], hy = HC - p.hd[1];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let Lb = lab[i];
+      // the torso: a barrel, the belly out in front; breathing swells it
+      if (b > HIP - 2 && b < SH + 3) {
+        const k = (b - (HIP - 2)) / (SH + 5 - HIP), fr = 9.5 + 3.2 * Math.sin(Math.PI * clamp01(k * 0.9)) + p.breath * 0.4, bk = 11 - 1.5 * k;
+        const top = SH + 3 - 0.05 * a * a;
+        if (a <= fr && a >= -bk && b <= top) Lb = L_.BODY;
+      }
+      // the apron, from the belt to the knees, a little longer in front
+      if (b > 11 && b < HIP + 3 && a > -9 && a < 11.5 - 0.15 * (HIP - b)) {
+        const hem = 11 + 1.2 * Math.sin(a * 0.8);
+        if (b > hem) Lb = b > HIP + 1 ? L_.BELT : L_.APRON;
+      }
+      // the hood: a heavy cowl with a floppy point, its cape on the shoulders
+      const ha = a - hx, hb = b - hy;
+      if (hb > -9 && hb < -2.5 && Math.abs(ha + 0.5) < 13.5 - 0.6 * (hb + 9) && b > SH - 4) Lb = L_.CAPE;
+      if ((ha / 8.6) ** 2 + (hb / 9) ** 2 <= 1) Lb = L_.HOOD;
+      if (hb >= 4.5 && hb <= 17) { const q = (hb - 4.5) / 12.5, tc = -2 - (7 + 3 * p.hood) * q * q; if (Math.abs(ha - tc) <= 6.2 * (1 - q) + 0.62) Lb = L_.HOOD; }
+      for (const [ea, eb] of [[4.8, 0.6], [0.4, 0.8]]) if (Lb === L_.HOOD && ((ha - ea) / 1.6) ** 2 + ((hb - eb) / 1.3) ** 2 <= 1) Lb = L_.EYEHOLE;
+      lab[i] = Lb;
+    }
+    // the near arm and fist, over the body
+    arm(p.fa, true, grip[0]);
+    // the haft: wood through both fists (the fists stay in front of it), then the blade at its head
+    const HS = R.spine([haftAt(0), haftAt(0.33), haftAt(0.66), haftAt(1)], 1.15 * Z * 0.75, 48);
+    R.fillSpine(lab, L_.HAFT, HS, i => lab[i] !== L_.FIST, { T });
+    const head = haftAt(0.97), hd2 = haftAt(0.9), hux = head[0] - hd2[0], huy = head[1] - hd2[1], hl = Math.hypot(hux, huy) || 1, ux = hux / hl, uy = huy / hl;
+    // the bearded blade on the hero's side of the haft (its edge a crescent), a spike behind
+    const side = ax.edge ?? 1, nx = -uy * side, ny = ux * side;   // which side of the haft the blade is on (its edge leads the swing)
+    for (let yy = 0; yy < GROUND; yy++) for (let xx = 0; xx < CW; xx++) {
+      const qx = xx + 0.5 - head[0], qy = yy + 0.5 - head[1], al = (qx * ux + qy * uy) / Z / 1.22, ac = (qx * nx + qy * ny) / Z / 1.22;   // al: along the haft, ac: out from it
+      const sm = ax.smear || 0;
+      let inBlade = false;
+      if (ac > 0 && ac < 13.5) {
+        const k = ac / 13, lo = -2.6 - 8.4 * Math.pow(k, 1.6) - sm * k * 5, hi = 1.6 + 2.6 * k * k;
+        inBlade = al > lo && al < hi && ac < 13 - 0.035 * (al + 3.5) ** 2;   // a bearded blade: narrow at the haft, a long curved edge
+      }
+      if (ac < 0 && ac > -4.2 && Math.abs(al + 1.2) < 1.4 * (1 + ac / 4.2) + 0.4) inBlade = true;   // the back spike
+      if (!inBlade) continue;
+      const i = yy * CW + xx; lab[i] = L_.BLADE; T[i] = ac / 13; V[i] = al;
+    }
+    const lost = R.keep(lab, toPx(0, HIP + 8));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 64 - 4 : -99);
+    const H = (a, b) => toPx(hx + a, hy + b);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, H, hx, hy, lost, edge: haftAt(1), whetAt, head, bladeTip: [head[0] + nx * 14 * Z, head[1] + ny * 14 * Z],
+      eyes: [H(4.8, 0.6), H(0.4, 0.8)], chest: toPx(3, SH - 6), body: toPx(0, HIP + 6) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const noise = i => vnoise(DA[i] * 0.5, DB[i] * 0.5) - 0.5;
+    const armB = z(L_.ARM_B), legB = z(L_.LEG_B), leg = z(L_.LEG), boot = z(L_.BOOT), body = z(L_.BODY), apron = z(L_.APRON), belt = z(L_.BELT);
+    const cape = z(L_.CAPE), hood = z(L_.HOOD), holes = z(L_.EYEHOLE), arm = z(L_.ARM), fist = z(L_.FIST), haft = z(L_.HAFT), blade = z(L_.BLADE);
+    paintZone(c, armB, RAMP.skin, i => 0.22 - 0.15 * V[i], 0.5);
+    paintZone(c, legB, RAMP.leather, i => 0.2, 0.5);
+    paintZone(c, leg, RAMP.leather, i => 0.45 - 0.25 * V[i], 0.5);
+    paintZone(c, boot, RAMP.boot, i => 0.5 - 0.3 * V[i], 0.5);
+    put(c, and(boot, not(up(boot)), not(up(m))), RAMP.boot[3]);
+    // the bare torso: lit from the upper left, the belly round, a dark line where the chest ends
+    paintZone(c, body, RAMP.skin, i => 0.55 + 0.035 * DA[i] + 0.012 * (DB[i] - 36) + 0.12 * noise(i) - 0.15 * clamp01((DA[i] - 6) / 6) * 0, 0.55);
+    put(c, and(body, R.mask((x, y, i) => Math.abs(DB[i] - 39 + 0.02 * DA[i] * DA[i]) < 0.45 && DA[i] > -2 && DA[i] < 10)), RAMP.skin[1]);
+    put(c, and(body, R.mask((x, y, i) => Math.abs(DA[i] - 3.5) < 0.4 && DB[i] < 38 && DB[i] > HIP + 3)), RAMP.skin[2]);   // the belly's line
+    paintZone(c, apron, RAMP.leather, i => 0.5 + 0.03 * DA[i] + 0.1 * noise(i) - (Math.abs(frac(DA[i] / 5) - 0.5) < 0.06 ? 0.2 : 0), 0.55);
+    put(c, and(apron, R.mask((x, y, i) => DB[i] < 12.5)), RAMP.leather[1]);
+    paintZone(c, belt, RAMP.leather, i => 0.25, 0.4);
+    put(c, and(belt, R.mask((x, y, i) => Math.abs(DA[i] - 5) < 1.2)), RAMP.gold[3]);
+    // the hood: heavy red cloth lit from the upper left, the eye holes dark with embers
+    paintZone(c, cape, RAMP.hood, i => 0.42 + 0.03 * DA[i] + 0.1 * noise(i), 0.55);
+    put(c, and(cape, not(down(cape)), not(down(z(L_.HOOD)))), RAMP.hood[0]);
+    paintZone(c, hood, RAMP.hood, i => 0.62 + 0.04 * (DA[i] - F.hx) + 0.03 * (DB[i] - F.hy) + 0.08 * noise(i), 0.55);
+    put(c, and(hood, up(cape)), RAMP.hood[1]);
+    put(c, holes, K.void1);
+    // the near arm: bare, muscled; the fists
+    paintZone(c, arm, RAMP.skin, i => 0.72 - 0.32 * V[i] - 0.08 * T[i] + 0.08 * noise(i), 0.55);
+    put(c, and(arm, R.mask((x, y, i) => Math.abs(T[i] - 0.5) < 0.03)), RAMP.skin[2]);
+    put(c, and(or(body, apron, cape), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, fist, RAMP.skin, i => 0.55, 0.5);
+    put(c, and(fist, not(up(fist))), RAMP.skin[4]);
+    // the axe: wood haft with iron bands, the blade steel with a bright honed edge
+    paintZone(c, haft, RAMP.wood, i => 0.55, 0.5);
+    put(c, and(haft, R.mask((x, y, i) => Math.abs(frac(T[i] * 6) - 0.5) < 0.08)), RAMP.iron[3]);
+    paintZone(c, blade, RAMP.iron, i => 0.45 + 0.45 * T[i] + 0.04 * V[i], 0.5);
+    const edge = and(blade, dilate(not(m)), R.mask((x, y, i) => T[i] > 0.72));
+    put(c, edge, K.steel3); put(c, and(edge, R.mask((x, y, i) => V[i] > -4 && V[i] < 1)), K.steel4);
+    put(c, and(blade, R.mask((x, y, i) => T[i] > 0.55 && T[i] < 0.72 && V[i] > -6)), RAMP.steel[1]);   // the honed bevel
+    if (p.edgeGlow) { add(g, edge, LIGHT.white, 0.5 * p.edgeGlow); }
+    // rim light
+    const fig = and(m, not(holes), not(armB), not(legB), not(haft));
+    R.rims(c, g, m, fig, { topTo: F.gx + 6 });
+    // eyes: embers in the hood's holes
+    const ek = p.eyes * (1 - p.fade);
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => {
+      [[0, 0], [-1, 0], [0, -1]].slice(0, k === 0 ? 3 : 2).forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.EYEHOLE) return;
+        putPx(c, ex + dx, ey + dy, j === 0 ? (ek > 1.4 ? FIRE[5] : FIRE[4]) : FIRE[3]); addPx(g, ex + dx, ey + dy, LIGHT.ember, (j === 0 ? 1.0 : 0.55) * ek);
+      });
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, RAMP.hood[3], FIRE[3], LIGHT.fire, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: the stance (knees, lean), the hood, both arms (elbows) and the axe
+  // (pommel, angle, how the haft bows in a smear, where the fists hold it) are written for that frame; nothing is
+  // interpolated or rotated at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  const ST = STEEL;
+  const A = (e, w = [4.6, 3.9, 3.2]) => ({ e, w });
+  const AX = (pommel, angle, grips = [0.42, 0.16], o = {}) => Object.assign({ pommel, angle, bend: 0, grips, edge: 1 }, o);
+  /** The idle: a slow heavy breath once per loop, the axe held across its body with the blade low in front of it,
+      rocking a little with the breath. */
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), breath: Math.round(s * 2) / 2, eyes: 1 + 0.1 * Math.sin(2 * a), hood: 0.2 * Math.sin(a - 1),
+      fa: A([3, 9]), ba: A([-2, 10]), axe: AX([-7, -14 + 0.4 * s], 122 + Math.round(2 * Math.sin(a - 0.6))) });
+  }
+  const UP = { edge: -1 };
+  const POSES = {
+    // Hachazo: it heaves the axe onto its shoulder, raises it behind its head, swings it over in a smear and chops on
+    // frame 4; the blade follows through low, it lifts it back across its body
+    attack: [
+      { y: 1, lean: -4, eyes: 1.2, legs: [[5, 1], [-6, 0]], fa: A([4, -2]), ba: A([1, -1]), axe: AX([4, -14], -20, [0.1, 0.24], UP) },
+      { y: 1, lean: -10, eyes: 1.4, hood: 0.5, legs: [[6, 1], [-7, 1]], fa: A([6, -8]), ba: A([2, -8]), axe: AX([2, -24], -32, [0.08, 0.2], UP) },
+      { x: -3, y: 2, lean: 4, eyes: 1.6, hood: 0.8, legs: [[9, 2], [-7, 0]], fa: A([8, -6]), ba: A([4, -6]), axe: AX([8, -19], -118, [0.06, 0.18], { edge: -1, bend: 4, smear: 1 }) },
+      { x: -5, y: 3, lean: 12, eyes: 1.7, hood: 1, legs: [[11, 3], [-7, -1]], fa: A([9, -1]), ba: A([5, 0]), axe: AX([10, -18], 178, [0.06, 0.18], { edge: -1, bend: 3, smear: 0.6 }) },
+      { x: -6, y: 3, lean: 16, eyes: 1.8, hood: 1, legs: [[12, 4], [-7, -1]], fa: A([8, 2]), ba: A([5, 3]), axe: AX([9, -15], 148, [0.06, 0.18], UP), edgeGlow: 1 },
+      { x: -6, y: 4, lean: 18, eyes: 1.6, hood: 0.8, legs: [[12, 4], [-7, -1]], fa: A([8, 4]), ba: A([5, 5]), axe: AX([8, -11], 122, [0.06, 0.18], UP) },
+      { x: -5, y: 3, lean: 14, eyes: 1.4, hood: 0.5, legs: [[11, 3], [-7, 0]], fa: A([7, 5]), ba: A([4, 6]), axe: AX([7, -11], 118, [0.1, 0.2], UP) },
+      { x: -3, y: 2, lean: 6, eyes: 1.2, hood: 0.2, legs: [[8, 2], [-6, 0]], fa: A([5, 7]), ba: A([1, 8]), axe: AX([2, -12], 121, [0.3, 0.16]) },
+      { x: -1, y: 1, lean: 2, eyes: 1.1, legs: [[6, 1], [-6, 0]], fa: A([3.5, 8.5]), ba: A([-1.5, 9.5]), axe: AX([-5, -14], 122, [0.4, 0.16]) }
+    ],
+    // Decapitar: it crouches, swings the axe up behind it, holds it high a breath, brings it over in one great smear and
+    // it bites down on frame 5 into the floor; it wrenches it free and settles
+    behead: [
+      { y: 2, lean: -6, eyes: 1.3, legs: [[5, 2], [-6, 1]], fa: A([3, -1]), ba: A([0, 0]), axe: AX([2, -12], -10, [0.1, 0.24], UP) },
+      { y: 1, lean: -12, eyes: 1.5, hood: 0.5, legs: [[6, 1], [-7, 1]], fa: A([5, -8]), ba: A([1, -8]), axe: AX([0, -22], -24, [0.08, 0.2], UP) },
+      { y: 0, lean: -14, eyes: 1.8, hood: 0.7, legs: [[6, 0], [-7, 0]], fa: A([5, -10]), ba: A([1, -10]), axe: AX([1, -26], -28, [0.08, 0.2], UP) },
+      { x: -2, y: 1, lean: 0, eyes: 2, hood: 1, legs: [[9, 2], [-7, 0]], fa: A([8, -8]), ba: A([4, -8]), axe: AX([8, -20], -115, [0.06, 0.18], { edge: -1, bend: 5, smear: 1 }) },
+      { x: -4, y: 2, lean: 12, eyes: 2, hood: 1.2, legs: [[11, 3], [-7, -1]], fa: A([10, -3]), ba: A([6, -2]), axe: AX([11, -20], -178, [0.06, 0.18], { edge: -1, bend: 4, smear: 0.7 }) },
+      { x: -8, y: 4, lean: 20, eyes: 2, hood: 1.2, legs: [[13, 5], [-8, -1]], fa: A([9, 2]), ba: A([6, 3]), axe: AX([10, -14], 140, [0.06, 0.18], UP), edgeGlow: 1.2 },
+      { x: -8, y: 5, lean: 22, eyes: 1.8, hood: 1, legs: [[13, 5], [-8, -1]], fa: A([9, 4]), ba: A([6, 5]), axe: AX([9, -10], 120, [0.06, 0.18], UP) },
+      { x: -7, y: 5, lean: 22, eyes: 1.6, hood: 0.8, legs: [[13, 5], [-8, -1]], fa: A([9, 4]), ba: A([6, 5]), axe: AX([9, -10], 119, [0.06, 0.18], UP) },
+      { x: -6, y: 3, lean: 14, eyes: 1.4, hood: 0.5, legs: [[11, 3], [-7, 0]], fa: A([7, 3]), ba: A([4, 4]), axe: AX([7, -12], 124, [0.1, 0.2], UP) },
+      { x: -3, y: 2, lean: 6, eyes: 1.2, hood: 0.2, legs: [[8, 2], [-6, 0]], fa: A([5, 7]), ba: A([1, 8]), axe: AX([2, -13], 122, [0.3, 0.16]) },
+      { x: -1, y: 1, lean: 2, eyes: 1.1, legs: [[6, 1], [-6, 0]], fa: A([3.5, 8.5]), ba: A([-1.5, 9.5]), axe: AX([-5, -14], 122, [0.4, 0.16]) }
+    ],
+    // Afilar: it stands the axe up in front of it and runs a whetstone along the edge three times, sparks flying off the
+    // end of each stroke, then lowers it
+    sharpen: [
+      { lean: 2, eyes: 1.1, fa: A([4, 6]), ba: A([1, 6]), axe: AX([4, -4], -92, [0.32, 0.5]) },
+      { lean: 4, eyes: 1.2, fa: A([5, 4]), ba: A([5, -2]), axe: AX([5, -3], -96, [0.3, 0.5]), whet: 0 },
+      { lean: 4, eyes: 1.3, fa: A([5, 4]), ba: A([6, -3]), axe: AX([5, -3], -96, [0.3, 0.5]), whet: 0.5 },
+      { lean: 4, eyes: 1.5, fa: A([5, 4]), ba: A([8, -4]), axe: AX([5, -3], -96, [0.3, 0.5]), whet: 1 },
+      { lean: 4, eyes: 1.3, fa: A([5, 4]), ba: A([5, -2]), axe: AX([5, -3], -97, [0.3, 0.5]), whet: 0 },
+      { lean: 4, eyes: 1.4, fa: A([5, 4]), ba: A([6, -3]), axe: AX([5, -3], -97, [0.3, 0.5]), whet: 0.5 },
+      { lean: 4, eyes: 1.6, fa: A([5, 4]), ba: A([8, -4]), axe: AX([5, -3], -97, [0.3, 0.5]), whet: 1 },
+      { lean: 4, eyes: 1.4, fa: A([5, 4]), ba: A([5, -2]), axe: AX([5, -3], -96, [0.3, 0.5]), whet: 0 },
+      { lean: 4, eyes: 1.5, fa: A([5, 4]), ba: A([6, -3]), axe: AX([5, -3], -96, [0.3, 0.5]), whet: 0.5 },
+      { lean: 4, eyes: 1.8, fa: A([5, 4]), ba: A([8, -4]), axe: AX([5, -3], -96, [0.3, 0.5]), whet: 1, edgeGlow: 1 },
+      { lean: 2, eyes: 1.3, fa: A([4, 8]), ba: A([-1, 9]), axe: AX([-3, -12], 120, [0.4, 0.16]) }
+    ],
+    // Sentencia: it levels the axe at the hero like a judge's finger, the eyes flaring in the hood, holds it, and brings
+    // it back to rest
+    cast: [
+      { lean: 0, eyes: 1.2, hood: 0.2, fa: A([5, 4]), ba: A([0, 8]), axe: AX([0, -12], 150, [0.3, 0.12]) },
+      { x: -1, lean: 4, eyes: 1.5, hood: 0.4, fa: A([8, -2]), ba: A([-2, 9]), axe: AX([8, -18], 176, [0.08, 0.3]) },
+      { x: -2, lean: 6, eyes: 1.9, hood: 0.6, fa: A([10, -3]), ba: A([-3, 9]), axe: AX([12, -19], 180, [0.06, 0.3]) },
+      { x: -2, lean: 6, eyes: 2.2, hood: 0.7, fa: A([10, -3]), ba: A([-3, 9]), axe: AX([12, -19], 180, [0.06, 0.3]), edgeGlow: 0.8 },
+      { x: -2, lean: 6, eyes: 2.2, hood: 0.8, fa: A([10, -3]), ba: A([-3, 9]), axe: AX([12, -19], 181, [0.06, 0.3]), edgeGlow: 0.6 },
+      { x: -2, lean: 6, eyes: 2.0, hood: 0.7, fa: A([10, -3]), ba: A([-3, 9]), axe: AX([12, -19], 180, [0.06, 0.3]) },
+      { x: -2, lean: 5, eyes: 1.8, hood: 0.5, fa: A([9, -1]), ba: A([-3, 9]), axe: AX([10, -18], 172, [0.08, 0.3]) },
+      { x: -1, lean: 3, eyes: 1.5, hood: 0.3, fa: A([6, 3]), ba: A([-2, 9]), axe: AX([4, -15], 150, [0.25, 0.14]) },
+      { lean: 1, eyes: 1.3, fa: A([4, 7]), ba: A([-2, 10]), axe: AX([-3, -14], 128, [0.4, 0.16]) },
+      { lean: 0, eyes: 1.15, fa: A([3, 9]), ba: A([-2, 10]), axe: AX([-6, -14], 123, [0.42, 0.16]) },
+      { lean: 0, eyes: 1.05, fa: A([3, 9]), ba: A([-2, 10]), axe: AX([-7, -14], 122, [0.42, 0.16]) }
+    ],
+    // struck: knocked back a step, the hood thrown back, the axe swinging out; it plants its feet again
+    hurt: [
+      { x: 4, lean: -10, flash: 0.85, eyes: 1.3, hood: -0.6, legs: [[3, 0], [-8, 1]], fa: A([2, 8]), ba: A([-3, 9]), axe: AX([-9, -15], 112) },
+      { x: 5, y: 1, lean: -12, flash: 0.4, eyes: 1.2, hood: -0.8, legs: [[2, 1], [-9, 1]], fa: A([1.5, 8.5]), ba: A([-3.5, 9]), axe: AX([-10, -15], 108) },
+      { x: 3, y: 1, lean: -6, flash: 0.12, hood: -0.3, legs: [[4, 1], [-7, 0]], fa: A([2.5, 9]), ba: A([-2.5, 9.5]), axe: AX([-8, -14], 116) },
+      { x: 1, y: 1, lean: -1, hood: 0.3, fa: A([3, 9]), ba: A([-2, 10]), axe: AX([-7, -14], 125) },
+      { y: 1, lean: 1, hood: 0.2, fa: A([3, 9]), ba: A([-2, 10]), axe: AX([-7, -14], 124) },
+      { y: 1, lean: 0, hood: 0.1, fa: A([3, 9]), ba: A([-2, 10]), axe: AX([-7, -14], 122) }
+    ],
+    // the death: struck, it reels, the eyes go out, it sinks onto its knees leaning on the axe and slumps over it; then it
+    // burns away from the floor up
+    death: [
+      { x: 4, lean: -10, flash: 0.9, eyes: 1.4, hood: -0.6, legs: [[3, 0], [-8, 1]], fa: A([2, 8]), ba: A([-3, 9]), axe: AX([-9, -15], 112) },
+      { x: 5, y: 1, lean: -14, flash: 0.35, eyes: 1.0, hood: -0.8, legs: [[2, 1], [-9, 1]], fa: A([1.5, 8.5]), ba: A([-3.5, 9]), axe: AX([-10, -15], 106) },
+      { x: 4, y: 3, lean: -6, eyes: 0.6, hood: -0.3, legs: [[4, 3], [-7, 2]], fa: A([4, 8]), ba: A([0, 9]), axe: AX([-2, -14], 112, [0.4, 0.2]) },
+      { x: 3, y: 7, lean: 2, eyes: 0.35, hood: 0, legs: [[6, 6], [-6, 5]], fa: A([5, 7]), ba: A([2, 8]), axe: AX([5, -13], 150, [0.3, 0.16]) },
+      { x: 2, y: 12, lean: 8, eyes: 0.2, hood: 0.2, legs: [[8, 9], [-5, 8]], fa: A([6, 6]), ba: A([3, 7]), axe: AX([8, -12], 158, [0.22, 0.1]) },
+      { x: 1, y: 16, lean: 14, eyes: 0.1, hood: 0.4, legs: [[9, 11], [-4, 10]], fa: A([6, 5]), ba: A([3, 6]), axe: AX([9, -11], 162, [0.2, 0.08]) },
+      { x: 1, y: 18, lean: 20, eyes: 0, hood: 0.6, legs: [[10, 12], [-4, 11]], fa: A([6, 5]), ba: A([3, 6]), axe: AX([9, -11], 164, [0.2, 0.08]) },
+      { x: 1, y: 19, lean: 26, eyes: 0, hood: 0.8, legs: [[10, 12], [-4, 11]], fa: A([6, 4]), ba: A([3, 5]), axe: AX([10, -10], 166, [0.18, 0.06]) },
+      { x: 1, y: 18, lean: 24, eyes: 0, hood: 0.6, legs: [[10, 12], [-4, 11]], fa: A([6, 4.5]), ba: A([3, 5.5]), axe: AX([10, -10.5], 165, [0.18, 0.06]) },
+      { x: 1, y: 19, lean: 26, eyes: 0, hood: 0.7, legs: [[10, 12], [-4, 11]], fa: A([6, 4]), ba: A([3, 5]), axe: AX([10, -10], 166, [0.18, 0.06]) },
+      { x: 1, y: 19, lean: 26, eyes: 0, hood: 0.7, legs: [[10, 12], [-4, 11]], fa: A([6, 4]), ba: A([3, 5]), axe: AX([10, -10], 166, [0.18, 0.06]) }
+    ]
+  };
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['behead', 12, false], ['sharpen', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, BEHEAD = 5;
+  const RED = ramp(['#3d0a0a', '#7a1410', '#c2301a', '#ff6a3a', '#ffd6c0']);
+  const SMEAR = { cols: [K.steel2, K.steel3, K.steel4], light: LIGHT.white, w: 2.2 };
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    const tip = F.bladeTip;
+    if (name === 'attack' || name === 'behead') {
+      const hit = name === 'attack' ? STRIKE : BEHEAD, S = figure(withP(IDLE, POSES[name][hit]));
+      if (f === hit - 2 || f === hit - 1) R.crescent(c, g, F.toPx(0, HIP + 6)[0], F.toPx(0, HIP + 6)[1], 44, Math.PI * (f === hit - 2 ? 1.55 : 1.25), Math.PI * (f === hit - 2 ? 1.2 : 0.95), 0, 1, 0.8, SMEAR);
+      if (f === hit) { R.star4(c, g, S.bladeTip[0], S.bladeTip[1], 6, ST); }
+      R.sparks(c, g, S.bladeTip[0], S.bladeTip[1], f - hit + 0.6, 7, 12, 2.4, Math.PI * 1.15, 1.0, { hot: K.steel4, col: FIRE[4], dark: FIRE[2], light: LIGHT.ember, life: 5 });
+      if (name === 'behead' && f >= hit + 1 && f <= hit + 4) R.puffs(c, g, S.bladeTip[0] + 4, GROUND - 2, (f - hit) * 0.9, 1 - (f - hit - 1) * 0.22, 41, 6, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 10 });
+    } else if (name === 'sharpen') {
+      if (F.whetAt && p.whet === 1) { R.sparks(c, g, F.whetAt[0], F.whetAt[1], 1.2, 21 + f, 9, 2.4, -Math.PI * 0.75, 0.8, { hot: K.white, col: FIRE[4], dark: FIRE[2], light: LIGHT.ember, life: 4 }); R.star4(c, g, F.whetAt[0], F.whetAt[1], 3, FX); }
+      if (F.whetAt && p.whet === 0.5) R.sparks(c, g, F.whetAt[0], F.whetAt[1], 0.8, 31 + f, 4, 1.8, -Math.PI * 0.7, 0.8, { hot: K.white, col: FIRE[4], dark: FIRE[2], light: LIGHT.ember, life: 3 });
+      if (f === 9) R.star4(c, g, tip[0], tip[1], 5, ST);
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 6) { R.star4(c, g, tip[0], tip[1], f === 3 ? 5 : 3, ST); R.motes(c, g, frac(f / 8), 51, 10, [F.gx - 30, F.gy - 90, F.gx + 20, F.gy - 30], { cols: [RED[3], FIRE[3]], lights: [[1, 0.3, 0.15], LIGHT.fire], gain: 0.5 }); }
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).toPx(8, SH - 8);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.2, 0.9, { grav: 0.18, life: 5, solid: [RAMP.skin[3], RAMP.hood[3]], hot: FIRE[5], col: FIRE[3], dark: FIRE[1], light: LIGHT.ember });
+      if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 4, FX);
+      if (name === 'death') {
+        if (f >= 3 && f <= 7) R.puffs(c, g, F.gx - 4, GROUND - 2, (f - 2.5) * 0.9, [1, 0.85, 0.7, 0.5, 0.3][f - 3], 61 + f, 7, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 16 });
+        if (f >= 11) { const r = rng(90); for (let i = 0; i < 24; i++) { const born = 11 + uni(r, 0, 4.5), x0 = uni(r, F.gx - 24, F.gx + 20), age = f - born, y0 = GROUND - 3 - uni(r, 0, 30); if (age < 0 || age > 5) continue; const k = 1 - age / 6, px = x0 + Math.sin(age * 1.3 + i) * 1.2, py = y0 - age * 2.6; putPx(c, px, py, i % 3 ? FIRE[3] : FIRE[4], Math.min(1, 1.4 * k)); addPx(g, px, py, LIGHT.ember, 0.6 * k); } }
+      }
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: [STRIKE] }, behead: { strikes: [BEHEAD] } },
+    META: { moves: { chop: 'attack', behead: 'behead', sharpen: 'sharpen', sentence: 'cast', bloodlust: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: [(F.eyes[0][0] + F.eyes[1][0]) / 2, F.eyes[0][1]], body: F.body, claw: S.head }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: respira hondo y despacio con el hacha cruzada delante del cuerpo y la hoja abajo, meciéndola con la respiración.'],
+      attack: ['Hachazo', 'Se echa el hacha al hombro, la alza detrás de la cabeza, la voltea en un barrido y golpea en el fotograma 5; la hoja sigue abajo y la vuelve a cruzar delante del cuerpo.'],
+      behead: ['Decapitar', 'Se agacha, sube el hacha por detrás, la sostiene en alto un instante, la descarga en un gran barrido y muerde el suelo en el fotograma 6; la arranca y se asienta.'],
+      sharpen: ['Afilar', 'Planta el hacha delante y pasa la piedra de afilar por el filo tres veces; al final de cada pasada saltan chispas y el filo brilla.'],
+      cast: ['Sentencia', 'Apunta al héroe con el hacha como con el dedo de un juez, los ojos se encienden en la capucha y la vuelve a bajar.'],
+      hurt: ['Daño', 'El golpe lo hace retroceder un paso con la capucha hacia atrás y el hacha balanceándose; vuelve a plantar los pies.'],
+      death: ['Muerte', 'El golpe lo hace tambalearse, se le apagan los ojos, cae de rodillas apoyado en el hacha y se desploma sobre ella; luego se consume desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 20 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

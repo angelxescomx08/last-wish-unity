@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite del Minotauro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #ff5a3a; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>Minotauro</span></h1>
+    <p class="lede">Élite de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la cabeza de toro con sus cuernos y el aro en el morro, la joroba, el torso, el taparrabos, las piernas con pezuñas y los dos brazos— es una sola silueta con un único contorno. Brazos y piernas son lomos curvos escritos en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 192×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="minotaur-art">
+/* El Minotauro drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   far arm and far leg, the near leg down to its hoof, the furred torso with the hump of its neck, the loincloth and belt,
+   the bull's head pushed forward (muzzle, nostrils with a gold ring, ears, eyes under a heavy brow) and its two great
+   horns, and the near arm with its fist. Limbs are curved spines (shoulder, elbow, fist / hip, knee, hock, hoof) written
+   for the frame. One outline; nothing is tweened or rotated at play time. Two layers: paint and light (its eyes burning
+   with rage, the steam of its breath is paint). 192x124 cells, it stands on the shadow line (row 120) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 192, CH = 124, GROUND = 120, ROOT_X = 120, Z = 1.3;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  const RAMP = {
+    fur: ramp(['#140c0a', '#22140f', '#331f16', '#47291c', '#5d3624', '#77462e']),
+    muzzle: ramp(['#2a1a18', '#3e2724', '#553733', '#6e4a44']),
+    horn: ramp(['#3a332c', '#5e5446', '#8a7c66', '#b6a68a', '#ddd0b4']),
+    cloth: ramp(['#1c060a', '#330a11', '#500f1a', '#711725']),
+    hoof: ramp(['#0d0a10', '#17121b', '#241c29', '#332838']),
+    gold: RAMPS.gold
+  };
+  const RAGE = ramp(['#3d0a0a', '#7a1410', '#c2301a', '#ff6a3a', '#ffd6c0']);
+  const LR = [1.0, 0.32, 0.15];
+  const RX = { core: K.white, col: RAGE[3], edge: RAGE[2], light: LR };
+
+  const L_ = {}; ['EMPTY', 'ARM_B', 'LEG_B', 'LEG', 'HOOF', 'BODY', 'CLOTH', 'BELT', 'HEAD', 'MUZZLE', 'NOSTRIL', 'RING', 'HORN', 'ARM', 'FIST'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y: where it stands (y > 0: the knees bend); lean: the torso tips towards the hero (degrees); hd: the head [towards
+  // the hero, down] and nod (degrees, + muzzle down); eyes (rage); breath; flash, fade.
+  // fa / ba: the arms OF THIS FRAME: elbow and fist [u, d] in body units from the shoulder, widths [shoulder, elbow, fist];
+  // legs: [near, far] each [step (u of the hoof), knee (how far it pushes forward)].
+  const IDLE = { x: 0, y: 0, lean: 8, hd: [0, 0], nod: 8, eyes: 1, breath: 0, flash: 0, fade: 0, legs: [[5, 2], [-7, 1]] };
+  const HIP = 30, SH = 52;
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N), HA = new Float32Array(N), HB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0;
+    const arm = (a, near) => {
+      const sh = toPx(near ? 10 : -10, SH - 3), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      const P = [sh, [lerp(sh[0], el[0], 0.75), lerp(sh[1], el[1], 0.75)], [lerp(el[0], fi[0], 0.3), lerp(el[1], fi[1], 0.3)], fi], [w0, w1, w2] = a.w || [5.6, 4.4, 3.8];
+      const S = R.spine(P, t => (t < 0.5 ? lerp(w0, w1, t / 0.5) : lerp(w1, w2, (t - 0.5) / 0.5)) * Z * (near ? 1 : 0.92), 40);
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, S, near ? (i => lab[i] !== L_.HORN && lab[i] !== L_.MUZZLE) : empty, { T, V });
+      for (let yy = Math.floor(fi[1] - 7); yy <= fi[1] + 7; yy++) for (let xx = Math.floor(fi[0] - 7); xx <= fi[0] + 7; xx++) { const i = idx(xx, yy); if (i >= 0 && Math.hypot(xx + 0.5 - fi[0], yy + 0.5 - fi[1]) <= 3.6 * Z && (near ? lab[i] !== L_.HORN : empty(i))) lab[i] = near ? L_.FIST : L_.ARM_B; }
+      return fi;
+    };
+    const fistB = arm(p.ba, false);
+    const leg = ([step, knee, lift = 0], near) => {
+      const hip = toPx(near ? 5 : -5, HIP), hoof = [gx - step * Z, GROUND - 2.5 * Z - lift * Z], kn = [lerp(hip[0], hoof[0], 0.45) - knee * Z, lerp(hip[1], hoof[1], 0.45)];
+      const hock = [lerp(kn[0], hoof[0], 0.6) + 2.6 * Z, lerp(kn[1], hoof[1], 0.6)];   // the bull's hock bends back
+      const S = R.spine([hip, kn, hock, hoof], t => (t < 0.45 ? 6.2 - 2.0 * t : 3.6 - 0.6 * t) * Z * (near ? 1 : 0.92), 36);
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, S, i => empty(i) || (near && lab[i] === L_.LEG_B), { T, V });
+      for (let yy = Math.floor(hoof[1] - 4); yy < Math.min(GROUND, hoof[1] + 2.6 * Z); yy++) for (let xx = Math.floor(hoof[0] - 5); xx <= hoof[0] + 4; xx++) { const i = idx(xx, yy); if (i < 0) continue; const qa = (hoof[0] - xx - 0.5) / Z, qb = (yy + 0.5 - hoof[1]) / Z; if (qb > -1 && Math.abs(qa - 0.6) < 2.8 + qb * 0.25) lab[i] = L_.HOOF; }
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      // the torso: chest and belly forward, a great hump of muscle behind the head
+      if (b > HIP - 3 && b < SH + 7) {
+        const k = (b - (HIP - 3)) / (SH + 7 - HIP + 3), fr = 8 + 3.6 * Math.sin(Math.PI * clamp01(k * 0.85)) + p.breath * 0.4, bk = 8 + 3 * k;
+        const top = SH + 3 + 5 * Math.exp(-(((a + 2) / 6) ** 2)) - 0.04 * a * a;
+        if (a <= fr && a >= -bk && b <= top) L = L_.BODY;
+      }
+      if (b > HIP - 11 && b < HIP + 1 && a > -10 && a < 11) { const hem = HIP - 11 + 1.6 * Math.abs(Math.sin(a * 0.6)); if (b > hem) L = b > HIP - 1.5 ? L_.BELT : L_.CLOTH; }
+      lab[i] = L;
+    }
+    // the bull's head, low and forward
+    const [hx, hy] = toPx(12 + p.hd[0], SH + 3 - p.hd[1]), nt = rad(p.nod), hc = Math.cos(nt), hs = Math.sin(nt);
+    const H = (a, b) => [hx - (a * hc + b * hs) * Z, hy - (-a * hs + b * hc) * Z];
+    for (let yy = Math.floor(hy - 24); yy <= hy + 24; yy++) for (let xx = Math.floor(hx - 26); xx <= hx + 22; xx++) {
+      const i = idx(xx, yy); if (i < 0 || yy >= GROUND) continue;
+      const du = (hx - xx - 0.5) / Z, dd = (hy - yy - 0.5) / Z, a = du * hc - dd * hs, b = du * hs + dd * hc;
+      let L = 0;
+      if ((a / 7.4) ** 2 + ((b - 0.5) / 7.0) ** 2 <= 1) L = L_.HEAD;
+      if (a > 2 && a < 13 && b < 3 - 0.18 * (a - 2) && b > -6 + 0.12 * (a - 2)) L = ((a - 10.4) / 3.8) ** 2 + ((b + 2) / 3.6) ** 2 <= 1 || a > 10.4 ? L_.MUZZLE : L_.HEAD;
+      if (L === L_.MUZZLE && ((a - 12) / 0.9) ** 2 + ((b + 0.8) / 0.8) ** 2 <= 1) L = L_.NOSTRIL;
+      if (L) { lab[i] = L; HA[i] = a; HB[i] = b; }
+    }
+    // the ears out to the sides, the gold ring through the nose, and the horns: thick at the root, sweeping out and forward
+    R.fillSpine(lab, L_.HEAD, R.spine([H(-2, 3), H(-5.5, 3.5), H(-8, 2.6), H(-10, 1.2)], t => Math.max(0.62, 2.0 * (1 - t) * Z), 18), i => lab[i] === 0 || lab[i] === L_.ARM_B, { T });
+    { const [rx, ry] = H(12.4, -3.8); for (let yy = Math.floor(ry - 4); yy <= ry + 4; yy++) for (let xx = Math.floor(rx - 4); xx <= rx + 4; xx++) { const i = idx(xx, yy); if (i < 0) continue; const d = Math.hypot(xx + 0.5 - rx, yy + 0.5 - ry) / Z; if (Math.abs(d - 1.9) < 0.55 && (yy + 0.5 > ry - 0.5)) lab[i] = L_.RING; } }
+    [[[2, 5], [-1.5, 10], [2.5, 15], [8, 16.5]], [[-2.5, 4.5], [-7, 8], [-9, 13.5], [-6, 17.5]]].forEach((pts, j) => {
+      const s = j ? 0.85 : 1, P = pts.map(([a, b]) => H(a, b));
+      R.fillSpine(lab, L_.HORN, R.spine(P, t => Math.max(0.62, 2.6 * s * (1 - t) ** 0.8 * Z), 36), j ? (i => lab[i] === 0 || lab[i] === L_.ARM_B) : null, { T });
+    });
+    const fist = arm(p.fa, true);
+    const lost = R.keep(lab, toPx(0, HIP + 8));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 64 - 4 : -99);
+    return { p, lab, lab0, T, V, DA, DB, HA, HB, gx, gy, toPx, H, lost, fist, fistB, eyes: [H(4.2, 1.8), H(0.8, 2.0)], snout: H(13.5, -1.5), chest: toPx(4, SH - 6), body: toPx(0, HIP + 8) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const fur = i => 0.1 * (vnoise((i % CW) * 0.7, ((i / CW) | 0) * 0.3) - 0.5);
+    const armB = z(L_.ARM_B), legB = z(L_.LEG_B), leg = z(L_.LEG), hoof = z(L_.HOOF), body = z(L_.BODY), cloth = z(L_.CLOTH), belt = z(L_.BELT);
+    const head = z(L_.HEAD), muzzle = z(L_.MUZZLE), nost = z(L_.NOSTRIL), ring = z(L_.RING), horn = z(L_.HORN), arm = z(L_.ARM), fist = z(L_.FIST);
+    paintZone(c, armB, RAMP.fur, i => 0.25 - 0.15 * V[i], 0.5); paintZone(c, legB, RAMP.fur, () => 0.2, 0.5);
+    paintZone(c, leg, RAMP.fur, i => 0.55 - 0.3 * V[i] + fur(i), 0.55);
+    paintZone(c, hoof, RAMP.hoof, () => 0.5, 0.5);
+    paintZone(c, body, RAMP.fur, i => 0.58 + 0.03 * DA[i] + 0.012 * (DB[i] - 42) + fur(i) * 1.5, 0.6);
+    put(c, and(body, R.mask((x, y, i) => Math.abs(DB[i] - 44 + 0.025 * DA[i] * DA[i]) < 0.45 && DA[i] > 0 && DA[i] < 12)), RAMP.fur[2]);
+    paintZone(c, and(body, R.mask((x, y, i) => DA[i] > 1.5 && DB[i] > HIP + 2 && DB[i] < SH - 1 && ((DA[i] - 7) / 6) ** 2 + ((DB[i] - SH + 8) / 7) ** 2 < 1)), RAMP.muzzle, i => 0.55 + 0.03 * DA[i] + fur(i), 0.5);   // the paler chest and belly
+    paintZone(c, cloth, RAMP.cloth, i => 0.55 + 0.03 * DA[i], 0.5);
+    paintZone(c, belt, RAMP.fur, () => 0.15, 0.4);
+    put(c, and(belt, R.mask((x, y, i) => Math.abs(DA[i] - 6) < 1.4)), RAMP.gold[3]);
+    paintZone(c, head, RAMP.fur, i => 0.62 + 0.04 * F.HA[i] + 0.04 * F.HB[i] + fur(i), 0.55);
+    put(c, and(head, R.mask((x, y, i) => F.HB[i] > 2.2 && F.HB[i] < 3.4 && F.HA[i] > -1 && F.HA[i] < 6)), RAMP.fur[5]);   // the brow
+    put(c, and(head, R.mask((x, y, i) => F.HB[i] > 0.6 && F.HB[i] < 2.2 && F.HA[i] > 0 && F.HA[i] < 5)), RAMP.fur[0]);   // the eyes' shadow
+    paintZone(c, muzzle, RAMP.muzzle, i => 0.6 + 0.06 * F.HB[i], 0.5);
+    put(c, nost, K.void1);
+    paintZone(c, ring, RAMP.gold, i => 0.7, 0.4);
+    paintZone(c, horn, RAMP.horn, i => 0.3 + 0.65 * T[i], 0.5);
+    put(c, and(horn, not(up(horn)), R.mask((x, y, i) => T[i] > 0.35)), RAMP.horn[4]);
+    paintZone(c, arm, RAMP.fur, i => 0.72 - 0.32 * V[i] - 0.08 * T[i] + fur(i), 0.55);
+    put(c, and(or(body, cloth, head), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, fist, RAMP.fur, () => 0.6, 0.5);
+    put(c, and(fist, not(up(fist))), RAMP.fur[5]);
+    const fig = and(m, not(nost), not(armB), not(legB), not(ring));
+    R.rims(c, g, m, fig, { topTo: F.gx + 8, topOnly: horn });
+    const ek = p.eyes * (1 - p.fade);
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => {
+      [[0, 0], [-1, 0], [1, 0]].slice(0, k === 0 ? 3 : 2).forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.HEAD) return;
+        putPx(c, ex + dx, ey + dy, j === 0 ? (ek > 1.4 ? RAGE[4] : RAGE[3]) : RAGE[2]); addPx(g, ex + dx, ey + dy, LR, (j === 0 ? 1.0 : 0.55) * ek);
+      });
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, RAMP.fur[4], RAGE[2], LR, 0.3);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: where it stands and how far it leans, the head and how far it drops its
+  // horns, both arms (elbow and fist) and both legs (step, knee, how high the hoof is lifted); nothing is interpolated or
+  // rotated at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f, w) => ({ e, f, w });
+  const RAGE_FX = { core: K.white, col: RAGE[3], edge: RAGE[2], light: LR };
+  /** The idle: a heavy breath once per loop, the head low, steam snorted from its nostrils, the fists clenched. */
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { y: Math.round(1 - s), breath: Math.round(s * 2) / 2, nod: 8 + Math.round(2 * Math.sin(a - 0.8)), eyes: 1 + 0.12 * Math.sin(2 * a),
+      fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) });
+  }
+  const STAND = { legs: [[5, 2], [-7, 1]], fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) };
+  const RUN1 = [[14, 6], [-12, -2]], RUN2 = [[-6, 3, 4], [12, 5]];
+  const POSES = {
+    // Pisotón: it shifts its weight back, heaves its near leg up high with both fists raised, and stamps it down on frame
+    // 5: the floor shakes, dust and a shock ring run out; it settles
+    attack: [
+      { x: 2, y: 1, lean: 2, nod: 4, eyes: 1.2, legs: [[6, 2], [-8, 1]], fa: A([5, 3], [9, -4]), ba: A([-2, 4], [-1, -3]) },
+      { x: 2, y: 0, lean: -2, nod: 0, eyes: 1.4, legs: [[7, 6, 10], [-8, 1]], fa: A([5, -4], [7, -12]), ba: A([-2, -4], [-1, -12]) },
+      { x: 2, y: -1, lean: -4, nod: -4, eyes: 1.6, breath: 1, legs: [[8, 8, 14], [-8, 1]], fa: A([5, -5], [6, -14]), ba: A([-2, -5], [-1, -14]) },
+      { x: 1, y: 0, lean: 8, nod: 8, eyes: 1.7, legs: [[9, 4, 6], [-8, 1]], fa: A([6, 2], [10, -2]), ba: A([-1, 2], [1, -2]) },
+      { x: 0, y: 2, lean: 14, nod: 16, eyes: 1.8, legs: [[10, 2, 1], [-8, 2]], fa: A([6, 7], [9, 12]), ba: A([-2, 7], [-1, 13]) },
+      { x: 0, y: 3, lean: 18, nod: 20, eyes: 1.9, legs: [[10, 3], [-8, 3]], fa: A([6, 9], [9, 16]), ba: A([-2, 9], [-1, 17]) },
+      { x: 0, y: 3, lean: 16, nod: 18, eyes: 1.7, legs: [[10, 3], [-8, 3]], fa: A([6, 9], [9.5, 16]), ba: A([-2.5, 9.5], [-1.5, 17.5]) },
+      { x: 0, y: 2, lean: 12, nod: 13, eyes: 1.4, legs: [[8, 3], [-8, 2]], fa: A([5.5, 9], [10, 16]), ba: A([-3, 10], [-2, 18]) },
+      { x: 0, y: 1, lean: 9, nod: 9, eyes: 1.2, legs: [[6, 2], [-7, 1]], fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) }
+    ],
+    // Embestida: it drops its horns, crouches back, launches and gallops at the hero (each stride written), gores it on
+    // frame 6 and walks back, shaking its head
+    charge: [
+      { y: 3, lean: 20, nod: 25, eyes: 1.5, legs: [[7, 4], [-8, 3]], fa: A([4, 8], [7, 14]), ba: A([-3, 8], [-3, 15]) },
+      { x: 4, y: 4, lean: 26, nod: 30, eyes: 1.7, legs: [[6, 6], [-10, 4]], fa: A([2, 8], [3, 14]), ba: A([-5, 7], [-7, 12]) },
+      { x: -4, y: 3, lean: 30, nod: 32, eyes: 1.8, legs: RUN1, fa: A([2, 9], [-3, 16]), ba: A([-5, 7], [-10, 12]) },
+      { x: -16, y: 2, lean: 32, nod: 33, eyes: 1.9, legs: RUN2, fa: A([4, 8], [8, 12]), ba: A([-4, 8], [-7, 14]) },
+      { x: -28, y: 4, lean: 32, nod: 33, eyes: 1.9, legs: RUN1, fa: A([2, 9], [-3, 16]), ba: A([-5, 7], [-10, 12]) },
+      { x: -38, y: 2, lean: 33, nod: 34, eyes: 2, legs: RUN2, fa: A([4, 8], [8, 12]), ba: A([-4, 8], [-7, 14]) },
+      { x: -44, y: 4, lean: 34, nod: 36, hd: [2, 2], eyes: 2, legs: [[16, 6], [-12, -2]], fa: A([2, 9], [-3, 16]), ba: A([-5, 7], [-10, 12]) },
+      { x: -40, y: 2, lean: 20, nod: 14, eyes: 1.7, legs: [[10, 3], [-10, 1]], fa: A([4, 9], [8, 16]), ba: A([-3, 9], [-3, 17]) },
+      { x: -30, y: 1, lean: 14, nod: 4, eyes: 1.5, legs: [[2, 2], [-6, 2]], ...{ fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) } },
+      { x: -20, y: 2, lean: 12, nod: 16, eyes: 1.4, legs: [[8, 2], [-9, 1]], fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) },
+      { x: -12, y: 1, lean: 10, nod: 2, eyes: 1.3, legs: [[3, 2], [-6, 1]], fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) },
+      { x: -6, y: 2, lean: 9, nod: 12, eyes: 1.2, legs: [[7, 2], [-8, 1]], fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) },
+      { x: -2, y: 1, lean: 8, nod: 8, eyes: 1.1, legs: [[5, 2], [-7, 1]], fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) }
+    ],
+    // Escarbar: it lowers its head and scrapes a front hoof back along the floor twice, snorting steam, dust flying
+    paw: [
+      withP(STAND, { y: 1, lean: 12, nod: 15, eyes: 1.2, legs: [[9, 3, 3], [-7, 1]] }),
+      withP(STAND, { y: 1, lean: 13, nod: 17, eyes: 1.3, legs: [[2, 2, 0.4], [-7, 1]] }),
+      withP(STAND, { y: 1, lean: 13, nod: 16, eyes: 1.4, legs: [[9, 3, 3.5], [-7, 1]] }),
+      withP(STAND, { y: 1, lean: 14, nod: 19, eyes: 1.5, legs: [[1, 2, 0.4], [-7, 1]] }),
+      withP(STAND, { y: 2, lean: 14, nod: 22, eyes: 1.6, legs: [[4, 2], [-7, 1]] }),
+      withP(STAND, { y: 2, lean: 12, nod: 6, eyes: 1.6, legs: [[4, 2], [-7, 1]] }),
+      withP(STAND, { y: 2, lean: 13, nod: 20, eyes: 1.5, legs: [[4, 2], [-7, 1]] }),
+      withP(STAND, { y: 1, lean: 10, nod: 10, eyes: 1.3, legs: [[5, 2], [-7, 1]] }),
+      withP(STAND, { y: 1, lean: 9, nod: 9, eyes: 1.15, legs: [[5, 2], [-7, 1]] })
+    ],
+    // Furia: it rears up and bellows with its fists thrown up, eyes blazing, steam blasting from its nostrils; it comes
+    // down again
+    cast: [
+      { y: 1, lean: 4, nod: 2, eyes: 1.4, legs: [[5, 2], [-7, 1]], fa: A([5, 4], [8, -2]), ba: A([-2, 5], [0, -1]) },
+      { y: 0, lean: -4, nod: -6, eyes: 1.7, breath: 1, legs: [[5, 1], [-7, 0]], fa: A([5, -4], [7, -12]), ba: A([-2, -4], [-1, -12]) },
+      { y: -1, lean: -8, nod: -10, eyes: 2, breath: 1, legs: [[5, 0], [-7, 0]], fa: A([6, -6], [8, -15]), ba: A([-1, -6], [0, -15]) },
+      { y: -1, lean: -9, nod: -12, eyes: 2.2, breath: 1, legs: [[5, 0], [-7, 0]], fa: A([6, -6], [9, -15]), ba: A([-1, -6], [1, -15]) },
+      { y: -1, lean: -9, nod: -12, eyes: 2.2, breath: 1, legs: [[5, 0], [-7, 0]], fa: A([6, -6], [8.5, -15.5]), ba: A([-1, -6], [0.5, -15.5]) },
+      { y: -1, lean: -8, nod: -10, eyes: 2.1, breath: 1, legs: [[5, 0], [-7, 0]], fa: A([6, -6], [8, -15]), ba: A([-1, -6], [0, -15]) },
+      { y: 0, lean: -4, nod: -4, eyes: 1.9, breath: 0.5, legs: [[5, 1], [-7, 0]], fa: A([5, -3], [8, -10]), ba: A([-2, -3], [-1, -10]) },
+      { y: 1, lean: 3, nod: 4, eyes: 1.7, legs: [[5, 2], [-7, 1]], fa: A([5, 4], [9, 4]), ba: A([-2, 5], [-1, 6]) },
+      { y: 2, lean: 7, nod: 8, eyes: 1.5, legs: [[5, 2], [-7, 1]], fa: A([5, 8], [10, 14]), ba: A([-3, 9], [-2, 16]) },
+      { y: 1, lean: 8, nod: 8, eyes: 1.3, legs: [[5, 2], [-7, 1]], fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) },
+      { y: 1, lean: 8, nod: 8, eyes: 1.15, legs: [[5, 2], [-7, 1]], fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) }
+    ],
+    // struck: it rocks back on its heels, the head snaps up; it lowers its horns again
+    hurt: [
+      { x: 4, y: 0, lean: -4, nod: -8, flash: 0.85, eyes: 1.3, legs: [[3, 1], [-9, 1]], fa: A([3, 8], [6, 15]), ba: A([-4, 9], [-5, 17]) },
+      { x: 5, y: 1, lean: -6, nod: -10, flash: 0.4, eyes: 1.2, legs: [[2, 1], [-10, 1]], fa: A([2.5, 8], [5, 15]), ba: A([-4.5, 9], [-6, 17]) },
+      { x: 3, y: 1, lean: 1, nod: -2, flash: 0.12, legs: [[4, 2], [-8, 1]], fa: A([4, 9], [8, 16]), ba: A([-3.5, 10], [-3, 18]) },
+      { x: 1, y: 1, lean: 6, nod: 6, legs: [[5, 2], [-7, 1]], fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) },
+      { y: 1, lean: 9, nod: 10, legs: [[5, 2], [-7, 1]], fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) },
+      { y: 1, lean: 8, nod: 8, legs: [[5, 2], [-7, 1]], fa: A([5, 9], [10, 16]), ba: A([-3, 10], [-2, 19]) }
+    ],
+    // the death: struck, it bellows, staggers, the rage dies out of its eyes, it drops to its knees and crashes forward
+    // onto its fists, then crumbles from the floor up
+    death: [
+      { x: 4, y: 0, lean: -4, nod: -8, flash: 0.9, eyes: 1.4, legs: [[3, 1], [-9, 1]], fa: A([3, 8], [6, 15]), ba: A([-4, 9], [-5, 17]) },
+      { x: 5, y: 1, lean: -8, nod: -14, flash: 0.35, eyes: 1.6, legs: [[2, 1], [-10, 1]], fa: A([2, 6], [4, 10]), ba: A([-4, 7], [-5, 12]) },
+      { x: 4, y: 3, lean: 2, nod: 0, eyes: 1.0, legs: [[4, 4], [-8, 3]], fa: A([4, 9], [7, 16]), ba: A([-3, 9], [-3, 17]) },
+      { x: 3, y: 8, lean: 8, nod: 10, eyes: 0.6, legs: [[6, 8], [-7, 7]], fa: A([5, 9], [9, 16]), ba: A([-2, 9], [-1, 17]) },
+      { x: 2, y: 14, lean: 14, nod: 16, eyes: 0.35, legs: [[8, 12], [-6, 11]], fa: A([6, 8], [11, 14]), ba: A([-1, 8], [1, 15]) },
+      { x: 1, y: 18, lean: 22, nod: 22, eyes: 0.15, legs: [[9, 14], [-5, 13]], fa: A([7, 7], [13, 12]), ba: A([0, 7], [3, 13]) },
+      { x: 0, y: 21, lean: 32, nod: 26, eyes: 0, legs: [[10, 15], [-5, 14]], fa: A([8, 6], [15, 10]), ba: A([1, 6], [5, 11]) },
+      { x: 0, y: 22, lean: 40, nod: 30, eyes: 0, legs: [[10, 15], [-5, 14]], fa: A([9, 5], [16, 8]), ba: A([2, 5], [6, 9]) },
+      { x: 0, y: 21, lean: 38, nod: 28, eyes: 0, legs: [[10, 15], [-5, 14]], fa: A([9, 5.5], [16, 8.5]), ba: A([2, 5.5], [6, 9.5]) },
+      { x: 0, y: 22, lean: 40, nod: 30, eyes: 0, legs: [[10, 15], [-5, 14]], fa: A([9, 5], [16, 8]), ba: A([2, 5], [6, 9]) },
+      { x: 0, y: 22, lean: 40, nod: 30, eyes: 0, legs: [[10, 15], [-5, 14]], fa: A([9, 5], [16, 8]), ba: A([2, 5], [6, 9]) }
+    ]
+  };
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['charge', 14, false], ['paw', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STOMP = 5, GORE = 6;
+  const DIRT = { solid: [RAMP.hoof[2], RAMP.fur[3]], hot: RAGE[4], col: RAGE[3], dark: RAGE[1], light: LR, grav: 0.2, life: 5 };
+  const snort = (c, g, F, k, seed) => { if (k > 0.1) R.puffs(c, g, F.snout[0] - 3, F.snout[1] + 2, k * 3, k, seed, 3, { rise: 0.6, spread: 2, drift: -2, lo: RAMPS.smoke[2], hi: RAMPS.smoke[3] }); };
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    snort(c, g, F, Math.max(0, Math.sin(2 * Math.PI * (t * 2 - 0.1))) * (name === 'idle' ? 1 : 0.5), 81);
+    if (name === 'attack') {
+      const hoof = [F.gx - 10 * Z, GROUND - 2];
+      if (f >= STOMP && f <= STOMP + 3) { R.ring(c, g, hoof[0], GROUND - 2, 10 + (f - STOMP) * 12, 1 - (f - STOMP) / 4, (10 + (f - STOMP) * 12) * 0.2, { col: RAGE[3], light: LR, gain: 0.6, above: true }); R.puffs(c, g, hoof[0], GROUND - 2, (f - STOMP + 0.5) * 1.1, 1 - (f - STOMP) * 0.22, 41, 7, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 16 }); }
+      if (f === STOMP) R.star4(c, g, hoof[0], GROUND - 4, 5, RAGE_FX);
+      R.sparks(c, g, hoof[0], GROUND - 3, f - STOMP + 0.6, 51, 12, 2.2, -Math.PI / 2, 1.3, DIRT);
+    } else if (name === 'charge') {
+      if (f >= 2 && f <= 6) { R.speedLines(c, g, F.gx + 24, F.gy - 40, -1, 0, 1, 9 + f, { cols: [RAGE[2], K.steel3], light: LR, count: 7, spread: 18, start: 6 }); R.puffs(c, g, F.gx + 14, GROUND - 2, 1.4, 0.9, 31 + f, 5, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 10 }); }
+      if (f === GORE) { const [hx, hy] = F.H(4, 15); R.star4(c, g, hx - 8, hy + 6, 6, RAGE_FX); R.sparks(c, g, hx - 8, hy + 6, 1.2, 61, 12, 2.4, Math.PI, 1.0, DIRT); }
+    } else if (name === 'paw') {
+      if (f === 1 || f === 3) { R.puffs(c, g, F.gx + 2, GROUND - 2, 1.4, 1, 21 + f, 6, { lo: K.dust0, hi: K.dust1, rise: 0.5, spread: 6, drift: 2 }); R.sparks(c, g, F.gx, GROUND - 2, 1.2, 31 + f, 8, 2, -Math.PI * 0.2, 0.6, DIRT); }
+      if (f >= 4 && f <= 7) snort(c, g, F, [1, 0.8, 1, 0.6][f - 4], 91 + f);
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 6) { snort(c, g, F, 1.2, 70 + f); R.motes(c, g, frac(f / 8), 57, 14, [F.gx - 34, F.gy - 90, F.gx + 26, F.gy - 20], { cols: [RAGE[3], RAGE[2]], lights: [LR, LR], gain: 0.6 }); }
+      if (f === 3) R.star4(c, g, F.eyes[0][0], F.eyes[0][1], 4, RAGE_FX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).toPx(8, SH - 8);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.2, 0.9, { grav: 0.18, life: 5, solid: [RAMP.fur[3], RAMP.fur[5]], hot: RAGE[4], col: RAGE[3], dark: RAGE[1], light: LR });
+      if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 4, RAGE_FX);
+      if (name === 'death') {
+        if (f >= 4 && f <= 8) R.puffs(c, g, F.gx - 8, GROUND - 2, (f - 3.5) * 1.0, [1, 0.9, 0.7, 0.5, 0.3][f - 4], 61 + f, 8, { lo: K.dust0, hi: K.dust1, rise: 0.8, spread: 20 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 97, 12, [F.gx - 34, GROUND - 34, F.gx + 26, GROUND - 2], { cols: [RAGE[2], RAMP.fur[4]], lights: [LR, LR], gain: 0.4 });
+      }
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: [STOMP] }, charge: { strikes: [GORE] } },
+    META: { moves: { stomp: 'attack', charge: 'charge', paw: 'paw', rage: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)), S0 = figure(withP(IDLE, POSES.charge[GORE])), [hx, hy] = S0.H(4, 15); return { chest: F.chest, eyes: [(F.eyes[0][0] + F.eyes[1][0]) / 2, F.eyes[0][1]], body: F.body, claw: [F.gx - 64, F.gy - 50] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: respira pesado con la cabeza baja, resopla vapor por el morro y aprieta los puños.'],
+      attack: ['Pisotón', 'Echa el peso atrás, levanta la pata cercana con los puños en alto y la descarga en el fotograma 6: el suelo tiembla y salen polvo y una onda; se asienta.'],
+      charge: ['Embestida', 'Baja los cuernos, se agacha, arranca y galopa hacia el héroe (cada zancada dibujada), lo cornea en el fotograma 7 y vuelve sacudiendo la cabeza.'],
+      paw: ['Escarbar', 'Baja la cabeza y rasca el suelo dos veces con una pezuña delantera, levantando polvo, y resopla vapor.'],
+      cast: ['Furia', 'Se encabrita y brama con los puños en alto, los ojos ardiendo y el vapor saliéndole por el morro; vuelve a bajar.'],
+      hurt: ['Daño', 'El golpe lo echa atrás sobre los talones con la cabeza levantada; vuelve a bajar los cuernos.'],
+      death: ['Muerte', 'El golpe lo hace bramar y tambalearse, se le apaga la furia de los ojos, cae de rodillas y se desploma hacia delante sobre los puños; luego se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 22 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>
