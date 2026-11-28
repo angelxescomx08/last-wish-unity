@@ -628,7 +628,8 @@ dibujos a mano ni piezas montadas.
 
 1. Copiar `mage_hero.html` como plantilla y cambiar el mapa de zonas (`figure`), el pintado y las tablas de poses.
 2. Abrirlo en el navegador y mirarlo fotograma a fotograma.
-3. **Enseñar al usuario una pose de prueba** (la página publicada vale) y esperar su visto bueno antes de la hoja entera.
+3. **Hacer primero una pose de prueba** (la página publicada vale) y después acabar siempre la hoja entera sin pararse a
+   esperar el visto bueno (usuario, 28-11-2026: «siempre acábalos»).
 4. Exportar con un adaptador como `mage_hero_html.py` (Node) desde `export_hero_art.py`, y pruebas como
    `MageHeroArtTests`. **Enemigos:** una página por enemigo en `Tools/VfxLab/enemies/<id de hoja>.html` (plantilla:
    `wraith.html`, con `<script id="<id>-art">`) y `python Tools/VfxLab/export_enemy_art.py --enemy <id>`, que escribe
@@ -819,18 +820,31 @@ Corte Prismático, Rayo Especular, Estallido lanzando las esquirlas del abanico,
 un yelmo o una cabeza que se alza con la pose necesita un gorjal o un cuello en el mapa (el Paladín perdía el yelmo); los
 jirones que cuelgan de un cuerpo empiezan dentro de él, no en su borde; una barra fina inclinada (las costillas) necesita
 1,5 unidades de grueso para seguir unida; una figura que sale del suelo o se hunde en él (`sink`, `buried`) entierra también
-los pies; `keep()` siembra en el píxel más cercano si la semilla cae en un hueco o bajo el suelo. Pendientes de rehacer con
-el método: la Pícara (su hoja actual dibuja el brazo y la daga encima del cuerpo, `rogue_hero_art.py`) y los 15 enemigos del
-piso 3. **Piso 3, poses de prueba (28-11-2026):** las 15 páginas existen con `<meta name="draft">` (reposo y una pose del
-ataque, el juego sigue con las hojas anteriores): el Abanderado Helado (`bannerman.html`, estandarte que ondea en el asta),
-el Bárbaro de la Ventisca (`barbarian.html`), el Arcanista del Vacío (`voidmage.html`), el Cazador Glacial
-(`frosthunter.html`, ballesta con cuerda y virote calculados con la pose), el Ánima Helada (`frostwisp.html`, flota), el
-Ensamblador (`tinkerer.html`, engranaje de la mochila que gira), el Autómata de Cuerda (`automaton.html`), el Escudero
-(`squire.html`), la Filacteria (`phylactery.html`, flota con la tapa que se levanta), el Comandante de la Ciudadela
-(`commander.html`), el Wendigo (`wendigo.html`, patas de corvejón y cornamenta de trazos), el Cronomante
-(`chronomancer.html`), el Rey Liche (`lichking.html`), el Relojero (`clockmaker.html`, la caja del reloj es el cuerpo y la
-esfera la cara) y la Dragona de Escarcha (`frostdragon.html`, alas con la membrana entre los huesos de cada fotograma, como
-la Gárgola).
+los pies; `keep()` siembra en el píxel más cercano si la semilla cae en un hueco o bajo el suelo. **El piso 3 entero
+(28-11-2026)**, desde poses de prueba (el usuario pidió acabarlas siempre sin esperar su visto bueno): **el Abanderado
+Helado** (`bannerman.html`: Golpe de Asta, Carga del Estandarte con dos estocadas, Alzar Estandarte; la tela se muestrea
+con su onda en cada fotograma y el asta se desliza por el puño), **el Bárbaro de la Ventisca** (`barbarian.html`: Tajo de
+Hacha, Torbellino con el hacha pasando por detrás de la espalda, Grito de Guerra), **el Arcanista del Vacío**
+(`voidmage.html`: Orbe del Vacío lanzado, Drenar Maná, Barrera Arcana hexagonal; muere hundiéndose en el vacío), **el
+Cazador Glacial** (`frosthunter.html`: la cuerda y el virote de la ballesta en cada fotograma; Jabalina de Hielo, Ráfaga
+de Virotes, Acecho en la Nieve), **el Ánima Helada** (`frostwisp.html`, flota: Toque Gélido, Carámbanos, Velo de
+Escarcha), **el Ensamblador** (`tinkerer.html`: Llave Inglesa, Chispa, Ensamblar de rodillas, Puesta a Punto con el
+engranaje de la mochila), **el Autómata de Cuerda** (`automaton.html`: Disparo de Perno, Dar Cuerda; aparece montado en un
+destello), **el Escudero** (`squire.html`: Estocada de Lanza, Escudo en Alto; llega corriendo), **la Filacteria**
+(`phylactery.html`, flota: Venganza, Latido Vital, Pulso Frío; sale de una grieta de hielo y el cristal se agrieta al
+morir), **el Comandante de la Ciudadela** (`commander.html`: Estocada de Mando, Lanza Perforante, Llamada a la Guardia,
+Toque de Corneta con el estoque envainado, Cerrar Filas), **el Wendigo** (`wendigo.html`: Devorar, Garras Gemelas, Aullido
+Helado, Hambre Infinita), **el Cronomante** (`chronomancer.html`: Ralentizar, Paradoja, Golpe del Futuro, Rebobinar), **el
+Rey Liche** (`lichking.html`: Lanza de Escarcha, Ventisca, Toque del Vacío, Rito de la Filacteria, Mortaja de Hielo), **el
+Relojero** (`clockmaker.html`: la caja del reloj es el cuerpo y la esfera la cara; Agujas del Reloj, Campanada de cinco
+golpes, Detener el Tiempo, Construir Autómatas, Aceitar Engranajes; muere desplomándose de bruces) y **la Dragona de
+Escarcha** (`frostdragon.html`: alas con la membrana entre los huesos de cada fotograma, como la Gárgola; Garra Perforante,
+Aliento de Escarcha, Cola de Glaciar, Furia Glacial, Plegar Alas). Lecciones: las alas van montadas sobre el pecho de cada
+fotograma (si el cuerpo se hunde y las alas no, se sueltan); un cuello corto suelta la cabeza cuando la pose la levanta (el
+Autómata); una figura baja o tumbada necesita un multiplicador de `fadeUp` menor (50-65) para no vaciarse antes del último
+fotograma; lo que la figura alza (asta, aguja, báculo) se desliza por el puño para no tocar el borde de la celda. Ya no
+queda ningún enemigo con hoja antigua. Pendiente de rehacer con el método: la Pícara (su hoja actual dibuja el brazo y la
+daga encima del cuerpo, `rogue_hero_art.py`).
 
 **Lecciones de la Babosa (12-11-2026), para cuerpos sin brazos:** el gel es un lomo con anchos unido al pie con una unión
 suave (sin juntas); una ola demasiado estrecha parecía un gusano: la masa se conserva (los anchos crecen cuando se estira).

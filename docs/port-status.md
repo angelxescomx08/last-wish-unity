@@ -259,9 +259,27 @@ Small domain additions for presentation (rules unchanged, tests green):
   generators (`Tools/GenerateEnemyArt*.py`) skip every enemy with a finished page, so they can no longer overwrite those
   sheets. `EnemyAnimator.Styles` points and `ShadowW` come from `--styles`; `HtmlEnemyArtTests` has the 15 new specs (50
   enemies). The Unity tests were not run for this change (user rule 2026-11-27: only when asked).
+* The whole of floor 3 on the kit (28-11-2026), from test poses made first (the user asked to always finish them without
+  waiting): normals and minions `bannerman` (144x112; attack 10/4 pole brought down like a lance, charge 11 strikes 3/6,
+  cast 12 the banner raised; the cloth is sampled with its wave per frame and the pole slides through the fist), `barbarian`
+  (160x116; attack 10/5, whirl 12 strikes 3/6/9 with the axe swung behind the back, `axeBack`, cast 12 war cry), `voidmage`
+  (144x108; attack 10/5 the orb thrown, drain 11/5, cast 12 hexagon ward), `frosthunter` (144x108; attack 11/5, volley 12
+  strikes 3/6/9, the crossbow's string and bolt per frame, cast 12 crouched in snow), `frostwisp` (128x100, floats; attack
+  10/4, icicles 11 strikes 3/6, cast 12), `tinkerer` (144x104; attack 10/4, spark 10/5, build 12/7, cast 12 the backpack gear
+  spun up), `automaton` (128x100; attack 10/4, cast 12 wind-up, spawn 10 assembled in a flash), `squire` (128x100; attack
+  10/4, cast 12 shield up, spawn 10 running in) and `phylactery` (128x100, floats; attack 10/5, beat 11, cast 12, spawn 10 out
+  of an ice crack, the glass cracks in the death); elites `commander` (208x120; attack 11/5, lance 12/6, call 12, bugle 12
+  with the rapier sheathed, cast 12), `wendigo` (208x124; attack 11/5 bite, claws 12 strikes 3/6, howl 12, hunger 12, cast
+  12) and `chronomancer` (208x120; attack 11/5, paradox 12 strikes 3/6/9, future 12/7, rewind 12, cast 12); bosses
+  `lichking` (224x128; attack 11/6, blizzard 12 strikes 4/6/8, touch 11/5, rite 12, cast 12), `clockmaker` (224x128; attack
+  12 strikes 4/7, chime 14 strikes 3/5/7/9/11, stop 12, build 12/7, cast 12; it topples on its face in the death) and
+  `frostdragon` (240x128; attack 11/5, breath 13 strikes 4/6/8, tail 12/6, fury 12, cast 12 wings folded; the wings ride on
+  the chest of each frame). All with idle 24, hurt 7 and death 17; clip names, move maps and `boss`/`elite` keys kept from
+  the old sheets. No enemy has an old sheet any more; `HtmlEnemyArtTests` has the 15 new specs (65 enemies). The Unity tests
+  were not run for this change (user rule 2026-11-27: only when asked).
 * Tests: `WraithArtTests` (EditMode, 7) and `HtmlEnemyArtTests` (EditMode, one case per redrawn enemy: sheet, clips,
   timing, strikes, moves, cells, halo, actions, boss/elite keys and the knight's blades; 35 enemies, 210 cases; 50
-  enemies and 300 cases with floor 2). `SheetsWithoutAHaloDrawNoLight` now picks any sheet
+  enemies and 300 cases with floor 2; 65 enemies and 390 cases with floor 3). `SheetsWithoutAHaloDrawNoLight` now picks any sheet
   not redrawn yet. EditMode 700/700 and PlayMode 36/36 in batch mode (27-11-2026, after the whole floor-1 expansion; the portrait check accepts 16 px tall minions).
 * Fix found by the PlayMode run: `CardWidget`'s static card-face cache and `HeroSheet`'s fade layer kept render targets
   made by an earlier backend; in a new boot their ids named other textures (`InvalidCastException` in

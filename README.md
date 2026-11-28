@@ -275,8 +275,12 @@ Sepulturero** y **la Plañidera** (sale de la tumba cuando la desentierra su her
 Centinela Rúnico**, **el Fanático del Abismo**, **la Sombra Rencorosa**, **la Sanguijuela Gigante**, **el Trol de Cloaca**,
 **el Ilusionista** y **la Ilusión**, **el Esqueleto Alzado** y **la Esquirla de Espejo** (los esbirros con su `spawn`), y sus
 élites y jefes: **el Paladín Caído**, **la Condesa Carmesí**, **el Sumo Sacerdote del Abismo**, **el Nigromante**, **la Hidra
-de la Cisterna** y **la Reina de los Espejos**. Los 15 enemigos del piso 3 siguen con sus hojas anteriores hasta
-rehacerlos; una página que solo tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe. Los
+de la Cisterna** y **la Reina de los Espejos**. Del piso 3 (28-11-2026): **el Abanderado Helado**, **el Bárbaro de la
+Ventisca**, **el Arcanista del Vacío**, **el Cazador Glacial**, **el Ánima Helada**, **el Ensamblador**, **el Autómata de
+Cuerda**, **el Escudero** y **la Filacteria** (los esbirros con su `spawn`), y sus élites y jefes: **el Comandante de la
+Ciudadela**, **el Wendigo**, **el Cronomante**, **el Rey Liche**, **el Relojero** y **la Dragona de Escarcha**. Ya no queda
+ningún enemigo con hoja antigua; una página que solo tiene la pose de prueba lleva `<meta name="draft">` y el exportador no
+la escribe. Los
 generadores antiguos (`Tools/GenerateEnemyArt*.py`) se saltan a los enemigos que ya tienen página terminada, para no pisar
 sus hojas.
 
@@ -362,6 +366,8 @@ Los pisos 4 en adelante siguen como en el original. En Pruebas, los índices del
 python Tools/GenerateEnemyArtFloor3.py           # escribe las 15 hojas del piso 3 (Python 3.10+ y Pillow 11+)
 python Tools/GenerateEnemyArtFloor3.py --check   # comprueba que coinciden con el repositorio
 ```
+Desde el 28-11-2026 las 15 están dibujadas con código en `Tools/VfxLab/enemies/` (`export_enemy_art.py`); este generador
+las salta.
 
 ## Capturas
 
