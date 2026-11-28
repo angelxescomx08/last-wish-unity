@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Cuervo Carroñero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #c79bff; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>Cuervo Carroñero</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el cuerpo de plumas negras con reflejos violeta, la cabeza con el pico ganchudo, el ala con sus plumas largas, la cola, las patas finas y las garras— es una sola silueta con un único contorno. El ala (hombro, muñeca y cada pluma), la cabeza, el pico y las patas se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 144×108 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="crow-art">
+/* El Cuervo Carroñero drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map:
+   the far leg, the tail fan, the body (a spine from the tail to the neck with its widths), the head with the hooked beak
+   (how far it gapes is written per frame), the near wing (shoulder, wrist and each long feather: a hooked stroke whose
+   angle and length are written for the frame; folded along the back or spread wide), and the near leg with its claws.
+   One outline; nothing is tweened or rotated at play time. Two layers: paint and light (the eye). 144x108 cells, it
+   stands on the shadow line (row 104) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 144, CH = 108, GROUND = 104, ROOT_X = 84;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    plume: ramp(['#06050c', '#0e0b18', '#181326', '#241c38', '#33284e', '#463868', '#5e4c86']),
+    beak: ramp(['#0c0a10', '#1c1822', '#2e2836', '#46404e', '#6a6276']),
+    leg: ramp(['#0e0c10', '#1e1a20', '#322c34', '#4a4250'])
+  };
+  const EYE = ramp(['#3a0a2a', '#7a1a5a', '#c84aa0', '#f09ad8', '#ffe6f6']), LE = [0.9, 0.35, 0.8];
+  const EX = { core: K.white, col: EYE[3], edge: EYE[2], light: LE };
+  const L_ = {}; ['EMPTY', 'LEG_B', 'TAIL', 'WING_B', 'BODY', 'HEAD', 'BEAK', 'MOUTH', 'WING', 'LEG'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y (off the floor); lean (degrees, + forward); head [dx, dy] and ang (where the beak points, 180 = the hero); gape
+  // (degrees); wing: [shoulder lift, elbow angle, wrist angle, spread 0..1] (screen degrees, -90 up); far: the far wing's
+  // spread (0..1, only seen when it flaps); tail: the fan spreads (0..1) and lifts; legs [near, far]: [foot dx, lift, bend];
+  // eyes, flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 0, head: [0, 0], ang: 186, gape: 0, wing: [0, 30, 12, 0], far: 0, tail: [0, 0], legs: [[0, 0, 0], [5, 0, 0]], eyes: 1, flash: 0, fade: 0 };
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 - p.y, hip = gy - 25;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (u, d) => [gx - (u * cs - d * sn), hip + (u * sn + d * cs)];   // u towards the hero, d down, about the hip
+    const empty = i => lab[i] === 0;
+    const leg = ([dx, lift, bend], near) => {
+      const top = toPx(near ? -3 : -5, 6), foot = [gx + 3 - dx + (near ? 0 : 3), gy - lift], kn = [lerp(top[0], foot[0], 0.5) + 3 + bend, lerp(top[1], foot[1], 0.4)];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([top, kn, kn, foot], t => t < 0.3 ? 1.8 : 0.75, 24), near ? null : empty, { T, V });
+      for (const [da, ln] of [[0.15, 4.2], [-0.35, 3.2], [Math.PI - 0.1, 2.6]]) R.stroke(lab, near ? L_.LEG : L_.LEG_B, foot[0], foot[1] - 0.5, Math.PI + da, -0.5 * Math.sign(Math.cos(da)), ln, 0.7, 0.45, near ? null : empty);
+    };
+    leg(p.legs[1], false);
+    // the tail: long feathers fanning back and down from the rump
+    const rump = toPx(-11, 2);
+    for (let k = 0; k < 4; k++) { const a = rad(34 + 7 * k * (0.4 + p.tail[0]) - 16 * p.tail[1]) - th * 0.5; R.stroke(lab, L_.TAIL, rump[0], rump[1], a, 0.05, 16 - k * 1.2, 2.4, 1.3, empty, T); }
+    // the far wing, when it flaps: seen past the body
+    if (p.far > 0.05) { const s = toPx(-1, -8); for (let k = 0; k < 5; k++) R.stroke(lab, L_.WING_B, s[0], s[1], rad(-70 - 22 * p.far + 9 * k), 0.1, (14 + 4 * k) * p.far, 2.2, 1, empty, T); }
+    // the body: a teardrop from the tail to the neck
+    const neck = toPx(7 + p.head[0] * 0.3, -19 + p.head[1] * 0.3);
+    R.fillSpine(lab, L_.BODY, R.spine([toPx(-11, 2), toPx(-4, 7), toPx(7, 1), neck], t => 6 + 5 * Math.sin(Math.PI * Math.min(1, t * 1.1)) - 2.4 * t, 40), null, { T, V });
+    // the head and the beak
+    const hc = [neck[0] - 3 + p.head[0], neck[1] - 3 + p.head[1]];
+    for (let y = Math.floor(hc[1] - 6); y <= hc[1] + 6; y++) for (let x = Math.floor(hc[0] - 6); x <= hc[0] + 6; x++) { const i = idx(x, y); if (i >= 0 && Math.hypot((x + 0.5 - hc[0]) / 6.0, (y + 0.5 - hc[1]) / 5.4) <= 1) lab[i] = L_.HEAD; }
+    const an = rad(p.ang), ux = Math.cos(an), uy = Math.sin(an), nx = uy * (ux < 0 ? 1 : -1), ny = -ux * (ux < 0 ? 1 : -1);   // n: up
+    const b0 = [hc[0] + ux * 3.5, hc[1] + uy * 3.5 + 0.8], ga = rad(p.gape);
+    const upper = R.stroke(lab, L_.BEAK, b0[0] + nx * 1.2, b0[1] + ny * 1.2, an - (ux < 0 ? -1 : 1) * ga * 0.3, (ux < 0 ? -1 : 1) * 0.5, 10, 2.4, 0.6, null);
+    if (p.gape > 3) {
+      const lower = R.stroke(lab, L_.BEAK, b0[0] - nx * 1.2, b0[1] - ny * 1.2, an + (ux < 0 ? -1 : 1) * ga * 0.7, 0, 8, 1.8, 0.5, null);
+      R.fillRegion(lab, L_.MOUTH, [b0, upper, lower], empty);
+    } else R.stroke(lab, L_.BEAK, b0[0] - nx * 0.6, b0[1] - ny * 0.6, an, 0, 8, 1.6, 0.5, null);
+    // the near wing: shoulder to wrist (a spine), then the long feathers from the wrist and the forearm
+    const [lift, ea, wa, spread] = p.wing, sh = toPx(4, -12 - lift);
+    const el = [sh[0] + Math.cos(rad(ea)) * 10, sh[1] + Math.sin(rad(ea)) * 10], wr = [el[0] + Math.cos(rad(wa)) * 9, el[1] + Math.sin(rad(wa)) * 9];
+    R.fillSpine(lab, L_.WING, R.spine([sh, el, el, wr], t => lerp(5.2, 2.4, t), 30), null, { T, V });
+    const WF = new Float32Array(N);
+    for (let k = 0; k < 6; k++) {
+      const u = k / 5, base = [lerp(el[0], wr[0], u), lerp(el[1], wr[1], u)];
+      const fa = rad(lerp(wa + 8, wa - 8, u)) + (1 - spread) * rad(12) * (k - 2) * 0.3 + spread * rad(-25 + 14 * k);
+      R.stroke(lab, L_.WING, base[0], base[1], fa + (1 - spread) * rad(0), 0.06, 11 + 5 * u + 7 * spread, 2.4, 1.0, i => lab[i] !== L_.HEAD && lab[i] !== L_.BEAK, WF);
+    }
+    leg(p.legs[0], true);
+    const lost = R.keep(lab, toPx(0, -4));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 60 - 3 : -99);
+    return { p, lab, lab0, T, V, WF, gx, gy, toPx, lost, hc, beakTip: upper, eye: [hc[0] - 1.6, hc[1] - 1.2], chest: toPx(6, -6), body: toPx(0, -4) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, WF } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const legB = z(L_.LEG_B), tail = z(L_.TAIL), wingB = z(L_.WING_B), body = z(L_.BODY), head = z(L_.HEAD), beak = z(L_.BEAK), mouth = z(L_.MOUTH), wing = z(L_.WING), leg = z(L_.LEG);
+    paintZone(c, legB, RAMP.leg, () => 0.25, 0.5);
+    paintZone(c, or(tail, wingB), RAMP.plume, i => 0.2 + 0.25 * T[i], 0.5);
+    // feathers: blue-black with a violet sheen along the top of the curves
+    paintZone(c, body, RAMP.plume, i => 0.42 - 0.3 * V[i] + 0.08 * (vnoise((i % CW) * 0.5, ((i / CW) | 0) * 0.5) - 0.5), 0.6);
+    put(c, and(body, R.mask((x, y, i) => V[i] < -0.55 && B[i] < 0.55)), RAMP.plume[5]);
+    paintZone(c, head, RAMP.plume, i => 0.5, 0.5);
+    paintZone(c, wing, RAMP.plume, i => 0.35 - 0.2 * V[i] + 0.25 * WF[i], 0.55);
+    put(c, and(wing, touching(wing, body), not(up(wing))), RAMP.plume[0]);
+    put(c, and(or(wing, tail), R.mask((x, y, i) => WF[i] > 0 && Math.abs(frac(WF[i] * 3) - 0.5) < 0.05)), RAMP.plume[1]);
+    paintZone(c, beak, RAMP.beak, () => 0.62, 0.45);
+    put(c, mouth, K.void1);
+    paintZone(c, leg, RAMP.leg, () => 0.6, 0.4);
+    const fig = and(m, not(legB), not(leg), not(beak), not(mouth), not(wingB));
+    R.rims(c, g, m, fig, { topTo: F.gx + 6 });
+    put(c, and(beak, not(up(m))), RAMP.beak[4]);
+    const ek = p.eyes * (1 - p.fade), [ex, ey] = F.eye;
+    if (ek > 0.02) { putPx(c, ex, ey, EYE[4]); addPx(g, ex, ey, LE, 1.0 * ek); putPx(c, ex + 1, ey, EYE[2]); addPx(g, ex + 1, ey, LE, 0.5 * ek); putPx(c, ex, ey + 1, EYE[1]); }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, EYE[1], EYE[2], LE, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  const touching = (a, b) => R.and(a, R.or(R.nb(b, 0, -1), R.nb(b, 0, 1), R.nb(b, -1, 0), R.nb(b, 1, 0)));
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), cock = f >= 8 && f <= 13 ? 1 : 0;
+    return withP(IDLE, { y: 0, lean: 2 * s, head: [cock ? -1 : 0, cock ? -1 : 0], ang: cock ? 200 : 186 + 3 * Math.sin(a * 3), wing: [0.5 * s, 30, 12, 0], tail: [0.1 + 0.1 * s, 0.2 * Math.sin(a + 1)] });
+  }
+  const POSES = {
+    // test pose: Picotazo al Ojo, the wings thrown open, it lunges and stabs with the beak
+    gouge: [{ x: -6, y: 6, lean: 24, head: [-4, 2], ang: 168, gape: 22, wing: [6, -60, -95, 1], far: 1, tail: [0.8, 0.6], legs: [[3, 4, 3], [7, 6, 4]], eyes: 1.5 }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['gouge', 2, false]];
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'gouge') R.star4(c, g, F.beakTip[0] - 2, F.beakTip[1], 4, EX);
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { peck: 'attack', gouge: 'gouge', caw: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.beakTip }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: se balancea sobre las patas, acomoda el ala, abre un poco la cola y ladea la cabeza para mirar al héroe.'],
+      gouge: ['Picotazo al Ojo (pose de prueba)', 'Abre las alas, se lanza y clava el pico.'] },
+    extra: { TESTS: [['picotazo', 'gouge', 0]], SHADOW_RX: 16 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite de la Sierpe Mudapiel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #f2b35e; }</style>
+
+<div class="page">
+  <header>
+    <h1>La <span>Sierpe Mudapiel</span></h1>
+    <p class="lede">Jefa de Last Wish dibujada con código, con el método de los héroes. En cada fotograma la figura entera —las tres vueltas del cuerpo enorme enroscado, la cola, el cuello alzado en S, la cabeza con sus cuernos, los colmillos, la lengua bífida y los jirones de piel vieja que se le despegan— es una sola silueta con un único contorno. Cada vuelta, el cuello, la cabeza y la lengua se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 224×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="serpent-art">
+/* La Sierpe Mudapiel drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   three turns of the coiled body stacked on the floor (each a curved spine with its widths; a dark seam where one rests
+   on another), the tail, the neck raised in an S (a spine whose curve is written for the frame), the arrow-shaped head
+   (the jaw drops about the hinge when it strikes), the horns on its brow, the fangs, the forked tongue and the strips of old skin peeling off it (how much is part of the pose). One outline; nothing is tweened or
+   rotated at play time. Two layers: paint and light (the eye and the venom). 224x124 cells, it lies on the shadow line
+   (row 120) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 224, CH = 124, GROUND = 120, ROOT_X = 132, HS = 2.1;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    scale: ramp(['#06120e', '#0c2218', '#123422', '#1a4a2e', '#24623a', '#327c48', '#46985a']),
+    belly: ramp(['#3a2410', '#5e3a18', '#8a5a24', '#b88034', '#e2aa4c']),
+    mark: ramp(['#050a06', '#0b160c', '#132416']),
+    mouth: ramp(['#1e060c', '#3c0e18', '#62182a', '#8e2a40']),
+    fang: ramp(['#8c8470', '#c8c0a6', '#f2ecd8'])
+  };
+  const VEN = ramp(['#1e3a0a', '#3e6e12', '#6eaa22', '#b2e04a', '#eefca0']), LV = [0.6, 1.0, 0.25];
+  const VX = { core: K.white, col: VEN[3], edge: VEN[2], light: LV };
+  const L_ = {}; ['EMPTY', 'TAIL', 'C0', 'C1', 'C2', 'NECK', 'HORN', 'HEAD', 'MOUTH', 'JAW', 'FANG', 'TONGUE'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x; coil: the coils squeeze (+) or loosen; sway: the coils shift front/back; neck: the S of the neck, two control points
+  // [dx, dy] and the head's base [dx, dy] from the top coil's front; ang: where the head points (degrees, 180 = at the
+  // hero); jaw (degrees); tongue: out (0..1) and its flick phase; tail: the tip lifts; shed: old skin peeling (0..1); eyes;
+  // flash, fade.
+  const IDLE = { x: 0, coil: 0, sway: 0, neck: [[-16, -10], [12, -26], [-6, -46]], ang: 192, jaw: 0, tongue: [0, 0], tail: 0, shed: 0.35, eyes: 1, flash: 0, fade: 0 };
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1;
+    const empty = i => lab[i] === 0;
+    // the coils: three stacked turns, the lowest widest
+    const C = [[2, 7.6, 33, 7.8], [5 + 2 * p.sway, 20.6 - 2 * p.coil, 26 - 2 * p.coil, 7.0], [8 - 2 * p.sway, 32.2 - 4 * p.coil, 18 - p.coil * 1.6, 6.2]];
+    const coils = C.map(([dx, h, hl, r], k) => {
+      const cx = gx + dx, y = gy - h, S = R.spine([[cx + hl, y], [cx + hl * 0.4, y + 2.6], [cx - hl * 0.4, y + 2.6], [cx - hl, y]], t => r * (0.9 + 0.1 * Math.sin(Math.PI * t)), 40);
+      R.fillSpine(lab, L_.C0 + k, S, null, { T, V });
+      return { cx, y, hl, r, S };
+    });
+    // the tail out of the back of the lowest coil, its tip lifting
+    const c0 = coils[0];
+    R.fillSpine(lab, L_.TAIL, R.spine([[c0.cx + c0.hl - 2, c0.y + 1], [c0.cx + c0.hl + 12, gy - 3], [c0.cx + c0.hl + 22, gy - 4], [c0.cx + c0.hl + 28, gy - 8 - 10 * p.tail]], t => lerp(6.4, 0.8, t), 40), empty, { T, V });
+    // the neck: out of the top coil's front, up in an S to the head's base
+    const c2 = coils[2], n0 = [c2.cx - c2.hl + 1, c2.y], P = [n0, ...p.neck.map(([dx, dy]) => [n0[0] + dx, n0[1] + dy])];
+    const NT = new Float32Array(N);
+    R.fillSpine(lab, L_.NECK, R.spine(P, t => lerp(6.4, 4.8, t) + 0.8 * Math.sin(Math.PI * t), 48), null, { T: NT, V });
+    // the head: an arrow-shaped wedge from the base to the snout; the jaw drops about the hinge when it strikes
+    const hb = P[3], an = rad(p.ang), ux = Math.cos(an), uy = Math.sin(an), fl = ux < 0 ? -1 : 1, nx = -uy * fl, ny = ux * fl;   // n: the jaw's side (down)
+    const at = (s, o) => [hb[0] + (ux * s + nx * o) * HS, hb[1] + (uy * s + ny * o) * HS];
+    const ja = rad(p.jaw), HT = new Float32Array(N);
+    const head = [at(-1, 0), at(3.5, -1.4), at(8, -0.9), at(12, 0.4)];
+    const snout = head[3];
+    R.fillSpine(lab, L_.HEAD, R.spine(head, t => (t < 0.25 ? lerp(3.6, 5.4, t / 0.25) : lerp(5.4, 1.4, (t - 0.25) / 0.75)) * HS, 36), null, { T: HT, V });
+    // the horns: two swept back from the brow
+    for (const [s, ln] of [[3, 9], [5.5, 7]]) { const b0 = at(s, -4.4); R.stroke(lab, L_.HORN, b0[0], b0[1], an + Math.PI + fl * 0.5, fl * 0.5, ln * HS * 0.9, 1.5 * HS, 0.5, i => lab[i] !== L_.HEAD); }
+    let jawTip = snout;
+    if (p.jaw > 3) {
+      const hinge = at(1, 2.2), rot = (q, a) => { const dx = q[0] - hinge[0], dy = q[1] - hinge[1]; return [hinge[0] + dx * Math.cos(a) - dy * Math.sin(a), hinge[1] + dx * Math.sin(a) + dy * Math.cos(a)]; };
+      const sgn = fl;   // the jaw opens downwards whichever way the head points
+      jawTip = rot(at(11, 2.4), sgn * ja);
+      R.fillRegion(lab, L_.MOUTH, [hinge, at(11.4, 1.4), jawTip], i => lab[i] === 0 || lab[i] === L_.HEAD);
+      R.fillSpine(lab, L_.JAW, R.spine([hinge, rot(at(4.5, 2.8), sgn * ja), rot(at(8, 2.8), sgn * ja), jawTip], t => lerp(2.0, 0.9, t) * HS, 24), i => lab[i] !== L_.HEAD, { T, V });
+      // the fangs: down from the upper jaw, folded out with the bite
+      const fb = at(9.6, 1.6), fa = an - sgn * (Math.PI / 2 - 0.2);
+      R.stroke(lab, L_.FANG, fb[0], fb[1], fa, sgn * 0.3, (3.2 * Math.min(1, p.jaw / 30) + 0.8) * HS, 0.8 * HS, 0.5, null);
+    }
+    // the forked tongue
+    let tTip = null;
+    if (p.tongue[0] > 0.05) {
+      const len = 7 * HS * p.tongue[0], fk = 0.35 * Math.sin(p.tongue[1] * 2 * Math.PI), o = at(11.6, 0.8);
+      tTip = R.stroke(lab, L_.TONGUE, o[0], o[1], an + fk, 0, len, 0.9, 0.7, i => lab[i] === 0);
+      R.stroke(lab, L_.TONGUE, tTip[0], tTip[1], an + fk - 0.5, 0, 4, 0.7, 0.5, i => lab[i] === 0);
+      R.stroke(lab, L_.TONGUE, tTip[0], tTip[1], an + fk + 0.5, 0, 4, 0.7, 0.5, i => lab[i] === 0);
+    }
+    const lost = R.keep(lab, [gx, gy - 6]);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 84 - 4 : -99);
+    return { p, lab, lab0, T, NT, HT, V, gx, gy, lost, snout, jawTip, eye: at(5.8, -2.2), chest: [P[1][0], P[1][1]], body: [gx + 4, gy - 18], head: hb };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, NT, HT, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const horn = z(L_.HORN), tail = z(L_.TAIL), c0 = z(L_.C0), c1 = z(L_.C1), c2 = z(L_.C2), neck = z(L_.NECK), head = z(L_.HEAD), mouth = z(L_.MOUTH), jaw = z(L_.JAW), fang = z(L_.FANG), tongue = z(L_.TONGUE);
+    const body = or(tail, c0, c1, c2, neck);
+    // the scales: lit along the top, a pale belly underneath, dark diamonds along the back
+    paintZone(c, body, RAMP.scale, i => 0.62 - 0.42 * V[i] + 0.05 * (vnoise((i % CW) * 0.6, ((i / CW) | 0) * 0.6) - 0.5), 0.55);
+    put(c, and(body, R.mask((x, y, i) => V[i] > 0.5)), i => RAMP.belly[V[i] > 0.8 ? 1 : 2]);
+    put(c, and(or(c0, c1, c2, tail), R.mask((x, y, i) => V[i] < 0.1 && V[i] > -0.75 && Math.abs(frac(T[i] * 5) - 0.5) < 0.22 - 0.25 * Math.abs(V[i] + 0.3))), RAMP.mark[1]);
+    put(c, and(neck, R.mask((x, y, i) => V[i] < 0.2 && Math.abs(frac(NT[i] * 3) - 0.5) < 0.18 - 0.2 * Math.abs(V[i]))), RAMP.mark[1]);
+    // where one coil rests on another: a dark seam
+    put(c, or(touching(c0, c1), touching(c1, c2), touching(c0, neck), touching(c1, neck)), K.ink);
+    // the old skin peeling off in pale strips (Muda)
+    if (p.shed > 0.02) put(c, and(body, R.mask((x, y, i) => V[i] < 0.3 && vnoise(x * 0.18, y * 0.5) > 1 - 0.45 * p.shed)), i => (B[i] < 0.5 ? RAMP.belly[4] : RAMP.scale[6]));
+    paintZone(c, head, RAMP.scale, i => 0.7 - 0.4 * V[i] - 0.1 * HT[i], 0.5);
+    paintZone(c, horn, RAMP.belly, i => 0.4 + 0.5 * T[i], 0.4);
+    put(c, and(head, R.mask((x, y, i) => V[i] < -0.35 && HT[i] > 0.1 && HT[i] < 0.6)), RAMP.mark[2]);   // the brow plate
+    put(c, mouth, RAMP.mouth[1]); put(c, and(mouth, R.mask((x, y, i) => B[i] < 0.3)), RAMP.mouth[3]);
+    paintZone(c, jaw, RAMP.belly, () => 0.5, 0.4);
+    paintZone(c, fang, RAMP.fang, () => 0.7, 0.3);
+    put(c, tongue, RAMP.mouth[3]);
+    const fig = and(m, not(mouth), not(fang), not(tongue), not(horn));
+    R.rims(c, g, m, fig, { topTo: F.gx + 6 });
+    // the eye: a venom-yellow slit
+    const ek = p.eyes * (1 - p.fade), [ex, ey] = F.eye;
+    if (ek > 0.02) { for (const [dx, dy, k] of [[0, 0, 4], [-1, 0, 3], [1, 0, 3], [0, 1, 2], [-1, 1, 2], [1, -1, 2]]) { putPx(c, ex + dx, ey + dy, VEN[k]); addPx(g, ex + dx, ey + dy, LV, 0.25 * k * ek); } putPx(c, ex, ey + 1, K.void1); putPx(c, ex, ey, K.void1); }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, VEN[1], VEN[2], LV, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  const touching = (a, b) => R.and(a, R.or(R.nb(b, 0, -1), R.nb(b, 0, 1), R.nb(b, -1, 0), R.nb(b, 1, 0)));
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), s2 = Math.sin(a * 2 + 0.7);
+    const tg = f >= 6 && f <= 9 ? [[0.5, 1, 1, 0.6][f - 6], f * 0.37] : f >= 17 && f <= 19 ? [[0.6, 1, 0.5][f - 17], f * 0.41] : [0, 0];
+    return withP(IDLE, { sway: 0.6 * s, coil: 0.3 + 0.3 * Math.sin(a + 1), neck: [[-16 + 1.6 * s2, -10], [12 + 2.4 * s, -26 + 0.8 * s2], [-6 + 3 * s, -46 + 1.6 * s2]], ang: 192 + 4 * Math.sin(a - 0.5), tongue: tg, tail: 0.5 + 0.5 * Math.sin(a * 2) });
+  }
+  const POSES = {
+    // test pose: Colmillos, the neck uncoils and the head strikes at the hero, jaw wide, fangs out
+    attack: [{ x: -4, coil: -0.5, sway: -0.6, neck: [[-18, -10], [-32, -30], [-52, -30]], ang: 172, jaw: 50, eyes: 1.5, tail: 1, shed: 0.35 }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') R.star4(c, g, F.snout[0] - 4, (F.snout[1] + F.jawTip[1]) / 2 + 1, 6, VX);
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { fangs: 'attack', death_bite: 'attack', tail: 'tail', constrict: 'constrict', molt: 'molt', new_skin: 'molt', brood: 'cast', brood_frenzy: 'cast', hiss: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.snout }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: enroscada, las vueltas se aprietan y se mueven despacio, el cuello se mece en S, saca la lengua dos veces, la punta de la cola vibra y se le despegan jirones de piel vieja.'],
+      attack: ['Colmillos (pose de prueba)', 'Desenrosca el cuello y lanza la cabeza contra el héroe con la boca abierta y los colmillos fuera.'] },
+    extra: { TESTS: [['colmillos', 'attack', 0]], SHADOW_RX: 34 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

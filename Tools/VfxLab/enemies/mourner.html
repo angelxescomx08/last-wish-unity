@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite de la Plañidera</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #c79bff; }</style>
+
+<div class="page">
+  <header>
+    <h1>La <span>Plañidera</span></h1>
+    <p class="lede">Jefa de Last Wish dibujada con código, con el método de los héroes (una de los Hermanos Lápida). En cada fotograma la figura entera —el velo de luto que le cubre la cabeza, la cara hueca con lágrimas de luz, el vestido de fantasma que flota sin pies y se deshace en jirones, y los dos brazos largos con sus manos— es una sola silueta con un único contorno. El velo, los jirones del vestido, los brazos y cada dedo se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 192×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="mourner-art">
+/* La Plañidera drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   far arm, the ghost gown that floats with no feet and frays into strips below (its hem, length and drift written for the
+   frame), the mourning veil over its head and shoulders, the hollow face with tears of light, the near arm and the hand
+   (each finger a hooked stroke). One outline; nothing is tweened or rotated at play time. Two layers: paint and light
+   (the ghost's glow, the eyes and the tears). 192x124 cells; it floats over the shadow line (row 120) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 192, CH = 124, GROUND = 120, ROOT_X = 116, Z = 1.25;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    gown: ramp(['#1c1430', '#2c2048', '#3e2e62', '#544280', '#6e5a9e', '#8c78ba', '#b0a0d6']),
+    veil: ramp(['#0c0814', '#161024', '#221a36', '#30264a']),
+    skin: ramp(['#5a5272', '#7e7698', '#a49cbe', '#cac4e0', '#ece8f8'])
+  };
+  const GL = [0.6, 0.45, 1.0], TX = { core: K.white, col: K.violet3, edge: K.violet2, light: GL };
+  const L_ = {}; ['EMPTY', 'ARM_B', 'GOWN', 'VEIL', 'FACE', 'ARM', 'HAND'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, float: how high it floats (px); lean (deg, + forward); hd [dx, dy]; drift: the hem trails back (+); hem: the strips'
+  // phase; wail: the mouth opens (0..1); fa / ba: the arms, elbow and hand [u, d] from the shoulder; fingers: [spread,
+  // curl]; glow, tears; flash, fade.
+  const IDLE = { x: 0, float: 6, lean: 8, hd: [0, 0], drift: 0, hem: 0, wail: 0, fa: { e: [4, 8], f: [6, 2] }, ba: { e: [2, 8], f: [4, 3] }, fingers: [0.2, 0.6], glow: 1, tears: 1, flash: 0, fade: 0 };
+  const WAIST = 36, SH = 56, HC = 64;
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 - p.float;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - WAIST; return [gx - (a * cs + bb * sn) * Z, gy - (WAIST + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - WAIST; return [du * cs - dd * sn, WAIST + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0;
+    const arm = (a, near) => {
+      const sh = toPx(near ? 4 : -4, SH - 3), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], hd = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], hd[0], 0.3), lerp(el[1], hd[1], 0.3)], hd], t => (t < 0.55 ? 2.6 : lerp(2.6, 3.4, (t - 0.55) / 0.45)) * Z, 30), near ? null : empty, { T, V });
+      // the hand: long fingers, each its own hooked stroke
+      const fa = Math.atan2(hd[1] - el[1], hd[0] - el[0]), [spread, curl] = p.fingers;
+      for (let k = 0; k < 4; k++) R.stroke(lab, near ? L_.HAND : L_.ARM_B, hd[0], hd[1], fa + (k - 1.5) * (0.18 + 0.3 * spread), (near ? 1 : 1) * curl * 0.9, (5.5 - Math.abs(k - 1.2) * 0.8) * Z, 0.9, 0.5, near ? null : empty);
+      return hd;
+    };
+    arm(p.ba, false);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      // the gown: narrow at the waist, a long skirt that frays into strips and trails back, no feet
+      if (b < SH + 1) {
+        const k = clamp01((WAIST + 6 - b) / (WAIST + 6)), fr = (b > WAIST ? 5.5 + 2 * (b - WAIST) / (SH - WAIST) : 5.5 + 8 * k) - p.drift * 4 * k * k, bk = (b > WAIST ? 6 + 1.5 * (b - WAIST) / (SH - WAIST) : 6 + 11 * k) + p.drift * 8 * k * k;
+        const strip = Math.sin(a * 0.75 + p.hem * 2 * Math.PI) * 0.5 + Math.sin(a * 1.7 - p.hem * 4 * Math.PI) * 0.3, end = 1 + 7 * (0.5 + 0.5 * strip) - 2 * Math.abs(Math.sin(a * 0.4));
+        if (a <= fr && a >= -bk && b > end) { L = L_.GOWN; T[i] = k; }
+      }
+      // the veil: over the head, falling to the shoulders and down the back
+      const va = a - 1.5 - p.hd[0], vb = b - HC - 1 + p.hd[1];
+      if ((va / 6.6) ** 2 + ((vb - 1) / 7.6) ** 2 <= 1 || (vb < 0 && vb > -14 && va < 4 - 0.25 * vb && va > -7.5 + 0.35 * vb)) L = L_.VEIL;
+      // the face, inside the veil's opening
+      const fa = a - 3.8 - p.hd[0], fb = b - HC + p.hd[1];
+      if ((fa / 3.2) ** 2 + (fb / 4.6) ** 2 <= 1) L = L_.FACE;
+      lab[i] = L;
+    }
+    const hand = arm(p.fa, true);
+    const lost = R.keep(lab, toPx(0, WAIST + 4));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 96 - 4 : -99);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, mouth: toPx(4.6 + p.hd[0], HC - 2.6 - p.hd[1]), eyes: [toPx(5.2 + p.hd[0], HC + 1.2 - p.hd[1]), toPx(2.9 + p.hd[0], HC + 1.4 - p.hd[1])], chest: toPx(2, SH - 8), body: toPx(0, WAIST + 6) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const armB = z(L_.ARM_B), gown = z(L_.GOWN), veil = z(L_.VEIL), face = z(L_.FACE), arm = z(L_.ARM), hand = z(L_.HAND);
+    const gk = p.glow * (1 - p.fade);
+    paintZone(c, armB, RAMP.gown, () => 0.3, 0.5);
+    // the gown: pale lilac, glowing, darker and thinner towards its strips
+    paintZone(c, gown, RAMP.gown, i => 0.75 - 0.5 * T[i] + 0.12 * Math.sin(DA[i] * 0.6) + 0.03 * DA[i], 0.6);
+    add(g, and(gown, R.mask((x, y, i) => T[i] < 0.6)), GL, 0.07 * gk);
+    paintZone(c, veil, RAMP.veil, i => 0.5 + 0.03 * DA[i], 0.5);
+    put(c, and(veil, not(up(veil))), RAMP.veil[3]);
+    put(c, face, K.void1);
+    put(c, and(face, R.mask((x, y, i) => DA[i] > 5.6)), RAMP.skin[0]);
+    paintZone(c, arm, RAMP.gown, i => 0.7 - 0.3 * V[i], 0.5);
+    paintZone(c, hand, RAMP.skin, () => 0.7, 0.4); add(g, hand, GL, 0.1 * gk);
+    put(c, and(or(gown, veil), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    const fig = and(m, not(armB), not(face), not(hand));
+    R.rims(c, g, m, fig, { topTo: F.gx + 8, topOnly: gown });
+    // the eyes: two cold lights in the dark of the face; tears of light run from them; the mouth when it wails
+    F.eyes.forEach(([ex, ey], k) => {
+      if (gk > 0.02) { putPx(c, ex, ey, K.white); addPx(g, ex, ey, GL, (k ? 0.6 : 1.1) * gk); putPx(c, ex - 1, ey, K.violet3); addPx(g, ex - 1, ey, GL, 0.4 * gk); }
+      const tk = p.tears * gk;
+      if (tk > 0.05) for (let d = 1; d <= 5; d++) { const ty = ey + d + 0.5, i = idx(ex, ty); if (i < 0 || lab[i] !== L_.FACE) continue; const u = frac(d / 5 - t * 2); putPx(c, ex, ty, u < 0.35 ? K.violet4 : K.violet2, Math.min(1, tk)); addPx(g, ex, ty, GL, 0.3 * tk * (1 - u)); }
+    });
+    if (p.wail > 0.05) { const [mx, my] = F.mouth; for (let dy = -1; dy <= Math.round(1 + 3 * p.wail); dy++) for (let dx = -1; dx <= 1; dx++) { const i = idx(mx + dx, my + dy); if (i >= 0 && lab[i] === L_.FACE) { putPx(c, mx + dx, my + dy, dy === -1 ? K.violet1 : K.violet2); addPx(g, mx + dx, my + dy, GL, 0.2 * p.wail); } } }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, K.violet1, K.violet3, GL, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { float: Math.round(6 + 2.5 * s), hd: [0, 0.4 * Math.sin(a - 0.6)], drift: 0.4 + 0.25 * Math.sin(a - 1), hem: t, glow: 1 + 0.2 * Math.sin(a * 2),
+      fa: A([4, 8], [6 + 0.6 * s, 2]), fingers: [0.2, 0.6 + 0.1 * s] });
+  }
+  const POSES = {
+    // test pose: Alarido, it throws its head back and wails, the arms flung open, the gown streaming back
+    wail: [{ float: 10, lean: -6, hd: [1, -1], drift: 1.2, hem: 0.3, wail: 1, fa: A([8, -4], [16, -8]), ba: A([5, -4], [10, -9]), fingers: [1, 0.1], glow: 1.6, tears: 1.4 }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['wail', 2, false]];
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    R.motes(c, g, t, 61, 6, [F.gx - 24, F.gy - 70, F.gx + 26, GROUND - 2], { cols: [K.violet3, K.violet4], lights: [GL, GL], gain: 0.4, under: solid(F.lab) });
+    if (name === 'wail') { const [mx, my] = F.mouth; for (let k = 1; k <= 3; k++) R.ring(c, g, mx - 2, my + 1, 6 + 7 * k, 1 - 0.25 * k, 6 + 7 * k, { from: 0.3, to: 0.7, col: K.violet3, light: GL }); }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { requiem: 'attack', banshee: 'attack', wail: 'wail', last_wail: 'last', lament: 'cast', curse: 'cast', soul_drain: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.hand }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: flota sin pies y sube y baja; el vestido se deshace en jirones que ondean, llora lágrimas de luz bajo el velo y las manos tiemblan.'],
+      wail: ['Alarido (pose de prueba)', 'Echa la cabeza atrás y grita con los brazos abiertos y el vestido arrastrado hacia atrás.'] },
+    extra: { TESTS: [['alarido', 'wail', 0]], SHADOW_RX: 18 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

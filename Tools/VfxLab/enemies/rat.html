@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite de la Rata de Cripta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #e0402a; }</style>
+
+<div class="page">
+  <header>
+    <h1>La <span>Rata de Cripta</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el lomo de pelo erizado, la cabeza con el hocico, la oreja, los incisivos, las cuatro patas y la cola larga— es una sola silueta con un único contorno. Lomo, cabeza, patas y cola se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 128×100 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="rat-art">
+/* La Rata de Cripta drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map:
+   the far legs, the tail (a thin curved spine from the rump), the body (a spine from the rump to the neck with its
+   widths, the back arched per frame), the head (a tapering spine to the snout; the lower jaw drops when it bites), the ear,
+   the incisors and the near legs. One outline; nothing is tweened or rotated at play time. Two layers: paint and light
+   (the eye). 128x100 cells, it stands on the shadow line (row 96) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 128, CH = 100, GROUND = 96, ROOT_X = 72;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    fur: ramp(['#141018', '#211b26', '#2f2735', '#413746', '#564a59', '#6e616d']),
+    pink: ramp(['#2e1420', '#4c2231', '#6e3446', '#94505e', '#b87078']),
+    tooth: ramp(['#6a604c', '#a89c7a', '#ddd2ae', '#f6efd6'])
+  };
+  const EYE = ramp(['#4a0a0a', '#8f1a14', '#e0402a', '#ff9a6a', '#ffe0d0']), LE = [1.0, 0.3, 0.2];
+  const EX = { core: K.white, col: EYE[3], edge: EYE[2], light: LE };
+  const L_ = {}; ['EMPTY', 'LEG_B', 'TAIL', 'BODY', 'HEAD', 'EAR', 'JAW', 'MOUTH', 'TOOTH', 'LEG'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y (off the floor); crouch: the body lowers; arch: the back rises; head [dx, dy]; jaw (degrees); ear: folds back;
+  // tail [mid, tip]: how the tail bends (+ up); legs [front near, front far, back near, back far]: [foot dx, lift];
+  // eyes, flash, fade.
+  const IDLE = { x: 0, y: 0, crouch: 0, arch: 0, head: [0, 0], jaw: 0, ear: 0, tail: [0, 0], eyes: 1, flash: 0, fade: 0, legs: [[0, 0], [2, 0], [0, 0], [2, 0]] };
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 - p.y, by = gy - 10 + p.crouch;
+    const empty = i => lab[i] === 0;
+    const leg = ([dx, lift], front, near) => {
+      const top = front ? [gx - 8, by + 2] : [gx + 11, by + 1], foot = [top[0] - 1 - dx + (near ? 0 : 3), gy - lift];
+      const P = front ? [top, [top[0] + 1.5, lerp(top[1], foot[1], 0.4)], [foot[0] + 2, foot[1] - 2.5], foot]
+        : [top, [top[0] - 4, top[1] + 3], [foot[0] + 4, foot[1] - 3], foot];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine(P, t => front ? lerp(2.4, 1.2, t) : lerp(4.2, 1.2, Math.pow(t, 0.7)), 24), near ? (i => lab[i] !== L_.HEAD) : empty, { T, V });
+      R.stroke(lab, near ? L_.LEG : L_.LEG_B, foot[0], foot[1], Math.PI, 0, 2.6, 1.0, 0.7, near ? null : empty, T);   // the toes
+    };
+    leg(p.legs[1], true, false); leg(p.legs[3], false, false);
+    // the tail: from under the rump along the floor, the tip lifting
+    const t0 = [gx + 20, by + 2];
+    R.fillSpine(lab, L_.TAIL, R.spine([t0, [gx + 30, by + 6 - 3 * p.tail[0]], [gx + 38, gy - 2 - 4 * p.tail[0]], [gx + 45, gy - 5 - 7 * p.tail[1]]], t => lerp(1.9, 0.6, t), 40), empty, { T, V });
+    // the body: rump to neck, the back arched
+    const neck = [gx - 11 + p.head[0] * 0.4, by - 1 + p.head[1] * 0.4];
+    R.fillSpine(lab, L_.BODY, R.spine([[gx + 15, by + 1], [gx + 8, by - 6 - p.arch], [gx - 3, by - 6 - p.arch * 0.6], neck], t => lerp(8.4, 6.0, t) + 1.8 * Math.sin(Math.PI * t), 40), null, { T, V });
+    // the head: a tapering spine to the snout; the jaw drops when it bites
+    const ja = rad(p.jaw), tip = [gx - 27 + p.head[0], by + 1 + p.head[1]];
+    const rot = (q, a) => { const dx = q[0] - neck[0], dy = q[1] - neck[1]; return [neck[0] + dx * Math.cos(a) - dy * Math.sin(a), neck[1] + dx * Math.sin(a) + dy * Math.cos(a)]; };
+    const tipU = rot(tip, ja * 0.35), tipL = rot([tip[0] + 3, tip[1] + 2], -ja * 0.65);
+    const HT = new Float32Array(N);
+    R.fillSpine(lab, L_.HEAD, R.spine([neck, [neck[0] - 5, neck[1] - 1.5], [tipU[0] + 6, tipU[1] - 1.5], tipU], t => lerp(6.4, 1.4, Math.pow(t, 0.8)), 30), null, { T: HT, V });
+    if (p.jaw > 2) {
+      const j0 = [neck[0] - 3, neck[1] + 2.5];
+      R.fillRegion(lab, L_.MOUTH, [j0, tipU, tipL], empty);
+      R.fillSpine(lab, L_.JAW, R.spine([j0, [lerp(j0[0], tipL[0], 0.35), lerp(j0[1], tipL[1], 0.35) + 0.5], [lerp(j0[0], tipL[0], 0.7), lerp(j0[1], tipL[1], 0.7) + 0.3], tipL], t => lerp(2.6, 1.0, t), 20), i => lab[i] !== L_.HEAD, { T, V });
+      R.stroke(lab, L_.TOOTH, tipU[0] + 1.5, tipU[1] + 0.5, Math.PI / 2 + ja * 0.35, 0, 2.2, 0.7, 0.5, null);
+      R.stroke(lab, L_.TOOTH, tipL[0] + 1.5, tipL[1] - 0.5, -Math.PI / 2 - ja * 0.65, 0, 1.8, 0.7, 0.5, null);
+    } else R.stroke(lab, L_.TOOTH, tip[0] + 1.6, tip[1] + 1.2, Math.PI / 2 + 0.2, 0, 1.6, 0.6, 0.5, i => lab[i] === 0);
+    // the ear: a round leaf behind the eye, folding back
+    const ec = [neck[0] + 0.5 + 1.5 * p.ear, neck[1] - 7 + 1.2 * p.ear];
+    for (let y = Math.floor(ec[1] - 6); y <= ec[1] + 6; y++) for (let x = Math.floor(ec[0] - 6); x <= ec[0] + 6; x++) {
+      const i = idx(x, y); if (i < 0) continue;
+      const dx = x + 0.5 - ec[0], dy = y + 0.5 - ec[1];
+      if ((dx / 3.9) ** 2 + (dy / (4.6 - 1.2 * p.ear)) ** 2 <= 1) lab[i] = L_.EAR;
+    }
+    leg(p.legs[0], true, true); leg(p.legs[2], false, true);
+    const lost = R.keep(lab, [gx + 2, by - 2]);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 34 - 3 : -99);
+    const eye = [lerp(neck[0], tipU[0], 0.4), lerp(neck[1], tipU[1], 0.4) - 2.4];
+    return { p, lab, lab0, T, HT, V, gx, gy, by, lost, tip: tipU, jawTip: tipL, ear: ec, eye, chest: [gx - 6, by - 2], body: [gx + 2, by - 1] };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, HT, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const legB = z(L_.LEG_B), tail = z(L_.TAIL), body = z(L_.BODY), head = z(L_.HEAD), ear = z(L_.EAR), jaw = z(L_.JAW), mouth = z(L_.MOUTH), tooth = z(L_.TOOTH), leg = z(L_.LEG);
+    const tuft = (x, y) => 0.14 * (vnoise(x * 0.7, y * 0.35) - 0.5);
+    paintZone(c, legB, RAMP.fur, () => 0.15, 0.5);
+    paintZone(c, tail, RAMP.pink, i => 0.55 - 0.25 * V[i] - 0.2 * T[i], 0.5);
+    put(c, and(tail, R.mask((x, y, i) => Math.abs(frac(T[i] * 11) - 0.5) < 0.1)), RAMP.pink[1]);   // the rings of the tail
+    paintZone(c, body, RAMP.fur, i => 0.6 - 0.34 * V[i] + tuft(i % CW, (i / CW) | 0), 0.6);
+    put(c, and(body, R.mask((x, y, i) => V[i] < -0.55 && B[i] < 0.5)), RAMP.fur[1]);   // the bristling ridge of the back
+    paintZone(c, head, RAMP.fur, i => 0.62 - 0.3 * V[i] + 0.1 * HT[i], 0.55);
+    put(c, and(head, R.mask((x, y, i) => HT[i] > 0.9)), RAMP.pink[3]);   // the nose
+    paintZone(c, jaw, RAMP.fur, () => 0.35, 0.5);
+    put(c, mouth, K.void1);
+    paintZone(c, tooth, RAMP.tooth, () => 0.75, 0.4);
+    paintZone(c, ear, RAMP.pink, i => 0.5, 0.5);
+    put(c, and(ear, or(not(right(ear)), not(down(ear)))), RAMP.fur[2]);   // the furred back of the ear
+    paintZone(c, leg, RAMP.fur, i => 0.5 - 0.3 * V[i], 0.5);
+    put(c, and(or(leg, legB), R.mask((x, y) => y >= F.gy - 1)), RAMP.pink[2]);   // the toes on the floor
+    const fig = and(m, not(legB), not(tail), not(mouth), not(tooth));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    put(c, and(tail, not(up(m))), RAMP.pink[4]);
+    // the eye: a red bead that glows
+    const ek = p.eyes * (1 - p.fade), [ex, ey] = F.eye;
+    if (ek > 0.02) { putPx(c, ex, ey, EYE[4]); addPx(g, ex, ey, LE, 1.0 * ek); putPx(c, ex + 1, ey, EYE[3]); addPx(g, ex + 1, ey, LE, 0.6 * ek); putPx(c, ex, ey + 1, EYE[2]); putPx(c, ex + 1, ey + 1, EYE[1]); addPx(g, ex, ey + 1, LE, 0.3 * ek); }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, EYE[1], EYE[2], LE, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), sn = Math.sin(4 * a);
+    return withP(IDLE, { crouch: Math.round(0.5 + 0.5 * s), arch: 0.6 * Math.sin(a + 0.5), head: [0.8 * Math.max(0, sn), -0.6 * Math.max(0, sn)], ear: 0.2 * Math.sin(a * 2),
+      tail: [0.5 * Math.sin(a), Math.sin(a - 1.2)] });
+  }
+  const POSES = {
+    // test pose: Mordisco de Manada, it lunges with the jaw wide open
+    attack: [{ x: -6, crouch: 1, arch: -1, head: [-4, 1], jaw: 34, ear: 1, eyes: 1.5, tail: [-0.4, -0.6], legs: [[6, 2], [8, 0], [-3, 0], [-1, 0]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') R.star4(c, g, F.tip[0] - 3, F.tip[1] + 3, 4, EX);
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { pack_bite: 'attack', squeak: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.tip }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: respira con el lomo, olfatea moviendo el hocico, la oreja se mueve y la cola ondea por el suelo.'],
+      attack: ['Mordisco de Manada (pose de prueba)', 'Se lanza con la boca abierta y los incisivos por delante.'] },
+    extra: { TESTS: [['mordisco', 'attack', 0]], SHADOW_RX: 14 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

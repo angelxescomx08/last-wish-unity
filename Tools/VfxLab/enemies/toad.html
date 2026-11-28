@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Sapo Glotón</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #e6d44a; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>Sapo Glotón</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el cuerpo enorme con verrugas, la papada que se hincha, la boca de lado a lado, los ojos saltones, las patas delanteras y los muslos doblados— es una sola silueta con un único contorno. El cuerpo, la boca, la papada, las patas y la lengua se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 160×108 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="toad-art">
+/* El Sapo Glotón drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   far legs, the huge warty body (its profile, squash and lean written for the frame), the folded thigh, the throat sac that
+   swells, the mouth that splits it from side to side (how far the jaw drops is written per frame), the bulging eyes on
+   top, the front legs and the tongue (a curved spine with its widths, written per frame when it lashes out). One
+   outline; nothing is tweened or rotated at play time. Two layers: paint and light (the eyes). 160x108 cells, it squats
+   on the shadow line (row 104) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 160, CH = 108, GROUND = 104, ROOT_X = 98;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    skin: ramp(['#0c140a', '#162410', '#223818', '#304e20', '#42662a', '#5a8236', '#78a046']),
+    belly: ramp(['#3a3420', '#5c5430', '#827842', '#aaa05a', '#d0c67a']),
+    mouth: ramp(['#1e0610', '#3e0c1e', '#66182e', '#922a44', '#bc4a62']),
+    wart: ramp(['#2e3a14', '#4e5e20', '#76862e', '#a2ae44'])
+  };
+  const EYE = ramp(['#4a3a08', '#8a6e12', '#d4b42a', '#f6e470', '#fffbd0']), LE = [1.0, 0.85, 0.3];
+  const EX = { core: K.white, col: EYE[3], edge: EYE[2], light: LE };
+  const L_ = {}; ['EMPTY', 'LEG_B', 'BODY', 'THIGH', 'SAC', 'MOUTH', 'TONGUE', 'EYE', 'LEG'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y (off the floor); sq: squash (<1) / stretch; lean: the front rises (-) or dips (+); jaw: the mouth opens (0..1);
+  // sac: the throat swells (0..1); eyes [open, bulge]; tongue: its four points [u, d] from the mouth's corner (u towards
+  // the hero) or null; arms: the front feet [dx, lift]; thigh: the hind leg unfolds (0..1); flash, fade.
+  const IDLE = { x: 0, y: 0, sq: 1, lean: 0, jaw: 0, sac: 0.2, eyes: [1, 0], tongue: null, arms: [[0, 0], [0, 0]], thigh: 0, flash: 0, fade: 0 };
+  const BW = 31, BH = 25;
+
+  function figure(p) {
+    const lab = new Int8Array(N), DX = new Float32Array(N), DY = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 - p.y, H = BH * p.sq, W = BW / Math.sqrt(p.sq);
+    const empty = i => lab[i] === 0;
+    const arm = ([dx, lift], near) => {
+      const top = [gx - W * 0.55 + (near ? 0 : 4), gy - H * 0.38], foot = [gx - W * 0.72 - dx + (near ? 0 : 5), gy - lift];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([top, [top[0] - 2, lerp(top[1], foot[1], 0.5)], [foot[0] + 2, foot[1] - 3], foot], t => lerp(3.6, 2.2, t), 24), near ? (i => lab[i] !== L_.MOUTH && lab[i] !== L_.TONGUE) : empty, { T, V });
+      for (const da of [-0.5, 0, 0.5]) R.stroke(lab, near ? L_.LEG : L_.LEG_B, foot[0], foot[1] - 0.5, Math.PI + da, 0, 3.2, 1.0, 0.7, near ? null : empty);
+    };
+    arm(p.arms[1], false);
+    // the body: a squat mound, the head end higher; the lean lifts (-) or dips (+) the front
+    const topAt = dx => H * Math.pow(Math.max(0, 1 - dx * dx), 0.42) * (1 - 0.14 * dx) * (1 + p.lean * 0.05 * dx);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, dx = (x + 0.5 - gx) / W, hh = gy + 0.5 - (y + 0.5);
+      if (Math.abs(dx) > 1 || hh < -0.5) continue;
+      const top = topAt(dx);
+      if (hh <= top) { lab[i] = L_.BODY; DX[i] = dx; DY[i] = hh / Math.max(1, top); }
+    }
+    // the folded thigh at the back
+    const tc = [gx + W * 0.48 - p.thigh * 6, gy - H * 0.3 + p.thigh * 4];
+    for (let y = Math.floor(tc[1] - 12); y <= tc[1] + 12; y++) for (let x = Math.floor(tc[0] - 14); x <= tc[0] + 14; x++) {
+      const i = idx(x, y); if (i < 0 || y >= GROUND) continue;
+      const ex = (x + 0.5 - tc[0]) / 12, ey = (y + 0.5 - tc[1]) / (8.5 + 2 * p.thigh);
+      if (ex * ex + ey * ey <= 1) { lab[i] = L_.THIGH; DX[i] = ex; DY[i] = ey; }
+    }
+    R.stroke(lab, L_.THIGH, tc[0] - 4, gy - 1, Math.PI, 0, 9, 2.4, 1.2, null);   // the long hind foot along the floor
+    // the throat sac under the mouth
+    const sc = [gx - W * 0.42, gy - H * 0.34], sr = 4 + 7 * p.sac;
+    for (let y = Math.floor(sc[1] - sr - 1); y <= sc[1] + sr + 1; y++) for (let x = Math.floor(sc[0] - sr * 1.3 - 1); x <= sc[0] + sr * 1.3 + 1; x++) {
+      const i = idx(x, y); if (i < 0) continue;
+      if (((x + 0.5 - sc[0]) / (sr * 1.25)) ** 2 + ((y + 0.5 - sc[1]) / sr) ** 2 <= 1) { lab[i] = L_.SAC; DX[i] = (x + 0.5 - sc[0]) / sr; DY[i] = (y + 0.5 - sc[1]) / sr; }
+    }
+    // the mouth: a slit across the front; when it opens, the jaw drops below it
+    const my = gy - H * 0.55, m0 = gx - W * 1.02, m1 = gx - W * 0.05, mouthC = [m0 + 2, my + 2 * p.jaw];
+    for (let y = Math.floor(my - 1); y <= my + 14; y++) for (let x = Math.floor(m0 - 2); x <= m1; x++) {
+      const i = idx(x, y); if (i < 0) continue;
+      const u = clamp01((x + 0.5 - m0) / (m1 - m0)), depth = 0.9 + 9 * p.jaw * Math.sin(Math.PI * Math.min(1, 0.15 + u * 0.9)) * (1 - 0.6 * u);
+      const yy = y + 0.5 - my;
+      if (yy >= -0.5 + 0.8 * u * u && yy <= depth && (lab[i] || p.jaw > 0.1)) lab[i] = L_.MOUTH;
+    }
+    // the eyes: two bulges on top of the head
+    const eyes = [[gx - W * 0.56, gy - topAt(-0.56) - 1 - p.eyes[1]], [gx - W * 0.2, gy - topAt(-0.2) - 0.5 - p.eyes[1]]];
+    eyes.forEach(([ex, ey], k) => {
+      for (let y = Math.floor(ey - 7); y <= ey + 7; y++) for (let x = Math.floor(ex - 7); x <= ex + 7; x++) {
+        const i = idx(x, y); if (i < 0) continue;
+        const d = Math.hypot((x + 0.5 - ex) / (k ? 4.8 : 5.4), (y + 0.5 - ey) / (k ? 4.4 : 5.0));
+        if (d <= 1 && (k === 0 || empty(i) || lab[i] === L_.BODY)) { lab[i] = L_.EYE; DX[i] = (x + 0.5 - ex) / 4.4; DY[i] = (y + 0.5 - ey) / 4; T[i] = k; }
+      }
+    });
+    // the tongue, out of the mouth
+    let tTip = null;
+    if (p.tongue) {
+      const o = [m0 + 4, my + 1 + 3 * p.jaw], P = p.tongue.map(([u, d]) => [o[0] - u, o[1] + d]);
+      R.fillSpine(lab, L_.TONGUE, R.spine(P, t => lerp(2.8, 2.0, t) + (t > 0.9 ? 1.5 : 0), 40), null, { T, V });
+      tTip = P[3];
+    }
+    arm(p.arms[0], true);
+    const lost = R.keep(lab, [gx, gy - 6]);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 48 - 3 : -99);
+    return { p, lab, lab0, DX, DY, T, V, gx, gy, H, W, lost, eyes, tTip, mouth: mouthC, sac: sc, chest: [gx - W * 0.4, gy - H * 0.5], body: [gx, gy - H * 0.45] };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, DX, DY, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const legB = z(L_.LEG_B), body = z(L_.BODY), thigh = z(L_.THIGH), sac = z(L_.SAC), mouth = z(L_.MOUTH), tongue = z(L_.TONGUE), eye = z(L_.EYE), leg = z(L_.LEG);
+    paintZone(c, legB, RAMP.skin, () => 0.2, 0.5);
+    // the skin: a lit dome, a pale belly low in front, warts
+    paintZone(c, body, RAMP.skin, i => 0.3 + 0.5 * DY[i] - 0.18 * DX[i], 0.6);
+    put(c, and(body, R.mask((x, y, i) => DY[i] < 0.42 - 0.3 * (DX[i] + 0.3) && DX[i] < 0.2)), i => RAMP.belly[DY[i] < 0.2 ? 2 : 3]);
+    paintZone(c, thigh, RAMP.skin, i => 0.55 - 0.3 * DY[i] - 0.1 * DX[i], 0.55);
+    const wart = and(or(body, thigh), R.mask((x, y, i) => vnoise(x * 0.32, y * 0.32) > 0.72 && DY[i] > 0.3));
+    put(c, wart, RAMP.wart[2]); put(c, and(wart, not(up(wart)), not(left(wart))), RAMP.wart[3]); put(c, and(wart, not(down(wart))), RAMP.skin[1]);
+    paintZone(c, sac, RAMP.belly, i => 0.75 - 0.25 * DY[i] - 0.1 * DX[i], 0.5);
+    put(c, and(sac, R.mask((x, y, i) => Math.abs(DY[i] + DX[i] * 0.3 - 0.1) < 0.07 && p.sac > 0.4)), RAMP.belly[1]);
+    put(c, mouth, RAMP.mouth[1]); put(c, and(mouth, not(up(mouth))), K.void1); put(c, and(mouth, R.mask((x, y, i) => B[i] < 0.2)), RAMP.mouth[2]);
+    paintZone(c, tongue, RAMP.mouth, i => 0.75 - 0.3 * V[i], 0.5);
+    paintZone(c, leg, RAMP.skin, i => 0.62 - 0.3 * V[i], 0.5);
+    put(c, and(or(leg, legB), R.mask((x, y) => y >= F.gy - 1)), RAMP.belly[2]);
+    paintZone(c, eye, RAMP.skin, i => 0.75 - 0.3 * DY[i], 0.5);
+    const fig = and(m, not(mouth), not(tongue), not(legB));
+    R.rims(c, g, m, fig, { topTo: F.gx + 8 });
+    // the eyes: gold irises with a black slit, lids that close
+    const ek = p.eyes[0] * (1 - p.fade);
+    F.eyes.forEach(([ex, ey], k) => {
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const x = ex + dx, y = ey + dy, i = idx(x, y); if (i < 0 || lab[i] !== L_.EYE) continue;
+        const d = Math.hypot(dx / (k ? 3.0 : 3.4), dy / (k ? 2.8 : 3.1)); if (d > 1 || dy < -3 + 6 * (1 - Math.min(1, ek))) continue;
+        putPx(c, x, y, Math.abs(dx) < 0.6 && Math.abs(dy) < 1.8 ? K.void1 : d < 0.55 ? EYE[3] : EYE[2]);
+        if (d < 0.8) addPx(g, x, y, LE, 0.35 * ek);
+      }
+      if (ek > 0.3) { putPx(c, ex - 1.6, ey - 1.4, K.white); addPx(g, ex - 1.6, ey - 1.4, LIGHT.white, 0.4); }
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, RAMP.wart[1], RAMP.wart[3], [0.6, 0.8, 0.3], 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), gulp = Math.max(0, Math.sin(a * 2));
+    return withP(IDLE, { sq: 1 + 0.025 * s, sac: 0.15 + 0.6 * gulp * gulp, eyes: [f === 14 || f === 15 ? 0.2 : 1, 0.5 * Math.max(0, -s)] });
+  }
+  const POSES = {
+    // test pose: Lengüetazo, the mouth wide open and the tongue lashing out at the hero
+    tongue: [{ x: -3, sq: 1.06, lean: -3, jaw: 0.75, sac: 0, eyes: [1.2, 1], arms: [[3, 0], [2, 0]], tongue: [[4, -1], [16, -6], [30, -6], [40, -2]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['tongue', 2, false]];
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'tongue' && F.tTip) R.star4(c, g, F.tTip[0] - 3, F.tTip[1], 4, EX);
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { belly: 'attack', tongue: 'tongue', swallow: 'swallow', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.mouth }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: agazapado, respira, la papada se hincha dos veces y parpadea con los ojos saltones.'],
+      tongue: ['Lengüetazo (pose de prueba)', 'Abre la boca de lado a lado y lanza la lengua contra el héroe.'] },
+    extra: { TESTS: [['lengüetazo', 'tongue', 0]], SHADOW_RX: 28 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

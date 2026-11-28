@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Escarabajo Acorazado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #5ad8c8; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>Escarabajo Acorazado</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —los élitros de metal verde azulado, el pronoto, la cabeza con su cuerno curvo, las antenas y las seis patas con espolones— es una sola silueta con un único contorno. Los élitros (cuánto se abren), el cuerno, las antenas y cada pata se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 144×108 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="beetle-art">
+/* El Escarabajo Acorazado drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the far legs, the domed wing cases (they lift apart when it curls or charges, written per frame), the soft wings
+   under them, the pronotum, the head with its curved horn (a spine whose curve is written for the frame), the antennae
+   and the near legs (each a spine: hip, knee and a spurred foot, per frame). One outline; nothing is tweened or rotated
+   at play time. Two layers: paint and light (the eyes and the shell's sheen). 144x108 cells, it stands on the shadow line
+   (row 104) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 144, CH = 108, GROUND = 104, ROOT_X = 84;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    shell: ramp(['#04100e', '#08201c', '#0e322e', '#164842', '#20625a', '#2e8076', '#46a094', '#72c4b6']),
+    dark: ramp(['#06080a', '#0e1216', '#181e24', '#242c34', '#323c46']),
+    wing: ramp(['#1c1410', '#3a2a1e', '#5e4430', '#8a6646'])
+  };
+  const EYE = ramp(['#3a2a08', '#7a5a12', '#d0a02a', '#f6da70', '#fff6d0']), LE = [1.0, 0.8, 0.3];
+  const SX = { core: K.white, col: RAMP.shell[7], edge: RAMP.shell[6], light: [0.4, 1.0, 0.9] };
+  const L_ = {}; ['EMPTY', 'LEG_B', 'WING', 'SHELL_B', 'SHELL', 'PRONOTUM', 'HEAD', 'HORN', 'ANT', 'LEG'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y (off the floor); lean (degrees, + head down); open: the wing cases lift apart (0..1), wings: the soft wings show
+  // (0..1); curl: it tucks in its legs and head (0..1); horn: its angle (degrees above level) and how far it bends;
+  // ant: the antennae's angle; legs [front, mid, back] for the near and far sides: [foot dx, lift]; shine: a sheen
+  // running over the shell (-1..1, or null); eyes, flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 0, open: 0, wings: 0, curl: 0, horn: [28, 0], ant: 0, near: [[0, 0], [0, 0], [0, 0]], far: [[0, 0], [0, 0], [0, 0]], shine: null, eyes: 1, flash: 0, fade: 0 };
+  const SL = 22, SH = 17;   // the shell's half length and height
+
+  function figure(p) {
+    const lab = new Int8Array(N), DA = new Float32Array(N), DB = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 - p.y, cu = p.curl, by = gy - 8 + 3 * cu;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => [gx - (a * cs + b * sn), by - (-a * sn + b * cs)];
+    const local = (x, y) => { const du = gx - x, dd = by - y; return [du * cs - dd * sn, du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0;
+    const hips = [toPx(10, 1), toPx(2, 0), toPx(-7, 0)];
+    const leg = (k, [dx, lift], near) => {
+      const h = hips[k], spread = [-12, -2, 12][k] * (1 - 0.6 * cu), foot = [h[0] + spread - dx + (near ? 0 : 3), gy - lift - 4 * cu];
+      const kn = [h[0] + [-8, -2, 9][k] * (1 - 0.5 * cu) + (near ? 0 : 2), h[1] - 2 + 4 * cu];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([h, kn, kn, foot], t => t < 0.5 ? 2.4 : lerp(2.0, 1.0, (t - 0.5) * 2), 30), near ? (i => lab[i] !== L_.HEAD && lab[i] !== L_.HORN) : empty, { T, V });
+      R.stroke(lab, near ? L_.LEG : L_.LEG_B, kn[0], kn[1], rad(k === 2 ? -60 : -120), 0, 2.4, 0.9, 0.5, near ? null : empty);   // the spur at the knee
+    };
+    p.far.forEach((l, k) => leg(k, l, false));
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      // the soft wings, spread from under the cases
+      if (p.wings > 0.05 && b > 4 && b < 4 + 22 * p.wings && a < 4 && a > -SL - 6 - 8 * p.wings && Math.abs((a + 10) / (16 + 6 * p.wings)) ** 2 + ((b - 4 - 11 * p.wings) / (11 * p.wings + 0.5)) ** 2 <= 1) L = L_.WING;
+      // the wing cases: a dome; the far one lifts further back when they open
+      const lift = p.open * 7, db = b - 2;
+      if (a <= SL - 2 && a >= -SL && db >= -1 && (a / SL) ** 2 + (db / SH) ** 2 <= 1) L = L_.SHELL;
+      if (p.open > 0.05) { const ra = a + SL * 0.3, rb = db - lift; if (ra <= SL * 0.9 && (ra / (SL * 0.95)) ** 2 + (rb / (SH * 0.95)) ** 2 <= 1 && rb > -2 && (L === 0 || L === L_.WING)) L = L_.SHELL_B; }
+      // the pronotum: the shield between the shell and the head
+      if (Math.abs(a - SL + 1) < 6.5 && b > 0 && b < 12 - 0.15 * (a - SL + 1) ** 2) L = L_.PRONOTUM;
+      lab[i] = L;
+    }
+    // the head and the horn
+    const hc = toPx(SL + 4 - 3 * cu, 4);
+    for (let y = Math.floor(hc[1] - 6); y <= hc[1] + 6; y++) for (let x = Math.floor(hc[0] - 6); x <= hc[0] + 6; x++) { const i = idx(x, y); if (i >= 0 && Math.hypot((x + 0.5 - hc[0]) / 5.2, (y + 0.5 - hc[1]) / 4.4) <= 1) lab[i] = L_.HEAD; }
+    const ha = rad(-p.horn[0]) - th, h0 = [hc[0] - 3, hc[1] - 1.5], hl = 14, hb = p.horn[1];
+    const hp = s => [h0[0] - Math.cos(ha) * s, h0[1] + Math.sin(ha) * s];
+    const HP = [h0, hp(hl * 0.4), [hp(hl * 0.75)[0], hp(hl * 0.75)[1] - 1 - hb * 0.6], [hp(hl)[0] + 2, hp(hl)[1] - 4 - hb]];
+    R.fillSpine(lab, L_.HORN, R.spine(HP, t => lerp(4.4, 0.8, Math.pow(t, 0.9)), 36), null, { T, V });
+    // the antennae: two thin whips from the head
+    for (const k of [0, 1]) R.stroke(lab, L_.ANT, hc[0] - 1 + k * 2, hc[1] - 3, rad(-150 - 20 * k + 12 * p.ant) - th, 0.6 - 0.2 * k, 9 - 2 * k, 0.6, 0.5, empty);
+    p.near.forEach((l, k) => leg(k, l, true));
+    const lost = R.keep(lab, toPx(0, 8));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 44 - 3 : -99);
+    return { p, lab, lab0, DA, DB, T, V, gx, gy, toPx, lost, hc, hornTip: HP[3], eye: [hc[0] - 2.5, hc[1] - 0.5], chest: toPx(SL - 4, 8), body: toPx(0, 8) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, DA, DB, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const legB = z(L_.LEG_B), wing = z(L_.WING), shellB = z(L_.SHELL_B), shell = z(L_.SHELL), pro = z(L_.PRONOTUM), head = z(L_.HEAD), horn = z(L_.HORN), ant = z(L_.ANT), leg = z(L_.LEG);
+    paintZone(c, legB, RAMP.dark, () => 0.25, 0.5);
+    paintZone(c, wing, RAMP.wing, i => 0.5 + 0.3 * Math.sin(DA[i] * 0.8), 0.5);
+    paintZone(c, shellB, RAMP.shell, i => 0.3 + 0.02 * DB[i], 0.5);
+    // the wing cases: metallic, a hard highlight band along the dome, ridges, the seam
+    const dome = i => { const a = DA[i] / SL, b = (DB[i] - 2) / SH; return clamp01(1 - (a * a + b * b)); };
+    paintZone(c, shell, RAMP.shell, i => 0.25 + 0.45 * Math.sqrt(dome(i)) + 0.18 * (DA[i] / SL) + 0.12 * ((DB[i] - 2) / SH), 0.5);
+    put(c, and(shell, R.mask((x, y, i) => Math.abs(Math.sqrt(dome(i)) - 0.62) < 0.05 && DA[i] > -SL * 0.6)), RAMP.shell[7]);
+    put(c, and(shell, R.mask((x, y, i) => Math.abs(frac((DB[i] - 2) / 4.2) - 0.5) > 0.45 && dome(i) > 0.15)), RAMP.shell[2]);
+    if (p.shine !== null && p.shine !== undefined) put(c, and(shell, R.mask((x, y, i) => Math.abs(DA[i] / SL - p.shine) < 0.08)), RAMP.shell[7]);
+    paintZone(c, pro, RAMP.dark, i => 0.6 + 0.04 * DB[i], 0.5);
+    put(c, and(pro, not(up(pro))), RAMP.shell[5]);
+    paintZone(c, head, RAMP.dark, () => 0.45, 0.5);
+    paintZone(c, horn, RAMP.dark, i => 0.4 + 0.5 * T[i] - 0.3 * V[i], 0.5);
+    put(c, ant, RAMP.dark[3]);
+    paintZone(c, leg, RAMP.dark, i => 0.6 - 0.3 * V[i], 0.5);
+    const fig = and(m, not(legB), not(ant), not(wing), not(shellB));
+    R.rims(c, g, m, fig, { topTo: F.gx + 8 });
+    const ek = p.eyes * (1 - p.fade), [ex, ey] = F.eye;
+    if (ek > 0.02) { putPx(c, ex, ey, EYE[4]); addPx(g, ex, ey, LE, 0.9 * ek); putPx(c, ex + 1, ey, EYE[2]); putPx(c, ex, ey + 1, EYE[2]); addPx(g, ex + 1, ey, LE, 0.4 * ek); }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, RAMP.shell[3], RAMP.shell[6], [0.4, 1.0, 0.9], 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    const step = k => [0.8 * Math.max(0, Math.sin(a * 2 + k * 2.1)), Math.max(0, Math.sin(a * 2 + k * 2.1)) > 0.7 ? 1 : 0];
+    return withP(IDLE, { y: 0, lean: 1.2 * s, horn: [28 + 2 * s, 0], ant: Math.sin(a * 3), near: [step(0), step(1), step(2)], far: [step(1.5), step(2.5), step(0.5)], shine: frac(t) * 3 - 1 });
+  }
+  const POSES = {
+    // test pose: Embestida Acorazada, head down, the horn levelled, the cases lifted and the wings buzzing as it charges
+    ram: [{ x: -10, y: 1, lean: 8, open: 0.7, wings: 0.8, horn: [8, -1], ant: -1, eyes: 1.5, near: [[6, 2], [4, 0], [-3, 0]], far: [[7, 0], [5, 2], [-2, 0]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['ram', 2, false]];
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'ram') { R.star4(c, g, F.hornTip[0] - 1, F.hornTip[1], 5, SX); R.speedLines(c, g, F.toPx(0, 8)[0], F.toPx(0, 8)[1], -1, 0, 0.9, 23, { count: 6, spread: 12, len: [6, 12], start: 26, cols: [RAMP.shell[6], K.steel3], light: [0.4, 1, 0.9] }); }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { horn: 'attack', ram: 'ram', curl: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.hornTip }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: las patas se mueven a su turno, el cuerno se mece, las antenas tantean y un brillo recorre los élitros.'],
+      ram: ['Embestida Acorazada (pose de prueba)', 'Baja la cabeza con el cuerno por delante, levanta los élitros y carga con las alas zumbando.'] },
+    extra: { TESTS: [['embestida', 'ram', 0]], SHADOW_RX: 22 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

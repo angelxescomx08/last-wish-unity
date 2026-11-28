@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Gran Inquisidor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #f5973a; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>Gran Inquisidor</span></h1>
+    <p class="lede">Jefe de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la mitra alta con su sello rojo, la cara en sombra con dos brasas por ojos, el hábito carmesí con la banda negra y los botones de oro, las mangas anchas, las manos, el incensario de oro en su cadena y el libro de sentencias— es una sola silueta con un único contorno. Mangas, manos, cadena e incensario se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 224×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="inquisitor-art">
+/* El Gran Inquisidor drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map:
+   the far sleeve with the book of sentences in its hand, the long crimson habit flaring to the floor (its hem and sway
+   written for the frame), the black band down its front with gold buttons, the shoulder cape, the tall mitre with its red
+   seal, the face in shadow, the near sleeve (a curved spine with its widths), the hand, the chain (a spine that sags and
+   trails the swing) and the gold censer at its end. One outline; nothing is tweened or rotated at play time. Two layers:
+   paint and light (the eyes, the embers in the censer, the seal). 224x124 cells, it stands on the shadow line (row 120)
+   facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 224, CH = 124, GROUND = 120, ROOT_X = 132, Z = 1.25;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    robe: ramp(['#1a0306', '#2e060c', '#480b14', '#64121e', '#84202a', '#a6343a']),
+    band: ramp(['#050407', '#0c0a10', '#16131c', '#221d2a']),
+    mitre: ramp(['#4a4234', '#6e6450', '#968a70', '#bcb092', '#ded4b6', '#f4eed8']),
+    skin: ramp(['#3a2e2c', '#5e4a44', '#86685c', '#a88676']),
+    gold: RAMPS.gold, inner: RAMPS.inner,
+    book: ramp(['#120a08', '#24140e', '#3a2216', '#523020'])
+  };
+  const FIRE = RAMPS.fire, FX = { core: K.white, col: FIRE[4], edge: FIRE[3], light: LIGHT.ember };
+  const L_ = {}; ['EMPTY', 'SLEEVE_B', 'BOOK', 'ROBE', 'BAND', 'CAPE', 'MITRE', 'SEAL', 'FACE', 'SLEEVE', 'HAND', 'CHAIN', 'CENSER'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y (+ sinks); lean (deg, + forward); hd [dx, dy]; sway: the hem swings back (+); fa / ba: the sleeves, elbow and hand
+  // [u, d] from the shoulder; chain: where the censer is from the hand [u, d], bend: how far the chain bows behind the
+  // swing; book: open (0..1); eyes; flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 0, hd: [0, 0], sway: 0, fa: { e: [5, 10], f: [12, 12] }, ba: { e: [2, 10], f: [7, 13] }, chain: [2, 16], bend: 0, book: 0, eyes: 1, flash: 0, fade: 0 };
+  const HIP = 30, SH = 60, HC = 68;
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0;
+    const sleeve = (a, near) => {
+      const sh = toPx(near ? 6 : -6, SH - 3), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], hd = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.SLEEVE : L_.SLEEVE_B, R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], hd[0], 0.3), lerp(el[1], hd[1], 0.3)], hd], t => (t < 0.6 ? 3.4 : lerp(3.4, 5.2, (t - 0.6) / 0.4)) * Z, 36), near ? null : empty, { T, V });
+      return hd;
+    };
+    const bh = sleeve(p.ba, false);
+    const bookAt = () => { for (let y = Math.floor(bh[1] - 9); y <= bh[1] + 9; y++) for (let x = Math.floor(bh[0] - 12); x <= bh[0] + 6; x++) {
+      const i = idx(x, y); if (i < 0) continue;
+      const dx = (x + 0.5 - bh[0]) / Z + 2, dy = (y + 0.5 - bh[1]) / Z + 1, w = 4.2 + 4 * p.book;
+      if (dx > -w && dx < 2 && Math.abs(dy) < 5.2 - 1.2 * p.book) { lab[i] = L_.BOOK; T[i] = dx; }
+    } };
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      // the habit: narrow at the shoulders, flaring to the floor; the hem swings back
+      if (b < SH + 1 && b > -2) {
+        const k = clamp01((SH - b) / SH), fr = 7 + 8 * Math.pow(k, 1.4) - 2.5 * p.sway * k * k, bk = 7.5 + 11 * Math.pow(k, 1.3) + 4 * p.sway * k * k;
+        const hem = b < 3 ? 1.6 * Math.abs(Math.sin(a * 0.45 + p.sway)) - 1 : -9;
+        if (a <= fr && a >= -bk && b > hem) L = Math.abs(a - 2 + 0.25 * k) < 2.4 - 0.6 * k && k < 0.92 ? L_.BAND : L_.ROBE;
+      }
+      // the shoulder cape
+      if (b > SH - 12 && b < SH + 3 && Math.abs(a - 0.2) < 9 + 0.35 * (SH - b) && b > SH - 12 + 1.5 * Math.abs(Math.sin(a * 0.8))) L = L_.CAPE;
+      // the face in shadow under the mitre
+      const ha = a - 2.5 - p.hd[0], hb = b - HC + p.hd[1];
+      if ((ha / 4.8) ** 2 + (hb / 5.6) ** 2 <= 1) L = L_.FACE;
+      // the mitre: tall and pointed, split at the top, with the red seal
+      const mb = b - HC - 2 + p.hd[1], ma = a - 2.2 - p.hd[0] - 0.08 * mb;
+      if (mb > -1 && mb < 22 && Math.abs(ma) < 5.8 - 0.24 * mb && !(mb > 15 && Math.abs(ma) < 0.6)) L = Math.hypot(ma - 0.4, mb - 7.5) < 2.2 ? L_.SEAL : L_.MITRE;
+      lab[i] = L;
+    }
+    bookAt();   // the book of sentences in the far hand, held in front of its chest
+    const cuff = sleeve(p.fa, true), elb = [toPx(6, SH - 3)[0] - p.fa.e[0] * Z, toPx(6, SH - 3)[1] + p.fa.e[1] * Z];
+    // the hand out of the cuff, along the forearm
+    const fdx = cuff[0] - elb[0], fdy = cuff[1] - elb[1], fl = Math.hypot(fdx, fdy) || 1, hand = [cuff[0] + fdx / fl * 4.5, cuff[1] + fdy / fl * 4.5];
+    for (let y = Math.floor(hand[1] - 5); y <= hand[1] + 5; y++) for (let x = Math.floor(hand[0] - 5); x <= hand[0] + 5; x++) { const i = idx(x, y); if (i >= 0 && Math.hypot(x + 0.5 - hand[0], y + 0.5 - hand[1]) <= 2.4 * Z && lab[i] !== L_.SLEEVE) lab[i] = L_.HAND; }
+    // the chain and the censer
+    const top = [hand[0], hand[1] + 2], cen = [top[0] - p.chain[0] * Z, top[1] + p.chain[1] * Z];
+    const mid = [lerp(top[0], cen[0], 0.5) + p.bend * Z, lerp(top[1], cen[1], 0.5) + 1.5];
+    R.fillSpine(lab, L_.CHAIN, R.spine([top, mid, mid, cen], 0.6, 40), i => lab[i] !== L_.HAND, { T });
+    for (let y = Math.floor(cen[1] - 2); y <= cen[1] + 12; y++) for (let x = Math.floor(cen[0] - 8); x <= cen[0] + 8; x++) {
+      const i = idx(x, y); if (i < 0) continue;
+      const dx = (x + 0.5 - cen[0]) / Z, dy = (y + 0.5 - cen[1]) / Z;
+      if ((dx / 3.8) ** 2 + ((dy - 5) / 3.8) ** 2 <= 1 || (Math.abs(dx) < 1.6 && dy > 0 && dy < 2) || (Math.abs(dx) < 2.4 && dy > 8 && dy < 9.6)) { lab[i] = L_.CENSER; T[i] = dx; V[i] = dy - 5; }
+    }
+    const lost = R.keep(lab, toPx(0, HIP + 10));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 98 - 4 : -99);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, censer: [cen[0], cen[1] + 5 * Z], book: bh, seal: toPx(2.6 + p.hd[0], HC + 9.5 - p.hd[1]), eyes: [toPx(5.0 + p.hd[0], HC - 1.2 - p.hd[1]), toPx(2.2 + p.hd[0], HC - 1.0 - p.hd[1])], chest: toPx(3, SH - 8), body: toPx(0, HIP + 8) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const slB = z(L_.SLEEVE_B), book = z(L_.BOOK), robe = z(L_.ROBE), band = z(L_.BAND), cape = z(L_.CAPE), mitre = z(L_.MITRE), seal = z(L_.SEAL), face = z(L_.FACE), sl = z(L_.SLEEVE), hand = z(L_.HAND), chain = z(L_.CHAIN), cen = z(L_.CENSER);
+    const ek = p.eyes * (1 - p.fade);
+    paintZone(c, slB, RAMP.robe, i => 0.3 - 0.15 * V[i], 0.5);
+    paintZone(c, book, RAMP.book, i => 0.5 + 0.05 * T[i], 0.4); put(c, and(book, not(up(book))), RAMP.gold[3]);
+    // the habit: deep crimson, vertical folds that widen to the hem
+    paintZone(c, robe, RAMP.robe, i => 0.5 + 0.2 * Math.sin(DA[i] * 0.7 - DB[i] * 0.02) + 0.02 * DA[i], 0.55);
+    put(c, and(robe, not(down(robe))), RAMP.robe[1]);
+    paintZone(c, band, RAMP.band, () => 0.5, 0.4);
+    put(c, and(band, R.mask((x, y, i) => Math.abs(frac(DB[i] / 4.5) - 0.5) < 0.1 && DB[i] > 4)), RAMP.gold[3]);   // the buttons
+    paintZone(c, cape, RAMP.robe, i => 0.65 + 0.02 * DA[i], 0.5); put(c, and(cape, not(down(cape))), RAMP.gold[2]);
+    put(c, face, K.void1); put(c, and(face, R.mask((x, y, i) => DA[i] > 5.5)), RAMP.skin[0]);
+    paintZone(c, mitre, RAMP.mitre, i => 0.55 + 0.03 * DA[i], 0.5);
+    put(c, and(mitre, R.mask((x, y, i) => Math.abs(DA[i] - 2.2 - 0.08 * (DB[i] - HC - 2)) < 0.6)), RAMP.gold[3]);
+    put(c, seal, RAMP.robe[4]); put(c, and(seal, R.mask((x, y, i) => B[i] < 0.3)), FIRE[3]); add(g, seal, LIGHT.fire, 0.15);
+    paintZone(c, sl, RAMP.robe, i => 0.65 - 0.3 * V[i], 0.5);
+    put(c, and(sl, R.mask((x, y, i) => T[i] > 0.94)), RAMP.gold[2]);   // the cuff
+    put(c, and(or(robe, band, cape), or(nb(sl, 1, 0), nb(sl, -1, 0), nb(sl, 0, -1))), K.ink);
+    paintZone(c, hand, RAMP.skin, () => 0.55, 0.4);
+    put(c, chain, RAMP.gold[2]); put(c, and(chain, R.mask((x, y, i) => Math.floor(T[i] * 16) % 2 === 0)), RAMP.gold[4]);
+    paintZone(c, cen, RAMP.gold, i => 0.6 + 0.08 * T[i] - 0.06 * V[i], 0.4);
+    const holes = and(cen, R.mask((x, y, i) => Math.abs(V[i]) < 1.6 && Math.abs(frac(T[i] / 2) - 0.5) < 0.2));
+    put(c, holes, FIRE[3]); add(g, holes, LIGHT.ember, 0.6);
+    const fig = and(m, not(face), not(chain), not(hand), not(slB), not(seal));
+    R.rims(c, g, m, fig, { topTo: F.gx + 10 });
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => { const i = idx(ex, ey); if (i < 0 || lab[i] !== L_.FACE) return; putPx(c, ex, ey, FIRE[5]); addPx(g, ex, ey, LIGHT.ember, (k ? 0.6 : 1.1) * ek); putPx(c, ex - 1, ey, FIRE[3]); addPx(g, ex - 1, ey, LIGHT.ember, 0.5 * ek); });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, FIRE[1], FIRE[2], LIGHT.fire, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), sw = Math.sin(a);
+    return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), sway: 0.3 * Math.sin(a - 1), chain: [2 + 7 * sw, 15.5 - 1.2 * Math.abs(sw)], bend: -3 * Math.cos(a), hd: [0, 0.3 * s] });
+  }
+  const POSES = {
+    // test pose: Veredicto, it swings the censer out at the hero on its chain, the book raised
+    attack: [{ x: -4, lean: 8, sway: 1, hd: [-0.5, 0.5], fa: A([9, 3], [17, 2]), ba: A([4, 3], [10, 0]), chain: [20, 4], bend: 4, book: 1, eyes: 1.6 }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    const [x, y] = F.censer;
+    R.puffs(c, g, x, y - 4, 1.5 + 2 * frac(t * 4), 0.7, 17, 3, { rise: 1.8, spread: 2, light: LIGHT.ember, gain: 0.05 });
+    if (name === 'attack') { R.star4(c, g, x - 5, y, 5, FX); R.sparks(c, g, x, y, 1.4, 9, 9, 2.0, Math.PI, 0.9, { hot: FIRE[5], col: FIRE[4], dark: FIRE[2], light: LIGHT.ember }); }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { sentence: 'attack', verdict: 'attack', judgment: 'judgment', pyre: 'pyre', confiscate: 'confiscate', edict: 'cast', penance: 'cast', expiation: 'cast', auto_de_fe: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.censer }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: erguido, respira; el incensario se balancea en su cadena dejando humo, el hábito se mece y el libro de sentencias espera contra el pecho.'],
+      attack: ['Veredicto (pose de prueba)', 'Lanza el incensario contra el héroe con la cadena tensa y alza el libro abierto.'] },
+    extra: { TESTS: [['veredicto', 'attack', 0]], SHADOW_RX: 28 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

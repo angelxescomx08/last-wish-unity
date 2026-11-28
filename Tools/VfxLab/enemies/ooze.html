@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Cieno Mayor</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #d88ccc; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>Cieno Mayor</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el montículo de gelatina magenta que tiembla, los dos ojos, la boca que se abre en el gel y los huesos de sus presas flotando dentro— es una sola silueta con un único contorno. El perfil del gel (alto, ancho, inclinación y ondas de la superficie) se escribe en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 160×108 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="ooze-art">
+/* El Cieno Mayor drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   mound of gel (its profile: height, width, how far its top leans, the ripples running round its surface and the foot
+   that spreads on the floor, all written for the frame), a pseudopod when it reaches, the mouth that opens in the gel, the
+   two eyes and the bones of its prey floating inside it. One outline; nothing is tweened or rotated at play time. Two
+   layers: paint and light (the gel's own faint glow). 160x108 cells, it sits on the shadow line (row 104) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 160, CH = 108, GROUND = 104, ROOT_X = 98, W0 = 25, H0 = 27;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    gel: ramp(['#22091f', '#3a1036', '#561a50', '#76286e', '#963c8c', '#b65aaa', '#d482c8', '#ecb2e0']),
+    bone: ramp(['#4a3a4a', '#6e5a6a', '#94808e', '#b8a6b2', '#d8cad2'])
+  };
+  const GL = [0.85, 0.35, 0.8], GX = { core: K.white, col: RAMP.gel[7], edge: RAMP.gel[6], light: GL };
+  const L_ = {}; ['EMPTY', 'GEL', 'POD', 'BONE', 'MOUTH', 'EYE'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x; h, w: its height and width (1 = at rest); lean: how far its top leans towards the hero (px); rip: the phase of the
+  // ripples round its surface, ripA their size; foot: how far it spreads on the floor; pod: a pseudopod [length, height,
+  // droop] or null; mouth (0..1); eyes: [open, look dx]; bones: their drift [dx, dy]; flash, fade.
+  const IDLE = { x: 0, h: 1, w: 1, lean: 0, rip: 0, ripA: 0.04, foot: 1, pod: null, mouth: 0, eyes: [1, 0], bones: [0, 0], flash: 0, fade: 0 };
+
+  function figure(p) {
+    const lab = new Int8Array(N), D = new Float32Array(N), KH = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1, H = H0 * p.h, W = W0 * p.w;
+    const cxAt = k => gx - p.lean * Math.pow(k, 1.4);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, hh = gy + 0.5 - (y + 0.5);
+      if (hh < -0.5) continue;
+      const cx = cxAt(clamp01(hh / H)), dx = x + 0.5 - cx, th = Math.atan2(hh, dx);
+      const Hs = H * (1 + p.ripA * Math.sin(3 * th + p.rip * 2 * Math.PI) + 0.5 * p.ripA * Math.sin(5 * th - p.rip * 4 * Math.PI));
+      const k = hh / Hs; if (k > 1) continue;
+      const hw = W * Math.pow(Math.max(0, 1 - Math.pow(k, 2.2)), 0.5) + 3.5 * p.foot * Math.pow(Math.max(0, 1 - k), 7);
+      if (Math.abs(dx) <= hw) { lab[i] = L_.GEL; D[i] = dx / Math.max(1, hw); KH[i] = k; }
+    }
+    // the pseudopod: out of its front, low, written for the frame
+    let podTip = null;
+    if (p.pod) {
+      const [len, ht, droop] = p.pod, o = [cxAt(ht / H) - W * 0.8, gy - ht];
+      podTip = [o[0] - len, o[1] + droop];
+      R.fillSpine(lab, L_.POD, R.spine([[o[0] + 6, o[1]], [o[0] - len * 0.35, o[1] - 2], [podTip[0] + len * 0.25, podTip[1] - 2], podTip], t => lerp(6, 2.4, t) + 1.5 * Math.sin(Math.PI * t * 0.9), 36), null, { T: KH });
+    }
+    // the bones inside: a skull and a thigh bone, drifting
+    const bx = gx + 4 + p.bones[0], by = gy - H * 0.36 + p.bones[1];
+    for (let y = Math.floor(by - 6); y <= by + 6; y++) for (let x = Math.floor(bx - 6); x <= bx + 6; x++) {
+      const i = idx(x, y); if (i < 0 || lab[i] !== L_.GEL) continue;
+      const ddx = x + 0.5 - bx, ddy = y + 0.5 - by;
+      if ((ddx / 4.2) ** 2 + (ddy / 3.8) ** 2 <= 1 && !(Math.hypot(ddx + 1.6, ddy + 0.4) < 1.1 || Math.hypot(ddx - 1.0, ddy + 0.4) < 1.1)) lab[i] = L_.BONE;
+      if (ddy > 2.4 && ddy < 4.6 && Math.abs(ddx + 0.3) < 2.6) lab[i] = L_.BONE;
+    }
+    R.stroke(lab, L_.BONE, bx + 9, gy - H * 0.18 + p.bones[1] * 0.5, -2.6, 0.3, 11, 1.3, 1.1, i => lab[i] === L_.GEL);
+    // the mouth in the front of the gel
+    const mc = [cxAt(0.42) - W * 0.5, gy - H * 0.4];
+    if (p.mouth > 0.05) for (let y = Math.floor(mc[1] - 12); y <= mc[1] + 12; y++) for (let x = Math.floor(mc[0] - 14); x <= mc[0] + 14; x++) {
+      const i = idx(x, y); if (i < 0 || (lab[i] !== L_.GEL && lab[i] !== L_.POD)) continue;
+      const ddx = (x + 0.5 - mc[0]) / (W * 0.42 * p.mouth + 0.5), ddy = (y + 0.5 - mc[1]) / (H * 0.24 * p.mouth + 0.5);
+      if (ddx * ddx + ddy * ddy <= 1) lab[i] = ddx < -0.55 && Math.abs(ddy) < 0.5 ? 0 : L_.MOUTH;
+    }
+    // the eyes: two dark beads in the upper front
+    const eyes = [[cxAt(0.7) - W * 0.38 + p.eyes[1], gy - H * 0.68], [cxAt(0.72) - W * 0.08 + p.eyes[1], gy - H * 0.73]];
+    eyes.forEach(([ex, ey], k) => {
+      for (let y = Math.floor(ey - 4); y <= ey + 4; y++) for (let x = Math.floor(ex - 3); x <= ex + 3; x++) {
+        const i = idx(x, y); if (i < 0 || lab[i] !== L_.GEL) continue;
+        if (((x + 0.5 - ex) / (k ? 1.9 : 2.2)) ** 2 + ((y + 0.5 - ey) / (2.8 * p.eyes[0] + 0.3)) ** 2 <= 1) lab[i] = L_.EYE;
+      }
+    });
+    const lost = R.keep(lab, [gx, gy - 3]);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 34 - 3 : -99);
+    return { p, lab, lab0, D, KH, gx, gy, H, W, lost, podTip, mouth: mc, eyes, chest: [gx - 2, gy - H * 0.5], body: [gx, gy - H * 0.4], front: [cxAt(0.4) - W, gy - H * 0.4] };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, D, KH } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const gel = z(L_.GEL), pod = z(L_.POD), bone = z(L_.BONE), mouth = z(L_.MOUTH), eye = z(L_.EYE);
+    // the gel: a lit dome (light from the upper left), a brighter core, bubbles that rise
+    paintZone(c, gel, RAMP.gel, i => 0.32 + 0.45 * KH[i] - 0.25 * D[i] + 0.1 * (vnoise((i % CW) * 0.25, ((i / CW) | 0) * 0.25 + t * 4) - 0.5), 0.6);
+    paintZone(c, pod, RAMP.gel, i => 0.45 + 0.3 * (1 - KH[i]), 0.6);
+    const r = rng(7);
+    for (let k = 0; k < 7; k++) {
+      const bx = F.gx + uni(r, -F.W * 0.6, F.W * 0.6), u = frac(t * (1 + (k % 2)) + r()), by = F.gy - 3 - u * F.H * 0.85, rr = uni(r, 0.8, 1.8);
+      const i0 = idx(bx, by); if (i0 < 0 || lab[i0] !== L_.GEL) continue;
+      putPx(c, bx, by, RAMP.gel[6]); if (rr > 1.2) { putPx(c, bx + 1, by, RAMP.gel[5]); putPx(c, bx, by + 1, RAMP.gel[4]); putPx(c, bx - 1, by - 1, RAMP.gel[7]); }
+    }
+    // the bones, seen through the gel (tinted)
+    paintZone(c, bone, RAMP.bone, i => 0.55 + 0.2 * KH[i], 0.5);
+    put(c, and(bone, R.mask((x, y, i) => B[i] < 0.35)), RAMP.gel[5]);
+    put(c, mouth, K.void1); put(c, and(mouth, R.mask((x, y, i) => KH[i] < 0.36)), RAMP.gel[0]); put(c, and(mouth, not(up(mouth))), RAMP.gel[2]);
+    put(c, eye, K.void1);
+    F.eyes.forEach(([ex, ey]) => { if (p.eyes[0] > 0.3) { putPx(c, ex - 0.6, ey - 1, K.white); addPx(g, ex - 0.6, ey - 1, LIGHT.white, 0.4); } });
+    add(g, and(or(gel, pod), R.mask((x, y, i) => KH[i] < 0.6 && Math.abs(D[i]) < 0.6)), GL, 0.06);
+    const fig = and(m, not(mouth), not(eye));
+    R.rims(c, g, m, fig, { topTo: F.gx + 8 });
+    put(c, and(or(gel, pod), not(up(m)), R.mask((x, y, i) => D[i] < 0.1)), RAMP.gel[7]);
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, RAMP.gel[3], RAMP.gel[6], GL, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { h: 1 + 0.04 * s, w: 1 - 0.025 * s, lean: 1.2 * Math.sin(a - 0.6), rip: t * 2, ripA: 0.035, eyes: [f === 9 || f === 10 ? 0.25 : 1, 0], bones: [1.2 * Math.sin(a), 0.8 * Math.cos(a)] });
+  }
+  const POSES = {
+    // test pose: Engullir, it rears up, leans over the hero and opens a wide maw, a pseudopod reaching
+    attack: [{ x: -6, h: 1.22, w: 0.86, lean: 9, rip: 0.3, ripA: 0.06, foot: 1.4, pod: [16, 8, 4], mouth: 1, eyes: [1.2, -1], bones: [2, -3] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack' && F.podTip) R.star4(c, g, F.podTip[0] - 1, F.podTip[1], 4, GX);
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { engulf: 'attack', sticky: 'attack', gel: 'cast', split: 'split', vengeance: 'cast' }, terminal: ['split'] },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.front }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: el gel respira y tiembla, unas ondas le dan la vuelta a la superficie, suben burbujas, los huesos flotan dentro y parpadea.'],
+      attack: ['Engullir (pose de prueba)', 'Se alza, se inclina sobre el héroe, abre una boca enorme en el gel y alarga un seudópodo.'] },
+    extra: { TESTS: [['engullir', 'attack', 0]], SHADOW_RX: 26 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

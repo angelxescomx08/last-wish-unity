@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Rey Rata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #e0402a; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>Rey Rata</span></h1>
+    <p class="lede">Élite de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la rata enorme erguida sobre las patas traseras, el manto carmesí con cuello de armiño, la corona torcida, el cetro de hueso con su calavera, los brazos y el nudo de colas que arrastra— es una sola silueta con un único contorno. Brazos, cetro, manto, cabeza y cada cola se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 208×120 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="ratking-art">
+/* El Rey Rata drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   knot of tails it drags (several thin spines from the rump that tangle into a knot and fan out, per frame), the crimson
+   mantle hanging from its shoulders to the floor (its hem and swing written for the frame), the far arm, the hind legs and
+   big feet, the fat body standing up (a spine with its widths), the ermine collar, the head (a tapering spine to the snout,
+   the jaw drops when it bites), the ears, the crooked crown, the near arm and the bone sceptre in its fist. One outline;
+   nothing is tweened or rotated at play time. Two layers: paint and light (the eyes and the crown's gems). 208x120 cells,
+   it stands on the shadow line (row 116) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 208, CH = 120, GROUND = 116, ROOT_X = 124;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    fur: ramp(['#141018', '#211b26', '#2f2735', '#413746', '#564a59', '#6e616d', '#887a84']),
+    pink: ramp(['#2e1420', '#4c2231', '#6e3446', '#94505e', '#b87078']),
+    cape: ramp(['#1e0408', '#36080f', '#560e18', '#781626', '#9c2234', '#bc3a48']),
+    ermine: ramp(['#6a6470', '#9a94a0', '#c8c2cc', '#ece8f0']),
+    gold: RAMPS.gold, bone: RAMPS.bone,
+    tooth: ramp(['#6a604c', '#a89c7a', '#ddd2ae', '#f6efd6'])
+  };
+  const EYE = ramp(['#4a0a0a', '#8f1a14', '#e0402a', '#ff9a6a', '#ffe0d0']), LE = [1.0, 0.3, 0.2];
+  const EX = { core: K.white, col: EYE[3], edge: EYE[2], light: LE };
+  const L_ = {}; ['EMPTY', 'TAIL', 'CAPE', 'ARM_B', 'LEG', 'BODY', 'BELLY', 'COLLAR', 'HEAD', 'JAW', 'MOUTH', 'TOOTH', 'EAR', 'CROWN', 'ARM', 'STAFF', 'SKULL'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y (knees; + sinks); lean (degrees, + forward); head [dx, dy], ang (snout's direction, 180 = the hero), jaw (deg);
+  // crown: its tilt (deg); cape: swings back (+); fa / ba: the arms: elbow and fist [u, d] from the shoulder (u towards the
+  // hero, d down); staff: the sceptre's angle (deg, -90 up); tails: their lash [lift, spread, phase]; legs [near, far]:
+  // [step, knee]; eyes, flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 6, head: [0, 0], ang: 196, jaw: 0, crown: -8, cape: 0, fa: { e: [6, 9], f: [12, 6] }, ba: { e: [2, 10], f: [6, 16] }, staff: -96, tails: [0, 0.5, 0], legs: [[6, 2], [-5, 1]], eyes: 1, flash: 0, fade: 0 };
+  const HIP = 20, SH = 44, Z = 1.18;
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0;
+    // the knot of tails behind it: out of the rump, tangled into a knot, fanning out over the floor
+    const rump = toPx(-10, HIP - 2), knot = [gx + 30, gy - 10 - 4 * p.tails[0]];
+    for (let k = 0; k < 5; k++) {
+      const ph = p.tails[2] * 2 * Math.PI + k * 1.3, sp = p.tails[1];
+      R.fillSpine(lab, L_.TAIL, R.spine([[rump[0] + k - 2, rump[1] + k * 0.8], [rump[0] + 12, rump[1] + 6 + 3 * Math.sin(ph)], [knot[0] - 8, knot[1] + 3 * Math.cos(ph)], [knot[0] + 2 * Math.sin(ph + k), knot[1] + 2 * Math.cos(ph * 1.3 + k)]], 1.6, 30), empty, { T, V });
+      const end = [knot[0] + 18 + 9 * k * sp - 10 * p.tails[0] * (k % 2), gy - 2 - (k % 3) * 3 * sp - 14 * p.tails[0] * Math.max(0, Math.sin(ph))];
+      R.fillSpine(lab, L_.TAIL, R.spine([[knot[0], knot[1]], [knot[0] + 6, knot[1] + 4 - 4 * p.tails[0]], [lerp(knot[0], end[0], 0.7), end[1] - 2 + 3 * Math.sin(ph)], end], t => lerp(1.5, 0.5, t), 30), empty, { T, V });
+    }
+    // the mantle: from the shoulders, hanging behind it down to the floor, the hem ragged, swinging back
+    const CT = new Float32Array(N);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      if (b > SH + 3 || b < -2) continue;
+      const k = clamp01((SH + 3 - b) / (SH + 3)), back = -(8 + 14 * k + p.cape * 8 * k), front = 4 - 6 * k;
+      const hem = 1.2 * Math.abs(Math.sin(a * 0.7 + p.cape * 2)) + (b < 2 ? 0 : -9);
+      if (a <= front && a >= back && b > hem && (lab[i] === 0 || lab[i] === L_.TAIL)) { lab[i] = L_.CAPE; CT[i] = k; DA[i] = a; }
+    }
+    const arm = (a, near) => {
+      const sh = toPx(near ? 7 : -6, SH - 4), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], fi[0], 0.3), lerp(el[1], fi[1], 0.3)], fi], t => lerp(4.4, 2.8, t) * Z, 30), near ? null : (i => lab[i] === 0 || lab[i] === L_.CAPE), { T, V });
+      for (const da of [-0.6, 0, 0.6]) R.stroke(lab, near ? L_.ARM : L_.ARM_B, fi[0], fi[1], Math.atan2(fi[1] - el[1], fi[0] - el[0]) + da, 0.4, 3.4, 0.9, 0.5, near ? null : (i => lab[i] === 0 || lab[i] === L_.CAPE));   // claws
+      return fi;
+    };
+    arm(p.ba, false);
+    // the hind legs: thick thighs and long feet flat on the floor
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 3 : -4, HIP - 2), foot = [gx - step * Z, GROUND - 2], kn = [lerp(hip[0], foot[0], 0.4) - (knee + 6) * Z, lerp(hip[1], foot[1], 0.55)];
+      R.fillSpine(lab, L_.LEG, R.spine([hip, kn, [kn[0] + 2, kn[1] + 4], [foot[0] + 4, foot[1] - 2]], t => lerp(8.5, 3.2, t) * Z * (near ? 1 : 0.9), 30), near ? null : (i => lab[i] === 0 || lab[i] === L_.CAPE || lab[i] === L_.TAIL), { T, V });
+      R.stroke(lab, L_.LEG, foot[0] + 6, foot[1], Math.PI, 0, 11 * Z, 2.4, 1.0, null, T);
+      for (const da of [-0.25, 0.1]) R.stroke(lab, L_.LEG, foot[0] - 4 * Z, foot[1] - 0.5, Math.PI + da, 0.3, 3, 0.8, 0.5, null);
+    };
+    leg(p.legs[1], false);
+    // the fat body standing up, pear-shaped
+    const BT = new Float32Array(N), BV = new Float32Array(N);
+    R.fillSpine(lab, L_.BODY, R.spine([toPx(-1, HIP - 6), toPx(2, HIP + 6), toPx(3, SH - 8), toPx(4, SH + 2)], t => (14 - 6 * t + 2 * Math.sin(Math.PI * t)) * Z, 40), null, { T: BT, V: BV });
+    for (let i = 0; i < N; i++) if (lab[i] === L_.BODY && BV[i] < -0.2 && BT[i] > 0.1 && BT[i] < 0.8) lab[i] = L_.BELLY;
+    leg(p.legs[0], true);
+    // (the ermine collar is written after the head)
+    // the head: out of the collar, a tapering spine to the snout; the jaw drops when it bites
+    const neck = toPx(6 + p.head[0] * 0.4, SH + 4 + p.head[1] * 0.4), an = rad(p.ang), ux = Math.cos(an), uy = Math.sin(an), fl = ux < 0 ? -1 : 1, nx = -uy * fl, ny = ux * fl;
+    const hb = [neck[0] + p.head[0] * Z * 0.6, neck[1] + p.head[1] * Z * 0.6], at = (s, o) => [hb[0] + (ux * s + nx * o) * Z, hb[1] + (uy * s + ny * o) * Z];
+    const HT = new Float32Array(N), tip = at(24, 1);
+    R.fillSpine(lab, L_.HEAD, R.spine([at(-3, 0), at(6, -2.5), at(16, -1.4), tip], t => lerp(9.5, 2.0, Math.pow(t, 0.8)) * Z, 36), null, { T: HT, V });
+    let jawTip = tip;
+    if (p.jaw > 3) {
+      const hinge = at(4, 5), ja = rad(p.jaw) * fl, rot = q => { const dx = q[0] - hinge[0], dy = q[1] - hinge[1]; return [hinge[0] + dx * Math.cos(ja) - dy * Math.sin(ja), hinge[1] + dx * Math.sin(ja) + dy * Math.cos(ja)]; };
+      jawTip = rot(at(21, 3.5));
+      R.fillRegion(lab, L_.MOUTH, [hinge, at(22, 2.2), jawTip], i => lab[i] === 0 || lab[i] === L_.HEAD);
+      R.fillSpine(lab, L_.JAW, R.spine([hinge, rot(at(10, 5.5)), rot(at(17, 4.5)), jawTip], t => lerp(3.4, 1.4, t) * Z, 24), i => lab[i] !== L_.HEAD, { T, V });
+      R.stroke(lab, L_.TOOTH, at(22.5, 2)[0], at(22.5, 2)[1], an + fl * Math.PI / 2, 0, 4, 1.1, 0.6, null);
+      R.stroke(lab, L_.TOOTH, jawTip[0] - ux * 1.5, jawTip[1], an - fl * Math.PI / 2 + ja, 0, 3.5, 1.1, 0.6, null);
+    } else R.stroke(lab, L_.TOOTH, at(22.8, 2.2)[0], at(22.8, 2.2)[1], an + fl * (Math.PI / 2 - 0.2), 0, 3.4, 1.0, 0.6, i => lab[i] === 0);
+    // the ermine collar round the shoulders, over the base of the neck
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      if (((a - 1.5) / 13.5) ** 2 + ((b - SH + 0.5) / 5.2) ** 2 <= 1 && (lab[i] === 0 || lab[i] === L_.HEAD || lab[i] === L_.BODY || lab[i] === L_.BELLY || lab[i] === L_.CAPE)) { lab[i] = L_.COLLAR; DA[i] = a; DB[i] = b; }
+    }
+    // the ears and the crooked crown between them
+    const earAt = (s, o, r, L) => { const c0 = at(s, o); for (let y = Math.floor(c0[1] - r - 1); y <= c0[1] + r + 1; y++) for (let x = Math.floor(c0[0] - r - 1); x <= c0[0] + r + 1; x++) { const i = idx(x, y); if (i >= 0 && Math.hypot(x + 0.5 - c0[0], (y + 0.5 - c0[1]) * 0.85) <= r && (L === L_.EAR || lab[i] === 0)) lab[i] = L; } };
+    earAt(-2, -9, 5.5 * Z, L_.EAR);
+    const cr = at(3, -9.5), ct = rad(p.crown), cx = Math.cos(ct), cy = Math.sin(ct), CR = new Float32Array(N);
+    for (let y = Math.floor(cr[1] - 14); y <= cr[1] + 6; y++) for (let x = Math.floor(cr[0] - 12); x <= cr[0] + 12; x++) {
+      const i = idx(x, y); if (i < 0) continue;
+      const dx = x + 0.5 - cr[0], dy = y + 0.5 - cr[1], u = (dx * cx + dy * cy) / Z, v = (-dx * cy + dy * cx) / Z;   // u along the band, v up (-)
+      const pts = 2.2 + 2.6 * Math.max(0, Math.cos(u * Math.PI / 2.6));
+      if (Math.abs(u) < 6.2 && v < 1.4 && v > -2.4 - pts) { lab[i] = L_.CROWN; CR[i] = v; }
+    }
+    const fist = arm(p.fa, true);
+    // the bone sceptre: through its fist, a little skull on top
+    const sa = rad(p.staff), sx = Math.cos(sa), sy = Math.sin(sa), sp = s => [fist[0] + sx * s * Z, fist[1] + sy * s * Z];
+    R.fillSpine(lab, L_.STAFF, R.spine([sp(-14), sp(-4), sp(10), sp(22)], 1.5 * Z, 40), i => lab[i] !== L_.ARM, { T, V });
+    const sk = sp(26.5);
+    for (let y = Math.floor(sk[1] - 7); y <= sk[1] + 7; y++) for (let x = Math.floor(sk[0] - 7); x <= sk[0] + 7; x++) { const i = idx(x, y); if (i >= 0 && Math.hypot((x + 0.5 - sk[0]) / 4.6, (y + 0.5 - sk[1]) / 4.2) <= Z) lab[i] = L_.SKULL; }
+    const lost = R.keep(lab, toPx(0, HIP + 10));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 80 - 4 : -99);
+    return { p, lab, lab0, T, V, HT, BT, BV, CT, CR, DA, DB, gx, gy, toPx, lost, fist, tip, jawTip, skull: sk, knot, eye: at(9.5, -3.2), chest: toPx(5, SH - 8), body: toPx(1, HIP + 8) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, HT, BV, CT, CR, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const tail = z(L_.TAIL), cape = z(L_.CAPE), armB = z(L_.ARM_B), leg = z(L_.LEG), body = z(L_.BODY), belly = z(L_.BELLY), collar = z(L_.COLLAR), head = z(L_.HEAD), jaw = z(L_.JAW), mouth = z(L_.MOUTH), tooth = z(L_.TOOTH), ear = z(L_.EAR), crown = z(L_.CROWN), arm = z(L_.ARM), staff = z(L_.STAFF), skull = z(L_.SKULL);
+    const tuft = i => 0.12 * (vnoise((i % CW) * 0.6, ((i / CW) | 0) * 0.3) - 0.5);
+    paintZone(c, tail, RAMP.pink, i => 0.5 - 0.3 * V[i] - 0.2 * T[i], 0.5);
+    put(c, and(tail, R.mask((x, y, i) => Math.abs(frac(T[i] * 9) - 0.5) < 0.08)), RAMP.pink[1]);
+    // the mantle: crimson velvet, vertical folds, a worn gold hem
+    paintZone(c, cape, RAMP.cape, i => 0.5 + 0.25 * Math.sin(DA[i] * 0.55 + 1) - 0.25 * (1 - CT[i]), 0.55);
+    put(c, and(cape, not(down(cape))), RAMP.gold[2]);
+    paintZone(c, armB, RAMP.fur, () => 0.25, 0.5);
+    paintZone(c, leg, RAMP.fur, i => 0.5 - 0.3 * V[i] + tuft(i), 0.6);
+    put(c, and(leg, R.mask((x, y) => y >= GROUND - 3)), RAMP.pink[2]);
+    paintZone(c, body, RAMP.fur, i => 0.55 - 0.3 * BV[i] + tuft(i), 0.6);
+    paintZone(c, belly, RAMP.fur, i => 0.72 + tuft(i), 0.5);
+    // the ermine: white with black tails
+    paintZone(c, collar, RAMP.ermine, i => 0.6 + 0.08 * (DB[i] - SH), 0.5);
+    put(c, and(collar, R.mask((x, y, i) => Math.abs(frac(DA[i] / 4.2) - 0.5) < 0.09 && Math.abs(DB[i] - SH + 0.6) < 1.6)), K.void1);
+    paintZone(c, head, RAMP.fur, i => 0.66 - 0.32 * V[i] + 0.1 * HT[i] + tuft(i), 0.55);
+    put(c, and(head, R.mask((x, y, i) => HT[i] > 0.92)), RAMP.pink[3]);
+    paintZone(c, jaw, RAMP.fur, () => 0.4, 0.5);
+    put(c, mouth, K.void1);
+    paintZone(c, tooth, RAMP.tooth, () => 0.75, 0.4);
+    paintZone(c, ear, RAMP.pink, () => 0.45, 0.5); put(c, and(ear, or(not(right(ear)), not(down(ear)))), RAMP.fur[3]);
+    // the crown: tarnished gold, a ruby in the middle
+    paintZone(c, crown, RAMP.gold, i => 0.7 + 0.06 * CR[i], 0.45);
+    put(c, and(crown, R.mask((x, y, i) => CR[i] > -0.2)), RAMP.gold[1]);
+    paintZone(c, arm, RAMP.fur, i => 0.65 - 0.3 * V[i], 0.55);
+    paintZone(c, staff, RAMP.bone, i => 0.65 - 0.3 * V[i], 0.5);
+    put(c, and(staff, R.mask((x, y, i) => Math.abs(frac(T[i] * 6) - 0.5) < 0.06)), RAMP.bone[1]);
+    paintZone(c, skull, RAMP.bone, () => 0.8, 0.4);
+    const [skx, sky] = F.skull; for (const dx of [-1.6, 1.0]) { putPx(c, skx + dx, sky - 0.4, K.void1); putPx(c, skx + dx + 1, sky - 0.4, K.void1); }
+    const fig = and(m, not(tail), not(armB), not(mouth), not(tooth), not(staff));
+    R.rims(c, g, m, fig, { topTo: F.gx + 10 });
+    put(c, and(crown, not(up(m))), RAMP.gold[4]);
+    const ek = p.eyes * (1 - p.fade), [ex, ey] = F.eye;
+    if (ek > 0.02) { putPx(c, ex, ey, EYE[4]); addPx(g, ex, ey, LE, 1.0 * ek); putPx(c, ex + 1, ey, EYE[3]); putPx(c, ex, ey + 1, EYE[2]); putPx(c, ex + 1, ey + 1, EYE[1]); addPx(g, ex + 1, ey, LE, 0.5 * ek); }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, EYE[1], EYE[2], LE, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), sn = Math.sin(4 * a);
+    return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), head: [0.6 * Math.max(0, sn), -0.5 * Math.max(0, sn)], ang: 196 + 3 * Math.sin(a), cape: 0.2 * Math.sin(a - 1), tails: [0.1 + 0.1 * s, 0.5, t],
+      fa: A([6, 9], [12, 6 - 0.6 * s]), staff: -96 + 2 * s });
+  }
+  const POSES = {
+    // test pose: Mordisco Real, it lurches forward with the jaws wide open, the sceptre thrown back
+    attack: [{ x: -8, y: 3, lean: 24, head: [-3, 2], ang: 182, jaw: 30, crown: -18, cape: 1, fa: A([2, 8], [-2, 4]), ba: A([4, 8], [10, 10]), staff: -50, tails: [0.6, 0.8, 0.3], legs: [[12, 4], [-6, 0]], eyes: 1.5 }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') R.star4(c, g, F.tip[0] - 4, (F.tip[1] + F.jawTip[1]) / 2, 5, EX);
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { royal_bite: 'attack', tail_whip: 'tail', call_swarm: 'call', plague_fury: 'call', court_feast: 'cast', rally: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.tip }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: erguido y barrigón, respira, olfatea, el manto se mece, el cetro se balancea en su puño y las colas del nudo se retuercen.'],
+      attack: ['Mordisco Real (pose de prueba)', 'Se abalanza con las fauces abiertas y el cetro echado atrás.'] },
+    extra: { TESTS: [['mordisco', 'attack', 0]], SHADOW_RX: 30 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

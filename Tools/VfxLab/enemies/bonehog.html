@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Erizo de Hueso</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #e0402a; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>Erizo de Hueso</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el lomo redondo, las púas de hueso que lo cubren, el hocico puntiagudo con la nariz, el ojo rojo y las patas cortas— es una sola silueta con un único contorno. Cada púa (ángulo, largo y curva) y cada pata se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 144×108 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="bonehog-art">
+/* El Erizo de Hueso drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map:
+   the far legs, the round body (a spine from the rump to the shoulders with its widths), the bone quills that cover its
+   back (each a hooked stroke whose angle, length and curve are written for the frame: they lie flat, bristle or fly
+   off), the pointed snout with its nose, the ear and the near legs. One outline; nothing is tweened or rotated at play
+   time. Two layers: paint and light (the eye). 144x108 cells, it stands on the shadow line (row 104) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 144, CH = 108, GROUND = 104, ROOT_X = 86;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    fur: ramp(['#140e0c', '#241a16', '#382a22', '#4e3c30', '#665042', '#806656']),
+    skin: ramp(['#2a1a1a', '#4a2e2c', '#6e4642', '#94625a']),
+    bone: ramp(['#3a3430', '#625a52', '#8e867a', '#bab2a2', '#e2dccc', '#faf6ea'])
+  };
+  const EYE = ramp(['#4a0a0a', '#8f1a14', '#e0402a', '#ff9a6a', '#ffe0d0']), LE = [1.0, 0.3, 0.2];
+  const BX = { core: K.white, col: RAMP.bone[5], edge: RAMP.bone[3], light: LIGHT.white };
+  const L_ = {}; ['EMPTY', 'LEG_B', 'QUILL_B', 'BODY', 'BELLY', 'SNOUT', 'EAR', 'QUILL', 'LEG'].forEach((k, i) => { L_[k] = i; });
+  const QUILLS = 17;
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y (off the floor); curl: it rolls into a ball (0..1); bristle: the quills stand up (0..1) and lengthen; ql: their
+  // extra length; quiver: a ripple running over them (phase); head [dx, dy]; legs [front near, front far, back near, back
+  // far]: [foot dx, lift]; shot: quills already thrown (count from the top); eyes, flash, fade.
+  const IDLE = { x: 0, y: 0, curl: 0, bristle: 0.25, ql: 0, quiver: 0, head: [0, 0], legs: [[0, 0], [2, 0], [0, 0], [2, 0]], shot: 0, eyes: 1, flash: 0, fade: 0 };
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 - p.y, cu = p.curl, by = gy - 12 - 3 * cu;
+    const empty = i => lab[i] === 0;
+    const leg = ([dx, lift], front, near) => {
+      const top = front ? [gx - 9 + 3 * cu, by + 6] : [gx + 10 - 3 * cu, by + 6], foot = [top[0] - 1 - dx + (near ? 0 : 3) + (front ? 4 : -4) * cu, gy - lift - 5 * cu];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([top, [top[0], lerp(top[1], foot[1], 0.5)], [foot[0] + 1, foot[1] - 1.5], foot], t => lerp(2.8, 1.6, t), 20), near ? null : empty, { T, V });
+      R.stroke(lab, near ? L_.LEG : L_.LEG_B, foot[0], foot[1], Math.PI, 0, 2.4, 1.1, 0.7, near ? null : empty, T);
+    };
+    leg(p.legs[1], true, false); leg(p.legs[3], false, false);
+    // the body: rump to shoulders; a ball when it curls
+    const BS = R.spine([[gx + 16 - 6 * cu, by + 2 - 2 * cu], [gx + 9, by - 9 - 2 * cu], [gx - 6, by - 9 - 2 * cu], [gx - 13 + 5 * cu, by + 1 - 4 * cu]], t => (10 + 3 * cu) * Math.pow(Math.sin(Math.PI * (0.12 + 0.76 * t)), 0.6), 48);
+    R.fillSpine(lab, L_.BODY, BS, null, { T, V });
+    for (let i = 0; i < N; i++) if (lab[i] === L_.BODY && V[i] > 0.55) lab[i] = L_.BELLY;
+    // the quills: rows along the back, each pointing back and up, standing up with `bristle`
+    const qs = [];
+    for (let k = 0; k < QUILLS; k++) {
+      const u = 0.08 + 0.84 * k / (QUILLS - 1), s = BS[Math.round(u * 48)], row = k % 2;
+      const base = [s.x - s.nx * s.r * (0.6 + 0.2 * row), s.y - s.ny * s.r * (0.6 + 0.2 * row)];
+      const up = Math.atan2(-s.ny, -s.nx), back = 0.15;   // the outward normal and the lie towards the rump
+      const lie = up + (1 - p.bristle) * 0.9 * (up > -Math.PI / 2 ? 1 : 0.7) + back;
+      const ang = lie + 0.12 * Math.sin(p.quiver * 2 * Math.PI + k * 0.9);
+      const len = (9 + 3 * Math.sin(k * 2.3) * 0.5 + (row ? -2 : 0)) * (0.8 + 0.35 * p.bristle) + p.ql;
+      qs.push([base, ang, len, k]);
+    }
+    const shotSet = new Set(qs.slice().sort((a, b) => a[0][1] - b[0][1]).slice(0, p.shot).map(q => q[3]));
+    qs.forEach(([base, ang, len, k]) => { if (!shotSet.has(k)) R.stroke(lab, k % 2 ? L_.QUILL_B : L_.QUILL, base[0], base[1], ang, 0.12, len, 1.6, 0.45, k % 2 ? empty : (i => lab[i] !== L_.SNOUT), T); });
+    // the snout: a pointed cone out of the shoulders, the nose at its tip
+    const sh = [gx - 12 + 5 * cu + p.head[0] * 0.3, by + 2 - 4 * cu + p.head[1] * 0.3], tip = [gx - 27 + 10 * cu + p.head[0], by + 6 - 4 * cu + p.head[1]];
+    const ST = new Float32Array(N);
+    R.fillSpine(lab, L_.SNOUT, R.spine([sh, [lerp(sh[0], tip[0], 0.35), sh[1] - 1], [lerp(sh[0], tip[0], 0.75), tip[1] - 2], tip], t => lerp(6.8, 1.6, Math.pow(t, 0.9)), 30), i => lab[i] !== L_.QUILL, { T: ST, V });
+    const ec = [sh[0] + 2, sh[1] - 5.5];
+    for (let y = Math.floor(ec[1] - 3); y <= ec[1] + 3; y++) for (let x = Math.floor(ec[0] - 3); x <= ec[0] + 3; x++) { const i = idx(x, y); if (i >= 0 && Math.hypot(x + 0.5 - ec[0], (y + 0.5 - ec[1]) * 1.2) <= 2.4 && lab[i] !== L_.QUILL) lab[i] = L_.EAR; }
+    leg(p.legs[0], true, true); leg(p.legs[2], false, true);
+    const lost = R.keep(lab, [gx, by]);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 44 - 3 : -99);
+    return { p, lab, lab0, T, ST, V, gx, gy, by, lost, qs, shotSet, tip, eye: [lerp(sh[0], tip[0], 0.32), lerp(sh[1], tip[1], 0.32) - 2.2], chest: [gx - 8, by - 2], body: [gx + 2, by - 3] };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, ST, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const legB = z(L_.LEG_B), qB = z(L_.QUILL_B), body = z(L_.BODY), belly = z(L_.BELLY), snout = z(L_.SNOUT), ear = z(L_.EAR), q = z(L_.QUILL), leg = z(L_.LEG);
+    paintZone(c, legB, RAMP.fur, () => 0.2, 0.5);
+    paintZone(c, body, RAMP.fur, i => 0.45 - 0.3 * V[i] + 0.12 * (vnoise((i % CW) * 0.6, ((i / CW) | 0) * 0.6) - 0.5), 0.6);
+    paintZone(c, belly, RAMP.fur, () => 0.62, 0.5);
+    // the quills: bone, dark at the root, pale at the point; the far row in shadow
+    paintZone(c, qB, RAMP.bone, i => 0.15 + 0.4 * T[i], 0.5);
+    paintZone(c, q, RAMP.bone, i => 0.3 + 0.7 * T[i], 0.5);
+    paintZone(c, snout, RAMP.fur, i => 0.62 - 0.3 * V[i], 0.55);
+    put(c, and(snout, R.mask((x, y, i) => ST[i] > 0.88)), K.void1);   // the nose
+    put(c, and(snout, R.mask((x, y, i) => ST[i] > 0.6 && V[i] > 0.45)), RAMP.skin[2]);
+    paintZone(c, ear, RAMP.skin, () => 0.5, 0.4);
+    paintZone(c, leg, RAMP.skin, i => 0.55 - 0.3 * V[i], 0.5);
+    const fig = and(m, not(legB), not(qB), not(leg));
+    R.rims(c, g, m, fig, { topTo: F.gx + 6 });
+    put(c, and(q, not(up(m)), R.mask((x, y, i) => T[i] > 0.5)), RAMP.bone[5]);
+    const ek = p.eyes * (1 - p.fade), [ex, ey] = F.eye;
+    if (ek > 0.02) { putPx(c, ex, ey, EYE[4]); addPx(g, ex, ey, LE, 1.0 * ek); putPx(c, ex + 1, ey, EYE[2]); addPx(g, ex + 1, ey, LE, 0.5 * ek); putPx(c, ex, ey + 1, EYE[1]); }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, EYE[1], EYE[2], LE, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), sn = Math.sin(4 * a);
+    return withP(IDLE, { y: 0, bristle: 0.25 + 0.12 * Math.max(0, Math.sin(a * 2)), quiver: t * 2, head: [0.8 * Math.max(0, sn), 0.6 * Math.max(0, sn)], curl: 0.04 + 0.04 * s });
+  }
+  const POSES = {
+    // test pose: Lluvia de Púas, it bristles fully and the top quills fly off at the hero
+    quills: [{ y: 1, curl: 0.15, bristle: 1, ql: 2, quiver: 0.3, head: [-1, -1], eyes: 1.5, shot: 4, legs: [[1, 0], [3, 0], [-1, 0], [1, 0]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['quills', 2, false]];
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'quills') {
+      // the thrown quills in flight: bone darts towards the hero
+      let k = 0;
+      F.qs.forEach(([base, ang, len, id]) => {
+        if (!F.shotSet.has(id)) return;
+        const d = 22 + 9 * k++, x0 = base[0] - d * 1.6, y0 = base[1] - 10 + d * 0.25;
+        for (const [qx, qy] of R.line(x0, y0, x0 + 7, y0 - 1.5)) { putPx(c, qx + 0.5, qy + 0.5, RAMP.bone[4]); }
+        putPx(c, x0, y0, K.white); addPx(c === null ? g : g, x0, y0, LIGHT.white, 0.4);
+        R.speedLines(c, g, x0 + 4, y0 - 1, -1, 0.2, 0.7, 7 + k, { count: 2, spread: 1.5, len: [5, 8], start: 6, cols: [RAMP.bone[3], RAMP.bone[2]], light: LIGHT.white });
+      });
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { roll: 'attack', quills: 'quills', bristle: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.tip }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: olfatea con el hocico, respira y una onda recorre las púas, que se erizan un poco y vuelven a bajar.'],
+      quills: ['Lluvia de Púas (pose de prueba)', 'Se eriza del todo y le salen disparadas las púas de arriba contra el héroe.'] },
+    extra: { TESTS: [['púas', 'quills', 0]], SHADOW_RX: 20 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

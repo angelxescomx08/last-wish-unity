@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Sepulturero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #9ee04a; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>Sepulturero</span></h1>
+    <p class="lede">Jefe de Last Wish dibujado con código, con el método de los héroes (uno de los Hermanos Lápida). En cada fotograma la figura entera —el sombrero de ala caída, la cara chupada con ojos de fuego fatuo, el gabán de cuero raído hasta las rodillas, las botas, los dos brazos y la pala que empuña— es una sola silueta con un único contorno. Piernas, faldones, brazos y pala se escriben en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 192×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="gravedigger-art">
+/* El Sepulturero drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   far arm, the far leg, the near leg and boot, the hunched body under the long ragged coat (its skirt swings and drags,
+   written per frame), the scarf, the gaunt head with will-o'-wisp eyes, the drooping hat, the near arm and the shovel
+   (a haft spine and a spade blade, written per frame; both hands hold it). One outline; nothing is tweened or rotated at
+   play time. Two layers: paint and light (the eyes and the grave-light on the blade). 192x124 cells, it stands on the
+   shadow line (row 120) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 192, CH = 124, GROUND = 120, ROOT_X = 116, Z = 1.25;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    coat: ramp(['#140c08', '#22160e', '#342216', '#4a321e', '#624428', '#7c5834']),
+    hat: ramp(['#08070a', '#121014', '#1e1a20', '#2c262e']),
+    skin: ramp(['#3a3a32', '#5a5a4a', '#7e7c66', '#a4a084']),
+    scarf: ramp(['#1a1e12', '#2c3420', '#425030']),
+    haft: ramp(['#1c120c', '#341f12', '#4f3018', '#6c4422']),
+    iron: RAMPS.iron, dirt: ramp(['#1a120c', '#2c2016', '#3e2e20'])
+  };
+  const WISP = ramp(['#16300c', '#2c5a14', '#4e8e22', '#86c840', '#d8f8a0']), LW = [0.45, 0.95, 0.3];
+  const WX = { core: K.white, col: WISP[3], edge: WISP[2], light: LW };
+  const L_ = {}; ['EMPTY', 'ARM_B', 'LEG_B', 'SKIRT', 'LEG', 'COAT', 'SCARF', 'HEAD', 'HAT', 'ARM', 'HAND', 'HAFT', 'SPADE'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y (+ sinks); lean (deg, + forward: it is hunched); hd [dx, dy]; skirt: the coat's skirt swings back (+); fa / ba:
+  // the arms, elbow and hand [u, d] from the shoulder; shovel: the haft's angle (deg, from the near hand to the blade, 90
+  // down) and where the near hand holds it (0 at the blade .. 1 at the grip); legs [near, far]: [step, knee]; eyes;
+  // flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 14, hd: [0, 0], skirt: 0, fa: { e: [5, 9], f: [11, 13] }, ba: { e: [2, 7], f: [6, 2] }, shovel: [96, 0.55], legs: [[7, 2], [-6, 0]], eyes: 1, flash: 0, fade: 0 };
+  const HIP = 30, SH = 54, HC = 61;
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0;
+    const arm = (a, near) => {
+      const sh = toPx(near ? 5 : -5, SH - 3), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], fi[0], 0.25), lerp(el[1], fi[1], 0.25)], fi], t => lerp(3.6, 2.8, t) * Z, 30), near ? null : empty, { T, V });
+      for (let y = Math.floor(fi[1] - 5); y <= fi[1] + 5; y++) for (let x = Math.floor(fi[0] - 5); x <= fi[0] + 5; x++) { const i = idx(x, y); if (i >= 0 && Math.hypot(x + 0.5 - fi[0], y + 0.5 - fi[1]) <= 2.6 * Z && (near || empty(i))) lab[i] = near ? L_.HAND : L_.ARM_B; }
+      return fi;
+    };
+    const bh = arm(p.ba, false);
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 3 : -3, HIP), foot = [gx - step * Z, GROUND - 2.2 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([hip, kn, kn, foot], t => (t < 0.55 ? 3.4 : 3.0) * Z * (near ? 1 : 0.92), 36), near ? null : empty, { T, V });
+      R.stroke(lab, near ? L_.LEG : L_.LEG_B, foot[0] + 2, foot[1], Math.PI, 0, 6 * Z, 2.6, 2.0, near ? null : empty, T);
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      // the long coat: broad at the shoulders, its skirt to the knees, ragged, swinging back
+      if (b > HIP - 16 && b < SH + 2) {
+        const k = (b - HIP) / (SH - HIP), skirt = k < 0, fr = skirt ? 7 - 2.5 * k - p.skirt * 2 * -k : 6.5 + 2 * Math.sin(Math.PI * Math.min(1, k)), bk = skirt ? 8 - 5 * k + p.skirt * 5 * -k : 8 + 1.5 * k;
+        const rag = HIP - 16 + 2.5 * Math.abs(Math.sin(a * 0.8 + p.skirt * 1.5)) + 1.5 * Math.abs(Math.sin(a * 2.1));
+        if (a <= fr && a >= -bk && b > rag) L = skirt && b < HIP - 2 ? L_.SKIRT : L_.COAT;
+      }
+      if (b > SH - 3 && b < SH + 2.6 && Math.abs(a - 1) < 6.2) L = L_.SCARF;
+      const ha = a - 2 - p.hd[0], hb = b - HC + p.hd[1];
+      if ((ha / 4.4) ** 2 + (hb / 5.4) ** 2 <= 1 && hb > -5) L = L_.HEAD;
+      lab[i] = L;
+    }
+    // the hat: a drooping wide brim and a low battered crown
+    const hc = toPx(1.8 + p.hd[0], HC + 3.4 - p.hd[1]);
+    for (let y = Math.floor(hc[1] - 12); y <= hc[1] + 8; y++) for (let x = Math.floor(hc[0] - 18); x <= hc[0] + 18; x++) {
+      const i = idx(x, y); if (i < 0) continue;
+      const [a0, b0] = local(x + 0.5, y + 0.5), u = a0 - 1.8 - p.hd[0], v = b0 - HC - 3.4 + p.hd[1];
+      const brim = Math.abs(u) < 10.5 && v < 1 - 0.035 * u * u + 0.6 && v > -0.6 - 0.035 * u * u;
+      const crown = Math.abs(u + 0.4) < 4.8 && v >= 0 && v < 5.5 - 0.4 * Math.max(0, u - 2);
+      if (brim || crown) lab[i] = L_.HAT;
+    }
+    const hand = arm(p.fa, true);
+    // the shovel: the haft through the near hand (and the far hand), the spade at its end
+    const an = rad(p.shovel[0]), ux = Math.cos(an), uy = Math.sin(an), nx = -uy, ny = ux, len = 46, hold = p.shovel[1];
+    const hp = s => [hand[0] + ux * (hold * len - s) * Z, hand[1] + uy * (hold * len - s) * Z];
+    R.fillSpine(lab, L_.HAFT, R.spine([hp(0), hp(len * 0.35), hp(len * 0.7), hp(len)], 1.3 * Z, 48), i => lab[i] !== L_.HAND, { T, V });
+    R.stroke(lab, L_.HAFT, hp(len)[0], hp(len)[1], Math.atan2(ny, nx), 0, 2.5 * Z, 1.2, 1.2, null);   // the D grip
+    const sp = hp(0), SB = new Float32Array(N);
+    for (let y = Math.floor(sp[1] - 16); y <= sp[1] + 16; y++) for (let x = Math.floor(sp[0] - 16); x <= sp[0] + 16; x++) {
+      const i = idx(x, y); if (i < 0) continue;
+      const dx = (x + 0.5 - sp[0]) / Z, dy = (y + 0.5 - sp[1]) / Z, u = -(dx * ux + dy * uy), v = dx * nx + dy * ny;   // u: from the haft's end towards the tip
+      if (u > -9.5 && u < 1 && Math.abs(v) < 4.6 - (u < -6 ? (-6 - u) * 1.0 : 0)) { lab[i] = L_.SPADE; SB[i] = -u; }
+    }
+    const lost = R.keep(lab, toPx(0, HIP + 10));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 90 - 4 : -99);
+    const tip = [sp[0] + ux * 9.5 * Z, sp[1] + uy * 9.5 * Z];
+    return { p, lab, lab0, T, V, DA, DB, SB, gx, gy, toPx, lost, hand, tip, spade: sp, eyes: [toPx(4.6 + p.hd[0], HC + 0.8 - p.hd[1]), toPx(2.0 + p.hd[0], HC + 1.0 - p.hd[1])], chest: toPx(3, SH - 8), body: toPx(0, HIP + 8) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB, SB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const armB = z(L_.ARM_B), legB = z(L_.LEG_B), skirt = z(L_.SKIRT), leg = z(L_.LEG), coat = z(L_.COAT), scarf = z(L_.SCARF), head = z(L_.HEAD), hat = z(L_.HAT), arm = z(L_.ARM), hand = z(L_.HAND), haft = z(L_.HAFT), spade = z(L_.SPADE);
+    const ek = p.eyes * (1 - p.fade);
+    paintZone(c, or(armB, legB), RAMP.coat, () => 0.2, 0.5);
+    paintZone(c, leg, RAMP.hat, i => 0.6 - 0.3 * V[i], 0.5);
+    // the coat: worn leather, patched, the dirt of the graves along its hem
+    paintZone(c, coat, RAMP.coat, i => 0.5 + 0.03 * DA[i] + 0.012 * (DB[i] - 40) + 0.1 * (vnoise(DA[i] * 0.4, DB[i] * 0.3) - 0.5), 0.55);
+    paintZone(c, skirt, RAMP.coat, i => 0.4 + 0.03 * DA[i] + 0.15 * Math.sin(DA[i] * 0.9), 0.55);
+    put(c, and(or(coat, skirt), R.mask((x, y, i) => DB[i] < HIP - 10 + 2 * vnoise(DA[i] * 0.5, 3))), RAMP.dirt[2]);
+    put(c, and(coat, R.mask((x, y, i) => Math.abs(DA[i] - 3.5) < 0.5 && DB[i] > HIP - 4)), RAMP.coat[1]);   // the front edge
+    put(c, and(coat, R.mask((x, y, i) => Math.abs(DB[i] - HIP - 1) < 0.9)), RAMP.hat[2]);   // the belt
+    paintZone(c, scarf, RAMP.scarf, i => 0.5 + 0.1 * Math.sin(DA[i]), 0.5);
+    paintZone(c, head, RAMP.skin, i => 0.55 + 0.05 * DA[i], 0.5);
+    put(c, and(head, R.mask((x, y, i) => DA[i] < 1.2 && DB[i] < HC + 1)), RAMP.skin[0]);   // the hollow cheek
+    paintZone(c, hat, RAMP.hat, () => 0.5, 0.5); put(c, and(hat, not(down(hat))), RAMP.hat[3]);
+    paintZone(c, arm, RAMP.coat, i => 0.7 - 0.3 * V[i], 0.5);
+    paintZone(c, hand, RAMP.skin, () => 0.5, 0.4);
+    put(c, and(or(coat, scarf, leg), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, haft, RAMP.haft, i => 0.6 - 0.3 * V[i], 0.5);
+    paintZone(c, spade, RAMP.iron, i => 0.55 + 0.04 * SB[i], 0.5);
+    put(c, and(spade, R.mask((x, y, i) => SB[i] > 8.3)), RAMP.iron[5]);   // the worn edge
+    put(c, and(spade, R.mask((x, y, i) => SB[i] < 2.5 && B[i] < 0.5)), RAMP.dirt[1]);
+    const fig = and(m, not(armB), not(legB), not(haft));
+    R.rims(c, g, m, fig, { topTo: F.gx + 8 });
+    // the eyes: will-o'-wisps sunk in the shadow of the brim
+    F.eyes.forEach(([ex, ey], k) => {
+      for (const [dx, dy] of [[0, 0], [-1, 0], [0, 1], [-1, 1]]) { const i = idx(ex + dx, ey + dy); if (i >= 0 && lab[i] === L_.HEAD) putPx(c, ex + dx, ey + dy, K.void1); }
+      if (ek > 0.02 && lab[idx(ex, ey)] === L_.HEAD) { putPx(c, ex, ey, WISP[4]); addPx(g, ex, ey, LW, (k ? 0.6 : 1.1) * ek); putPx(c, ex - 1, ey, WISP[2]); addPx(g, ex - 1, ey, LW, 0.4 * ek); }
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, WISP[1], WISP[2], LW, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 14 + 1.5 * s, hd: [0, 0.4 * s], skirt: 0.2 * Math.sin(a - 1), eyes: 1 + 0.2 * Math.sin(a * 3), fa: A([5, 9], [11, 13 - 0.5 * s]), shovel: [96 + Math.round(s), 0.55] });
+  }
+  const POSES = {
+    // test pose: Palazo, the shovel swung up over its shoulder before it comes down on the hero
+    attack: [{ y: 1, lean: 4, hd: [0, -0.5], skirt: -0.4, fa: A([3, -5], [5, -12]), ba: A([0, -3], [1, -8]), shovel: [-35, 0.4], legs: [[9, 2], [-7, 0]], eyes: 1.6 }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') R.star4(c, g, F.tip[0], F.tip[1], 4, WX);
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { shovel: 'attack', shovel_heavy: 'attack', slab: 'attack', requiem: 'requiem', dig_in: 'dig', dig_grave: 'dig', exhume: 'dig', grief: 'cast', stunned: 'stun', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tip }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: encorvado sobre la pala clavada delante, respira, el gabán se mece y le laten los ojos de fuego fatuo bajo el sombrero.'],
+      attack: ['Palazo (pose de prueba)', 'Se echa la pala al hombro antes de descargarla sobre el héroe.'] },
+    extra: { TESTS: [['palazo', 'attack', 0]], SHADOW_RX: 22 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>
