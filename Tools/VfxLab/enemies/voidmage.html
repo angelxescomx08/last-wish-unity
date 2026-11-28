@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Arcanista del Vacío</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -146,22 +145,138 @@
     return withP(IDLE, { bow: 1 + 0.7 * s, sway: 0.3 * Math.sin(a - 1), hood: 0.2 * Math.sin(a - 0.6), eyes: 1 + 0.25 * Math.sin(a * 3), orb: [3.6 + 0.3 * Math.sin(a * 2), 0.5 + 0.3 * Math.sin(a * 2)],
       fa: SL([[3, SH - 1], [6, SH - 6], [9, SH - 8 + 0.6 * s], [11, SH - 7 + 0.9 * s]], WF, 1, [0, -0.5 * Math.sin(a - 0.8)]) });
   }
+  // Every action frame is its own drawing: the hunch, the hem, the hood's point, both sleeves (four spine points, their
+  // widths, sag and drag) and the orb's size and glow are written for that frame.
+  const OUT = (r, b) => SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 1]], [2.9, 2.5, 3.3], r, b);
+  const UP = SL([[3, SH - 1], [4, SH + 4], [4, SH + 9], [3, SH + 13]], [3.0, 2.6, 3.4], 1.2);
+  const UPB = SL([[-3, SH - 1], [-4, SH + 4], [-3, SH + 9], [-1, SH + 12]], [2.8, 2.5, 3.1], 1.2);
   const POSES = {
-    // test pose: Orbe del Vacío, it thrusts the swollen orb at the hero
-    attack: [{ x: -2, bow: 5, sway: -0.6, hood: 0.8, eyes: 1.8, orb: [4.6, 1.2], fa: SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 1]], [2.9, 2.5, 3.3], 0.4, [-1.5, 0.8]) }]
+    // Orbe del Vacío: it draws the orb in to its chest and feeds it until it swells, then thrusts its palm at the hero and
+    // the orb flies off it, striking on frame 5; a new one gathers on the palm
+    attack: [
+      { bow: 2, eyes: 1.2, orb: [4, 0.7], fa: SL([[3, SH - 1], [4, SH - 6], [6, SH - 9], [8, SH - 9]], WF) },
+      { x: 1, bow: 0, sway: 0.3, hood: -0.2, eyes: 1.4, orb: [4.6, 0.9], fa: SL([[3, SH - 1], [3, SH - 4], [4, SH - 5], [6, SH - 4]], WF, 1.1, [0.5, 0]) },
+      { x: 1, bow: -1, sway: 0.4, hood: -0.4, eyes: 1.6, orb: [5.2, 1.1], fa: SL([[3, SH - 1], [3, SH + 1], [4, SH + 3], [6, SH + 4]], WF, 1.1, [0.6, 0]) },
+      { x: -1, bow: 3, sway: -0.3, hood: 0.4, eyes: 1.8, orb: [5, 1.2], fa: SL([[3, SH - 1], [7, SH - 1], [11, SH], [14, SH + 1]], [2.9, 2.6, 3.4], 0.6, [-1, 0.5]) },
+      { x: -2, bow: 5, sway: -0.6, hood: 0.8, eyes: 1.9, orb: [2.4, 1.2], fa: OUT(0.4, [-1.5, 0.8]) },
+      { x: -2, bow: 5, sway: -0.7, hood: 0.9, eyes: 2, orb: [0, 1], fa: OUT(0.5, [-0.5, 0.4]) },
+      { x: -2, bow: 4, sway: -0.5, hood: 0.7, eyes: 1.7, orb: [1.4, 0.5], fa: OUT(0.8, [0.6, -0.2]) },
+      { x: -1, bow: 3, sway: -0.2, hood: 0.3, eyes: 1.4, orb: [2.4, 0.5], fa: SL([[3, SH - 1], [6, SH - 4], [9, SH - 6], [12, SH - 6]], WF, 1, [0.6, -0.3]) },
+      { bow: 1.5, eyes: 1.2, orb: [3.2, 0.5], fa: SL([[3, SH - 1], [6, SH - 6], [9, SH - 8], [11, SH - 7.5]], WF) }
+    ],
+    // Drenar Maná: it reaches out with its palm open and pulls a stream of the hero's mana into it (the drain lands on
+    // frame 5); the orb swells as it drinks, and it draws its hand back
+    drain: [
+      { bow: 2, eyes: 1.3, orb: [3.4, 0.6], fa: SL([[3, SH - 1], [6, SH - 4], [10, SH - 5], [13, SH - 4]], WF, 0.8, [-0.5, 0]) },
+      { x: -1, bow: 4, sway: -0.3, hood: 0.4, eyes: 1.6, orb: [3, 0.7], fa: OUT(0.6, [-1, 0.4]) },
+      { x: -2, bow: 5, sway: -0.5, hood: 0.6, eyes: 1.8, orb: [3.1, 0.9], fa: OUT(0.6, [-0.4, 0.2]) },
+      { x: -2, bow: 5, sway: -0.5, hood: 0.7, eyes: 2, orb: [3.4, 1.1], fa: OUT(0.7, [0, 0]) },
+      { x: -2, bow: 5.5, sway: -0.6, hood: 0.7, eyes: 2.1, orb: [3.8, 1.3], fa: OUT(0.6, [0.2, 0.2]) },
+      { x: -2, bow: 6, sway: -0.6, hood: 0.8, eyes: 2.3, orb: [4.3, 1.5], fa: OUT(0.6, [0, 0.4]) },
+      { x: -2, bow: 6, sway: -0.5, hood: 0.8, eyes: 2.2, orb: [4.7, 1.4], fa: OUT(0.7, [0.2, 0.2]) },
+      { x: -2, bow: 5.5, sway: -0.4, hood: 0.7, eyes: 2, orb: [5, 1.2], fa: OUT(0.7, [0, 0]) },
+      { x: -1, bow: 4, sway: -0.2, hood: 0.4, eyes: 1.6, orb: [4.6, 1], fa: SL([[3, SH - 1], [7, SH - 3], [11, SH - 4], [14, SH - 3]], WF, 0.9, [0.8, -0.3]) },
+      { bow: 2, eyes: 1.3, orb: [4, 0.7], fa: SL([[3, SH - 1], [6, SH - 6], [9, SH - 8], [11, SH - 7]], WF, 1, [0.4, -0.3]) }
+    ],
+    // Barrera Arcana: it lifts the orb and its other hand over its hood; a hexagon of violet light draws itself round it and
+    // holds, and it lowers its hands again
+    cast: [
+      { bow: 1, eyes: 1.2, orb: [3.8, 0.7], fa: SL([[3, SH - 1], [5, SH - 4], [7, SH - 5], [9, SH - 3]], WF) },
+      { bow: 0, hood: -0.3, eyes: 1.4, orb: [4, 0.9], fa: SL([[3, SH - 1], [4, SH + 1], [5, SH + 4], [5, SH + 7]], WF, 1.1), ba: SL([[-3, SH - 1], [-5, SH - 2], [-5, SH], [-4, SH + 3]], WB, 1.1) },
+      { bow: -1.5, hood: -0.6, sway: 0.3, eyes: 1.7, orb: [4.4, 1.1], fa: UP, ba: UPB },
+      { bow: -2, hood: -0.7, sway: 0.4, eyes: 2, orb: [4.6, 1.3], fa: UP, ba: UPB },
+      { bow: -2, hood: -0.8, sway: 0.5, eyes: 2.2, orb: [4.8, 1.5], fa: UP, ba: UPB },
+      { bow: -2, hood: -0.8, sway: 0.4, eyes: 2.2, orb: [4.8, 1.5], fa: UP, ba: UPB },
+      { bow: -2, hood: -0.7, sway: 0.5, eyes: 2.1, orb: [4.6, 1.4], fa: UP, ba: UPB },
+      { bow: -1.5, hood: -0.6, sway: 0.3, eyes: 1.9, orb: [4.4, 1.2], fa: UP, ba: UPB },
+      { bow: 0, hood: -0.3, eyes: 1.6, orb: [4, 1], fa: SL([[3, SH - 1], [4, SH + 1], [5, SH + 4], [5, SH + 7]], WF, 1.1), ba: SL([[-3, SH - 1], [-5, SH - 2], [-5, SH], [-4, SH + 3]], WB, 1.1) },
+      { bow: 1, eyes: 1.3, orb: [3.8, 0.7], fa: SL([[3, SH - 1], [5, SH - 5], [8, SH - 7], [10, SH - 6]], WF) },
+      { bow: 1, eyes: 1.1, orb: [3.6, 0.5], fa: SL([[3, SH - 1], [6, SH - 6], [9, SH - 8], [11, SH - 7]], WF) }
+    ],
+    // struck: it doubles back with the hood thrown back and the hem flying forward, the orb flickering; it hunches again
+    hurt: [
+      { x: 3, bow: -2, sway: -0.7, hood: -0.8, flash: 0.85, eyes: 1.4, orb: [2.6, 1.2], fa: SL([[3, SH - 1], [5, SH - 4], [7, SH - 5], [9, SH - 4]], WF, 1, [1, 0]) },
+      { x: 4, bow: -1, sway: -0.5, hood: -0.6, flash: 0.4, eyes: 1.2, orb: [3, 0.8], fa: SL([[3, SH - 1], [5, SH - 5], [8, SH - 7], [10, SH - 6]], WF, 1, [0.8, 0]) },
+      { x: 3, bow: 0, sway: -0.2, hood: -0.3, flash: 0.12, orb: [3.3, 0.6] },
+      { x: 2, bow: 0.5, sway: 0.1, orb: [3.5, 0.5] },
+      { x: 1, bow: 0.8 },
+      { x: 0.5, bow: 1 }
+    ],
+    // the death: struck, it reels, the orb bursts on its palm and the void it held opens under its feet; it folds over and
+    // sinks into it, its eyes going out, and what is left comes undone from the floor up
+    death: [
+      { x: 3, bow: -2, sway: -0.7, hood: -0.8, flash: 0.9, eyes: 1.4, orb: [2.6, 1.4] },
+      { x: 4, bow: -3, sway: -0.9, hood: -1, flash: 0.3, eyes: 1.1, orb: [0, 0], fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 13], [5, SH - 17]], WF, 1.2) },
+      { x: 4, sink: 1, bow: 1, sway: -0.3, eyes: 0.9, orb: [0, 0], fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 14], [4, SH - 18]], WF, 1.2) },
+      { x: 4, sink: 3, bow: 5, sway: 0.2, hood: 0.4, eyes: 0.7, orb: [0, 0], fa: SL([[3, SH - 1], [5, SH - 8], [6, SH - 14], [6, SH - 18]], WF, 1.2) },
+      { x: 4, sink: 5, bow: 9, sway: 0.4, hood: 0.8, eyes: 0.5, orb: [0, 0], fa: SL([[3, SH - 1], [6, SH - 8], [8, SH - 13], [9, SH - 16]], WF, 1.2) },
+      { x: 4, sink: 7, bow: 12, sway: 0.4, hood: 1, eyes: 0.3, orb: [0, 0], fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2) },
+      { x: 4, sink: 8, bow: 13, sway: 0.3, hood: 1.1, eyes: 0.1, orb: [0, 0], fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2) },
+      { x: 4, sink: 8, bow: 13, sway: 0.3, hood: 1.1, eyes: 0, orb: [0, 0], fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2) }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['drain', 11, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 5, DRAIN = 5;
+  const SPARK = { hot: VOID[5], col: VOID[4], dark: VOID[2], light: LV, gain: 0.7 };
+  /** A void orb in flight: black core, a violet rim that turns and a short trail. */
+  function voidBall(c, g, x, y, r, k, t) {
+    for (let yy = Math.floor(y - r - 1); yy <= y + r + 1; yy++) for (let xx = Math.floor(x - r - 1); xx <= x + r + 1; xx++) {
+      const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y); if (d > r) continue;
+      putPx(c, xx, yy, d > r - 1.2 ? ((Math.atan2(yy - y, xx - x) / 6.28 + t * 2) % 1 < 0.5 ? VOID[4] : VOID[3]) : VOID[0], k); addPx(g, xx, yy, LV, (d > r - 1.2 ? 0.6 : 0.15) * k);
+    }
+    for (let s = r; s < r + 10; s += 0.5) { putPx(c, x + s, y + Math.sin(s) * 0.6, VOID[3], k * (1 - (s - r) / 10)); addPx(g, x + s, y, LV, 0.3 * k * (1 - (s - r) / 10)); }
+  }
+  /** A hexagon of violet light round the figure (the arcane barrier), drawn k of the way round. */
+  function hexWard(c, g, cx, cy, r, k, a) {
+    const V6 = Array.from({ length: 7 }, (_, j) => [cx + Math.cos(j * Math.PI / 3 + Math.PI / 6) * r, cy + Math.sin(j * Math.PI / 3 + Math.PI / 6) * r * 1.15]);
+    for (let j = 0; j < 6; j++) {
+      const e = clamp01(k * 6 - j); if (e <= 0) break;
+      const [x0, y0] = V6[j], [x1, y1] = V6[j + 1];
+      for (let s = 0; s <= e; s += 0.02) { const x = lerp(x0, x1, s), y = lerp(y0, y1, s); putPx(c, x, y, VOID[4], a); addPx(g, x, y, LV, 0.6 * a); }
+      R.star4(c, g, x0, y0, 2, VX);
+    }
+  }
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'death' && f >= 1 && f <= 11) R.hole(c, F.gx + 1, 18, [0.4, 0.8, 1, 1, 1, 1, 1, 0.9, 0.7, 0.45, 0.2][f - 1], { lip: VOID[3], dark: VOID[0] });
     paint(c, g, F, t);
-    if (name === 'attack') { R.star4(c, g, F.orb[0] - 4, F.orb[1], 6, VX); R.ring(c, g, F.orb[0], F.orb[1], 9, 0.8, 9, { col: VOID[3], light: LV }); }
+    const handAt = (clip, sf) => figure(withP(IDLE, POSES[clip][sf])).hand;
+    if (name === 'attack') {
+      const H = handAt('attack', 4);
+      if (f === 4) voidBall(c, g, H[0] - 14, H[1] - 6, 5, 1, t);
+      if (f === STRIKE) { voidBall(c, g, H[0] - 30, H[1] - 6, 5, 1, t); R.star4(c, g, H[0] - 32, H[1] - 6, 7, VX); R.ring(c, g, H[0] - 32, H[1] - 6, 9, 1, 9, { col: VOID[3], light: LV }); }
+      if (f === STRIKE + 1) R.ring(c, g, H[0] - 32, H[1] - 6, 13, 0.6, 13, { col: VOID[2], light: LV });
+      R.sparks(c, g, H[0] - 32, H[1] - 6, f - STRIKE + 0.6, 21, 9, 2, Math.PI, 1.4, SPARK);
+    } else if (name === 'drain') {
+      if (f >= 1 && f <= 8) {
+        const H = F.hand;
+        for (let k = 0; k < 4; k++) { const ph = frac(f / 4 + k / 4); for (let s = 0; s < 1; s += 0.06) { const x = lerp(H[0] - 40, H[0] - 2, s), y = H[1] - 2 + Math.sin(s * 9 + k * 1.6 + f) * 3 * (1 - s); if (Math.abs(s - ph) < 0.18) { putPx(c, x, y, s > 0.7 ? VOID[5] : VOID[4]); addPx(g, x, y, LV, 0.5); } } }
+        if (f === DRAIN) { R.star4(c, g, H[0] - 40, H[1] - 2, 6, VX); R.star4(c, g, F.orb[0], F.orb[1], 4, VX); }
+      }
+    } else if (name === 'cast') {
+      const k = f < 2 ? 0 : f <= 4 ? (f - 1) / 3 : 1, a = f >= 9 ? (11 - f) / 3 : 1;
+      if (k > 0) hexWard(c, g, F.gx - 2, F.base - 34, 30, k, a);
+      if (f >= 2 && f <= 8) R.motes(c, g, frac((f - 2) / 7), 31, 10, [F.gx - 30, F.base - 70, F.gx + 26, F.base - 4], { cols: [VOID[4], VOID[3]], lights: [LV, LV], gain: 0.5 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, VX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2, -0.3, 0.9, SPARK);
+      if (name === 'death' && f === 1) { const o = figure(withP(IDLE, POSES.death[0])).orb; R.star4(c, g, o[0], o[1], 7, VX); R.ring(c, g, o[0], o[1], 8, 1, 8, { col: VOID[3], light: LV }); }
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 71, 8, [F.gx - 20, GROUND - 30, F.gx + 20, GROUND - 2], { cols: [VOID[4], VOID[3]], lights: [LV, LV], gain: 0.45 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { void_orb: 'attack', mana_drain: 'drain', arcane_barrier: 'cast', vengeance: 'cast' } },
+    EVENTS: { attack: { strikes: [STRIKE] }, drain: { strikes: [DRAIN] } }, META: { moves: { void_orb: 'attack', mana_drain: 'drain', arcane_barrier: 'cast', vengeance: 'cast' } },
     points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.orb }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: el orbe del vacío late sobre su palma; el bajo de la túnica se abre a un vacío estrellado que se mueve y le brillan los ojos violetas.'],
-      attack: ['Orbe del Vacío (pose de prueba)', 'Adelanta el orbe hinchado hacia el héroe.'] },
-    extra: { TESTS: [['orbe', 'attack', 0]], SHADOW_RX: 13 }
+      attack: ['Orbe del Vacío', 'Recoge el orbe contra el pecho y lo alimenta hasta que se hincha; luego adelanta la palma y el orbe sale volando y golpea en el fotograma 6. En la palma se forma otro.'],
+      drain: ['Drenar Maná', 'Tiende la palma abierta y arrastra hacia ella un chorro del maná del héroe (el drenaje entra en el fotograma 6); el orbe crece mientras bebe y retira la mano.'],
+      cast: ['Barrera Arcana', 'Alza el orbe y la otra mano por encima de la capucha; a su alrededor se dibuja un hexágono de luz violeta que se sostiene, y baja las manos.'],
+      hurt: ['Daño', 'Se dobla hacia atrás con la capucha echada atrás y el bajo hacia delante mientras el orbe parpadea; vuelve a encorvarse.'],
+      death: ['Muerte', 'Se tambalea, el orbe le revienta en la palma y el vacío que guardaba se abre bajo sus pies; se dobla y se hunde en él mientras se le apagan los ojos, y lo que queda se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 13 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Cazador Glacial</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -99,7 +98,7 @@
     tips.forEach(tp => { for (const [x, y] of R.line(Math.floor(tp[0]), Math.floor(tp[1]), Math.floor(nut[0]), Math.floor(nut[1]))) { const i = idx(x, y); if (i >= 0 && lab[i] === 0 && y < GROUND - 1) lab[i] = L_.STRING; } });
     if (p.bow[2]) R.stroke(lab, L_.BOLT, nut[0], nut[1], ca, 0, (7 * dr + 1.5) * Z, 0.9, 0.5, i => lab[i] !== L_.HAND && above(i));
     const lost = R.keep(lab, toPx(0, HIP + 8));
-    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 60 - 4 : -99);
     const face = toPx(FO[0] + 1.4 + p.hd[0], HC + FO[1] + 0.8 - p.hd[1]);
     return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, muzzle: cp(13 + 5), face, chest: toPx(2, SH - 8), body: toPx(0, HIP + 8) };
   }
@@ -147,25 +146,119 @@
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 4 + 0.8 * s, hd: [0, 0.3 * s], flare: 0.2 * Math.sin(a - 1), eyes: 1 + 0.25 * Math.sin(a * 3), fa: A([3, 9], [7, 16 - 0.4 * s]), bow: [162 + 2 * s, 1, true] });
   }
+  // Every action frame is its own drawing: the lean and the stance, the hood, the coat's hem, both arms (elbow and
+  // mitten), the crossbow's aim, how far its string is spanned and whether a bolt sits in it are written for that frame.
+  const AIM = { lean: -2, hd: [0.6, 0], fa: A([6, 3], [6, 6]), ba: A([4, 4], [14, 5]), legs: [[8, 2], [-7, 0]] };
+  const LOOSE = { x: 1, lean: -4, hd: [0.8, -0.4], flare: -0.3, fa: A([6, 2], [5, 5]), ba: A([4, 3], [13, 4]), legs: [[8, 2], [-7, 0]] };
+  const SPAN = { lean: 6, hd: [0, 0.6], fa: A([4, 7], [7, 11]), ba: A([3, 7], [6, 12]), legs: [[7, 2], [-6, 0]] };
   const POSES = {
-    // test pose: Jabalina de Hielo, the crossbow at its shoulder, the bolt just loosed and the string slack
-    attack: [{ x: 1, lean: -2, hd: [0.6, 0], flare: -0.3, eyes: 1.8, fa: A([6, 3], [6, 6]), ba: A([4, 4], [14, 5]), bow: [181, 0.1, false], legs: [[8, 2], [-7, 0]] }]
+    // Jabalina de Hielo: it brings the crossbow up to its shoulder, aims, and looses an ice bolt that strikes the hero on
+    // frame 5; it lowers the crossbow, spans it again and lays a new bolt in it
+    attack: [
+      { lean: 2, eyes: 1.2, fa: A([4, 6], [6, 10]), bow: [168, 1, true] },
+      { lean: 0, eyes: 1.4, fa: A([5, 4], [6, 7]), ba: A([3, 5], [10, 7]), bow: [176, 1, true] },
+      { ...AIM, eyes: 1.7, bow: [180, 1, true] },
+      { ...AIM, eyes: 2, bow: [181, 1, true] },
+      { ...LOOSE, eyes: 2, bow: [178, 0.1, false] },
+      { ...LOOSE, x: 0.5, eyes: 1.8, bow: [180, 0.1, false] },
+      { lean: 0, hd: [0.4, 0], eyes: 1.5, fa: A([5, 4], [6, 8]), ba: A([3, 5], [10, 8]), bow: [170, 0.1, false] },
+      { ...SPAN, eyes: 1.3, bow: [130, 0.5, false] },
+      { ...SPAN, eyes: 1.2, bow: [134, 1, false] },
+      { lean: 4, eyes: 1.1, fa: A([3, 8], [7, 14]), bow: [150, 1, true] }
+    ],
+    // Ráfaga de Virotes: it shoulders the crossbow and looses three bolts as fast as it can span it, striking on frames 3,
+    // 6 and 9; then it lowers it
+    volley: [
+      { lean: 1, eyes: 1.3, fa: A([5, 4], [6, 7]), ba: A([3, 5], [10, 7]), bow: [174, 1, true] },
+      { ...AIM, eyes: 1.7, bow: [180, 1, true] },
+      { ...AIM, eyes: 1.9, bow: [181, 1, true] },
+      { ...LOOSE, eyes: 2, bow: [178, 0.1, false] },
+      { ...AIM, lean: 0, eyes: 1.8, bow: [176, 0.7, false] },
+      { ...AIM, eyes: 1.9, bow: [181, 1, true] },
+      { ...LOOSE, eyes: 2, bow: [178, 0.1, false] },
+      { ...AIM, lean: 0, eyes: 1.8, bow: [176, 0.7, false] },
+      { ...AIM, eyes: 2, bow: [181, 1, true] },
+      { ...LOOSE, x: 2, eyes: 2.1, bow: [177, 0.1, false] },
+      { lean: 2, hd: [0.3, 0], eyes: 1.4, fa: A([4, 6], [6, 10]), ba: A([3, 6], [8, 10]), bow: [164, 0.2, false] }
+    ],
+    // Acecho en la Nieve: it drops into a crouch and pulls its hood low while a flurry of snow whirls up round it and hides
+    // it; it holds there, only its eyes showing, and rises again
+    cast: [
+      { y: 1, lean: 8, hd: [0, 0.6], eyes: 1.1, flare: 0.2, fa: A([3, 8], [6, 13]), legs: [[7, 3], [-6, 1]] },
+      { y: 3, lean: 14, hd: [0, 1.2], eyes: 1, flare: 0.4, fa: A([3, 7], [6, 11]), bow: [150, 1, true], legs: [[8, 5], [-6, 3]] },
+      { y: 6, lean: 20, hd: [0, 1.8], eyes: 0.9, flare: 0.6, fa: A([3, 6], [6, 9]), bow: [148, 1, true], legs: [[9, 7], [-6, 5]] },
+      { y: 7, lean: 22, hd: [0, 2], eyes: 1.4, flare: 0.5, fa: A([3, 6], [6, 9]), bow: [148, 1, true], legs: [[9, 8], [-6, 6]] },
+      { y: 7, lean: 23, hd: [0, 2], eyes: 1.8, flare: 0.4, fa: A([3, 6], [6, 9]), bow: [148, 1, true], legs: [[9, 8], [-6, 6]] },
+      { y: 7, lean: 22, hd: [0, 2], eyes: 2, flare: 0.5, fa: A([3, 6], [6, 9]), bow: [149, 1, true], legs: [[9, 8], [-6, 6]] },
+      { y: 7, lean: 23, hd: [0, 2], eyes: 2, flare: 0.4, fa: A([3, 6], [6, 9]), bow: [148, 1, true], legs: [[9, 8], [-6, 6]] },
+      { y: 7, lean: 22, hd: [0, 2], eyes: 1.8, flare: 0.5, fa: A([3, 6], [6, 9]), bow: [148, 1, true], legs: [[9, 8], [-6, 6]] },
+      { y: 5, lean: 17, hd: [0, 1.4], eyes: 1.5, flare: 0.3, fa: A([3, 7], [6, 11]), bow: [152, 1, true], legs: [[8, 6], [-6, 4]] },
+      { y: 2, lean: 10, hd: [0, 0.6], eyes: 1.3, flare: 0.1, fa: A([3, 8], [7, 13]), bow: [158, 1, true], legs: [[7, 3], [-6, 1]] },
+      { lean: 5, eyes: 1.1, fa: A([3, 9], [7, 15]), bow: [161, 1, true] }
+    ],
+    // struck: it rocks back with a flash, the hood thrown back and the hem flying; it stands again
+    hurt: [
+      { x: 3, lean: -3, hd: [1, -1], flare: -0.8, flash: 0.85, eyes: 1.4, fa: A([3, 8], [6, 14]), bow: [150, 1, true], legs: [[4, 2], [-8, 0]] },
+      { x: 4, lean: -2, hd: [1, -0.5], flare: -0.6, flash: 0.4, eyes: 1.3, fa: A([3, 8], [6, 15]), bow: [154, 1, true], legs: [[4, 2], [-8, 0]] },
+      { x: 3, lean: 0, flare: -0.2, flash: 0.12, bow: [158, 1, true] },
+      { x: 2, lean: 2, flare: 0.1 },
+      { x: 1, lean: 3 },
+      { x: 0.5, lean: 3.6 }
+    ],
+    // the death: struck, it reels, the crossbow slips and hangs from its mitten; its knees give and it slumps over them, the
+    // cold light of its eyes goes out and it comes undone from the floor up like drifted snow
+    death: [
+      { x: 3, lean: -3, hd: [1, -1], flare: -0.9, flash: 0.9, eyes: 1.5, bow: [150, 1, true], legs: [[4, 2], [-8, 0]] },
+      { x: 4, lean: -6, hd: [1, -2], flare: -1, flash: 0.3, eyes: 1.2, fa: A([3, 9], [5, 17]), bow: [110, 1, true], legs: [[4, 2], [-8, 0]] },
+      { x: 4, y: 3, lean: 2, flare: -0.4, eyes: 1, fa: A([4, 9], [7, 16]), bow: [100, 1, false], legs: [[6, 5], [-6, 4]] },
+      { x: 4, y: 7, lean: 10, eyes: 0.8, fa: A([5, 8], [9, 14]), bow: [96, 1, false], legs: [[7, 8], [-5, 7]] },
+      { x: 4, y: 11, lean: 18, hd: [0, 1], flare: 0.3, eyes: 0.6, fa: A([6, 7], [11, 12]), bow: [100, 1, false], legs: [[8, 10], [-4, 9]] },
+      { x: 4, y: 13, lean: 24, hd: [0, 2], flare: 0.4, eyes: 0.35, fa: A([6, 6], [12, 10]), bow: [104, 1, false], legs: [[8, 11], [-4, 10]] },
+      { x: 4, y: 14, lean: 28, hd: [0, 2.5], flare: 0.4, eyes: 0.1, fa: A([6, 6], [12, 10]), bow: [106, 1, false], legs: [[8, 11], [-4, 10]] },
+      { x: 4, y: 14, lean: 28, hd: [0, 2.5], flare: 0.4, eyes: 0, fa: A([6, 6], [12, 10]), bow: [106, 1, false], legs: [[8, 11], [-4, 10]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 11, false], ['volley', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 5, VOLLEY = [3, 6, 9];
+  const SHARDS = { hot: ICE[4], col: ICE[3], dark: ICE[1], light: LI, gain: 0.6 };
+  const SNOW = { lo: hex('#8aa6be'), hi: hex('#eef6fc'), rise: 0.8, spread: 10 };
   function iceBolt(c, g, x, y, len, k) {
     for (let s = 0; s < len; s += 0.5) { const w = s < 4 ? 1.4 * (s / 4) : 1; for (let j = -w; j <= w; j += 0.5) { putPx(c, x - s, y + j, Math.abs(j) < 0.6 ? ICE[4] : ICE[3], k); addPx(g, x - s, y + j, LI, 0.4 * k); } }
   }
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') { iceBolt(c, g, F.muzzle[0] - 12, F.muzzle[1], 14, 1); R.star4(c, g, F.muzzle[0] - 4, F.muzzle[1], 5, FX); R.speedLines(c, g, F.muzzle[0] - 2, F.muzzle[1], -1, 0, 1, 11, { cols: [ICE[3], K.steel3], light: LI, count: 3, spread: 4 }); }
+    const muzzle = (clip, sf) => figure(withP(IDLE, POSES[clip][sf])).muzzle;
+    const shot = (sf, j) => {
+      const M = muzzle(name, sf - (name === 'attack' ? 1 : 0)), hx = Math.max(16, M[0] - 44);
+      if (f === sf - (name === 'attack' ? 1 : 0)) { iceBolt(c, g, M[0] - 4, M[1], 14, 1); R.star4(c, g, M[0] - 2, M[1], 4, FX); }
+      if (f === sf) { R.star4(c, g, hx, M[1], 6 + j, FX); iceBolt(c, g, hx + 14, M[1], 12, 0.8); }
+      R.sparks(c, g, hx, M[1], f - sf + 0.6, 21 + j, 8, 1.8, 0, 1.2, SHARDS);
+    };
+    if (name === 'attack') shot(STRIKE, 0);
+    else if (name === 'volley') VOLLEY.forEach((sf, j) => shot(sf, j));
+    else if (name === 'cast') {
+      if (f >= 1 && f <= 9) { const k = f <= 2 ? f / 2 : f >= 8 ? (10 - f) / 3 : 1; R.puffs(c, g, F.gx, GROUND - 4, 2 + (f % 4), k, 31 + f, 9, SNOW); R.motes(c, g, frac(f / 6), 33, 14, [F.gx - 24, GROUND - 46, F.gx + 20, GROUND - 2], { cols: [hex('#eef6fc'), ICE[3]], lights: [LI, LI], gain: 0.25 }); }
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, FX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2, -0.3, 0.9, SHARDS);
+      if (name === 'death' && f >= 3 && f <= 7) R.puffs(c, g, F.gx, GROUND - 2, (f - 2.5) * 1.1, [1, 0.85, 0.65, 0.45, 0.25][f - 3], 81 + f, 7, SNOW);
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 71, 8, [F.gx - 20, GROUND - 30, F.gx + 20, GROUND - 2], { cols: [hex('#eef6fc'), ICE[3]], lights: [LI, LI], gain: 0.4 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { ice_javelin: 'attack', bolt_volley: 'volley', snow_stalk: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.face, body: F.body, claw: F.muzzle }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, volley: { strikes: VOLLEY } }, META: { moves: { ice_javelin: 'attack', bolt_volley: 'volley', snow_stalk: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[3])); return { chest: F.chest, eyes: F.face, body: F.body, claw: S.muzzle }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: acecha con la ballesta cargada apuntando al suelo; el abrigo se mece y le brillan los ojos helados bajo la capucha.'],
-      attack: ['Jabalina de Hielo (pose de prueba)', 'Con la ballesta al hombro, acaba de disparar: la cuerda floja y el virote de hielo volando hacia el héroe.'] },
-    extra: { TESTS: [['disparo', 'attack', 0]], SHADOW_RX: 12 }
+      attack: ['Jabalina de Hielo', 'Se lleva la ballesta al hombro, apunta y suelta un virote de hielo que alcanza al héroe en el fotograma 6; baja la ballesta, la vuelve a tensar y coloca otro virote.'],
+      volley: ['Ráfaga de Virotes', 'Con la ballesta al hombro suelta tres virotes tan rápido como la tensa, que alcanzan en los fotogramas 4, 7 y 10; luego la baja.'],
+      cast: ['Acecho en la Nieve', 'Se agacha y se cala la capucha mientras un remolino de nieve se levanta a su alrededor y lo oculta; aguanta así, solo con los ojos a la vista, y se vuelve a levantar.'],
+      hurt: ['Daño', 'Se balancea hacia atrás con un destello, la capucha echada atrás y el bajo al aire; se vuelve a plantar.'],
+      death: ['Muerte', 'Se tambalea, la ballesta se le escurre y le cuelga de la manopla; le fallan las rodillas y se derrumba sobre ellas, se le apaga la luz fría de los ojos y se deshace desde el suelo como nieve que se lleva el viento. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 12 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -382,6 +382,70 @@ namespace LastWish.Tests
                 Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3, 6 }, ["ray"] = new[] { 7 }, ["shatter"] = new[] { 6 } },
                 Moves = new Dictionary<string, string> { ["prism_cut"] = "attack", ["mirror_ray"] = "ray", ["shatter"] = "shatter", ["cursed_mirror"] = "mirror", ["prism_glow"] = "cast", ["thousand_reflections"] = "cast", ["vengeance"] = "cast" },
             };
+            // the floor-3 enemies, redrawn on the kit (their spawn and boss/elite keys kept)
+            yield return new Spec
+            {
+                Name = "Abanderado Helado", Id = "bannerman", CellW = 144, CellH = 112, AnchorX = 96, AnchorY = 108,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("charge", 11, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["charge"] = new[] { 3, 6 } },
+                Moves = new Dictionary<string, string> { ["pole_strike"] = "attack", ["banner_charge"] = "charge", ["raise_banner"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Bárbaro de la Ventisca", Id = "barbarian", CellW = 160, CellH = 116, AnchorX = 102, AnchorY = 112,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("whirl", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 }, ["whirl"] = new[] { 3, 6, 9 } },
+                Moves = new Dictionary<string, string> { ["axe_chop"] = "attack", ["whirlwind"] = "whirl", ["war_cry"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Arcanista del Vacío", Id = "voidmage", CellW = 144, CellH = 108, AnchorX = 94, AnchorY = 104,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("drain", 11, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 }, ["drain"] = new[] { 5 } },
+                Moves = new Dictionary<string, string> { ["void_orb"] = "attack", ["mana_drain"] = "drain", ["arcane_barrier"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Cazador Glacial", Id = "frosthunter", CellW = 144, CellH = 108, AnchorX = 98, AnchorY = 104,
+                Clips = new[] { ("idle", 24, true), ("attack", 11, false), ("volley", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 }, ["volley"] = new[] { 3, 6, 9 } },
+                Moves = new Dictionary<string, string> { ["ice_javelin"] = "attack", ["bolt_volley"] = "volley", ["snow_stalk"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Ánima Helada", Id = "frostwisp", CellW = 128, CellH = 100, AnchorX = 82, AnchorY = 96,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("icicles", 11, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["icicles"] = new[] { 3, 6 } },
+                Moves = new Dictionary<string, string> { ["chill_touch"] = "attack", ["icicles"] = "icicles", ["frost_veil"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Ensamblador", Id = "tinkerer", CellW = 144, CellH = 104, AnchorX = 92, AnchorY = 100,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("spark", 10, false), ("build", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["spark"] = new[] { 5 }, ["build"] = new[] { 7 } },
+                Moves = new Dictionary<string, string> { ["wrench"] = "attack", ["spark"] = "spark", ["assemble"] = "build", ["tune_up"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Autómata de Cuerda", Id = "automaton", CellW = 128, CellH = 100, AnchorX = 80, AnchorY = 96,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false), ("spawn", 10, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 } },
+                Moves = new Dictionary<string, string> { ["bolt_shot"] = "attack", ["wind_up"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Escudero", Id = "squire", CellW = 128, CellH = 100, AnchorX = 84, AnchorY = 96,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false), ("spawn", 10, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 } },
+                Moves = new Dictionary<string, string> { ["spear_thrust"] = "attack", ["shield_up"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Filacteria", Id = "phylactery", CellW = 128, CellH = 100, AnchorX = 80, AnchorY = 96,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("beat", 11, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false), ("spawn", 10, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 } },
+                Moves = new Dictionary<string, string> { ["cold_pulse"] = "cast", ["life_beat"] = "beat", ["vengeance"] = "attack" },
+            };
         }
 
         private sealed class Recorder : IRenderBackend

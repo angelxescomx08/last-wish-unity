@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Escudero</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -93,7 +92,7 @@
       if ((qx / 6.4) ** 2 + (qy / 8.2) ** 2 <= 1 && lab[i] !== L_.FACE && lab[i] !== L_.HELM && lab[i] !== L_.BLADE) { lab[i] = L_.SHIELD; T[i] = qx; V[i] = qy; }
     }
     const lost = R.keep(lab, toPx(0, HIP + 8));
-    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 48 - 4 : -99);
     const face = toPx(4 + p.hd[0], HC - 0.2 - p.hd[1]);
     return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, shield: sc, tip: sp(FWD + 6.5), face, chest: toPx(2, SH - 7), body: toPx(0, HIP + 7) };
   }
@@ -137,22 +136,110 @@
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 4 + 0.8 * s, hd: [0, 0.3 * s], hem: 0.3 * Math.sin(a - 1), fa: A([4, 8], [7, 10 - 0.3 * s]), ba: A([3, 9], [9, 12 - 0.4 * s]), spear: [182 + 1.2 * s, 0] });
   }
+  // Every action frame is its own drawing: the lean and the step, the helm, the tunic's hem, both arms (elbow and fist),
+  // the shield on the near arm and the spear's angle and how far it slides through the fist are written for that frame.
+  const RUN = [[[10, 4], [-6, 2]], [[2, 2], [-9, 3]], [[7, 5], [-3, 1]], [[-1, 2], [-8, 3]]];
   const POSES = {
-    // test pose: Estocada de Lanza, a lunge that drives the spear at the hero at full reach
-    attack: [{ x: -6, y: 1, lean: 14, hd: [0, 0.5], hem: 0.8, eyes: 1.4, fa: A([3, 8], [5, 9]), ba: A([6, 5], [16, 6]), spear: [181, 4], legs: [[12, 3], [-8, 0]] }]
+    // Estocada de Lanza: it draws the spear back past its hip, lunges behind its shield and drives the point into the hero
+    // on frame 4 at full reach; it holds, pulls the spear back and settles behind the shield
+    attack: [
+      { lean: 3, eyes: 1.1, ba: A([2, 9], [6, 12]), spear: [182, -3] },
+      { x: 1, lean: 0, hem: -0.3, eyes: 1.2, ba: A([0, 9], [2, 11]), spear: [181, -7], legs: [[6, 2], [-6, 0]] },
+      { x: 1, lean: -1, hem: -0.4, eyes: 1.3, ba: A([-1, 9], [0, 11]), spear: [180, -9], legs: [[7, 2], [-7, 0]] },
+      { x: -3, lean: 8, hem: 0.4, eyes: 1.4, fa: A([3, 8], [6, 9]), ba: A([4, 7], [11, 8]), spear: [181, -1], legs: [[10, 3], [-7, 0]] },
+      { x: -6, y: 1, lean: 14, hd: [0, 0.5], hem: 0.8, eyes: 1.5, fa: A([3, 8], [5, 9]), ba: A([6, 5], [16, 6]), spear: [181, 4], legs: [[12, 3], [-8, 0]] },
+      { x: -6, y: 1, lean: 14, hd: [0, 0.5], hem: 0.7, eyes: 1.4, fa: A([3, 8], [5, 9]), ba: A([6, 5], [16, 6.5]), spear: [182, 4], legs: [[12, 3], [-8, 0]] },
+      { x: -4, lean: 10, hem: 0.4, eyes: 1.3, fa: A([3, 8], [6, 9]), ba: A([5, 7], [12, 9]), spear: [182, 0], legs: [[10, 3], [-7, 0]] },
+      { x: -2, lean: 7, hem: 0.2, eyes: 1.2, fa: A([4, 8], [7, 10]), ba: A([4, 8], [10, 11]), spear: [182, -2], legs: [[8, 2], [-6, 0]] },
+      { x: -1, lean: 5, eyes: 1.1, fa: A([4, 8], [7, 10]), ba: A([3, 9], [9, 12]), spear: [182, -1] }
+    ],
+    // Escudo en Alto: it plants its feet, raises the shield to its helm and crouches behind it while a ward of blue light
+    // settles on the shield; then it lowers it
+    cast: [
+      { lean: 3, eyes: 1.1, fa: A([4, 7], [8, 8]) },
+      { y: 1, lean: 1, eyes: 1.2, fa: A([4, 5], [9, 5]), spear: [186, -2], legs: [[7, 3], [-7, 1]] },
+      { y: 2, lean: -1, hd: [0, 0.4], eyes: 1.3, fa: A([4, 3], [9, 1]), ba: A([2, 9], [6, 12]), spear: [192, -4], legs: [[8, 4], [-7, 2]] },
+      { y: 3, lean: -2, hd: [0, 0.6], eyes: 1.4, fa: A([4, 2], [9, 0]), ba: A([2, 9], [6, 12]), spear: [194, -4], legs: [[8, 5], [-7, 3]] },
+      { y: 3, lean: -2, hd: [0, 0.6], eyes: 1.5, fa: A([4, 2], [9, 0]), ba: A([2, 9], [6, 12]), spear: [194, -4], legs: [[8, 5], [-7, 3]] },
+      { y: 3, lean: -2, hd: [0, 0.6], eyes: 1.5, fa: A([4, 2], [9, -0.5]), ba: A([2, 9], [6, 12]), spear: [194, -4], legs: [[8, 5], [-7, 3]] },
+      { y: 3, lean: -2, hd: [0, 0.6], eyes: 1.5, fa: A([4, 2], [9, 0]), ba: A([2, 9], [6, 12]), spear: [194, -4], legs: [[8, 5], [-7, 3]] },
+      { y: 3, lean: -2, hd: [0, 0.6], eyes: 1.4, fa: A([4, 2], [9, 0]), ba: A([2, 9], [6, 12]), spear: [194, -4], legs: [[8, 5], [-7, 3]] },
+      { y: 2, lean: 0, hd: [0, 0.4], eyes: 1.3, fa: A([4, 4], [9, 3]), ba: A([2, 9], [7, 12]), spear: [190, -3], legs: [[7, 4], [-7, 2]] },
+      { y: 1, lean: 2, eyes: 1.2, fa: A([4, 6], [8, 7]), spear: [185, -1], legs: [[6, 3], [-6, 1]] },
+      { lean: 4, eyes: 1.1, fa: A([4, 8], [7, 9.5]) }
+    ],
+    // struck: it rocks back behind its shield with a flash, the hem flying; it plants its feet again
+    hurt: [
+      { x: 3, lean: -2, hd: [1, -1], hem: -0.8, flash: 0.85, eyes: 1.4, fa: A([4, 6], [8, 6]), spear: [176, -3], legs: [[3, 2], [-7, 0]] },
+      { x: 4, lean: -1, hd: [1, -0.5], hem: -0.6, flash: 0.4, eyes: 1.3, fa: A([4, 7], [8, 8]), spear: [178, -2], legs: [[3, 2], [-7, 0]] },
+      { x: 3, lean: 1, hem: -0.2, flash: 0.12, spear: [180, -1] },
+      { x: 2, lean: 2.5, hem: 0.1 },
+      { x: 1, lean: 3.5 },
+      { x: 0.5, lean: 4 }
+    ],
+    // the death: struck, it staggers, the spear tips out of its fist and the shield sags; its knees give, it slumps over
+    // them and comes undone from the floor up
+    death: [
+      { x: 3, lean: -3, hd: [1, -1], hem: -0.9, flash: 0.9, eyes: 1.4, spear: [176, -3], legs: [[3, 2], [-7, 0]] },
+      { x: 4, lean: -6, hd: [1, -2], hem: -1, flash: 0.3, eyes: 1.2, fa: A([4, 8], [6, 12]), ba: A([3, 9], [7, 13]), spear: [160, -4], legs: [[3, 2], [-7, 0]] },
+      { x: 4, y: 3, lean: 2, hem: -0.4, eyes: 1, fa: A([4, 9], [6, 14]), ba: A([3, 9], [6, 15]), spear: [146, -4], legs: [[5, 5], [-5, 4]] },
+      { x: 4, y: 7, lean: 10, eyes: 0.8, fa: A([5, 9], [8, 14]), ba: A([4, 9], [8, 14]), spear: [158, -2], legs: [[6, 8], [-4, 7]] },
+      { x: 4, y: 10, lean: 18, hd: [0, 1], hem: 0.3, eyes: 0.6, fa: A([5, 8], [9, 12]), ba: A([5, 8], [10, 12]), spear: [170, -1], legs: [[7, 10], [-3, 9]] },
+      { x: 4, y: 12, lean: 24, hd: [0, 2], hem: 0.4, eyes: 0.35, fa: A([5, 7], [9, 11]), ba: A([5, 7], [10, 11]), spear: [176, -1], legs: [[7, 11], [-3, 10]] },
+      { x: 4, y: 13, lean: 28, hd: [0, 2.5], hem: 0.4, eyes: 0.1, fa: A([5, 7], [9, 11]), ba: A([5, 7], [10, 11]), spear: [178, -1], legs: [[7, 11], [-3, 10]] },
+      { x: 4, y: 13, lean: 28, hd: [0, 2.5], hem: 0.4, eyes: 0, fa: A([5, 7], [9, 11]), ba: A([5, 7], [10, 11]), spear: [178, -1], legs: [[7, 11], [-3, 10]] }
+    ],
+    // Aparición: called by the bugle, it runs in from behind, spear up and shield on its arm, and pulls up in guard
+    spawn: [
+      { x: 16, y: 1, lean: 12, hem: 0.8, eyes: 1.1, fa: A([4, 7], [7, 8]), ba: A([2, 7], [5, 6]), spear: [-150, 0], legs: RUN[0] },
+      { x: 14, lean: 12, hem: 1, eyes: 1.1, fa: A([4, 7], [7, 8]), ba: A([2, 7], [5, 6]), spear: [-152, 0], legs: RUN[1] },
+      { x: 12, y: 1, lean: 12, hem: 0.8, eyes: 1.1, fa: A([4, 7], [7, 8]), ba: A([2, 7], [5, 6]), spear: [-150, 0], legs: RUN[2] },
+      { x: 9, lean: 12, hem: 1, eyes: 1.1, fa: A([4, 7], [7, 8]), ba: A([2, 7], [5, 6]), spear: [-152, 0], legs: RUN[3] },
+      { x: 6, y: 1, lean: 11, hem: 0.8, eyes: 1.1, fa: A([4, 7], [7, 8]), ba: A([2, 7], [5, 6]), spear: [-158, 0], legs: RUN[0] },
+      { x: 3, lean: 9, hem: 0.9, eyes: 1.2, fa: A([4, 7], [7, 9]), ba: A([3, 8], [7, 9]), spear: [-176, 0], legs: RUN[1] },
+      { x: 1, y: 1, lean: 2, hem: -0.4, eyes: 1.3, fa: A([4, 8], [7, 9]), ba: A([3, 9], [9, 12]), spear: [184, -1], legs: [[7, 3], [-6, 1]] },
+      { x: 0, lean: 3, hem: -0.2, eyes: 1.2, spear: [183, 0] },
+      { lean: 4, eyes: 1.1 }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false], ['spawn', 10, false]];
+  const STRIKE = 4;
+  const CHIPS = { hot: RAMP.iron[6], col: RAMP.iron[5], dark: RAMP.iron[2], light: LIGHT.white, gain: 0.4, grav: 0.25 };
+  const BLUE = { core: K.white, col: hex('#9ccaff'), edge: hex('#4a90e0'), light: [0.3, 0.6, 1.0] };
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') { R.star4(c, g, F.tip[0] - 2, F.tip[1], 6, FX); R.speedLines(c, g, F.tip[0] + 10, F.tip[1], -1, 0, 1, 13, { cols: [ICE[3], K.steel3], light: LI, count: 4, spread: 6 }); }
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])).tip;
+      if (f === 3) R.speedLines(c, g, F.tip[0] + 10, F.tip[1], -1, 0, 1, 13, { cols: [ICE[3], K.steel3], light: LI, count: 4, spread: 6 });
+      if (f === STRIKE) R.star4(c, g, S[0] - 2, S[1], 6, FX);
+      if (f === STRIKE + 1) R.star4(c, g, S[0] - 2, S[1], 3, FX);
+      R.sparks(c, g, S[0], S[1], f - STRIKE + 0.6, 21, 8, 1.8, Math.PI, 0.9, CHIPS);
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 9) { const k = f <= 3 ? (f - 1) / 2 : f >= 8 ? (10 - f) / 3 : 1, s = F.shield; R.ring(c, g, s[0], s[1], 10, k, 13, { col: BLUE.col, light: BLUE.light, gain: 0.7 }); R.ring(c, g, s[0], s[1], 7, k * 0.7, 10, { col: BLUE.edge, light: BLUE.light, gain: 0.5 }); }
+      if (f === 3) R.star4(c, g, F.shield[0], F.shield[1] - 7, 5, BLUE);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).shield;
+      if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 5, FX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 8, 1.8, -0.3, 0.9, CHIPS);
+      if (name === 'death' && f >= 3 && f <= 7) R.puffs(c, g, F.gx, GROUND - 2, (f - 2.5) * 1.1, [1, 0.85, 0.65, 0.45, 0.25][f - 3], 81 + f, 6, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 16 });
+    } else if (name === 'spawn') {
+      if (f <= 6) R.puffs(c, g, F.gx + 8, GROUND - 2, (f % 3) + 0.6, 0.7, 31 + f, 4, { lo: K.dust0, hi: K.dust1, rise: 0.5, spread: 6 });
+      if (f === 6) R.puffs(c, g, F.gx, GROUND - 2, 1, 0.9, 37, 6, { lo: K.dust0, hi: K.dust1, rise: 0.5, spread: 12 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { spear_thrust: 'attack', shield_up: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.face, body: F.body, claw: F.tip }; },
+    EVENTS: { attack: { strikes: [STRIKE] } }, META: { moves: { spear_thrust: 'attack', shield_up: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.face, body: F.body, claw: S.tip }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: en guardia tras el escudo redondo con la lanza apuntando al héroe; la túnica se mece.'],
-      attack: ['Estocada de Lanza (pose de prueba)', 'Se lanza a fondo y clava la lanza hacia el héroe con el brazo estirado.'] },
-    extra: { TESTS: [['estocada', 'attack', 0]], SHADOW_RX: 11 }
+      attack: ['Estocada de Lanza', 'Echa la lanza atrás pasada la cadera, se lanza tras el escudo y clava la punta en el héroe en el fotograma 5 con el brazo estirado; aguanta, la retira y se vuelve a cubrir.'],
+      cast: ['Escudo en Alto', 'Planta los pies, sube el escudo hasta el yelmo y se agacha tras él mientras se le asienta encima una guarda de luz azul; luego lo baja.'],
+      hurt: ['Daño', 'Se balancea hacia atrás tras el escudo con un destello y el bajo al aire; vuelve a plantar los pies.'],
+      death: ['Muerte', 'Se tambalea, la lanza se le va del puño y el escudo cae; le fallan las rodillas, se derrumba sobre ellas y se deshace desde el suelo. Termina en un fotograma vacío.'],
+      spawn: ['Aparición', 'Llamado por la corneta, llega corriendo desde atrás con la lanza en alto y el escudo en el brazo, y se planta en guardia.'] },
+    extra: { SHADOW_RX: 11 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

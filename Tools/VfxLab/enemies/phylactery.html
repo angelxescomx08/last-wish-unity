@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Filacteria</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -37,7 +36,7 @@
   // ---------------------------------------------------------------------------------------------- the pose
   // x, hover (px from the floor to the feet's tips); tilt (deg, + the top towards the hero); swell (the beat: the vessel
   // widens, 0..1); lid: px the lid is lifted off its seat; feet: three [angle offset (deg), hook] for the back, middle and
-  // front claw; soul (0..1, how bright it burns); flash, fade.
+  // front claw; soul (0..1, how bright it burns); crack (0..1, the glass cracking in the death); flash, fade.
   const IDLE = { x: 0, hover: 12, tilt: 0, swell: 0, lid: 0, feet: [[0, 0], [0, 0], [0, 0]], soul: 0.6, flash: 0, fade: 0 };
   const VH = 9, VW = 8.6;
   function figure(p) {
@@ -76,7 +75,7 @@
       const i = idx(x, y); if (i >= 0 && Math.abs(x + 0.5 - cr[0]) / 2.2 + Math.abs(y + 0.5 - cr[1]) / 3.6 <= 1) lab[i] = L_.FINIAL;
     }
     const lost = R.keep(lab, [gx, cy]);
-    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 80 - 4 - p.hover : -99);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 50 - 4 - p.hover : -99);
     return { p, lab, lab0, U, W, gx, cy, lost, soul: at(0, 1), crystal: cr, mouth: at(0, -VH - p.lid), chest: at(0, 0), body: at(0, 2) };
   }
   // ---------------------------------------------------------------------------------------------- painting
@@ -96,6 +95,7 @@
     put(c, soul, ICE[3]); put(c, and(soul, R.mask((x, y) => Math.hypot(x - sx, (y - sy) * 0.7) < 1.4 + sk)), ICE[4]);
     add(g, soul, LI, 0.7 * sk); add(g, and(glass, not(soul)), LI, 0.12 * sk);
     put(c, and(glass, dilate(not(glass)), not(dilate(or(base, lid)))), ICE[3]);
+    if (p.crack > 0) { const cr = and(glass, R.mask((x, y, i) => Math.abs(vnoise(U[i] * 0.55 + 3, W[i] * 0.55) - 0.5) < 0.045 * p.crack)); put(c, cr, GLASS[0]); put(c, and(glass, nb(cr, 1, 0), not(cr)), ICE[4]); }   // the cracks of the death
     paintZone(c, lid, SILVER, i => 0.62 + 0.05 * U[i] - 0.02 * (W[i] + VH), 0.45); put(c, and(lid, not(up(lid))), SILVER[6]);
     paintZone(c, fin, ICE, i => 0.7, 0.4); add(g, fin, LI, 0.35 * (1 - p.fade));
     R.rims(c, g, m, and(m, not(feet)), { topTo: F.gx + 4 });
@@ -110,26 +110,127 @@
     return withP(IDLE, { hover: 12 + Math.round(2 * s), tilt: 2 * Math.sin(a - 0.7), swell: beat, soul: 0.55 + 0.4 * beat,
       feet: [[4 * Math.sin(a - 1), 0.1 * s], [3 * Math.sin(a - 1.3), 0], [4 * Math.sin(a - 1.6), -0.1 * s]] });
   }
+  // Every action frame is its own drawing: the hover and the tilt, the vessel's swell, how far the lid is lifted, each claw
+  // foot's angle and hook and the soul's glow are written for that frame.
+  const F3 = (a, h) => [[a, h], [a * 0.7, h * 0.7], [a * 0.4, h * 0.4]];
   const POSES = {
-    // test pose: Venganza, it tips at the hero, the lid lifts off and the soul's cold pours out at it
-    attack: [{ x: -2, hover: 14, tilt: 22, swell: 0.8, lid: 3, soul: 1.2, feet: [[-12, 0.3], [-8, 0.2], [-4, 0.1]] }]
+    // Venganza: it rocks back and its soul flares, then it tips at the hero, the lid flies up and the soul's cold pours out
+    // at the hero, striking on frame 5; the lid drops back and it rights itself
+    attack: [
+      { hover: 13, tilt: -4, swell: 0.2, soul: 0.8, feet: F3(6, -0.1) },
+      { hover: 14, tilt: -10, swell: 0.5, lid: 0.6, soul: 1, feet: F3(12, -0.2) },
+      { hover: 15, tilt: -12, swell: 0.8, lid: 1, soul: 1.2, feet: F3(14, -0.3) },
+      { x: -1, hover: 14, tilt: 8, swell: 0.9, lid: 1.6, soul: 1.3, feet: F3(-4, 0.1) },
+      { x: -2, hover: 14, tilt: 20, swell: 1, lid: 3, soul: 1.4, feet: F3(-10, 0.3) },
+      { x: -2, hover: 14, tilt: 22, swell: 0.8, lid: 3, soul: 1.2, feet: F3(-12, 0.3) },
+      { x: -2, hover: 14, tilt: 18, swell: 0.5, lid: 2.2, soul: 0.9, feet: F3(-10, 0.2) },
+      { x: -1, hover: 13, tilt: 8, swell: 0.2, lid: 0.6, soul: 0.7, feet: F3(-2, 0.1) },
+      { hover: 12, tilt: 1, swell: 0, soul: 0.6, feet: F3(4, -0.05) }
+    ],
+    // Latido Vital: its soul beats three times, hard (frames 1, 4 and 7), the vessel swelling with each beat and a ring of
+    // life rolling out of it to its allies
+    beat: [
+      { hover: 12, tilt: 0, swell: 0.1, soul: 0.7 },
+      { hover: 13, tilt: -1, swell: 1, soul: 1.4, feet: F3(-6, 0.15) },
+      { hover: 13, tilt: 0, swell: 0.5, soul: 1.1, feet: F3(-2, 0.05) },
+      { hover: 12, tilt: 1, swell: 0.1, soul: 0.8, feet: F3(3, -0.05) },
+      { hover: 13, tilt: -1, swell: 1, soul: 1.5, feet: F3(-6, 0.15) },
+      { hover: 13, tilt: 0, swell: 0.5, soul: 1.2, feet: F3(-2, 0.05) },
+      { hover: 12, tilt: 1, swell: 0.1, soul: 0.9, feet: F3(3, -0.05) },
+      { hover: 14, tilt: -1, swell: 1, soul: 1.6, feet: F3(-7, 0.2) },
+      { hover: 13, tilt: 0, swell: 0.5, soul: 1.1, feet: F3(-2, 0.05) },
+      { hover: 12, tilt: 1, swell: 0.1, soul: 0.7, feet: F3(3, -0.05) }
+    ],
+    // Pulso Frío: it rises, its soul gathers the cold until the glass glows white, the lid jumps and a ring of frost bursts
+    // out of it (frame 5); it sinks back
+    cast: [
+      { hover: 12, tilt: 0, soul: 0.7 },
+      { hover: 14, tilt: -1, swell: 0.2, soul: 0.9, feet: F3(-3, 0.1) },
+      { hover: 16, tilt: -1, swell: 0.4, soul: 1.1, feet: F3(-5, 0.2) },
+      { hover: 17, tilt: 0, swell: 0.6, soul: 1.3, feet: F3(-6, 0.25) },
+      { hover: 18, tilt: 0, swell: 0.8, lid: 0.8, soul: 1.5, feet: F3(-7, 0.3) },
+      { hover: 18, tilt: 0, swell: 1, lid: 2, soul: 1.7, feet: F3(8, -0.3) },
+      { hover: 17, tilt: 0, swell: 0.6, lid: 1, soul: 1.3, feet: F3(10, -0.35) },
+      { hover: 16, tilt: 1, swell: 0.3, lid: 0.3, soul: 1, feet: F3(6, -0.2) },
+      { hover: 15, tilt: 1, swell: 0.1, soul: 0.8, feet: F3(3, -0.1) },
+      { hover: 13, tilt: 0, swell: 0, soul: 0.7, feet: F3(1, 0) },
+      { hover: 12, tilt: 0, soul: 0.6 }
+    ],
+    // struck: it is knocked back and tipped over with a flash, its claws flung forward; it rights itself
+    hurt: [
+      { x: 4, hover: 11, tilt: -16, flash: 0.85, soul: 1.1, lid: 0.8, feet: F3(-14, 0.3) },
+      { x: 5, hover: 11, tilt: -12, flash: 0.4, soul: 0.9, lid: 0.3, feet: F3(-10, 0.2) },
+      { x: 4, hover: 12, tilt: -6, flash: 0.12, soul: 0.7, feet: F3(-4, 0.1) },
+      { x: 2, hover: 12, tilt: -2, feet: F3(-1, 0) },
+      { x: 1, hover: 12, tilt: 0 },
+      { x: 0.5, hover: 12, tilt: 0 }
+    ],
+    // the death: struck, the glass cracks across; the lid jumps and the soul escapes through it in a last flare and goes
+    // out; the empty vessel drops to the floor, tips over and its frost comes undone from the floor up
+    death: [
+      { x: 4, hover: 11, tilt: -16, flash: 0.9, soul: 1.2, lid: 0.8, crack: 0.4, feet: F3(-14, 0.3) },
+      { x: 5, hover: 12, tilt: -10, flash: 0.3, soul: 1.5, lid: 2.4, crack: 0.8, swell: 0.6, feet: F3(-8, 0.2) },
+      { x: 5, hover: 12, tilt: -6, soul: 1, lid: 3, crack: 1, swell: 0.2, feet: F3(-4, 0.1) },
+      { x: 5, hover: 10, tilt: 0, soul: 0.5, lid: 1.4, crack: 1, feet: F3(6, -0.2) },
+      { x: 5, hover: 6, tilt: 8, soul: 0.25, lid: 0.4, crack: 1, feet: F3(14, -0.4) },
+      { x: 5, hover: 3, tilt: 16, soul: 0.1, crack: 1, feet: F3(20, -0.5) },
+      { x: 5, hover: 2, tilt: 24, soul: 0, crack: 1, feet: F3(22, -0.5) },
+      { x: 5, hover: 2, tilt: 26, soul: 0, crack: 1, feet: F3(22, -0.5) }
+    ],
+    // Aparición: it rises out of a crack of ice in the floor, finial first, and floats up to its place
+    spawn: [
+      { hover: -22, soul: 0.2, feet: F3(-10, 0.3) }, { hover: -14, soul: 0.4, feet: F3(-10, 0.3) }, { hover: -6, soul: 0.6, feet: F3(-8, 0.25) },
+      { hover: 2, soul: 0.8, feet: F3(-6, 0.2) }, { hover: 9, soul: 1, swell: 0.5, feet: F3(-4, 0.15) }, { hover: 14, soul: 1.1, swell: 0.8, feet: F3(-2, 0.1) },
+      { hover: 15, soul: 0.9, swell: 0.4, feet: F3(2, -0.05) }, { hover: 13, soul: 0.7, feet: F3(3, -0.05) }, { hover: 12, soul: 0.6, feet: F3(2, 0) }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['beat', 11, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false], ['spawn', 10, false]];
+  const STRIKE = 5;
+  const SHARDS = { hot: ICE[4], col: ICE[3], dark: ICE[1], light: LI, gain: 0.6, grav: 0.12 };
+  const LIFE = hex('#ffd6ec'), LL = [1.0, 0.7, 0.85];
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'spawn') R.hole(c, F.gx, 13, [1, 1, 1, 0.9, 0.7, 0.45, 0.2, 0, 0][f] || 0, { lip: ICE[3], dark: ICE[0] });
     paint(c, g, F, t);
     if (name === 'attack') {
       const [mx, my] = F.mouth;
-      for (let s = 2; s < 40; s += 0.5) { const w = 0.6 + s * 0.05; for (let j = -w; j <= w; j += 0.5) { putPx(c, mx - s, my + j - s * 0.15, Math.abs(j) < 0.6 ? ICE[4] : s > 30 ? ICE[2] : ICE[3]); addPx(g, mx - s, my + j - s * 0.15, LI, 0.35); } }
-      R.star4(c, g, mx - 2, my, 6, FX);
+      if (f >= 4 && f <= 6) {
+        const len = f === 4 ? 22 : f === 5 ? 40 : 30, k = f === 6 ? 0.6 : 1;
+        for (let s = 2; s < len; s += 0.5) { const w = 0.6 + s * 0.05; for (let j = -w; j <= w; j += 0.5) { putPx(c, mx - s, my + j - s * 0.15, Math.abs(j) < 0.6 ? ICE[4] : s > len - 10 ? ICE[2] : ICE[3], k); addPx(g, mx - s, my + j - s * 0.15, LI, 0.35 * k); } }
+      }
+      const H = figure(withP(IDLE, POSES.attack[STRIKE])).mouth, hx = H[0] - 40, hy = H[1] - 6;
+      if (f === STRIKE) R.star4(c, g, hx, hy, 7, FX);
+      R.sparks(c, g, hx, hy, f - STRIKE + 0.6, 21, 9, 1.8, 0, 1.4, SHARDS);
+    } else if (name === 'beat') {
+      [1, 4, 7].forEach(sf => { if (f >= sf && f <= sf + 2) R.ring(c, g, F.soul[0], F.soul[1], 8 + (f - sf) * 9, 1 - (f - sf) / 3, (8 + (f - sf) * 9) * 0.9, { col: LIFE, light: LL, gain: 0.5 }); if (f === sf) R.star4(c, g, F.soul[0], F.soul[1], 5, { core: K.white, col: LIFE, edge: hex('#ff8ac0'), light: LL }); });
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 4) R.motes(c, g, frac((f - 2) / 3), 31, 10, [F.gx - 22, F.cy - 26, F.gx + 22, F.cy + 18], { cols: [K.white, ICE[3]], lights: [LI, LI], gain: 0.5 });
+      if (f >= 5 && f <= 8) { R.ring(c, g, F.soul[0], F.soul[1], 10 + (f - 5) * 11, 1 - (f - 5) / 4, (10 + (f - 5) * 11) * 0.8, { col: ICE[3], light: LI, gain: 0.7 }); R.ring(c, g, F.gx, GROUND - 2, 10 + (f - 5) * 9, 1 - (f - 5) / 4, (10 + (f - 5) * 9) * 0.22, { col: ICE[3], light: LI, gain: 0.5, above: true }); }
+      if (f === 5) R.star4(c, g, F.soul[0], F.soul[1], 8, FX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, FX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2, -0.3, 1, SHARDS);
+      if (name === 'death' && f >= 1 && f <= 4) { const m = figure(withP(IDLE, POSES.death[2])).mouth; R.star4(c, g, m[0], m[1] - 4 - (f - 1) * 6, 6 - f, FX); R.sparks(c, g, m[0], m[1] - 4, f, 15, 6, 1.2, -Math.PI / 2, 1, SHARDS); }
+      if (name === 'death' && f >= 5 && f <= 8) R.puffs(c, g, F.gx, GROUND - 2, (f - 4.5) * 1.1, [0.9, 0.7, 0.5, 0.3][f - 5], 81 + f, 6, { lo: hex('#8aa6be'), hi: hex('#eef6fc'), rise: 0.5, spread: 14 });
+    } else if (name === 'spawn') {
+      if (f <= 5) R.sparks(c, g, F.gx, GROUND - 3, f + 0.8, 41, 8, 1.4, -Math.PI / 2, 1.2, SHARDS);
+      if (f === 5) R.star4(c, g, F.crystal[0], F.crystal[1], 5, FX);
     }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { cold_pulse: 'cast', life_beat: 'beat', vengeance: 'attack' } },
+    EVENTS: { attack: { strikes: [STRIKE] } }, META: { moves: { cold_pulse: 'cast', life_beat: 'beat', vengeance: 'attack' } },
     points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.crystal, body: F.body, claw: F.mouth }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: flota meciéndose; el alma late dos veces dentro del cristal, el relicario se hincha con cada latido y las garras se balancean.'],
-      attack: ['Venganza (pose de prueba)', 'Se inclina hacia el héroe, la tapa se levanta y el frío del alma sale disparado hacia él.'] },
-    extra: { TESTS: [['venganza', 'attack', 0]], SHADOW_RX: 9 }
+      attack: ['Venganza', 'Se echa atrás y el alma se aviva; luego se inclina hacia el héroe, la tapa salta y el frío del alma sale disparado y le alcanza en el fotograma 6. La tapa vuelve a su sitio y se endereza.'],
+      beat: ['Latido Vital', 'El alma late tres veces con fuerza (fotogramas 2, 5 y 8); el relicario se hincha a cada latido y de él sale un anillo de vida hacia sus aliados.'],
+      cast: ['Pulso Frío', 'Sube flotando, el alma junta el frío hasta que el cristal brilla blanco, la tapa da un salto y estalla un anillo de escarcha (fotograma 6); vuelve a bajar.'],
+      hurt: ['Daño', 'Sale despedida hacia atrás y se ladea con un destello, las garras echadas hacia delante; se endereza.'],
+      death: ['Muerte', 'El cristal se agrieta de lado a lado; la tapa salta y el alma escapa por ella en un último destello y se apaga; el relicario vacío cae al suelo, se vuelca y su escarcha se deshace desde abajo. Termina en un fotograma vacío.'],
+      spawn: ['Aparición', 'Sale de una grieta de hielo en el suelo, el remate primero, y sube flotando hasta su sitio.'] },
+    extra: { SHADOW_RX: 9 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

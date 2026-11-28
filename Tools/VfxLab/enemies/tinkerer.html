@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Ensamblador</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -102,7 +101,7 @@
       if (r <= 3.6 && !(u > 0 && Math.abs(v) < 1.3)) { lab[i] = L_.JAW; T[i] = u; V[i] = v; }
     }
     const lost = R.keep(lab, toPx(0, HIP + 8));
-    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 55 - 4 : -99);
     const face = toPx(4.2 + p.hd[0], HC + 0.4 - p.hd[1]);
     return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, jaw: wp(WR + 4), lenses: [toPx(4.8 + p.hd[0], HC + 2.4 - p.hd[1]), toPx(1.8 + p.hd[0], HC + 2.6 - p.hd[1])], chimney: toPx(-5.5, SH + 8.5), face, chest: toPx(2, SH - 7), body: toPx(0, HIP + 7) };
   }
@@ -152,23 +151,144 @@
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 6 + 0.8 * s, hd: [0, 0.3 * s], gear: t * 2, lens: 0.4 + 0.2 * Math.sin(a * 2), fa: A([5, 6], [10, 4 - 0.6 * s]), wr: [-128 + 4 * s] });
   }
+  // Every action frame is its own drawing: the lean and the stance, the head, both arms (elbow and glove), the wrench's
+  // angle, the turn of the gear on its back and the glow of its goggles are written for that frame.
+  const KNEEL = (y, lean) => ({ y, lean, hd: [0, 0.8], legs: [[8, 5 + y * 0.5], [-6, 3 + y * 0.5]] });
   const POSES = {
-    // test pose: Llave Inglesa, the wrench brought down on the hero from over its shoulder
-    attack: [{ x: -4, y: 1, lean: 16, hd: [0, 0.6], gear: 0.5, lens: 0.8, eyes: 1.4, fa: A([7, 4], [14, 7]), ba: A([-2, 7], [-6, 12]), wr: [152], legs: [[11, 3], [-6, 0]] }]
+    // Llave Inglesa: it hauls the wrench back over its head and brings it down on the hero on frame 4; it holds the blow,
+    // shakes off the jolt and lifts the wrench again
+    attack: [
+      { lean: 4, gear: 0.1, eyes: 1.1, fa: A([4, 2], [8, -2]), wr: [-104] },
+      { x: 1, lean: -3, hd: [0, -0.5], gear: 0.2, lens: 0.6, eyes: 1.2, fa: A([2, -4], [3, -10]), wr: [-62], legs: [[7, 2], [-6, 0]] },
+      { x: 1, lean: -6, hd: [0, -0.8], gear: 0.3, lens: 0.7, eyes: 1.3, fa: A([1, -5], [1, -11]), wr: [-30], legs: [[8, 2], [-6, 0]] },
+      { x: -2, lean: 8, gear: 0.4, lens: 0.8, eyes: 1.4, fa: A([6, -2], [12, -4]), ba: A([-2, 7], [-5, 12]), wr: [-160], legs: [[10, 3], [-6, 0]] },
+      { x: -4, y: 1, lean: 16, hd: [0, 0.6], gear: 0.5, lens: 0.9, eyes: 1.5, fa: A([7, 4], [14, 7]), ba: A([-2, 7], [-6, 12]), wr: [152], legs: [[11, 3], [-6, 0]] },
+      { x: -4, y: 1, lean: 16, hd: [0, 0.6], gear: 0.55, lens: 0.9, eyes: 1.4, fa: A([7, 4], [14, 7.5]), ba: A([-2, 7], [-6, 12]), wr: [150], legs: [[11, 3], [-6, 0]] },
+      { x: -3, lean: 11, hd: [0.5, 0.2], gear: 0.6, lens: 0.7, eyes: 1.3, fa: A([6, 5], [12, 6]), wr: [176], legs: [[10, 3], [-6, 0]] },
+      { x: -2, lean: 8, gear: 0.7, lens: 0.6, eyes: 1.2, fa: A([5, 5], [10, 3]), wr: [-152], legs: [[8, 2], [-5, 0]] },
+      { x: -1, lean: 7, gear: 0.8, lens: 0.5, eyes: 1.1, fa: A([5, 6], [10, 4]), wr: [-134] }
+    ],
+    // Chispa: it levels the wrench at the hero; sparks crawl up to its jaw as the gear on its back spins up, and on frame 5 a
+    // spark jumps from the jaw to the hero; it lowers the wrench
+    spark: [
+      { lean: 5, gear: 0.2, lens: 0.5, eyes: 1.1, fa: A([5, 4], [10, 2]), wr: [-150] },
+      { x: -1, lean: 4, gear: 0.5, lens: 0.7, eyes: 1.2, fa: A([7, 2], [14, 2]), ba: A([-2, 7], [-5, 12]), wr: [180], legs: [[8, 2], [-6, 0]] },
+      { x: -1, lean: 3, gear: 0.9, lens: 0.9, eyes: 1.3, fa: A([7, 2], [14, 2]), ba: A([-2, 7], [-5, 12]), wr: [181], legs: [[8, 2], [-6, 0]] },
+      { x: -1, lean: 3, gear: 1.4, lens: 1, eyes: 1.4, fa: A([7, 2], [14, 2.5]), ba: A([-2, 7], [-5, 12]), wr: [179], legs: [[8, 2], [-6, 0]] },
+      { x: -1, lean: 2, hd: [0.4, 0], gear: 2, lens: 1.1, eyes: 1.5, fa: A([7, 2], [14, 2]), ba: A([-2, 7], [-5, 12]), wr: [181], legs: [[8, 2], [-6, 0]] },
+      { x: 1, lean: -2, hd: [0.6, -0.4], gear: 2.6, lens: 1.3, eyes: 1.6, fa: A([7, 1], [13, 1]), ba: A([-2, 7], [-4, 12]), wr: [178], legs: [[8, 2], [-6, 0]] },
+      { x: 1, lean: -1, gear: 3, lens: 1.1, eyes: 1.4, fa: A([7, 1], [13, 1.5]), ba: A([-2, 7], [-4, 12]), wr: [182], legs: [[8, 2], [-6, 0]] },
+      { lean: 3, gear: 3.3, lens: 0.8, eyes: 1.2, fa: A([6, 3], [12, 2]), wr: [-168] },
+      { lean: 5, gear: 3.5, lens: 0.6, eyes: 1.1, fa: A([5, 5], [10, 3]), wr: [-140] }
+    ],
+    // Ensamblar: it kneels and taps the wrench on a heap of parts on the floor (frames 2, 4 and 6); on frame 7 the pieces
+    // snap together in a burst of sparks, and it gets up
+    build: [
+      { lean: 10, gear: 0.1, eyes: 1.1, fa: A([5, 5], [10, 6]), wr: [-160] },
+      { ...KNEEL(3, 18), gear: 0.3, lens: 0.7, eyes: 1.2, fa: A([5, 4], [9, 2]), wr: [-110] },
+      { ...KNEEL(5, 24), gear: 0.5, lens: 0.8, eyes: 1.3, fa: A([6, 8], [12, 14]), wr: [150] },
+      { ...KNEEL(5, 22), gear: 0.7, lens: 0.8, eyes: 1.3, fa: A([5, 4], [9, 3]), wr: [-120] },
+      { ...KNEEL(5, 24), gear: 0.9, lens: 0.9, eyes: 1.4, fa: A([6, 8], [12, 14]), wr: [148] },
+      { ...KNEEL(5, 22), gear: 1.1, lens: 0.9, eyes: 1.4, fa: A([5, 4], [9, 3]), wr: [-118] },
+      { ...KNEEL(5, 24), gear: 1.3, lens: 1, eyes: 1.5, fa: A([6, 8], [12, 14]), wr: [150] },
+      { ...KNEEL(5, 18), hd: [0.6, -0.4], gear: 1.6, lens: 1.4, eyes: 1.7, fa: A([5, 5], [10, 6]), wr: [-170] },
+      { ...KNEEL(4, 14), gear: 1.8, lens: 1.1, eyes: 1.4, fa: A([5, 5], [10, 5]), wr: [-150] },
+      { y: 2, lean: 10, gear: 2, lens: 0.8, eyes: 1.2, fa: A([5, 5], [10, 4]), wr: [-138], legs: [[6, 3], [-5, 1]] },
+      { lean: 7, gear: 2.1, lens: 0.6, eyes: 1.1, fa: A([5, 6], [10, 4]), wr: [-130] }
+    ],
+    // Puesta a Punto: it reaches over its shoulder with the wrench and tightens the gear on its back, which spins up and
+    // throws sparks while the chimney puffs; then it gives the wrench a twirl and settles
+    cast: [
+      { lean: 5, gear: 0.1, eyes: 1.1, fa: A([4, 3], [7, 0]), wr: [-110] },
+      { lean: 2, hd: [0, -0.3], gear: 0.2, lens: 0.6, eyes: 1.2, fa: A([2, -2], [-1, -6]), wr: [-30] },
+      { lean: 0, hd: [-0.5, -0.5], gear: 0.4, lens: 0.7, eyes: 1.3, fa: A([1, -3], [-4, -8]), wr: [-10] },
+      { lean: 0, hd: [-0.5, -0.5], gear: 0.9, lens: 0.8, eyes: 1.4, fa: A([1, -3], [-4, -9]), wr: [10] },
+      { lean: 0, hd: [-0.5, -0.5], gear: 1.5, lens: 1, eyes: 1.5, fa: A([1, -3], [-4, -8]), wr: [-12] },
+      { lean: 0, hd: [-0.5, -0.5], gear: 2.2, lens: 1.1, eyes: 1.5, fa: A([1, -3], [-4, -9]), wr: [12] },
+      { lean: 0, hd: [-0.5, -0.5], gear: 3, lens: 1.2, eyes: 1.6, fa: A([1, -3], [-4, -8]), wr: [-10] },
+      { lean: 1, hd: [-0.3, -0.4], gear: 3.6, lens: 1.1, eyes: 1.5, fa: A([2, -2], [-1, -6]), wr: [-40] },
+      { lean: 3, gear: 4, lens: 0.9, eyes: 1.3, fa: A([5, 1], [9, -3]), wr: [-90] },
+      { lean: 5, gear: 4.3, lens: 0.7, eyes: 1.2, fa: A([5, 4], [10, 2]), wr: [170] },
+      { lean: 6, gear: 4.5, lens: 0.5, eyes: 1.1, fa: A([5, 6], [10, 4]), wr: [-140] }
+    ],
+    // struck: it rocks back with a flash, the goggles flaring; it stands again
+    hurt: [
+      { x: 3, lean: -2, hd: [1, -1], gear: 0.2, lens: 1.2, flash: 0.85, eyes: 1.4, fa: A([5, 5], [9, 3]), wr: [-110], legs: [[4, 2], [-7, 0]] },
+      { x: 4, lean: -1, hd: [1, -0.5], gear: 0.3, lens: 1, flash: 0.4, eyes: 1.3, fa: A([5, 5], [10, 3]), wr: [-116], legs: [[4, 2], [-7, 0]] },
+      { x: 3, lean: 2, gear: 0.35, lens: 0.7, flash: 0.12, wr: [-122] },
+      { x: 2, lean: 4, gear: 0.4 },
+      { x: 1, lean: 5, gear: 0.4 },
+      { x: 0.5, lean: 5.6, gear: 0.4 }
+    ],
+    // the death: struck, it staggers, the wrench drops from its glove; it sags to its knees and slumps forward, the gear on
+    // its back grinds to a stop with a last spark and the goggles go dark; it crumbles from the floor up
+    death: [
+      { x: 3, lean: -3, hd: [1, -1], lens: 1.2, flash: 0.9, eyes: 1.4, legs: [[4, 2], [-7, 0]] },
+      { x: 4, lean: -6, hd: [1, -2], gear: 0.2, lens: 1, flash: 0.3, eyes: 1.2, fa: A([5, 8], [8, 14]), wr: [80], legs: [[4, 2], [-7, 0]] },
+      { x: 4, y: 3, lean: 3, gear: 0.35, lens: 0.8, eyes: 1, fa: A([6, 8], [10, 13]), wr: [88], legs: [[6, 5], [-5, 4]] },
+      { x: 4, y: 7, lean: 12, gear: 0.45, lens: 0.6, eyes: 0.8, fa: A([7, 7], [12, 11]), wr: [92], legs: [[7, 8], [-4, 7]] },
+      { x: 4, y: 10, lean: 22, hd: [0, 1], gear: 0.5, lens: 0.4, eyes: 0.6, fa: A([7, 6], [13, 9]), wr: [96], legs: [[8, 10], [-3, 9]] },
+      { x: 4, y: 12, lean: 28, hd: [0, 2], gear: 0.52, lens: 0.25, eyes: 0.35, fa: A([7, 5], [13, 8]), wr: [98], legs: [[8, 11], [-3, 10]] },
+      { x: 4, y: 13, lean: 32, hd: [0, 2.5], gear: 0.53, lens: 0.1, eyes: 0.1, fa: A([7, 5], [13, 8]), wr: [98], legs: [[8, 11], [-3, 10]] },
+      { x: 4, y: 13, lean: 32, hd: [0, 2.5], gear: 0.53, lens: 0, eyes: 0, fa: A([7, 5], [13, 8]), wr: [98], legs: [[8, 11], [-3, 10]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['spark', 10, false], ['build', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, SPARKF = 5, BUILD = 7;
+  const SPARKS = { hot: SPARK[4], col: SPARK[3], dark: SPARK[1], light: LS, gain: 0.6 };
+  const ARC = { count: 2, cols: [SPARK[4], SPARK[3], hex('#9ad8ff')], lights: [LS, [0.4, 0.7, 1]] };
+  function bolt(c, g, x0, y0, x1, y1, seed) {
+    const r = rng(seed); let px = x0, py = y0;
+    for (let k = 1; k <= 8; k++) { const t = k / 8, x = lerp(x0, x1, t), y = lerp(y0, y1, t) + (k < 8 ? uni(r, -4, 4) : 0); for (const [a, b] of R.line(Math.floor(px), Math.floor(py), Math.floor(x), Math.floor(y))) { putPx(c, a, b, k % 2 ? K.white : hex('#9ad8ff')); addPx(g, a, b, [0.5, 0.8, 1], 0.6); } px = x; py = y; }
+  }
   function draw(name, f, p, F, c, g, t) {
-    R.puffs(c, g, F.chimney[0], F.chimney[1], frac(t * 2) * 4 + 0.5, 0.8, 3 + Math.floor(t * 2), 3, SMOKE);
+    R.puffs(c, g, F.chimney[0], F.chimney[1], frac(t * 2) * 4 + 0.5, name === 'cast' && f >= 3 && f <= 8 ? 1 : 0.8, 3 + Math.floor(t * 2), name === 'cast' && f >= 3 && f <= 8 ? 5 : 3, SMOKE);
     paint(c, g, F, t);
-    if (name === 'attack') { R.star4(c, g, F.jaw[0] - 3, F.jaw[1], 6, FX); R.sparks(c, g, F.jaw[0] - 2, F.jaw[1], 1.5, 5, 8, 1.8, Math.PI * 1.1, 1, { hot: SPARK[4], col: SPARK[3], dark: SPARK[1], light: LS, gain: 0.6 }); }
+    const jawAt = (clip, sf) => figure(withP(IDLE, POSES[clip][sf])).jaw;
+    if (name === 'attack') {
+      if (f === 3) R.speedLines(c, g, F.jaw[0] + 4, F.jaw[1] - 6, -0.6, 0.8, 1, 11, { cols: [SPARK[3], K.steel3], light: LS, count: 4, spread: 6 });
+      const S = jawAt('attack', STRIKE);
+      if (f === STRIKE) R.star4(c, g, S[0] - 3, S[1], 6, FX);
+      if (f === STRIKE + 1) R.star4(c, g, S[0] - 3, S[1], 3, FX);
+      R.sparks(c, g, S[0] - 2, S[1], f - STRIKE + 0.6, 21, 9, 1.8, Math.PI * 1.1, 1, SPARKS);
+    } else if (name === 'spark') {
+      if (f >= 2 && f <= 4) R.arcs(c, g, F.jaw[0], F.jaw[1], (f - 1.6) % 2 + 0.5, ARC);
+      if (f >= 2 && f <= 6) R.sparks(c, g, F.chimney[0], F.chimney[1], (f - 2) % 3 + 0.6, 31 + f, 4, 1, -Math.PI / 2, 1, SPARKS);
+      const S = jawAt('spark', SPARKF);
+      if (f === SPARKF) { bolt(c, g, S[0] - 2, S[1], S[0] - 34, S[1] + 2, 41); R.star4(c, g, S[0] - 34, S[1] + 2, 6, FX); }
+      if (f === SPARKF + 1) bolt(c, g, S[0] - 2, S[1], S[0] - 34, S[1] + 2, 43);
+      R.sparks(c, g, S[0] - 34, S[1] + 2, f - SPARKF + 0.6, 45, 8, 1.6, 0, 1.4, SPARKS);
+    } else if (name === 'build') {
+      const P = [F.gx - 26, GROUND - 3];
+      if (f >= 1 && f <= 7) for (let k = 0; k < 4; k++) { const x = P[0] - 4 + k * 3, y = P[1] - (k % 2); putPx(c, x, y, RAMP.brass[3]); putPx(c, x + 1, y, RAMP.brass[4]); putPx(c, x, y - 1, RAMP.iron[3]); }
+      [2, 4, 6].forEach(sf => { if (f === sf) R.star4(c, g, P[0], P[1] - 2, 4, FX); R.sparks(c, g, P[0], P[1] - 2, f - sf + 0.6, 51 + sf, 5, 1.4, -Math.PI / 2, 1.2, SPARKS); });
+      if (f === BUILD) { R.star4(c, g, P[0], P[1] - 6, 8, FX); R.ring(c, g, P[0], GROUND - 2, 10, 1, 2.4, { col: SPARK[3], light: LS, gain: 0.6, above: true }); }
+      if (f >= BUILD && f <= BUILD + 2) R.sparks(c, g, P[0], P[1] - 6, f - BUILD + 0.6, 59, 12, 2, -Math.PI / 2, 1.6, SPARKS);
+    } else if (name === 'cast') {
+      if (f >= 3 && f <= 7) { R.sparks(c, g, F.chimney[0] - 4, F.chimney[1] + 8, (f - 3) % 3 + 0.6, 61 + f, 6, 1.6, -Math.PI / 2, 1.6, SPARKS); if (f % 2) R.star4(c, g, F.jaw[0], F.jaw[1], 4, FX); }
+      if (f === 8) R.star4(c, g, F.lenses[0][0], F.lenses[0][1], 4, FX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, FX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2, -0.3, 0.9, SPARKS);
+      if (name === 'death' && f >= 6 && f <= 8) R.sparks(c, g, F.chimney[0], F.chimney[1] + 6, f - 5.4, 17, 7, 1.4, -Math.PI / 2, 1.3, SPARKS);
+      if (name === 'death' && f >= 3 && f <= 7) R.puffs(c, g, F.gx, GROUND - 2, (f - 2.5) * 1.1, [1, 0.85, 0.65, 0.45, 0.25][f - 3], 81 + f, 7, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 20 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { wrench: 'attack', spark: 'spark', assemble: 'build', tune_up: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.face, body: F.body, claw: F.jaw }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, spark: { strikes: [SPARKF] }, build: { strikes: [BUILD] } }, META: { moves: { wrench: 'attack', spark: 'spark', assemble: 'build', tune_up: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.face, body: F.body, claw: S.jaw }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: con la llave inglesa en alto; el engranaje de la mochila gira, la chimenea echa humo y brillan las lentes de las gafas.'],
-      attack: ['Llave Inglesa (pose de prueba)', 'Descarga la llave inglesa sobre el héroe desde encima del hombro.'] },
-    extra: { TESTS: [['llave', 'attack', 0]], SHADOW_RX: 13 }
+      attack: ['Llave Inglesa', 'Echa la llave atrás por encima de la cabeza y la descarga sobre el héroe en el fotograma 5; aguanta el golpe, se sacude la sacudida y la vuelve a levantar.'],
+      spark: ['Chispa', 'Apunta la llave al héroe; las chispas le suben hasta la boca de la llave mientras el engranaje de la espalda se acelera, y en el fotograma 6 una chispa salta hasta el héroe. Baja la llave.'],
+      build: ['Ensamblar', 'Se arrodilla y da golpecitos con la llave en un montón de piezas del suelo (fotogramas 3, 5 y 7); en el 8 las piezas encajan con un estallido de chispas y se levanta.'],
+      cast: ['Puesta a Punto', 'Se pasa la llave por encima del hombro y aprieta el engranaje de la mochila, que se acelera echando chispas mientras la chimenea humea; luego hace girar la llave y se asienta.'],
+      hurt: ['Daño', 'Se balancea hacia atrás con un destello y las gafas encendidas; se vuelve a plantar.'],
+      death: ['Muerte', 'Se tambalea y se le cae la llave del guante; cae de rodillas y se derrumba hacia delante, el engranaje se para con una última chispa y se apagan las gafas; se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 13 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

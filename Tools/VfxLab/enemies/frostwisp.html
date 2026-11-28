@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Ánima Helada</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -118,22 +117,122 @@
     return withP(IDLE, { hover: 14 + Math.round(2 * s), lean: 2 + s, hd: [0, 0.5 * Math.sin(a - 0.5)], sway: t * 2, eyes: 1 + 0.25 * Math.sin(a * 3), core: 0.5 + 0.2 * Math.sin(a * 2),
       fa: A([-6, 8 + s], [-11, 14 + 1.5 * s]), fingers: [[-0.45, 0.5 + 0.1 * s], [0, 0.6 + 0.1 * s], [0.45, 0.7 + 0.1 * s]] });
   }
+  // Every action frame is its own drawing: the hover and the lean, the head, the tail's curl and wave, both arms (elbow
+  // and hand), each finger's angle and hook, the crown's spikes and the core's glow are written for that frame.
+  const REACH = [[-0.3, -0.1], [0, 0], [0.3, 0.15]], CLAW = [[-0.5, 0.9], [0, 1], [0.5, 1.1]], OPEN = [[-0.7, 0.2], [0, 0.25], [0.7, 0.3]];
   const POSES = {
-    // test pose: Toque Gélido, it lunges and stretches its long fingers at the hero, frost breaking off their tips
-    attack: [{ x: -3, hover: 15, lean: 7, hd: [-1, 1], curl: 1, sway: 0.3, eyes: 1.8, core: 1, crown: 1.4, fa: A([-8, 1], [-17, 1]), ba: A([5, 5], [9, 8]), fingers: [[-0.3, -0.1], [0, 0], [0.3, 0.15]] }]
+    // Toque Gélido: it draws back and gathers the cold, then lunges and lays its long fingers on the hero on frame 4, frost
+    // breaking off their tips; it drifts back
+    attack: [
+      { x: 1, hover: 15, lean: 0, curl: -0.3, sway: 0.1, eyes: 1.2, core: 0.7, fa: A([-4, 7], [-7, 11]), fingers: CLAW },
+      { x: 3, hover: 16, lean: -2, hd: [1, -0.5], curl: -0.5, sway: 0.2, eyes: 1.5, core: 0.9, crown: 1.2, fa: A([-2, 6], [-3, 9]), fingers: CLAW },
+      { x: 1, hover: 16, lean: 3, curl: 0.2, sway: 0.3, eyes: 1.7, core: 1, crown: 1.3, fa: A([-6, 3], [-12, 4]), fingers: REACH },
+      { x: -2, hover: 15, lean: 6, hd: [-1, 1], curl: 0.8, sway: 0.4, eyes: 1.9, core: 1, crown: 1.4, fa: A([-8, 1], [-16, 1]), ba: A([5, 5], [9, 9]), fingers: REACH },
+      { x: -3, hover: 15, lean: 7, hd: [-1, 1], curl: 1, sway: 0.5, eyes: 2, core: 1, crown: 1.4, fa: A([-8, 1], [-17, 1]), ba: A([5, 5], [9, 8]), fingers: [[-0.3, -0.05], [0, 0.05], [0.3, 0.2]] },
+      { x: -3, hover: 15, lean: 6, hd: [-1, 1], curl: 0.9, sway: 0.6, eyes: 1.8, core: 0.9, crown: 1.3, fa: A([-8, 2], [-16, 3]), ba: A([5, 6], [9, 10]), fingers: [[-0.4, 0.3], [0, 0.35], [0.4, 0.45]] },
+      { x: -1, hover: 15, lean: 4, curl: 0.5, sway: 0.7, eyes: 1.5, core: 0.7, crown: 1.2, fa: A([-7, 5], [-13, 8]), fingers: [[-0.45, 0.4], [0, 0.5], [0.45, 0.6]] },
+      { hover: 14, lean: 3, curl: 0.2, sway: 0.8, eyes: 1.3, core: 0.6, crown: 1.1, fa: A([-6, 7], [-12, 12]), fingers: [[-0.45, 0.45], [0, 0.55], [0.45, 0.65]] },
+      { hover: 14, lean: 2, sway: 0.9, eyes: 1.1, core: 0.5, fa: A([-6, 8], [-11, 14]) }
+    ],
+    // Carámbanos: it lifts both hands and icicles grow in the air over them; it flings the near hand at the hero (the first
+    // volley strikes on frame 3), then the far one (frame 6), and lowers its hands
+    icicles: [
+      { hover: 15, lean: 0, hd: [0, -0.5], eyes: 1.3, core: 0.7, crown: 1.2, fa: A([-5, 1], [-8, -6]), ba: A([5, 0], [7, -7]), fingers: OPEN },
+      { hover: 17, lean: -2, hd: [0, -1], curl: -0.3, sway: 0.1, eyes: 1.6, core: 0.9, crown: 1.4, fa: A([-5, -2], [-8, -11]), ba: A([5, -2], [7, -12]), fingers: OPEN },
+      { hover: 17, lean: -2, hd: [0, -1], curl: -0.3, sway: 0.2, eyes: 1.8, core: 1, crown: 1.5, fa: A([-4, -3], [-6, -12]), ba: A([5, -3], [7, -13]), fingers: OPEN },
+      { x: -2, hover: 15, lean: 6, hd: [-1, 0.5], curl: 0.6, sway: 0.3, eyes: 2, core: 1, crown: 1.5, fa: A([-8, 0], [-16, 2]), ba: A([5, -3], [7, -12]), fingers: REACH },
+      { x: -1, hover: 16, lean: 3, curl: 0.3, sway: 0.4, eyes: 1.8, core: 0.9, crown: 1.4, fa: A([-6, 4], [-10, 8]), ba: A([5, -3], [6, -12]), fingers: CLAW },
+      { x: 0, hover: 16, lean: 0, curl: -0.2, sway: 0.5, eyes: 1.8, core: 1, crown: 1.4, fa: A([-6, 6], [-10, 11]), ba: A([4, -5], [1, -12]), fingers: CLAW },
+      { x: -2, hover: 15, lean: 6, hd: [-1, 0.5], curl: 0.6, sway: 0.6, eyes: 2, core: 1, crown: 1.5, fa: A([-6, 6], [-9, 12]), ba: A([-2, 2], [-12, 3]), fingers: CLAW },
+      { x: -1, hover: 15, lean: 4, curl: 0.4, sway: 0.7, eyes: 1.7, core: 0.8, crown: 1.3, fa: A([-6, 7], [-10, 13]), ba: A([1, 5], [-2, 10]), fingers: [[-0.45, 0.5], [0, 0.6], [0.45, 0.7]] },
+      { hover: 14, lean: 3, curl: 0.2, sway: 0.8, eyes: 1.4, core: 0.6, crown: 1.1, fa: A([-6, 8], [-11, 14]), ba: A([4, 7], [7, 13]) },
+      { hover: 14, lean: 2, sway: 0.9, eyes: 1.2, core: 0.5, fa: A([-6, 8], [-11, 14]) }
+    ],
+    // Velo de Escarcha: it folds its arms round its body and curls its tail under it; a veil of frost mist wraps it, its
+    // crown flaring, and it unfolds again
+    cast: [
+      { hover: 14, lean: 1, eyes: 1.2, core: 0.6, fa: A([-5, 8], [-6, 12]), ba: A([4, 8], [3, 12]) },
+      { hover: 15, lean: 0, curl: 0.4, sway: 0.1, eyes: 1.4, core: 0.8, crown: 1.2, fa: A([-4, 7], [1, 12]), ba: A([4, 7], [-1, 12]), fingers: CLAW },
+      { hover: 16, lean: -1, curl: 0.8, sway: 0.2, eyes: 1.6, core: 1, crown: 1.5, fa: A([-3, 7], [3, 11]), ba: A([3, 7], [-3, 11]), fingers: CLAW },
+      { hover: 16, lean: -1, curl: 1, sway: 0.3, eyes: 1.8, core: 1, crown: 1.7, fa: A([-3, 7], [3, 11]), ba: A([3, 7], [-3, 11]), fingers: CLAW },
+      { hover: 17, lean: -1, curl: 1, sway: 0.4, eyes: 2, core: 1, crown: 1.8, fa: A([-3, 7], [3, 11]), ba: A([3, 7], [-3, 11]), fingers: CLAW },
+      { hover: 17, lean: -1, curl: 1, sway: 0.5, eyes: 2, core: 1, crown: 1.8, fa: A([-3, 7], [3, 11]), ba: A([3, 7], [-3, 11]), fingers: CLAW },
+      { hover: 17, lean: -1, curl: 1, sway: 0.6, eyes: 2, core: 1, crown: 1.7, fa: A([-3, 7], [3, 11]), ba: A([3, 7], [-3, 11]), fingers: CLAW },
+      { hover: 16, lean: -1, curl: 0.9, sway: 0.7, eyes: 1.8, core: 0.9, crown: 1.5, fa: A([-3, 7], [3, 11]), ba: A([3, 7], [-3, 11]), fingers: CLAW },
+      { hover: 15, lean: 0, curl: 0.5, sway: 0.8, eyes: 1.5, core: 0.7, crown: 1.2, fa: A([-5, 8], [-4, 13]), ba: A([4, 8], [1, 13]) },
+      { hover: 14, lean: 1, curl: 0.2, sway: 0.9, eyes: 1.2, core: 0.6, fa: A([-6, 8], [-9, 14]), ba: A([5, 8], [7, 14]) },
+      { hover: 14, lean: 2, sway: 1, eyes: 1.1, core: 0.5, fa: A([-6, 8], [-11, 14]) }
+    ],
+    // struck: it is knocked back with a flash, its tail flung forward and its crown flattened; it floats up again
+    hurt: [
+      { x: 4, hover: 12, lean: -4, hd: [2, -1], curl: -1, sway: 0.1, flash: 0.85, eyes: 1.4, crown: 0.7, fa: A([-4, 6], [-6, 10]), fingers: CLAW },
+      { x: 5, hover: 12, lean: -3, hd: [1, -0.5], curl: -0.8, sway: 0.2, flash: 0.4, eyes: 1.3, crown: 0.8, fa: A([-5, 7], [-8, 12]) },
+      { x: 4, hover: 13, lean: -1, curl: -0.4, sway: 0.3, flash: 0.12, crown: 0.9 },
+      { x: 2, hover: 13, lean: 0.5, curl: -0.1, sway: 0.4 },
+      { x: 1, hover: 14, lean: 1.5, sway: 0.45 },
+      { x: 0.5, hover: 14, lean: 2, sway: 0.5 }
+    ],
+    // the death: struck, it reels and the crown cracks; its core gutters, it curls up on itself and sinks, and the frost it
+    // was made of drifts apart from the floor up
+    death: [
+      { x: 4, hover: 12, lean: -4, hd: [2, -1], curl: -1, flash: 0.9, eyes: 1.4, crown: 0.7, core: 1 },
+      { x: 5, hover: 11, lean: -6, hd: [2, -2], curl: -0.8, sway: 0.1, flash: 0.3, eyes: 1.1, crown: 0.6, core: 0.8, fa: A([-4, 4], [-6, 0]), ba: A([5, 4], [9, 1]), fingers: OPEN },
+      { x: 5, hover: 10, lean: 0, curl: 0, sway: 0.2, eyes: 0.9, crown: 0.6, core: 0.6, fa: A([-5, 8], [-7, 14]), ba: A([5, 8], [6, 14]) },
+      { x: 5, hover: 9, lean: 6, hd: [0, 2], curl: 0.6, sway: 0.3, eyes: 0.7, crown: 0.5, core: 0.4, fa: A([-4, 9], [-4, 15]), ba: A([4, 9], [3, 15]), fingers: CLAW },
+      { x: 5, hover: 8, lean: 10, hd: [0, 3], curl: 1, sway: 0.4, eyes: 0.5, crown: 0.4, core: 0.3, fa: A([-3, 9], [-1, 15]), ba: A([3, 9], [1, 15]), fingers: CLAW },
+      { x: 5, hover: 7, lean: 12, hd: [0, 4], curl: 1.2, sway: 0.5, eyes: 0.3, crown: 0.4, core: 0.2, fa: A([-3, 9], [0, 15]), ba: A([3, 9], [0, 15]), fingers: CLAW },
+      { x: 5, hover: 6, lean: 13, hd: [0, 4], curl: 1.3, sway: 0.55, eyes: 0.1, crown: 0.4, core: 0.1, fa: A([-3, 9], [0, 15]), ba: A([3, 9], [0, 15]), fingers: CLAW },
+      { x: 5, hover: 6, lean: 13, hd: [0, 4], curl: 1.3, sway: 0.6, eyes: 0, crown: 0.4, core: 0, fa: A([-3, 9], [0, 15]), ba: A([3, 9], [0, 15]), fingers: CLAW }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['icicles', 11, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, ICICLES = [3, 6];
+  const SHARDS = { hot: ICE[4], col: ICE[3], dark: ICE[1], light: LI, gain: 0.6, grav: 0.05 };
+  /** An icicle in the air: a long pale spike pointing along (ux, uy). */
+  function icicle(c, g, x, y, ux, uy, len, k) {
+    for (let s = 0; s < len; s += 0.4) { const w = 1.3 * (1 - s / len); for (let j = -w; j <= w; j += 0.5) { const px = x + ux * s - uy * j, py = y + uy * s + ux * j; putPx(c, px, py, Math.abs(j) < 0.5 ? ICE[4] : ICE[3], k); addPx(g, px, py, LI, 0.35 * k); } }
+  }
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') { const tp = F.tips[1]; R.star4(c, g, tp[0] - 2, tp[1], 6, FX); R.sparks(c, g, tp[0], tp[1], 1.6, 9, 8, 1.6, Math.PI, 0.9, { hot: ICE[4], col: ICE[3], dark: ICE[1], light: LI, gain: 0.6, grav: 0.05 }); }
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])).tips[1];
+      if (f === 3) R.speedLines(c, g, F.hand[0] + 6, F.hand[1], -1, 0, 1, 11, { cols: [ICE[3], K.steel3], light: LI, count: 4, spread: 6 });
+      if (f === STRIKE) R.star4(c, g, S[0] - 2, S[1], 6, FX);
+      if (f === STRIKE + 1) R.star4(c, g, S[0] - 2, S[1], 3, FX);
+      R.sparks(c, g, S[0], S[1], f - STRIKE + 0.6, 21, 9, 1.6, Math.PI, 0.9, SHARDS);
+    } else if (name === 'icicles') {
+      const H = F.head;
+      if (f >= 1 && f <= 2) [-10, 0, 10].forEach((o, k) => icicle(c, g, H[0] + o - 2, H[1] - 14 - k % 2 * 3, -0.94, 0.34, 5 + f * 2, f / 2));
+      if (f >= 4 && f <= 5) [-6, 6].forEach((o, k) => icicle(c, g, H[0] + o + 2, H[1] - 14 - k * 3, -0.94, 0.34, 9, 1));
+      ICICLES.forEach((sf, j) => {
+        const h = figure(withP(IDLE, POSES.icicles[sf])).hand;
+        if (f === sf) { [-4, 0, 4].forEach(o => icicle(c, g, h[0] - 22, h[1] - 10 + o, -0.94, 0.34, 10, 1)); R.star4(c, g, h[0] - 34, h[1] - 6, 6 + j, FX); }
+        R.sparks(c, g, h[0] - 34, h[1] - 6, f - sf + 0.6, 31 + j, 8, 1.8, 0, 1.2, SHARDS);
+      });
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 9) { const k = f <= 3 ? (f - 1) / 2 : f >= 8 ? (10 - f) / 3 : 1; R.ring(c, g, F.chest[0] + 2, F.chest[1] + 4, 22, k, 26, { col: ICE[3], light: LI, gain: 0.5 }); R.ring(c, g, F.chest[0] + 2, F.chest[1] + 4, 18, k * 0.6, 21, { col: ICE[2], light: LI, gain: 0.4 }); R.motes(c, g, frac((f - 2) / 7), 41, 12, [F.gx - 26, F.by - 60, F.gx + 22, F.by + 2], { cols: [K.white, ICE[3]], lights: [LI, LI], gain: 0.4 }); }
+      if (f === 4) R.star4(c, g, F.head[0], F.head[1] - 12, 5, FX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, FX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2, -0.3, 1, SHARDS);
+      if (name === 'death' && f === 1) R.sparks(c, g, F.head[0], F.head[1] - 8, 1, 15, 8, 1.6, -Math.PI / 2, 1.2, SHARDS);
+      if (name === 'death' && f >= 8) R.motes(c, g, frac(f / 8), 71, 10, [F.gx - 20, F.by - 40, F.gx + 20, F.by], { cols: [K.white, ICE[3]], lights: [LI, LI], gain: 0.45 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { chill_touch: 'attack', icicles: 'icicles', frost_veil: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tips[1] }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, icicles: { strikes: ICICLES } }, META: { moves: { chill_touch: 'attack', icicles: 'icicles', frost_veil: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.tips[1] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: flota subiendo y bajando; la cola de niebla ondea, el núcleo frío late en el pecho y brillan los ojos bajo la corona de hielo.'],
-      attack: ['Toque Gélido (pose de prueba)', 'Se lanza hacia delante y estira los dedos largos hacia el héroe; la escarcha salta de sus puntas.'] },
-    extra: { TESTS: [['toque', 'attack', 0]], SHADOW_RX: 10 }
+      attack: ['Toque Gélido', 'Se echa atrás y reúne el frío; luego se lanza y posa los dedos largos sobre el héroe en el fotograma 5 mientras la escarcha salta de sus puntas, y se retira flotando.'],
+      icicles: ['Carámbanos', 'Alza las dos manos y crecen carámbanos en el aire sobre ellas; lanza la mano de delante hacia el héroe (la primera tanda alcanza en el fotograma 4) y luego la de atrás (7), y baja las manos.'],
+      cast: ['Velo de Escarcha', 'Se abraza el cuerpo y recoge la cola debajo; un velo de niebla helada lo envuelve mientras la corona se abre, y se vuelve a desplegar.'],
+      hurt: ['Daño', 'Sale despedido hacia atrás con un destello, la cola echada hacia delante y la corona aplastada; vuelve a subir flotando.'],
+      death: ['Muerte', 'Se tambalea y se le agrieta la corona; el núcleo se apaga, se encoge sobre sí mismo y se hunde, y la escarcha de la que estaba hecho se dispersa desde abajo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 10 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

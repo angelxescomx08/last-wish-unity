@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Abanderado Helado</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -38,7 +37,7 @@
   const L_ = {}; ['EMPTY', 'ARM_B', 'LEG_B', 'LEG', 'SKIRT', 'TORSO', 'TABARD', 'PAUL', 'HELM', 'PLUME', 'FLAG', 'POLE', 'TIP', 'ARM', 'HAND'].forEach((k, i) => { L_[k] = i; });
   // ---------------------------------------------------------------------------------------------- the pose
   // x, y; lean (deg); hd [da, db]; tab: the tabard swings back (+); plume: the plume lifts (+) or droops (-); fa / ba: elbow
-  // e and hand f [u, d] from the shoulder; pole: [angle (deg, screen, from the hand to the tip)]; flag: [the way the cloth
+  // e and hand f [u, d] from the shoulder; pole: [angle (deg, screen, from the hand to the tip), slide (the grip moves along it, + towards the tip)]; flag: [the way the cloth
   // streams (deg, screen), the phase of its wave, its droop]; legs [near, far]: [step, knee]; eyes; flash, fade.
   const IDLE = { x: 0, y: 0, lean: 3, hd: [0, 0], tab: 0, plume: 0, fa: { e: [5, 9], f: [11, 16] }, ba: { e: [-3, 10], f: [-4, 19] }, pole: [-89], flag: [176, 0, 0.2], legs: [[6, 2], [-6, 0]], eyes: 1, flash: 0, fade: 0 };
   const HIP = 24, SH = 44, HC = 52, TOP = 46, BOT = 28, FL = 18, FH = 12;
@@ -89,7 +88,7 @@
     R.fillSpine(lab, L_.PLUME, R.spine(PP, t => (t < 0.3 ? lerp(1.6, 2.8, t / 0.3) : lerp(2.8, 1.0, (t - 0.3) / 0.7)) * Z, 40), empty, { T: FT });
     // the pole in the near hand, the red banner streaming from its top and a spearhead beyond it
     const sh = toPx(5.5, SH - 3), hand = [sh[0] - p.fa.f[0] * Z, sh[1] + p.fa.f[1] * Z];
-    const pa = rad(p.pole[0]), ux = Math.cos(pa), uy = Math.sin(pa), at = s => [hand[0] + ux * s * Z, hand[1] + uy * s * Z];
+    const pa = rad(p.pole[0]), ux = Math.cos(pa), uy = Math.sin(pa), sl = p.pole[1] || 0, at = s => [hand[0] + ux * (s + sl) * Z, hand[1] + uy * (s + sl) * Z];
     const fa_ = rad(p.flag[0]), fx = Math.cos(fa_), fy = Math.sin(fa_), droop = p.flag[2] || 0;
     for (let s = 0; s <= FL; s += 0.3) for (let q = 0; q <= FH; q += 0.3) {
       if (s > FL - 5 && Math.abs(q - FH / 2) < (s - FL + 5) * 0.85) continue;   // the swallowtail
@@ -104,7 +103,7 @@
     R.stroke(lab, L_.TIP, tip[0], tip[1], pa, 0, 7 * Z, 2.1, 0.4, above);
     const hn = arm(p.fa, true);
     const lost = R.keep(lab, toPx(0, HIP + 10));
-    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 65 - 4 : -99);
     const face = toPx(3.8 + p.hd[0], HC + 0.6 - p.hd[1]);
     return { p, lab, lab0, T, V, DA, DB, FT, gx, gy, toPx, lost, hand: hn, tip: [tip[0] + ux * 7 * Z, tip[1] + uy * 7 * Z], flag: at(TOP - 2.5 - FH / 2), face, chest: toPx(2, SH - 8), body: toPx(0, HIP + 8) };
   }
@@ -161,22 +160,120 @@
     return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 3 + 0.8 * s, hd: [0, 0.3 * s], tab: 0.3 * Math.sin(a - 1), plume: 0.6 * Math.sin(a - 0.8), eyes: 1 + 0.25 * Math.sin(a * 3),
       fa: A([5, 9], [11, 16 - 0.4 * s]), pole: [-89 + 0.8 * s], flag: [176 + 3 * Math.sin(a - 0.5), a * 2, 0.2 + 0.1 * s] });
   }
+  // Every action frame is its own drawing: the lean and the step, the helm, the tabard and the plume, both arms (elbow and
+  // hand), the pole's angle and the way the banner streams and waves are written for that frame.
+  const LUNGE = [[12, 3], [-8, 0]], STRIDE = [[[14, 4], [-4, 3]], [[4, 3], [-10, 1]]];
   const POSES = {
-    // test pose: Golpe de Asta, the pole brought down at the hero like a lance, the banner streaming back from it
-    attack: [{ x: -4, lean: 14, hd: [0, 0.5], tab: 0.7, plume: 1.4, eyes: 1.8, fa: A([9, 3], [18, 5]), ba: A([-3, 8], [-7, 13]), pole: [-166], flag: [-76, 1.5, -0.3], legs: [[12, 3], [-8, 0]] }]
+    // Golpe de Asta: it hauls the pole up and back over its shoulder, then brings it down at the hero like a lance on frame
+    // 4 (the spearhead in front, the banner whipping behind it); it holds and lifts the pole upright again
+    attack: [
+      { lean: 1, tab: -0.2, plume: 0.3, eyes: 1.2, fa: A([4, 5], [9, 9]), pole: [-82], flag: [168, 0.6, 0.3] },
+      { x: 1, lean: -3, tab: -0.5, plume: -0.4, eyes: 1.4, fa: A([3, 0], [5, 2]), ba: A([-3, 9], [-2, 16]), pole: [-66], flag: [150, 1.4, 0.5] },
+      { x: 1, lean: -5, tab: -0.7, plume: -0.6, eyes: 1.6, fa: A([2, -3], [3, -2]), ba: A([-2, 8], [0, 14]), pole: [-58], flag: [160, 2.2, 0.6], legs: [[9, 2], [-7, 0]] },
+      { x: -2, lean: 6, tab: 0.3, plume: 0.6, eyes: 1.8, fa: A([6, 1], [13, 2]), ba: A([-3, 8], [-5, 13]), pole: [-120], flag: [-60, 3.0, -0.2], legs: [[11, 3], [-8, 0]] },
+      { x: -4, lean: 14, hd: [0, 0.5], tab: 0.8, plume: 1.4, eyes: 2, fa: A([9, 3], [18, 5]), ba: A([-3, 8], [-7, 13]), pole: [-166], flag: [-76, 3.8, -0.3], legs: LUNGE },
+      { x: -4, lean: 14, hd: [0, 0.5], tab: 0.7, plume: 1.2, eyes: 1.9, fa: A([9, 3], [18, 5.5]), ba: A([-3, 8], [-7, 13]), pole: [-168], flag: [-88, 4.6, 0], legs: LUNGE },
+      { x: -3, lean: 10, tab: 0.4, plume: 0.8, eyes: 1.6, fa: A([8, 4], [15, 7]), ba: A([-3, 9], [-6, 15]), pole: [-148], flag: [-100, 5.4, 0.1], legs: [[11, 3], [-8, 0]] },
+      { x: -2, lean: 7, tab: 0.2, plume: 0.4, eyes: 1.4, fa: A([6, 6], [13, 11]), pole: [-120], flag: [-150, 6.2, 0.2], legs: [[9, 2], [-7, 0]] },
+      { x: -1, lean: 4, plume: 0.2, eyes: 1.2, fa: A([5, 8], [11, 14]), pole: [-98], flag: [178, 7, 0.2] }
+    ],
+    // Carga del Estandarte: it lowers the pole like a lance and charges, driving the spearhead into the hero on frame 3,
+    // pulling it back and driving it in again on frame 6; then it trots back with the banner up
+    charge: [
+      { lean: 6, tab: 0.2, plume: 0.5, eyes: 1.3, fa: A([7, 4], [14, 7]), pole: [-140], flag: [-50, 0.6, -0.2], legs: [[9, 3], [-7, 0]] },
+      { x: -3, y: 1, lean: 12, tab: 0.7, plume: 1.2, eyes: 1.6, fa: A([8, 3], [16, 5]), pole: [-160], flag: [-40, 1.6, -0.4], legs: STRIDE[0] },
+      { x: -6, lean: 14, tab: 1, plume: 1.6, eyes: 1.8, fa: A([8, 3], [17, 5]), pole: [-166, -4], flag: [-30, 2.6, -0.5], legs: STRIDE[1] },
+      { x: -8, y: 1, lean: 17, hd: [0, 0.6], tab: 1, plume: 1.8, eyes: 2, fa: A([10, 3], [20, 4]), ba: A([-3, 8], [-7, 12]), pole: [-172, -4], flag: [-34, 3.4, -0.5], legs: [[16, 4], [-8, 0]] },
+      { x: -7, lean: 12, tab: 0.6, plume: 1.3, eyes: 1.8, fa: A([7, 4], [13, 6]), pole: [-166, -4], flag: [-50, 4.2, -0.3], legs: [[14, 3], [-6, 0]] },
+      { x: -8, lean: 10, tab: 0.4, plume: 1, eyes: 1.8, fa: A([6, 4], [10, 6]), pole: [-162], flag: [-64, 5, -0.2], legs: [[14, 3], [-6, 0]] },
+      { x: -9, y: 1, lean: 18, hd: [0, 0.6], tab: 1, plume: 1.9, eyes: 2.1, fa: A([10, 3], [20, 4]), ba: A([-3, 8], [-7, 12]), pole: [-174, -4], flag: [-36, 5.8, -0.5], legs: [[17, 4], [-8, 0]] },
+      { x: -9, y: 1, lean: 17, hd: [0, 0.5], tab: 0.9, plume: 1.7, eyes: 1.9, fa: A([10, 3], [20, 4.5]), ba: A([-3, 8], [-7, 12]), pole: [-173, -4], flag: [-46, 6.6, -0.4], legs: [[17, 4], [-8, 0]] },
+      { x: -6, lean: 9, tab: 0.4, plume: 0.9, eyes: 1.6, fa: A([7, 5], [14, 9]), pole: [-136], flag: [-110, 7.4, 0], legs: STRIDE[1] },
+      { x: -2, y: 1, lean: 5, tab: 0.1, plume: 0.4, eyes: 1.3, fa: A([5, 8], [11, 14]), pole: [-104], flag: [170, 8.2, 0.2], legs: STRIDE[0] }
+    ],
+    // Alzar Estandarte: it lifts the banner high over its helm and swings it so the cloth unfurls wide, holds it there while
+    // the frost gem blazes and the inspiration spreads round it, then plants the pole on the floor with a thump
+    cast: [
+      { lean: 2, eyes: 1.1, fa: A([5, 6], [10, 11]), pole: [-90], flag: [172, 0.6, 0.3] },
+      { lean: -1, hd: [0, -0.4], plume: -0.3, eyes: 1.3, fa: A([5, 1], [9, 1]), pole: [-92], flag: [160, 1.4, 0.2] },
+      { lean: -4, hd: [0, -1], plume: -0.7, eyes: 1.6, fa: A([4, -5], [7, -7]), ba: A([-2, 6], [1, 9]), pole: [-94, -10], flag: [145, 2.2, 0], legs: [[8, 2], [-7, 0]] },
+      { lean: -5, hd: [0, -1.2], plume: -0.9, eyes: 1.9, fa: A([4, -6], [7, -9]), ba: A([-2, 6], [1, 9]), pole: [-100, -10], flag: [120, 3, -0.3], legs: [[8, 2], [-7, 0]] },
+      { lean: -5, hd: [0, -1.2], plume: -1, eyes: 2.1, fa: A([3, -6], [6, -9]), ba: A([-2, 6], [1, 9]), pole: [-84, -10], flag: [-150, 3.8, -0.4], legs: [[8, 2], [-7, 0]] },
+      { lean: -5, hd: [0, -1.2], plume: -0.9, eyes: 2.2, fa: A([4, -6], [7, -9]), ba: A([-2, 6], [1, 9]), pole: [-96, -10], flag: [150, 4.6, -0.4], legs: [[8, 2], [-7, 0]] },
+      { lean: -5, hd: [0, -1.2], plume: -1, eyes: 2.2, fa: A([3, -6], [6, -9]), ba: A([-2, 6], [1, 9]), pole: [-86, -10], flag: [-160, 5.4, -0.4], legs: [[8, 2], [-7, 0]] },
+      { lean: -4, hd: [0, -1], plume: -0.8, eyes: 2, fa: A([4, -5], [7, -8]), ba: A([-2, 6], [1, 9]), pole: [-94, -10], flag: [160, 6.2, -0.2], legs: [[8, 2], [-7, 0]] },
+      { y: 1, lean: 6, hd: [0, 0.6], plume: 0.8, eyes: 1.8, fa: A([5, 7], [11, 13]), pole: [-90], flag: [150, 7, 0.6], legs: [[8, 3], [-7, 1]] },
+      { lean: 4, plume: 0.4, eyes: 1.5, fa: A([5, 8], [11, 15]), pole: [-89], flag: [170, 7.8, 0.4] },
+      { lean: 3, eyes: 1.2, fa: A([5, 9], [11, 16]), pole: [-89], flag: [176, 8.6, 0.25] }
+    ],
+    // struck: it rocks back with a flash, the plume and the banner flung forward; it stands again
+    hurt: [
+      { x: 3, lean: -3, hd: [1, -1], tab: -0.8, plume: 1.2, fa: A([5, 8], [10, 15]), pole: [-80], flag: [-170, 1, 0.1], flash: 0.85, eyes: 1.4, legs: [[4, 2], [-8, 0]] },
+      { x: 4, lean: -2, hd: [1, -0.5], tab: -0.6, plume: 0.8, fa: A([5, 9], [10, 16]), pole: [-82], flag: [-176, 1.8, 0.2], flash: 0.4, eyes: 1.3, legs: [[4, 2], [-8, 0]] },
+      { x: 3, lean: 0, tab: -0.2, plume: 0.4, pole: [-85], flag: [178, 2.6, 0.2], flash: 0.12 },
+      { x: 2, lean: 2, tab: 0.1, pole: [-87], flag: [176, 3.4, 0.2] },
+      { x: 1, lean: 2.6, flag: [176, 4.2, 0.2] },
+      { x: 0.5, lean: 3, flag: [176, 5, 0.2] }
+    ],
+    // the death: struck, it staggers, the pole tips forward out of its hand and the banner sinks with it; its knees give and
+    // it slumps over them, the frost in its slit goes out and the armour crumbles from the floor up
+    death: [
+      { x: 3, lean: -3, hd: [1, -1], tab: -0.9, plume: 1.2, flash: 0.9, eyes: 1.5, pole: [-80], flag: [-170, 1, 0.1], legs: [[4, 2], [-8, 0]] },
+      { x: 4, lean: -6, hd: [1, -2], tab: -1, plume: 1.4, flash: 0.3, eyes: 1.2, fa: A([5, 8], [11, 13]), pole: [-104], flag: [150, 1.8, 0.6], legs: [[4, 2], [-8, 0]] },
+      { x: 4, y: 3, lean: 2, tab: -0.4, plume: 0.6, eyes: 1, fa: A([6, 7], [13, 11]), pole: [-124], flag: [120, 2.6, 0.9], legs: [[6, 5], [-6, 4]] },
+      { x: 4, y: 7, lean: 10, plume: 0, eyes: 0.8, fa: A([7, 6], [14, 9]), pole: [-142], flag: [100, 3.4, 1.2], legs: [[7, 8], [-5, 7]] },
+      { x: 4, y: 11, lean: 18, hd: [0, 1], tab: 0.3, plume: -0.5, eyes: 0.6, fa: A([7, 5], [14, 8]), pole: [-156], flag: [96, 4.2, 1.4], legs: [[8, 10], [-4, 9]] },
+      { x: 4, y: 13, lean: 24, hd: [0, 2], tab: 0.4, plume: -0.8, eyes: 0.35, fa: A([7, 5], [14, 7]), pole: [-163], flag: [92, 5, 1.5], legs: [[8, 11], [-4, 10]] },
+      { x: 4, y: 14, lean: 28, hd: [0, 2.5], tab: 0.4, plume: -1, eyes: 0.1, fa: A([7, 5], [14, 7]), pole: [-166], flag: [90, 5.4, 1.6], legs: [[8, 11], [-4, 10]] },
+      { x: 4, y: 14, lean: 28, hd: [0, 2.5], tab: 0.4, plume: -1, eyes: 0, fa: A([7, 5], [14, 7]), pole: [-166], flag: [90, 5.6, 1.6], legs: [[8, 11], [-4, 10]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['charge', 11, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, CHARGE = [3, 6];
+  const CHIPS = { hot: ICE[4], col: ICE[3], dark: ICE[1], light: LI, gain: 0.6, grav: 0.2 };
+  const RED = { core: K.white, col: RAMP.flag[5], edge: RAMP.flag[3], light: [1.0, 0.45, 0.3] };
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') { R.star4(c, g, F.tip[0] - 2, F.tip[1], 6, FX); R.speedLines(c, g, F.tip[0] + 14, F.tip[1] - 4, -0.95, 0.3, 1, 11, { cols: [ICE[3], K.steel3], light: LI, count: 4, spread: 7 }); }
+    const tipAt = (clip, sf) => figure(withP(IDLE, POSES[clip][sf])).tip;
+    if (name === 'attack') {
+      if (f === 3) R.speedLines(c, g, F.tip[0] + 6, F.tip[1] - 6, -0.8, 0.6, 1, 11, { cols: [ICE[3], K.steel3], light: LI, count: 5, spread: 7 });
+      const S = tipAt('attack', STRIKE);
+      if (f === STRIKE) R.star4(c, g, S[0] - 2, S[1], 6, FX);
+      if (f === STRIKE + 1) R.star4(c, g, S[0] - 2, S[1], 3, FX);
+      R.sparks(c, g, S[0], S[1], f - STRIKE + 0.6, 21, 9, 2, Math.PI, 0.9, CHIPS);
+    } else if (name === 'charge') {
+      if (f >= 1 && f <= 7) { R.speedLines(c, g, F.gx + 18, F.gy - 20, -1, 0, 1, 31 + f, { cols: [ICE[3], K.steel3], light: LI, count: 4, spread: 16 }); R.puffs(c, g, F.gx + 8, GROUND - 2, (f % 3) + 0.6, 0.7, 33 + f, 4, { lo: K.dust0, hi: K.dust1, rise: 0.5, spread: 8 }); }
+      CHARGE.forEach((sf, j) => { const S = tipAt('charge', sf); if (f === sf) R.star4(c, g, S[0] - 2, S[1], 6 + j, FX); R.sparks(c, g, S[0], S[1], f - sf + 0.6, 41 + j, 8, 2, Math.PI, 0.9, CHIPS); });
+    } else if (name === 'cast') {
+      if (f >= 3 && f <= 8) {
+        const k = f <= 4 ? (f - 2) / 2 : f >= 8 ? 0.5 : 1;
+        R.ring(c, g, F.gx, GROUND - 2, 12 + (f - 3) * 7, k * (1 - (f - 3) / 7), (12 + (f - 3) * 7) * 0.22, { col: RAMP.flag[4], light: RED.light, gain: 0.6, above: true });
+        R.motes(c, g, frac((f - 3) / 6), 51, 10, [F.gx - 26, GROUND - 60, F.gx + 20, GROUND - 4], { cols: [RAMP.flag[5], RAMPS.gold[4]], lights: [RED.light, [1, 0.8, 0.3]], gain: 0.5 });
+        if (f % 2 === 1) R.star4(c, g, F.tip[0], F.tip[1] - 2, 5, FX);
+      }
+      if (f === 8) { R.puffs(c, g, F.gx - 14, GROUND - 2, 1, 0.9, 57, 6, { lo: K.dust0, hi: K.dust1, rise: 0.5, spread: 10 }); R.ring(c, g, F.gx - 12, GROUND - 2, 10, 1, 2.4, { col: ICE[3], light: LI, gain: 0.5, above: true }); }
+      if (f === 9) R.puffs(c, g, F.gx - 14, GROUND - 2, 2, 0.6, 57, 6, { lo: K.dust0, hi: K.dust1, rise: 0.5, spread: 10 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, FX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2, -0.3, 0.9, CHIPS);
+      if (name === 'death' && f >= 3 && f <= 7) R.puffs(c, g, F.gx, GROUND - 2, (f - 2.5) * 1.1, [1, 0.85, 0.65, 0.45, 0.25][f - 3], 81 + f, 7, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 20 });
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 71, 8, [F.gx - 24, GROUND - 30, F.gx + 20, GROUND - 2], { cols: [ICE[3], ICE[2]], lights: [LI, LI], gain: 0.45 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { pole_strike: 'attack', banner_charge: 'charge', raise_banner: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.face, body: F.body, claw: F.tip }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, charge: { strikes: CHARGE } }, META: { moves: { pole_strike: 'attack', banner_charge: 'charge', raise_banner: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.face, body: F.body, claw: S.tip }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: en guardia con el asta en la mano; el estandarte rojo ondea en lo alto, el penacho se mece y la gema de hielo de la sobrevesta late.'],
-      attack: ['Golpe de Asta (pose de prueba)', 'Baja el asta hacia el héroe como una lanza y el estandarte ondea hacia atrás.'] },
-    extra: { TESTS: [['asta', 'attack', 0]], SHADOW_RX: 13 }
+      attack: ['Golpe de Asta', 'Sube el asta por encima del hombro y la baja hacia el héroe como una lanza en el fotograma 5, con el estandarte restallando detrás; aguanta y vuelve a ponerla en pie.'],
+      charge: ['Carga del Estandarte', 'Baja el asta como una lanza y carga: clava la punta en el héroe en el fotograma 4, la saca y la vuelve a clavar en el 7; luego vuelve trotando con el estandarte en alto.'],
+      cast: ['Alzar Estandarte', 'Levanta el estandarte por encima del yelmo y lo agita para que la tela se despliegue; lo sostiene mientras arde la gema y la inspiración se extiende a su alrededor, y planta el asta en el suelo de un golpe.'],
+      hurt: ['Daño', 'Se balancea hacia atrás con un destello, el penacho y el estandarte echados hacia delante; se vuelve a plantar.'],
+      death: ['Muerte', 'Se tambalea, el asta se le va hacia delante y el estandarte se hunde con ella; le fallan las rodillas y se derrumba sobre ellas, se apaga la escarcha de la rendija y la armadura se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 13 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
