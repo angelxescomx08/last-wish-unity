@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Cieno Mayor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -41,8 +40,9 @@
   // ---------------------------------------------------------------------------------------------- the pose
   // x; h, w: its height and width (1 = at rest); lean: how far its top leans towards the hero (px); rip: the phase of the
   // ripples round its surface, ripA their size; foot: how far it spreads on the floor; pod: a pseudopod [length, height,
-  // droop] or null; mouth (0..1); eyes: [open, look dx]; bones: their drift [dx, dy]; flash, fade.
-  const IDLE = { x: 0, h: 1, w: 1, lean: 0, rip: 0, ripA: 0.04, foot: 1, pod: null, mouth: 0, eyes: [1, 0], bones: [0, 0], flash: 0, fade: 0 };
+  // droop] or null; mouth (0..1); eyes: [open, look dx]; bones: their drift [dx, dy]; pinch: a waist that cuts down through the
+  // middle when it splits (1: two lobes; that frame is marked apart); flash, fade.
+  const IDLE = { x: 0, h: 1, w: 1, lean: 0, rip: 0, ripA: 0.04, foot: 1, pod: null, mouth: 0, eyes: [1, 0], bones: [0, 0], pinch: 0, apart: false, flash: 0, fade: 0 };
 
   function figure(p) {
     const lab = new Int8Array(N), D = new Float32Array(N), KH = new Float32Array(N);
@@ -52,7 +52,7 @@
       const i = y * CW + x, hh = gy + 0.5 - (y + 0.5);
       if (hh < -0.5) continue;
       const cx = cxAt(clamp01(hh / H)), dx = x + 0.5 - cx, th = Math.atan2(hh, dx);
-      const Hs = H * (1 + p.ripA * Math.sin(3 * th + p.rip * 2 * Math.PI) + 0.5 * p.ripA * Math.sin(5 * th - p.rip * 4 * Math.PI));
+      const Hs = H * (1 + p.ripA * Math.sin(3 * th + p.rip * 2 * Math.PI) + 0.5 * p.ripA * Math.sin(5 * th - p.rip * 4 * Math.PI)) * (1 - p.pinch * Math.exp(-((dx / (W * 0.22)) ** 2)));
       const k = hh / Hs; if (k > 1) continue;
       const hw = W * Math.pow(Math.max(0, 1 - Math.pow(k, 2.2)), 0.5) + 3.5 * p.foot * Math.pow(Math.max(0, 1 - k), 7);
       if (Math.abs(dx) <= hw) { lab[i] = L_.GEL; D[i] = dx / Math.max(1, hw); KH[i] = k; }
@@ -88,7 +88,10 @@
         if (((x + 0.5 - ex) / (k ? 1.9 : 2.2)) ** 2 + ((y + 0.5 - ey) / (2.8 * p.eyes[0] + 0.3)) ** 2 <= 1) lab[i] = L_.EYE;
       }
     });
-    const lost = R.keep(lab, [gx, gy - 3]);
+    // the split: the two lobes are both kept (the clip ends empty); otherwise one mass seeded in the body
+    let lost = 0;
+    if (p.apart) for (let i = GROUND * CW; i < N; i++) lab[i] = 0;
+    else lost = R.keep(lab, [gx - (p.pinch > 0.5 ? W * 0.5 : 0), gy - Math.min(3, H * 0.4)]);
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 34 - 3 : -99);
     return { p, lab, lab0, D, KH, gx, gy, H, W, lost, podTip, mouth: mc, eyes, chest: [gx - 2, gy - H * 0.5], body: [gx, gy - H * 0.4], front: [cxAt(0.4) - W, gy - H * 0.4] };
   }
@@ -131,24 +134,122 @@
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { h: 1 + 0.04 * s, w: 1 - 0.025 * s, lean: 1.2 * Math.sin(a - 0.6), rip: t * 2, ripA: 0.035, eyes: [f === 9 || f === 10 ? 0.25 : 1, 0], bones: [1.2 * Math.sin(a), 0.8 * Math.cos(a)] });
   }
+  // Every action frame below is its own drawing: the gel's height, width and lean, its ripples, the foot, the pseudopod,
+  // the mouth, the eyes, the drift of the bones and the waist of the split are written for that frame.
   const POSES = {
-    // test pose: Engullir, it rears up, leans over the hero and opens a wide maw, a pseudopod reaching
-    attack: [{ x: -6, h: 1.22, w: 0.86, lean: 9, rip: 0.3, ripA: 0.06, foot: 1.4, pod: [16, 8, 4], mouth: 1, eyes: [1.2, -1], bones: [2, -3] }]
+    // Engullir: it sinks to gather itself, rears up and leans over the hero with a wide maw and a pseudopod reaching,
+    // folds over it on frame 5, holds, and draws the pod back in, wobbling into place
+    attack: [
+      { h: 0.86, w: 1.1, lean: -3, foot: 1.2, rip: 0.1, ripA: 0.05, eyes: [0.8, 0], bones: [0, 1] },
+      { h: 0.76, w: 1.18, lean: -4, foot: 1.4, rip: 0.2, ripA: 0.06, eyes: [0.7, 0], bones: [0, 2] },
+      { x: -3, h: 1.25, w: 0.86, lean: 5, foot: 0.9, rip: 0.3, ripA: 0.07, mouth: 0.5, pod: [8, 9, 1], eyes: [1.1, -1], bones: [1, -2] },
+      { x: -6, h: 1.22, w: 0.86, lean: 9, foot: 1.4, rip: 0.35, ripA: 0.06, mouth: 1, pod: [16, 8, 4], eyes: [1.2, -1], bones: [2, -3] },
+      { x: -9, h: 1.08, w: 0.96, lean: 13, foot: 1.6, rip: 0.4, ripA: 0.07, mouth: 0.35, pod: [20, 5, 7], eyes: [1.2, -1.5], bones: [1, -2] },
+      { x: -9, h: 1.0, w: 1.02, lean: 12, foot: 1.6, rip: 0.5, ripA: 0.07, mouth: 0.2, pod: [19, 5, 7.5], eyes: [1.1, -1.5], bones: [0, -1] },
+      { x: -6, h: 1.12, w: 0.94, lean: 7, foot: 1.3, rip: 0.6, ripA: 0.06, mouth: 0.6, pod: [11, 7, 4], eyes: [1.1, -1], bones: [-1, 0] },
+      { x: -3, h: 0.92, w: 1.07, lean: 2, foot: 1.1, rip: 0.7, ripA: 0.06, mouth: 0.1, pod: [4, 7, 2], eyes: [1, 0], bones: [-1, 1] },
+      { x: -1, h: 1.04, w: 0.98, lean: 0, rip: 0.85, ripA: 0.05, eyes: [1, 0], bones: [0, 0.5] }
+    ],
+    // Gelificarse: it draws in tight, then its surface goes still and hard; glints run over it and a ring runs out over the
+    // floor; it eases back into its tremble
+    cast: [
+      { h: 0.92, w: 1.06, rip: 0.1, ripA: 0.06, eyes: [1, 0], bones: [0, 0.5] },
+      { h: 0.84, w: 1.12, rip: 0.2, ripA: 0.08, eyes: [0.6, 0], bones: [0, 1.5] },
+      { h: 0.8, w: 1.14, rip: 0.3, ripA: 0.1, eyes: [0.4, 0], bones: [0, 2] },
+      { h: 1.1, w: 0.95, rip: 0.4, ripA: 0.06, eyes: [1, 0], bones: [0.5, -1] },
+      { h: 1.08, w: 0.96, rip: 0.45, ripA: 0.02, eyes: [1.2, 0], bones: [0.5, -1] },
+      { h: 1.06, w: 0.97, rip: 0.47, ripA: 0.01, eyes: [1.2, 0], bones: [0.5, -1] },
+      { h: 1.05, w: 0.98, rip: 0.48, ripA: 0.01, eyes: [1.15, 0], bones: [0.5, -1] },
+      { h: 1.04, w: 0.98, rip: 0.5, ripA: 0.015, eyes: [1.1, 0], bones: [0.5, -0.5] },
+      { h: 1.03, w: 0.99, rip: 0.55, ripA: 0.02, eyes: [1.05, 0], bones: [0.3, 0] },
+      { h: 1.01, w: 1, rip: 0.65, ripA: 0.03, eyes: [1, 0], bones: [0.2, 0.5] },
+      { h: 1.0, w: 1, lean: -0.6, rip: 0.8, ripA: 0.035, eyes: [1, 0], bones: [0.1, 0.8] }
+    ],
+    // ¡Dividirse!: it quivers, stretches up and spreads wide; a waist cuts down through its middle (frames 4-7) until it
+    // bursts in two on frame 8, the gel flying to both sides, and what is left drains into the floor (the two Cienos
+    // Menores form where it fell)
+    split: [
+      { h: 0.95, w: 1.05, rip: 0.1, ripA: 0.08, eyes: [1, 0], bones: [0, 1] },
+      { h: 0.85, w: 1.12, rip: 0.25, ripA: 0.1, eyes: [0.6, 0], bones: [1, 2] },
+      { h: 1.15, w: 0.92, rip: 0.4, ripA: 0.12, mouth: 0.3, eyes: [1.2, 0], bones: [2, -2] },
+      { h: 0.9, w: 1.25, rip: 0.55, ripA: 0.1, pinch: 0.15, eyes: [1.1, 0], bones: [3, 0] },
+      { h: 0.85, w: 1.35, rip: 0.7, ripA: 0.1, pinch: 0.4, eyes: [1.2, 0], bones: [4, 1] },
+      { h: 0.85, w: 1.42, rip: 0.85, ripA: 0.1, pinch: 0.65, eyes: [1.3, 0], bones: [5, 1] },
+      { h: 0.9, w: 1.45, rip: 1.0, ripA: 0.12, pinch: 0.85, eyes: [1.3, 0], bones: [6, 1] },
+      { h: 0.6, w: 1.5, rip: 1.1, ripA: 0.14, foot: 1.6, pinch: 1, apart: true, flash: 0.5, eyes: [0.5, 0], bones: [6, 2] },
+      { h: 0.35, w: 1.6, rip: 1.2, ripA: 0.1, foot: 2, pinch: 0.6, eyes: [0, 0], bones: [6, 3], fade: 0.04 },
+      { h: 0.25, w: 1.62, rip: 1.3, ripA: 0.08, foot: 2, pinch: 0.3, eyes: [0, 0], bones: [6, 3], fade: 0.08 },
+      { h: 0.22, w: 1.62, rip: 1.4, ripA: 0.06, foot: 2, eyes: [0, 0], bones: [6, 3], fade: 0.12 },
+      { h: 0.2, w: 1.62, rip: 1.5, ripA: 0.05, foot: 2, eyes: [0, 0], bones: [6, 3], fade: 0.17 },
+      { h: 0.2, w: 1.62, rip: 1.6, ripA: 0.04, foot: 2, eyes: [0, 0], bones: [6, 3], fade: 0.22 }
+    ],
+    // struck: it is knocked flat and back, eyes squeezed shut and the bones thrown about inside, and wobbles back up
+    hurt: [
+      { x: 3, h: 0.8, w: 1.2, lean: -6, rip: 0.2, ripA: 0.1, flash: 0.85, eyes: [0.3, 1], bones: [4, 1] },
+      { x: 4, h: 1.15, w: 0.9, lean: -4, rip: 0.35, ripA: 0.09, flash: 0.4, eyes: [0.6, 1], bones: [3, -2] },
+      { x: 3, h: 0.92, w: 1.06, lean: 1, rip: 0.5, ripA: 0.07, flash: 0.12, eyes: [1, 0], bones: [0, 1] },
+      { x: 1, h: 1.05, w: 0.97, lean: -1, rip: 0.65, ripA: 0.05, eyes: [1, 0], bones: [0, 0.5] },
+      { x: 0.5, h: 0.98, w: 1.01, lean: -0.5, rip: 0.8, ripA: 0.04, eyes: [1, 0], bones: [0, 0.8] },
+      { h: 1.01, w: 1, lean: -0.7, rip: 0.9, ripA: 0.035, eyes: [1, 0], bones: [0, 0.8] }
+    ],
+    // the death: struck, it wobbles, then sags into a spreading puddle with the eyes closing and the bones left lying in
+    // it, and the puddle comes apart
+    death: [
+      { x: 3, h: 0.8, w: 1.2, lean: -6, rip: 0.2, ripA: 0.1, flash: 0.9, eyes: [0.3, 1], bones: [4, 1] },
+      { x: 4, h: 1.2, w: 0.88, lean: -4, rip: 0.35, ripA: 0.1, flash: 0.35, mouth: 0.6, eyes: [0.5, 1], bones: [3, -2] },
+      { x: 4, h: 0.9, w: 1.1, lean: 2, rip: 0.5, ripA: 0.12, mouth: 0.3, eyes: [0.6, 0], bones: [0, 1] },
+      { x: 4, h: 0.7, w: 1.22, foot: 1.5, rip: 0.65, ripA: 0.1, mouth: 0.15, eyes: [0.5, 0], bones: [0, 3] },
+      { x: 4, h: 0.52, w: 1.32, foot: 1.8, rip: 0.8, ripA: 0.08, eyes: [0.4, 0], bones: [0, 4] },
+      { x: 4, h: 0.38, w: 1.42, foot: 2, rip: 0.95, ripA: 0.07, eyes: [0.3, 0], bones: [0, 5] },
+      { x: 4, h: 0.28, w: 1.5, foot: 2, rip: 1.1, ripA: 0.06, eyes: [0.2, 0], bones: [0, 5] },
+      { x: 4, h: 0.22, w: 1.55, foot: 2, rip: 1.25, ripA: 0.05, eyes: [0.1, 0], bones: [0, 5] },
+      { x: 4, h: 0.2, w: 1.56, foot: 2, rip: 1.4, ripA: 0.03, eyes: [0, 0], bones: [0, 5] },
+      { x: 4, h: 0.2, w: 1.56, foot: 2, rip: 1.5, ripA: 0.03, eyes: [0, 0], bones: [0, 5] },
+      { x: 4, h: 0.2, w: 1.56, foot: 2, rip: 1.6, ripA: 0.03, eyes: [0, 0], bones: [0, 5] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  [0.06, 0.12, 0.18, 0.25, 0.32].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['cast', 12, false], ['split', 14, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, SPLIT = 7, GELC = [RAMP.gel[3], RAMP.gel[5], RAMP.gel[7]];
 
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack' && F.podTip) R.star4(c, g, F.podTip[0] - 1, F.podTip[1], 4, GX);
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])).podTip;
+      if (f === 3) R.speedLines(c, g, F.podTip[0] + 8, F.podTip[1], -1, 0.15, 0.8, 19, { cols: [RAMP.gel[6], RAMP.gel[4]], light: GL, count: 5, spread: 5, start: 4, len: [5, 9] });
+      if (f === STRIKE) { R.bite(c, g, S[0] - 1, S[1], 1, 0.8, { cols: GELC, light: GL, r: 5 }); R.star4(c, g, S[0] - 3, S[1], 5, GX); }
+      if (f === STRIKE + 1) R.star4(c, g, S[0] - 3, S[1] + 1, 3, GX);
+      R.drops(c, g, S[0] - 2, S[1] + 1, f - STRIKE, 5, 8, { cols: GELC, light: GL });
+    } else if (name === 'cast') {
+      const gl = [[-0.5, 0.7], [0.25, 0.85], [-0.2, 0.45], [0.45, 0.5], [-0.65, 0.3]];
+      if (f >= 4 && f <= 8) { const [u, v] = gl[f - 4]; R.star4(c, g, F.gx + u * F.W, F.gy - v * F.H, f === 4 ? 4 : 2, GX); }
+      if (f >= 4 && f <= 7) R.ring(c, g, F.gx, GROUND - 2, 18 + (f - 4) * 9, 1 - (f - 4) / 4, (18 + (f - 4) * 9) * 0.2, { col: RAMP.gel[7], light: GL, gain: 0.6, above: true });
+      if (f >= 3) R.motes(c, g, frac((f - 3) / 9), 47, 8, [F.gx - 26, F.gy - 34, F.gx + 26, GROUND - 2], { cols: [RAMP.gel[7], K.violet3], lights: [GL, LIGHT.violet], gain: 0.5 });
+    } else if (name === 'split') {
+      if (f >= 1 && f <= 6) R.motes(c, g, frac(f / 6), 53, 7, [F.gx - 30, F.gy - 34, F.gx + 30, GROUND - 2], { cols: [RAMP.gel[7], K.violet3], lights: [GL, LIGHT.violet], gain: 0.5 });
+      if (f === SPLIT) { R.star4(c, g, F.gx, F.gy - 10, 6, GX); R.ring(c, g, F.gx, GROUND - 2, 22, 1, 5, { col: RAMP.gel[7], light: GL, gain: 0.7, above: true }); }
+      if (f === SPLIT + 1) R.ring(c, g, F.gx, GROUND - 2, 34, 0.5, 7, { col: RAMP.gel[6], light: GL, gain: 0.5, above: true });
+      R.drops(c, g, F.gx - 4, F.gy - 14, f - SPLIT + 0.5, 61, 9, { cols: GELC, light: GL, vx: [-2.6, -0.8], vy: [-1.8, -0.4] });
+      R.drops(c, g, F.gx + 4, F.gy - 14, f - SPLIT + 0.5, 62, 9, { cols: GELC, light: GL, vx: [0.8, 2.6], vy: [-1.8, -0.4] });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.drops(c, g, h0[0] - 6, h0[1], f + 0.5, 9, 10, { cols: GELC, light: GL });
+      if (f === 0) R.star4(c, g, h0[0] - 12, h0[1], 4, GX);
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 71, 10, [F.gx - 34, GROUND - 22, F.gx + 34, GROUND - 2], { cols: [RAMP.gel[6], K.violet3], lights: [GL, LIGHT.violet], gain: 0.45 });
+    }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { engulf: 'attack', sticky: 'attack', gel: 'cast', split: 'split', vengeance: 'cast' }, terminal: ['split'] },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.front }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, split: { strikes: [SPLIT] } }, META: { moves: { engulf: 'attack', sticky: 'attack', gel: 'cast', split: 'split', vengeance: 'cast' }, terminal: ['split'] },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: [S.podTip[0] - 3, S.podTip[1]] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: el gel respira y tiembla, unas ondas le dan la vuelta a la superficie, suben burbujas, los huesos flotan dentro y parpadea.'],
-      attack: ['Engullir (pose de prueba)', 'Se alza, se inclina sobre el héroe, abre una boca enorme en el gel y alarga un seudópodo.'] },
-    extra: { TESTS: [['engullir', 'attack', 0]], SHADOW_RX: 26 }
+      attack: ['Engullir', 'Se hunde para tomar impulso, se alza y se inclina sobre el héroe con una boca enorme y un seudópodo por delante, se le echa encima en el fotograma 5, aguanta y recoge el seudópodo temblando.'],
+      cast: ['Gelificarse', 'Se recoge y su superficie se queda quieta y dura; le recorren destellos y un anillo sale por el suelo; vuelve a temblar poco a poco.'],
+      split: ['¡Dividirse!', 'Tiembla, se estira hacia arriba y se ensancha; una cintura le corta el medio hasta que revienta en dos en el fotograma 8, el gel salta a los lados y lo que queda se escurre en el suelo (allí se forman los dos Cienos Menores). Termina en un fotograma vacío.'],
+      hurt: ['Daño', 'El golpe lo aplasta y lo echa atrás con los ojos cerrados y los huesos dando vueltas dentro; vuelve a alzarse temblando.'],
+      death: ['Muerte', 'El golpe lo hace temblar y se derrama en un charco que se extiende, cierra los ojos, los huesos se quedan en el charco y el charco se deshace. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 26 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

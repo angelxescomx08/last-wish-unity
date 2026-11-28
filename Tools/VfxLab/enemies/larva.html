@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Larva</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -41,21 +40,23 @@
   const L_ = {}; ['EMPTY', 'LEG_B', 'BODY', 'HEAD', 'MAND', 'LEG'].forEach((k, i) => { L_[k] = i; });
 
   // ---------------------------------------------------------------------------------------------- the pose
-  // x; rear: the front lifts off the floor (px); hump: the middle rises; wave: the crawl's phase (0..1 runs a swell from
-  // the tail to the head); head [dx, dy]; mand: mandibles open (0..1); legs: the little legs paddle (0..1); eyes; flash, fade.
-  const IDLE = { x: 0, rear: 0, hump: 0, wave: 0, head: [0, 0], mand: 0.15, legs: 0, eyes: 1, flash: 0, fade: 0 };
+  // x, y (below 0 it is still coming up out of the floor); rear: the front lifts off the floor (px); hump: the middle rises;
+  // wave: the crawl's phase (0..1 runs a swell from the tail to the head); squash: the body's widths shrink (it deflates);
+  // head [dx, dy]; mand: mandibles open (0..1); legs: the little legs paddle (0..1); sap: how bright the sap glows; eyes;
+  // flash, fade.
+  const IDLE = { x: 0, y: 0, rear: 0, hump: 0, wave: 0, squash: 0, head: [0, 0], mand: 0.15, legs: 0, sap: 1, eyes: 1, flash: 0, fade: 0 };
   const RINGS = 9;
 
   function figure(p) {
     const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N);
-    const gx = ROOT_X + p.x, gy = GROUND - 1;
+    const gx = ROOT_X + p.x, gy = GROUND - 1 - p.y;
     const neck = [gx - 12 + p.head[0] * 0.5, gy - 7 - p.rear + p.head[1] * 0.5];
     // the body: tail to neck, ring by ring; the wave swells one ring after another
     const P = [[gx + 20, gy - 3.5], [gx + 10, gy - 9 - p.hump], [gx - 2, gy - 10 - p.hump * 0.6 - p.rear * 0.4], neck];
     const w = t => {
       const base = 3 + 5 * Math.sin(Math.PI * Math.min(1, 0.15 + t * 0.95)), ring = -0.9 * Math.pow(1 - Math.abs(Math.sin(Math.PI * t * RINGS)), 5);
       const swell = 1.1 * Math.exp(-(((t - p.wave) * 5) ** 2));
-      return base + ring + swell;
+      return (base + ring + swell) * (1 - p.squash);
     };
     const S = R.spine(P, w, 60);
     R.fillSpine(lab, L_.BODY, S, null, { T, V });
@@ -77,7 +78,9 @@
     R.stroke(lab, L_.MAND, mt[0], mt[1] - 0.6, Math.PI - 0.1 - 0.45 * mo, 1.3, 4.2, 1.2, 0.5, null);
     R.stroke(lab, L_.MAND, mt[0] + 0.6, mt[1] + 0.9, Math.PI + 0.1 + 0.5 * mo, -1.3, 3.8, 1.2, 0.5, null);
     legsAt(true);
-    const lost = R.keep(lab, [gx + 2, gy - 8]);
+    // the seed of the one-mass pass: the body, or the head while the rest is still under the floor
+    const seed = [[gx + 2, gy - 8], hc, neck].find(s => s[1] < GROUND - 0.5 && lab[idx(s[0], s[1])]) || [gx + 2, gy - 8];
+    const lost = R.keep(lab, seed);
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 26 - 3 : -99);
     return { p, lab, lab0, T, V, gx, gy, lost, S, hc, mouth: [mt[0] - 2, mt[1] + 0.5], eye: [hc[0] - 1.5, hc[1] - 1.8], chest: [gx - 6, gy - 9], body: [gx + 2, gy - 7] };
   }
@@ -96,8 +99,9 @@
     put(c, and(body, R.mask((x, y, i) => Math.abs(frac(T[i] * RINGS + 0.5) - 0.5) > 0.38)), RAMP.skin[2]);   // the folds
     put(c, and(body, R.mask((x, y, i) => Math.abs(frac(T[i] * RINGS) - 0.5) < 0.12 && V[i] < -0.2)), RAMP.skin[6]);   // each ring's lit swell
     const vein = and(body, R.mask((x, y, i) => V[i] > -0.5 && V[i] < -0.3 && T[i] > 0.08 && T[i] < 0.86));
-    put(c, vein, i => (B[i] < 0.25 ? SAP[3] : SAP[2]), i => 0.55 + 0.35 * Math.sin(Math.PI * 2 * (T[i] * 2 - t * 2)));
-    add(g, vein, LS, 0.18);
+    const sk = p.sap * (1 - p.fade);
+    put(c, vein, i => (B[i] < 0.25 * sk ? SAP[sk > 2 ? 4 : 3] : SAP[2]), i => Math.min(1, (0.55 + 0.35 * Math.sin(Math.PI * 2 * (T[i] * 2 - t * 2))) * Math.min(1.6, sk)));
+    add(g, vein, LS, 0.18 * sk);
     paintZone(c, head, RAMP.chitin, i => 0.6, 0.5);
     put(c, and(head, not(up(head)), not(right(head))), RAMP.chitin[4]);
     paintZone(c, mand, RAMP.chitin, () => 0.35, 0.4);
@@ -118,24 +122,120 @@
     const a = 2 * Math.PI * t;
     return withP(IDLE, { wave: frac(1 - t * 2) * 1.2 - 0.1, hump: 1.6 + 0.8 * Math.sin(a * 2), head: [0, 0.5 * Math.sin(a * 2 + 1)], mand: 0.15 + 0.15 * Math.max(0, Math.sin(a * 4)), legs: t * 4 });
   }
+  // Every action frame below is its own drawing: where it lies, how far the front rears, the hump, the crawl's swell, the
+  // head, the mandibles, the paddle of the little legs and the glow of the sap are written for that frame.
   const POSES = {
-    // test pose: Roer, it rears and snaps the mandibles at the hero
-    attack: [{ x: -4, rear: 7, hump: 3.5, wave: 0.8, head: [-3, -1], mand: 1, legs: 0.3, eyes: 1.4 }]
+    // Roer: it pulls back and bunches up, rears with the mandibles wide, snaps down on the hero on frame 5 and gnaws twice
+    // more (the mandibles open and shut), then crawls back to its place
+    attack: [
+      { x: 2, rear: 1, hump: 3, wave: 0.2, head: [1, 1], mand: 0.6, legs: 0.2, eyes: 1.1 },
+      { x: 3, rear: 2, hump: 4.5, wave: 0.4, head: [2, 0], mand: 1, legs: 0.45, eyes: 1.25 },
+      { x: -2, rear: 6, hump: 3, wave: 0.7, head: [-2, -2], mand: 1, legs: 0.7, eyes: 1.4 },
+      { x: -5, rear: 7, hump: 3, wave: 0.85, head: [-3, -1], mand: 1, legs: 0.9, eyes: 1.5 },
+      { x: -7, rear: 3, hump: 2, wave: 0.95, head: [-4, 2], mand: 0, legs: 1.1, eyes: 1.6 },
+      { x: -7, rear: 2, hump: 2.4, wave: 1.0, head: [-3.5, 2.5], mand: 0.35, legs: 1.25, eyes: 1.5 },
+      { x: -6, rear: 3, hump: 2.6, wave: 0.2, head: [-3, 1], mand: 0.9, legs: 1.4, eyes: 1.4 },
+      { x: -6, rear: 2, hump: 2.2, wave: 0.35, head: [-3.5, 2.5], mand: 0.05, legs: 1.55, eyes: 1.3 },
+      { x: -3, rear: 1, hump: 2.4, wave: 0.55, head: [-1, 0.5], mand: 0.3, legs: 1.75, eyes: 1.1 }
+    ],
+    // Endurecerse: it bunches up tight with the head tucked, the sap floods its veins and glows until the skin hardens on
+    // frame 5 (a green ring of light runs round it), shakes itself and stretches out again
+    cast: [
+      { hump: 2.5, wave: 0.1, head: [1, 0.5], mand: 0.2, sap: 1.2, legs: 0.1 },
+      { x: 1, hump: 4, wave: 0.3, head: [2, 1.5], mand: 0, sap: 1.5, legs: 0.25 },
+      { x: 2, hump: 6, wave: 0.5, head: [2.5, 2.5], mand: 0, sap: 2.0, eyes: 1.2, legs: 0.35 },
+      { x: 2, hump: 7, wave: 0.6, head: [3, 3], mand: 0, sap: 2.6, eyes: 1.4, legs: 0.4 },
+      { x: 2, hump: 7.5, wave: 0.65, head: [3, 3], mand: 0, sap: 3.0, eyes: 1.6, legs: 0.4 },
+      { x: 2, hump: 7, wave: 0.7, head: [3, 3], mand: 0, sap: 2.8, eyes: 1.5, legs: 0.45 },
+      { x: 2, hump: 6.5, wave: 0.8, head: [2.5, 2.5], mand: 0.1, sap: 2.4, eyes: 1.4, legs: 0.5 },
+      { x: 1, rear: 2, hump: 5, wave: 0.9, head: [0, -1], mand: 0.8, sap: 2.0, eyes: 1.3, legs: 0.7 },
+      { x: 1, rear: 1, hump: 3.5, wave: 1.0, head: [0.5, 0], mand: 0.5, sap: 1.6, eyes: 1.2, legs: 0.85 },
+      { hump: 2.5, wave: 0.1, head: [0, 0.5], mand: 0.25, sap: 1.3, eyes: 1.1, legs: 0.95 },
+      { hump: 2, wave: 0, head: [0, 0.4], mand: 0.2, sap: 1.1, legs: 1.0 }
+    ],
+    // struck: it rears back with the mandibles wide, is pushed a step back and slumps into place
+    hurt: [
+      { x: 3, rear: 3, hump: 1, wave: 0.9, head: [2, -2], mand: 1, flash: 0.85, eyes: 1.3, legs: 0.3 },
+      { x: 4, rear: 1, hump: 0.5, wave: 0.6, head: [2, -1], mand: 0.6, flash: 0.4, eyes: 1.2, legs: 0.5 },
+      { x: 3, hump: 2.5, wave: 0.3, head: [1, 1], mand: 0.2, flash: 0.12, legs: 0.6 },
+      { x: 1, hump: 2.2, wave: 0.1, head: [0.5, 0.5], mand: 0.15, legs: 0.7 },
+      { x: 0.5, hump: 2, wave: 0, head: [0.2, 0.5], legs: 0.8 },
+      { hump: 1.8, wave: -0.05, head: [0, 0.45], legs: 0.9 }
+    ],
+    // the death: struck, it writhes up, curls into a C with the head tucked under, twitches, the sap goes dark and it
+    // deflates against the floor before coming apart from the floor up
+    death: [
+      { x: 3, rear: 4, hump: 1, wave: 0.9, head: [2, -2], mand: 1, flash: 0.9, eyes: 1.4, legs: 0.3 },
+      { x: 5, rear: 6, hump: 1, wave: 0.6, head: [3, -3], mand: 1, flash: 0.35, eyes: 1.1, sap: 1.4, legs: 0.6 },
+      { x: 5, rear: 3, hump: 4, wave: 0.4, head: [2, 1], mand: 0.7, eyes: 0.9, sap: 1.2, legs: 0.9 },
+      { x: 5, hump: 6, wave: 0.2, head: [1, 3], mand: 0.4, eyes: 0.7, sap: 1.0, legs: 1.2 },
+      { x: 5, hump: 7, wave: 0.1, head: [0, 4], mand: 0.2, eyes: 0.5, sap: 0.8, legs: 1.4 },
+      { x: 5, hump: 6, wave: 0.5, head: [0, 4], mand: 0.5, eyes: 0.3, sap: 0.7, legs: 1.7 },
+      { x: 5, hump: 4, wave: 0.6, head: [0.5, 4], mand: 0.3, eyes: 0.2, sap: 0.5, legs: 1.8 },
+      { x: 5, hump: 2, wave: 0.7, squash: 0.06, head: [1, 4.5], mand: 0.2, eyes: 0.1, sap: 0.35, legs: 1.8 },
+      { x: 5, hump: 1, wave: 0.7, squash: 0.12, head: [1, 5], mand: 0.1, eyes: 0, sap: 0.25, legs: 1.8 },
+      { x: 5, hump: 0.5, wave: 0.7, squash: 0.16, head: [1, 5], mand: 0.1, eyes: 0, sap: 0.2, legs: 1.8 },
+      { x: 5, hump: 0.5, wave: 0.7, squash: 0.18, head: [1, 5], mand: 0.1, eyes: 0, sap: 0.2, legs: 1.8 }
+    ],
+    // laid by the Madre Larva: it wriggles up out of a soft patch of the floor head first, mandibles feeling the air, hauls
+    // its rings out one after another and settles into its crawl
+    spawn: [
+      { y: -12, rear: 6, head: [-1, -2], mand: 0.6, eyes: 1.2, sap: 1.6 },
+      { y: -9, rear: 6, head: [-1, -2], mand: 1, eyes: 1.3, sap: 1.5, legs: 0.3 },
+      { y: -6, rear: 5, hump: 1, wave: 0.9, head: [-2, -1], mand: 0.5, eyes: 1.3, sap: 1.4, legs: 0.6 },
+      { y: -3, rear: 3, hump: 2.5, wave: 0.7, head: [-1, 0], mand: 0.3, eyes: 1.2, sap: 1.3, legs: 0.9 },
+      { rear: 2, hump: 4, wave: 0.5, head: [0, 1], mand: 0.2, eyes: 1.2, sap: 1.2, legs: 1.2 },
+      { rear: 1, hump: 3.5, wave: 0.3, head: [1, 1], mand: 0.2, eyes: 1.1, sap: 1.1, legs: 1.5 },
+      { hump: 2.5, wave: 0.1, head: [-0.5, 0], mand: 0.5, eyes: 1.05, legs: 1.7 },
+      { hump: 2, wave: 0, head: [0, 0.3], mand: 0.2, legs: 1.85 },
+      { hump: 1.8, wave: -0.05, head: [0, 0.4], mand: 0.15, legs: 1.95 }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false], ['spawn', 10, false]];
+  const STRIKE = 4;
+  const SAPC = [SAP[1], SAP[2], SAP[3]];
 
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'spawn') R.hole(c, ROOT_X - 14, 11, [1, 1, 1, 0.85, 0.6, 0.35, 0.15][f] || 0, { lip: SAP[1] });
     paint(c, g, F, t);
-    if (name === 'attack') R.star4(c, g, F.mouth[0] - 2, F.mouth[1], 4, SX);
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])).mouth;
+      if (f === 3) R.speedLines(c, g, F.mouth[0] + 8, F.mouth[1] - 4, -0.7, 0.7, 0.8, 13, { cols: [SAP[3], RAMP.skin[5]], light: LS, count: 4, spread: 4, start: 4, len: [4, 7] });
+      if (f === STRIKE) { R.bite(c, g, S[0] - 1, S[1], 1, 0.3, { cols: SAPC, light: LS, r: 4 }); R.star4(c, g, S[0] - 3, S[1], 4, SX); }
+      if (f === STRIKE + 1) R.star4(c, g, S[0] - 3, S[1] + 1, 2, SX);
+      if (f === 7) { R.bite(c, g, S[0] - 1, S[1], 0.6, 0.1, { cols: SAPC, light: LS, r: 3 }); R.star4(c, g, S[0] - 2, S[1], 2, SX); }
+      R.drops(c, g, S[0] - 2, S[1] + 1, f - STRIKE, 5, 5, { cols: SAPC, light: LS });
+    } else if (name === 'cast') {
+      if (f >= 2) R.motes(c, g, frac((f - 2) / 10), 51, 9, [F.gx - 20, F.gy - 26, F.gx + 22, GROUND - 2], { cols: [SAP[3], SAP[4]], lights: [LS, LS], gain: 0.55 });
+      if (f >= 4 && f <= 7) R.ring(c, g, F.gx - 2, GROUND - 2, 12 + (f - 4) * 7, 1 - (f - 4) / 4, (12 + (f - 4) * 7) * 0.22, { col: SAP[3], light: LS, gain: 0.6, above: true });
+      if (f === 4) R.star4(c, g, F.chest[0], F.chest[1] - 4, 4, SX);
+      if (f === 5) R.star4(c, g, F.chest[0] + 10, F.chest[1] - 6, 2, SX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.drops(c, g, h0[0], h0[1], f + 0.5, 9, 7, { cols: SAPC, light: LS });
+      if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 4, SX);
+      if (name === 'death') {
+        if (f >= 7 && f <= 10) R.puffs(c, g, F.gx, GROUND - 2, (f - 6.5) * 0.9, [0.9, 0.7, 0.5, 0.3][f - 7], 61 + f, 5, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 12 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 71, 8, [F.gx - 22, GROUND - 20, F.gx + 24, GROUND - 2], { cols: [SAP[3], SAP[2]], lights: [LS, LS], gain: 0.45 });
+      }
+    } else if (name === 'spawn') {
+      R.drops(c, g, ROOT_X - 14, GROUND - 3, f + 0.5, 21, 8, { cols: SAPC, light: LS, vy: [-1.8, -0.6], vx: [-1, 1] });
+      if (f <= 4) R.puffs(c, g, ROOT_X - 12, GROUND - 2, f + 0.6, [0.9, 0.8, 0.6, 0.4, 0.25][f], 33, 6, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 10 });
+    }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { gnaw: 'attack', harden: 'cast', molt: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.mouth }; },
+    EVENTS: { attack: { strikes: [STRIKE] } }, META: { moves: { gnaw: 'attack', harden: 'cast', molt: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eye, body: F.body, claw: [S.mouth[0] - 3, S.mouth[1]] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: repta en el sitio; una onda le recorre los anillos de la cola a la cabeza, la savia late bajo la piel y las mandíbulas tantean.'],
-      attack: ['Roer (pose de prueba)', 'Se yergue y cierra las mandíbulas sobre el héroe.'] },
-    extra: { TESTS: [['roer', 'attack', 0]], SHADOW_RX: 13 }
+      attack: ['Roer', 'Se encoge hacia atrás, se yergue con las mandíbulas abiertas, cae sobre el héroe en el fotograma 5 y roe dos veces más; luego repta de vuelta a su sitio.'],
+      cast: ['Endurecerse', 'Se encoge con la cabeza recogida, la savia le inunda las venas y brilla hasta que la piel se endurece en el fotograma 5 (un anillo de luz verde la rodea); se sacude y se estira.'],
+      hurt: ['Daño', 'Se yergue hacia atrás con las mandíbulas abiertas, el golpe la empuja y se deja caer en su sitio salpicando savia.'],
+      death: ['Muerte', 'El golpe la hace retorcerse, se enrosca en una C con la cabeza debajo, tiembla, la savia se apaga y se desinfla contra el suelo antes de deshacerse desde abajo. Termina en un fotograma vacío.'],
+      spawn: ['Aparición', 'La Madre Larva la pone: sale retorciéndose de un hoyo blando del suelo con la cabeza por delante, tantea el aire con las mandíbulas, saca un anillo tras otro y se pone a reptar.'] },
+    extra: { SHADOW_RX: 13 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

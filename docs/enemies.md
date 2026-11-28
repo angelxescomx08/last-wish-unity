@@ -418,6 +418,16 @@ Nunca toca las hojas originales ni las de héroes.
 | Reina Micélida | `Tools/VfxLab/enemies/mycelid.html` | `mycelid_sheet.png` + `mycelid_halo.png`, celda 208×124 | 27-11-2026 |
 | La Tejedora | `Tools/VfxLab/enemies/weaver.html` | `weaver_sheet.png` + `weaver_halo.png`, celda 224×124 | 27-11-2026 |
 | Caballero Hueco | `Tools/VfxLab/enemies/knight.html` | `knight_sheet.png` + `knight_halo.png`, celda 208×124 (espadas: `knight_blade.png`) | 27-11-2026 |
+| Rata de Cripta | `Tools/VfxLab/enemies/rat.html` | `rat_sheet.png` + `rat_halo.png`, celda 128×100 | 27-11-2026 |
+| Larva | `Tools/VfxLab/enemies/larva.html` | `larva_sheet.png` + `larva_halo.png`, celda 128×100 | 27-11-2026 |
+| Víbora | `Tools/VfxLab/enemies/viper.html` | `viper_sheet.png` + `viper_halo.png`, celda 128×100 | 27-11-2026 |
+| Cieno Menor | `Tools/VfxLab/enemies/ooze_small.html` | `ooze_small_sheet.png` + `ooze_small_halo.png`, celda 128×100 | 27-11-2026 |
+| Cieno Mayor | `Tools/VfxLab/enemies/ooze.html` | `ooze_sheet.png` + `ooze_halo.png`, celda 160×108 | 27-11-2026 |
+| Escarabajo Acorazado | `Tools/VfxLab/enemies/beetle.html` | `beetle_sheet.png` + `beetle_halo.png`, celda 144×108 | 27-11-2026 |
+| Erizo de Hueso | `Tools/VfxLab/enemies/bonehog.html` | `bonehog_sheet.png` + `bonehog_halo.png`, celda 144×108 | 27-11-2026 |
+| Madre Larva | `Tools/VfxLab/enemies/broodmother.html` | `broodmother_sheet.png` + `broodmother_halo.png`, celda 160×108 | 27-11-2026 |
+| Cuervo Carroñero | `Tools/VfxLab/enemies/crow.html` | `crow_sheet.png` + `crow_halo.png`, celda 144×108 | 27-11-2026 |
+| Sapo Glotón | `Tools/VfxLab/enemies/toad.html` | `toad_sheet.png` + `toad_halo.png`, celda 160×108 | 27-11-2026 |
 
 Cada página es a la vez el visor (ábrela en el navegador) y la fuente de la hoja. Los brazos, mangas y dedos se escriben
 fotograma a fotograma (regla del usuario del 12-11-2026); en los que no tienen brazos, la forma de todo el cuerpo (la Babosa:
@@ -438,8 +448,13 @@ picados en el 6, 9 y 12, `petrify` 13, habilidad 12; Minotauro: ataque 10 con go
 golpe en el 5, habilidad 12; Reina Micélida: ataque 10 con golpe en el 3, `spores` 12 con golpe en el 6, habilidad 12;
 Tejedora: ataque 10 con golpe en el 3, `feast` 12 con mordiscos en el 3, 5 y 7, `web` 12 con golpe en el 5, habilidad 12;
 Caballero Hueco: ataque 10 con golpe en el 4, `double` 10 con tajos en el 3 y el 6, `command` 12 con golpe en el 4 (las
-espadas flotantes las sigue lanzando el juego), habilidad 12; los ocho con daño 7 y muerte 17), con halo.
-Las catorce del 27-11-2026 usan el kit compartido `Tools/VfxLab/enemies/kit.js` (`page.js` y `page.css` para el visor);
+espadas flotantes las sigue lanzando el juego), habilidad 12; los ocho con daño 7 y muerte 17), con halo. La ampliación
+del piso 1, todos con daño 7 y muerte 17: Rata, Larva, Víbora y Cieno Menor con ataque 10 (golpe en el 4), habilidad 12
+y `spawn` 10 (salen del suelo al invocarlos); Cieno Mayor: ataque 10 (4), habilidad 12 y `split` 14 terminal (revienta
+en el 7 y acaba vacío); Escarabajo: ataque 10 (4), `ram` 12 (6), habilidad 12; Erizo: ataque 10 (4), `quills` 10 (3, 5 y
+7), habilidad 12; Madre Larva: ataque 10 (4), `lay` 12 (6), habilidad 12; Cuervo: ataque 11 (4 y 6), `gouge` 10 (5),
+habilidad 12; Sapo: ataque 10 (4), `tongue` 10 (4), `swallow` 12, habilidad 12.
+Las páginas del 27-11-2026 usan el kit compartido `Tools/VfxLab/enemies/kit.js` (`page.js` y `page.css` para el visor);
 los élites y jefes conservan sus claves `boss` y `elite`, y el Caballero Hueco su `blade` (`knight_blade.png`). Pruebas:
 `WraithArtTests` y `HtmlEnemyArtTests` (una entrada por enemigo).
 

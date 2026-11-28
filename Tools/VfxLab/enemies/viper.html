@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Víbora</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -44,14 +43,14 @@
   const L_ = {}; ['EMPTY', 'TAIL', 'C0', 'C1', 'C2', 'NECK', 'HEAD', 'MOUTH', 'JAW', 'FANG', 'TONGUE'].forEach((k, i) => { L_[k] = i; });
 
   // ---------------------------------------------------------------------------------------------- the pose
-  // x; coil: the coils squeeze (+) or loosen; sway: the coils shift front/back; neck: the S of the neck, two control points
+  // x, y (below 0 it is still coming up out of the floor); coil: the coils squeeze (+) or loosen; sway: the coils shift front/back; neck: the S of the neck, two control points
   // [dx, dy] and the head's base [dx, dy] from the top coil's front; ang: where the head points (degrees, 180 = at the
   // hero); jaw (degrees); tongue: out (0..1) and its flick phase; tail: the tip lifts; eyes; flash, fade.
-  const IDLE = { x: 0, coil: 0, sway: 0, neck: [[-8, -5], [6, -12], [-3, -22]], ang: 190, jaw: 0, tongue: [0, 0], tail: 0, eyes: 1, flash: 0, fade: 0 };
+  const IDLE = { x: 0, y: 0, coil: 0, sway: 0, neck: [[-8, -5], [6, -12], [-3, -22]], ang: 190, jaw: 0, tongue: [0, 0], tail: 0, eyes: 1, flash: 0, fade: 0 };
 
   function figure(p) {
     const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N);
-    const gx = ROOT_X + p.x, gy = GROUND - 1;
+    const gx = ROOT_X + p.x, gy = GROUND - 1 - p.y;
     const empty = i => lab[i] === 0;
     // the coils: three stacked turns, the lowest widest
     const C = [[2, 3.9, 15, 4.0], [3 + p.sway, 10.6 - p.coil, 12 - p.coil, 3.6], [4 - p.sway, 16.6 - 2 * p.coil, 8.5 - p.coil * 0.8, 3.2]];
@@ -93,7 +92,9 @@
       R.stroke(lab, L_.TONGUE, tTip[0], tTip[1], an + fk - 0.5, 0, 2.2, 0.5, 0.5, i => lab[i] === 0);
       R.stroke(lab, L_.TONGUE, tTip[0], tTip[1], an + fk + 0.5, 0, 2.2, 0.5, 0.5, i => lab[i] === 0);
     }
-    const lost = R.keep(lab, [gx, gy - 4]);
+    // the seed of the one-mass pass: the coils, or the neck while the rest is still under the floor
+    const seed = [[gx, gy - 4], P[1], P[2], hb].find(s => s[1] < GROUND - 0.5 && lab[idx(s[0], s[1])]) || [gx, gy - 4];
+    const lost = R.keep(lab, seed);
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 44 - 3 : -99);
     return { p, lab, lab0, T, NT, HT, V, gx, gy, lost, snout, jawTip, eye: at(5.8, -2.2), chest: [P[1][0], P[1][1]], body: [gx + 2, gy - 9], head: hb };
   }
@@ -138,24 +139,121 @@
     const tg = f >= 6 && f <= 9 ? [[0.5, 1, 1, 0.6][f - 6], f * 0.37] : f >= 17 && f <= 19 ? [[0.6, 1, 0.5][f - 17], f * 0.41] : [0, 0];
     return withP(IDLE, { sway: 0.6 * s, coil: 0.3 + 0.3 * Math.sin(a + 1), neck: [[-8 + 0.8 * s2, -5], [6 + 1.2 * s, -12 + 0.4 * s2], [-3 + 1.6 * s, -22 + 0.8 * s2]], ang: 190 + 4 * Math.sin(a - 0.5), tongue: tg, tail: 0.5 + 0.5 * Math.sin(a * 2) });
   }
+  // Every action frame below is its own drawing: the squeeze and sway of the coils, the S of the neck (its two control
+  // points and the head's base), where the head points, the jaw, the tongue and the tail are written for that frame.
   const POSES = {
-    // test pose: Colmillo Venenoso, the neck uncoils and the head strikes at the hero, jaw wide, fangs out
-    attack: [{ x: -2, coil: -0.5, sway: -0.6, neck: [[-8, -4], [-14, -12], [-24, -12]], ang: 176, jaw: 55, eyes: 1.5, tail: 1 }]
+    // Colmillo Venenoso: it draws the neck back into a tight S like a spring, the tongue tasting the air, then uncoils
+    // and strikes with the jaw wide and the fangs out; the bite lands on frame 5, it holds while the venom runs and
+    // pulls back into its coil
+    attack: [
+      { coil: 0.6, sway: 0.4, neck: [[-6, -4], [8, -10], [2, -19]], ang: 195, eyes: 1.2, tail: 0.8 },
+      { coil: 1, sway: 0.8, neck: [[-5, -3], [9, -9], [5, -17]], ang: 200, jaw: 10, tongue: [0.6, 0.2], eyes: 1.35, tail: 1 },
+      { x: -1, coil: 0, sway: -0.2, neck: [[-8, -4], [-6, -12], [-12, -16]], ang: 184, jaw: 30, eyes: 1.5, tail: 0.6 },
+      { x: -2, coil: -0.5, sway: -0.6, neck: [[-9, -4], [-16, -11], [-26, -11]], ang: 176, jaw: 55, eyes: 1.6, tail: 1 },
+      { x: -2, coil: -0.6, sway: -0.7, neck: [[-9, -4], [-18, -9], [-30, -8]], ang: 172, jaw: 20, eyes: 1.7, tail: 0.4 },
+      { x: -2, coil: -0.5, sway: -0.7, neck: [[-9, -4], [-17, -9], [-29, -8]], ang: 170, jaw: 12, eyes: 1.6, tail: 0.8 },
+      { x: -1, coil: -0.2, sway: -0.3, neck: [[-8, -5], [-10, -12], [-18, -15]], ang: 182, jaw: 30, eyes: 1.4, tail: 0.3 },
+      { coil: 0.3, sway: 0.2, neck: [[-7, -5], [2, -12], [-6, -19]], ang: 192, jaw: 6, tongue: [0.8, 0.3], eyes: 1.2, tail: 0.7 },
+      { coil: 0.5, sway: 0.3, neck: [[-8, -5], [5, -12], [-3, -21]], ang: 190, tongue: [0.4, 0.6], eyes: 1.05, tail: 0.5 }
+    ],
+    // Acechar: it squeezes its coils tight and lowers the head flat over them, eyes burning, the tongue flicking; it hisses
+    // (frames 6-7) with the tail rattling, then slowly raises the neck again
+    cast: [
+      { coil: 0.8, sway: 0.2, neck: [[-7, -4], [4, -10], [-2, -18]], ang: 195, eyes: 1.1, tail: 0.5 },
+      { coil: 1.5, sway: 0.5, neck: [[-6, -3], [3, -7], [-4, -13]], ang: 200, eyes: 1.2, tail: 1 },
+      { coil: 2, sway: 0.8, neck: [[-5, -2], [2, -5], [-5, -9]], ang: 185, eyes: 1.4, tail: 0 },
+      { coil: 2.2, sway: 0.8, neck: [[-5, -2], [2, -4], [-6, -8]], ang: 182, tongue: [1, 0.1], eyes: 1.6, tail: 1 },
+      { coil: 2.2, sway: 0.7, neck: [[-5, -2], [2, -4], [-6, -8]], ang: 181, tongue: [1, 0.45], eyes: 1.8, tail: 0 },
+      { coil: 2.2, sway: 0.7, neck: [[-5, -2], [1, -5], [-7, -9]], ang: 178, jaw: 25, tongue: [0.6, 0.7], eyes: 1.8, tail: 1 },
+      { coil: 2.2, sway: 0.6, neck: [[-5, -2], [1, -5], [-7, -9]], ang: 178, jaw: 32, eyes: 1.7, tail: 0 },
+      { coil: 2, sway: 0.6, neck: [[-5, -2], [2, -5], [-6, -9]], ang: 182, jaw: 10, tongue: [1, 0.2], eyes: 1.6, tail: 1 },
+      { coil: 1.5, sway: 0.5, neck: [[-6, -3], [3, -8], [-4, -15]], ang: 192, eyes: 1.4, tail: 0 },
+      { coil: 1, sway: 0.3, neck: [[-7, -4], [5, -11], [-3, -19]], ang: 190, eyes: 1.2, tail: 0.6 },
+      { coil: 0.6, sway: 0.1, neck: [[-8, -5], [6, -12], [-3, -21.5]], ang: 189, eyes: 1.05, tail: 0.5 }
+    ],
+    // struck: the head is thrown back and up with the jaw open, the coils slide back, and it rears back into its S
+    hurt: [
+      { x: 3, coil: -0.4, sway: 1, neck: [[-6, -6], [10, -12], [6, -20]], ang: 210, jaw: 25, flash: 0.85, eyes: 1.3, tail: 1 },
+      { x: 4, sway: 1.2, neck: [[-6, -5], [11, -11], [8, -18]], ang: 205, jaw: 12, flash: 0.4, eyes: 1.2, tail: 0 },
+      { x: 3, coil: 0.2, sway: 0.6, neck: [[-7, -5], [8, -12], [2, -20]], ang: 196, jaw: 4, flash: 0.12, tail: 0.8 },
+      { x: 1, coil: 0.4, sway: 0.2, neck: [[-8, -5], [6, -12], [-2, -21]], ang: 191, tail: 0.3 },
+      { x: 0.5, coil: 0.5, sway: 0.1, neck: [[-8, -5], [6, -12], [-3, -21.5]], ang: 189, tail: 0.6 },
+      { coil: 0.5, neck: [[-7.6, -5], [6, -11.8], [-3, -21.5]], ang: 188, tail: 0.5 }
+    ],
+    // the death: struck, it rears back with the jaw gaping, the neck sags, the coils slump and the head falls forward onto
+    // the floor; the tail twitches, the tongue hangs out and it comes apart from the floor up
+    death: [
+      { x: 3, sway: 1, neck: [[-6, -6], [10, -12], [6, -20]], ang: 215, jaw: 30, flash: 0.9, eyes: 1.4, tail: 1 },
+      { x: 4, sway: 1.2, neck: [[-5, -7], [12, -14], [10, -22]], ang: 230, jaw: 35, flash: 0.35, eyes: 1.1, tail: 0 },
+      { x: 4, coil: 0.5, sway: 0.8, neck: [[-6, -5], [8, -10], [4, -16]], ang: 210, jaw: 20, eyes: 0.9, tail: 0.8 },
+      { x: 4, coil: 1.5, sway: 0.5, neck: [[-8, -2], [-4, -4], [-12, -2]], ang: 185, jaw: 12, eyes: 0.7, tail: 0.2 },
+      { x: 4, coil: 2.5, sway: 0.3, neck: [[-8, 0], [-8, 2], [-16, 5]], ang: 178, jaw: 8, eyes: 0.5, tail: 1 },
+      { x: 4, coil: 3, sway: 0.2, neck: [[-8, 1], [-10, 4], [-18, 6]], ang: 176, jaw: 5, eyes: 0.3, tail: 0 },
+      { x: 4, coil: 3, sway: 0.2, neck: [[-8, 1], [-10, 4], [-18, 6]], ang: 176, jaw: 5, eyes: 0.2, tail: 0.7 },
+      { x: 4, coil: 3.2, sway: 0.2, neck: [[-8, 1], [-10, 4], [-18, 6.5]], ang: 175, jaw: 6, tongue: [0.45, 0.25], eyes: 0.1, tail: 0 },
+      { x: 4, coil: 3.2, sway: 0.2, neck: [[-8, 1], [-10, 4], [-18, 6.5]], ang: 175, jaw: 6, tongue: [0.45, 0.25], eyes: 0, tail: 0 },
+      { x: 4, coil: 3.2, sway: 0.2, neck: [[-8, 1], [-10, 4], [-18, 6.5]], ang: 175, jaw: 6, tongue: [0.45, 0.25], eyes: 0, tail: 0 },
+      { x: 4, coil: 3.2, sway: 0.2, neck: [[-8, 1], [-10, 4], [-18, 6.5]], ang: 175, jaw: 6, tongue: [0.45, 0.25], eyes: 0, tail: 0 }
+    ],
+    // called from the brood: it slithers up out of a crack in the floor head first, tasting the air, the coils piling up
+    // as they come out, and settles into its S
+    spawn: [
+      { y: -18, coil: 0.5, neck: [[-6, -6], [4, -12], [-2, -18]], ang: 200, eyes: 1.2, tail: 0 },
+      { y: -14, coil: 0.5, neck: [[-7, -6], [5, -12], [-2, -19]], ang: 195, tongue: [1, 0.2], eyes: 1.3, tail: 0 },
+      { y: -10, coil: 0.7, neck: [[-7, -5], [5, -12], [-3, -20]], ang: 192, tongue: [1, 0.6], eyes: 1.3, tail: 0 },
+      { y: -6, coil: 1, sway: 0.4, neck: [[-8, -5], [6, -12], [-3, -21]], ang: 190, eyes: 1.2, tail: 0 },
+      { y: -2, coil: 0.9, sway: 0.6, neck: [[-8, -5], [6, -12], [-4, -21]], ang: 189, eyes: 1.2, tail: 0.4 },
+      { coil: 0.7, sway: 0.5, neck: [[-8, -5], [6, -12], [-3, -22]], ang: 188, tongue: [0.6, 0.3], eyes: 1.1, tail: 1 },
+      { coil: 0.6, sway: 0.3, neck: [[-8, -5], [6, -12], [-3, -21.5]], ang: 189, tongue: [1, 0.7], eyes: 1.05, tail: 0.3 },
+      { coil: 0.55, sway: 0.1, neck: [[-7.6, -5], [6, -11.8], [-3, -21.5]], ang: 188, eyes: 1.0, tail: 0.6 },
+      { coil: 0.55, neck: [[-7.5, -5], [6, -11.8], [-3, -21.5]], ang: 188, tail: 0.5 }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false], ['spawn', 10, false]];
+  const STRIKE = 4, VENC = [VEN[1], VEN[2], VEN[3]];
 
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'spawn') R.hole(c, ROOT_X - 2, 15, [1, 1, 1, 1, 0.8, 0.5, 0.25][f] || 0, { lip: RAMP.scale[2] });
     paint(c, g, F, t);
-    if (name === 'attack') R.star4(c, g, F.snout[0] - 3, (F.snout[1] + F.jawTip[1]) / 2 + 1, 4, VX);
+    const mouth = [F.snout[0] - 2, (F.snout[1] + F.jawTip[1]) / 2 + 1];
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])), sm = [S.snout[0] - 2, (S.snout[1] + S.jawTip[1]) / 2 + 1];
+      if (f === 2 || f === 3) R.speedLines(c, g, F.head[0] + 8, F.head[1] + 1, -1, 0.15, f === 2 ? 0.6 : 1, 17 + f, { cols: [VEN[3], RAMP.scale[6]], light: LV, count: 4, spread: 4, start: 6, len: [6, 10] });
+      if (f === STRIKE) { R.bite(c, g, sm[0], sm[1], 1, 0.5, { cols: VENC, light: LV, r: 4 }); R.star4(c, g, sm[0] - 3, sm[1], 4, VX); }
+      if (f === STRIKE + 1) R.star4(c, g, sm[0] - 3, sm[1] + 1, 2, VX);
+      R.drops(c, g, sm[0] - 1, sm[1] + 2, f - STRIKE, 7, 7, { cols: VENC, light: LV });
+    } else if (name === 'cast') {
+      if (f >= 3) R.motes(c, g, frac((f - 3) / 9), 43, 8, [F.gx - 22, F.gy - 30, F.gx + 22, GROUND - 2], { cols: [VEN[3], VEN[4]], lights: [LV, LV], gain: 0.5 });
+      if (f === 4) R.star4(c, g, F.eye[0], F.eye[1], 3, VX);
+      if (f >= 5 && f <= 9) R.arcs(c, g, mouth[0], mouth[1], f - 4.6, { count: 2, cols: [VEN[4], VEN[3], VEN[2]], lights: [LV, LV], speed: 4, life: 4, span: 0.7 });
+      if (f >= 5) R.drops(c, g, mouth[0], mouth[1] + 1, f - 5, 11, 4, { cols: VENC, light: LV, vx: [-0.6, 0.2], vy: [-0.3, 0.3] });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2.0, -0.2, 0.9, { hot: VEN[4], col: VEN[3], dark: VEN[1], light: LV, grav: 0.16, life: 5.5, solid: [RAMP.scale[3], RAMP.scale[5]] });
+      if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 4, VX);
+      if (name === 'death') {
+        if (f >= 4 && f <= 7) R.puffs(c, g, F.gx - 12, GROUND - 2, (f - 3.5) * 0.9, [0.9, 0.7, 0.5, 0.3][f - 4], 61 + f, 5, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 12 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 71, 8, [F.gx - 24, GROUND - 24, F.gx + 26, GROUND - 2], { cols: [VEN[3], VEN[2]], lights: [LV, LV], gain: 0.45 });
+      }
+    } else if (name === 'spawn') {
+      R.sparks(c, g, ROOT_X - 4, GROUND - 2, f + 0.6, 23, 10, 2.0, -Math.PI / 2, 1.1, { hot: K.dust1, col: K.dust1, dark: K.dust0, light: LV, gain: 0, solid: [K.dust0, K.dust1] });
+      if (f <= 5) R.puffs(c, g, ROOT_X - 2, GROUND - 2, f + 0.6, [1, 0.9, 0.75, 0.55, 0.4, 0.25][f], 31, 7, { lo: K.dust0, hi: K.dust1, rise: 0.8, spread: 14 });
+      if (f === 1) R.star4(c, g, F.eye[0], F.eye[1], 2, VX);
+    }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { venom_fang: 'attack', lurk: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.snout }; },
+    EVENTS: { attack: { strikes: [STRIKE] } }, META: { moves: { venom_fang: 'attack', lurk: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eye, body: F.body, claw: [S.snout[0] - 4, (S.snout[1] + S.jawTip[1]) / 2 + 1] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: enroscada, las vueltas se aprietan y se mueven despacio, el cuello se mece en S, saca la lengua dos veces y la punta de la cola vibra.'],
-      attack: ['Colmillo Venenoso (pose de prueba)', 'Desenrosca el cuello y lanza la cabeza contra el héroe con la boca abierta y los colmillos fuera.'] },
-    extra: { TESTS: [['colmillo', 'attack', 0]], SHADOW_RX: 15 }
+      attack: ['Colmillo Venenoso', 'Recoge el cuello en una S apretada como un resorte probando el aire con la lengua, se desenrosca y lanza la cabeza con la boca abierta y los colmillos fuera; muerde en el fotograma 5, aguanta mientras corre el veneno y vuelve a su espiral.'],
+      cast: ['Acechar', 'Aprieta las vueltas y baja la cabeza pegada a ellas con los ojos encendidos, saca la lengua, sisea en los fotogramas 7 y 8 con la cola vibrando y vuelve a alzar el cuello despacio.'],
+      hurt: ['Daño', 'El golpe le echa la cabeza atrás y arriba con la boca abierta, las vueltas resbalan hacia atrás y recupera su S.'],
+      death: ['Muerte', 'El golpe la hace erguirse con la boca abierta, el cuello se dobla, las vueltas se desploman y la cabeza cae hacia delante al suelo; la cola tiembla, asoma la lengua y se deshace desde el suelo. Termina en un fotograma vacío.'],
+      spawn: ['Aparición', 'La Sierpe la llama de su nidada: sale por una grieta del suelo con la cabeza por delante probando el aire, las vueltas se amontonan al salir y se asienta en su S.'] },
+    extra: { SHADOW_RX: 15 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

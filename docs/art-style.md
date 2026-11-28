@@ -33,6 +33,7 @@ Referencias aprobadas (mirarlas antes de dibujar):
 | Enemigos sin brazos con el método: Babosa Ácida, Gusano de Tumba, Ojo Vigilante, Cráneo Ígneo | `Tools/VfxLab/enemies/slime.html`, `worm.html`, `eye.html`, `skull.html` |
 | Enemigos sobre el kit compartido (`kit.js`, `page.js`, `page.css`): Murciélago Vampiro, Seta Explosiva, Gólem de Musgo, Acólito de Ceniza, Diablillo, Mímico | `Tools/VfxLab/enemies/bat.html`, `bomb.html`, `golem.html`, `acolyte.html`, `imp.html`, `mimic.html` |
 | Élites y jefes originales sobre el kit: Verdugo, Bruja del Pantano, Gárgola, Minotauro, Escorpión Rey, Reina Micélida, Tejedora, Caballero Hueco | `Tools/VfxLab/enemies/executioner.html`, `hag.html`, `gargoyle.html`, `minotaur.html`, `scorpion.html`, `mycelid.html`, `weaver.html`, `knight.html` |
+| Ampliación del piso 1 sobre el kit (normales y esbirros): Rata de Cripta, Larva, Víbora, Cieno Menor, Cieno Mayor, Escarabajo Acorazado, Erizo de Hueso, Madre Larva, Cuervo Carroñero, Sapo Glotón | `Tools/VfxLab/enemies/rat.html`, `larva.html`, `viper.html`, `ooze_small.html`, `ooze.html`, `beetle.html`, `bonehog.html`, `broodmother.html`, `crow.html`, `toad.html` |
 
 ---
 
@@ -716,9 +717,26 @@ ojos, colmillos y ocho patas con cadera, rodilla alta y punta por fotograma; Col
 Pegajosos, Capullo de Seda, daño y muerte con las patas encogidas. **El Caballero Hueco** (`knight.html`): armadura vacía
 con yelmo cerrado y penacho, sobrevesta carmesí rota y brasas en la rendija y las juntas; Tajo del Verdugo, Doble tajo
 (hacia arriba y de vuelta hacia abajo), Danza de espadas (saluda y apunta; las espadas flotantes las mueve el juego),
-Llamar al acero (clava la espada, anillo de fuego), daño y muerte de rodillas sobre la espada. Una
-página que solo tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe. Pendientes de rehacer
-con el método: la Pícara (su hoja actual es por piezas) y los otros 47 enemigos.
+Llamar al acero (clava la espada, anillo de fuego), daño y muerte de rodillas sobre la espada. **Ampliación del piso 1,
+normales y esbirros (27-11-2026)**, sobre el kit y desde la pose de prueba que ya se había enseñado: **la Rata de
+Cripta** (`rat.html`): Mordisco de Manada (salta con la boca abierta), Chillido (se alza sobre las patas de atrás) y
+Aparición (sale por una grieta del suelo con el hocico por delante cuando la llama el Rey Rata); **la Larva**
+(`larva.html`): Roer, Endurecerse (la savia le inunda las venas) y Aparición (sale retorciéndose del suelo); **la Víbora**
+(`viper.html`): Colmillo Venenoso (recoge el cuello en S y lo suelta), Acechar (sisea pegada a sus vueltas) y Aparición;
+**el Cieno Menor** (`ooze_small.html`): Mordisco Viscoso con seudópodo, Hervir y Aparición (un charco que se recoge en un
+montículo); **el Cieno Mayor** (`ooze.html`): Engullir, Gelificarse y ¡Dividirse! (una cintura lo corta en dos, revienta
+en el fotograma 8 y acaba vacío: `split` es terminal); **el Escarabajo Acorazado** (`beetle.html`): Cornada, Embestida
+Acorazada (cada zancada de la carga) y Enroscarse; **el Erizo de Hueso** (`bonehog.html`): Rodar (hecho una bola), Lluvia
+de Púas (tres andanadas de dardos de hueso) y Erizarse; **la Madre Larva** (`broodmother.html`): Escupitajo Pegajoso (un
+pegote de savia que vuela y revienta), Puesta (le sale un huevo por la punta del abdomen) y Alimentar; **el Cuervo
+Carroñero** (`crow.html`): Picoteo (dos picotazos), Picotazo al Ojo (despega y se cierne) y Graznido; y **el Sapo Glotón**
+(`toad.html`): Panzazo (salta y cae de barriga), Lengüetazo, Tragar (la lengua atrapa una carta y los ojos se le hunden
+para tragarla) y Croar. Todos con daño y una muerte que se deshace desde el suelo; los esbirros conservan su clip
+`spawn`, que empieza con la figura saliendo del suelo (el corte del suelo la recorta) y acaba en el fotograma 0 del
+reposo. El kit suma `arcs` (chillidos, graznidos), `bite` (dos medialunas que se cierran), `drops` (sangre, savia, gel) y
+`hole` (la grieta de la que sale un esbirro). Una página que solo tiene la pose de prueba lleva `<meta name="draft">` y el
+exportador no la escribe. Pendientes de rehacer con el método: la Pícara (su hoja actual es por piezas) y los otros 37
+enemigos (siete de ellos, los élites y jefes del piso 1, ya con su pose de prueba).
 
 **Lecciones de la Babosa (12-11-2026), para cuerpos sin brazos:** el gel es un lomo con anchos unido al pie con una unión
 suave (sin juntas); una ola demasiado estrecha parecía un gusano: la masa se conserva (los anchos crecen cuando se estira).

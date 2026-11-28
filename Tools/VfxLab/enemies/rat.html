@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Rata de Cripta</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -21,9 +20,9 @@
 <script id="rat-art">
 /* La Rata de Cripta drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map:
    the far legs, the tail (a thin curved spine from the rump), the body (a spine from the rump to the neck with its
-   widths, the back arched per frame), the head (a tapering spine to the snout; the lower jaw drops when it bites), the ear,
-   the incisors and the near legs. One outline; nothing is tweened or rotated at play time. Two layers: paint and light
-   (the eye). 128x100 cells, it stands on the shadow line (row 96) facing left. */
+   widths, the back arched and the front reared per frame), the head (a tapering spine to the snout; the lower jaw drops
+   when it bites), the ear, the incisors and the near legs. One outline; nothing is tweened or rotated at play time. Two
+   layers: paint and light (the eye). 128x100 cells, it stands on the shadow line (row 96) facing left. */
 (function (root) {
   'use strict';
   const KIT = root.EnemyKit;
@@ -38,20 +37,22 @@
   };
   const EYE = ramp(['#4a0a0a', '#8f1a14', '#e0402a', '#ff9a6a', '#ffe0d0']), LE = [1.0, 0.3, 0.2];
   const EX = { core: K.white, col: EYE[3], edge: EYE[2], light: LE };
+  const BLOODC = [EYE[1], EYE[2], EYE[3]];
+  const DIRT = { hot: K.dust1, col: K.dust1, dark: K.dust0, light: LE, gain: 0, solid: [K.dust0, K.dust1] };
   const L_ = {}; ['EMPTY', 'LEG_B', 'TAIL', 'BODY', 'HEAD', 'EAR', 'JAW', 'MOUTH', 'TOOTH', 'LEG'].forEach((k, i) => { L_[k] = i; });
 
   // ---------------------------------------------------------------------------------------------- the pose
-  // x, y (off the floor); crouch: the body lowers; arch: the back rises; head [dx, dy]; jaw (degrees); ear: folds back;
-  // tail [mid, tip]: how the tail bends (+ up); legs [front near, front far, back near, back far]: [foot dx, lift];
-  // eyes, flash, fade.
-  const IDLE = { x: 0, y: 0, crouch: 0, arch: 0, head: [0, 0], jaw: 0, ear: 0, tail: [0, 0], eyes: 1, flash: 0, fade: 0, legs: [[0, 0], [2, 0], [0, 0], [2, 0]] };
+  // x, y (off the floor; below 0 it is still coming up out of the floor); crouch: the body lowers; arch: the back rises;
+  // rear: the front lifts (px); head [dx, dy]; jaw (degrees); ear: folds back; tail [mid, tip]: how the tail bends (+ up);
+  // legs [front near, front far, back near, back far]: [foot dx, lift]; eyes, flash, fade.
+  const IDLE = { x: 0, y: 0, crouch: 0, arch: 0, rear: 0, head: [0, 0], jaw: 0, ear: 0, tail: [0, 0], eyes: 1, flash: 0, fade: 0, legs: [[0, 0], [2, 0], [0, 0], [2, 0]] };
 
   function figure(p) {
     const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N);
-    const gx = ROOT_X + p.x, gy = GROUND - 1 - p.y, by = gy - 10 + p.crouch;
+    const gx = ROOT_X + p.x, gy = GROUND - 1 - p.y, by = gy - 10 + p.crouch, rr = p.rear;
     const empty = i => lab[i] === 0;
     const leg = ([dx, lift], front, near) => {
-      const top = front ? [gx - 8, by + 2] : [gx + 11, by + 1], foot = [top[0] - 1 - dx + (near ? 0 : 3), gy - lift];
+      const top = front ? [gx - 8, by + 2 - rr * 0.7] : [gx + 11, by + 1], foot = [top[0] - 1 - dx + (near ? 0 : 3), gy - lift];
       const P = front ? [top, [top[0] + 1.5, lerp(top[1], foot[1], 0.4)], [foot[0] + 2, foot[1] - 2.5], foot]
         : [top, [top[0] - 4, top[1] + 3], [foot[0] + 4, foot[1] - 3], foot];
       R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine(P, t => front ? lerp(2.4, 1.2, t) : lerp(4.2, 1.2, Math.pow(t, 0.7)), 24), near ? (i => lab[i] !== L_.HEAD) : empty, { T, V });
@@ -61,11 +62,11 @@
     // the tail: from under the rump along the floor, the tip lifting
     const t0 = [gx + 20, by + 2];
     R.fillSpine(lab, L_.TAIL, R.spine([t0, [gx + 30, by + 6 - 3 * p.tail[0]], [gx + 38, gy - 2 - 4 * p.tail[0]], [gx + 45, gy - 5 - 7 * p.tail[1]]], t => lerp(1.9, 0.6, t), 40), empty, { T, V });
-    // the body: rump to neck, the back arched
-    const neck = [gx - 11 + p.head[0] * 0.4, by - 1 + p.head[1] * 0.4];
-    R.fillSpine(lab, L_.BODY, R.spine([[gx + 15, by + 1], [gx + 8, by - 6 - p.arch], [gx - 3, by - 6 - p.arch * 0.6], neck], t => lerp(8.4, 6.0, t) + 1.8 * Math.sin(Math.PI * t), 40), null, { T, V });
+    // the body: rump to neck, the back arched, the front reared
+    const neck = [gx - 11 + p.head[0] * 0.4, by - 1 + p.head[1] * 0.4 - rr];
+    R.fillSpine(lab, L_.BODY, R.spine([[gx + 15, by + 1], [gx + 8, by - 6 - p.arch - rr * 0.25], [gx - 3, by - 6 - p.arch * 0.6 - rr * 0.65], neck], t => lerp(8.4, 6.0, t) + 1.8 * Math.sin(Math.PI * t), 40), null, { T, V });
     // the head: a tapering spine to the snout; the jaw drops when it bites
-    const ja = rad(p.jaw), tip = [gx - 27 + p.head[0], by + 1 + p.head[1]];
+    const ja = rad(p.jaw), tip = [gx - 27 + p.head[0], by + 1 + p.head[1] - rr * 1.1];
     const rot = (q, a) => { const dx = q[0] - neck[0], dy = q[1] - neck[1]; return [neck[0] + dx * Math.cos(a) - dy * Math.sin(a), neck[1] + dx * Math.sin(a) + dy * Math.cos(a)]; };
     const tipU = rot(tip, ja * 0.35), tipL = rot([tip[0] + 3, tip[1] + 2], -ja * 0.65);
     const HT = new Float32Array(N);
@@ -85,7 +86,9 @@
       if ((dx / 3.9) ** 2 + (dy / (4.6 - 1.2 * p.ear)) ** 2 <= 1) lab[i] = L_.EAR;
     }
     leg(p.legs[0], true, true); leg(p.legs[2], false, true);
-    const lost = R.keep(lab, [gx + 2, by - 2]);
+    // the seed of the one-mass pass: the body, or the head while the rest is still under the floor
+    const seed = [[gx + 2, by - 2], [neck[0] - 2, neck[1]], ec].find(s => s[1] < GROUND - 0.5 && lab[idx(s[0], s[1])]) || [gx + 2, by - 2];
+    const lost = R.keep(lab, seed);
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 34 - 3 : -99);
     const eye = [lerp(neck[0], tipU[0], 0.4), lerp(neck[1], tipU[1], 0.4) - 2.4];
     return { p, lab, lab0, T, HT, V, gx, gy, by, lost, tip: tipU, jawTip: tipL, ear: ec, eye, chest: [gx - 6, by - 2], body: [gx + 2, by - 1] };
@@ -119,13 +122,15 @@
     put(c, and(tail, not(up(m))), RAMP.pink[4]);
     // the eye: a red bead that glows
     const ek = p.eyes * (1 - p.fade), [ex, ey] = F.eye;
-    if (ek > 0.02) { putPx(c, ex, ey, EYE[4]); addPx(g, ex, ey, LE, 1.0 * ek); putPx(c, ex + 1, ey, EYE[3]); addPx(g, ex + 1, ey, LE, 0.6 * ek); putPx(c, ex, ey + 1, EYE[2]); putPx(c, ex + 1, ey + 1, EYE[1]); addPx(g, ex, ey + 1, LE, 0.3 * ek); }
+    if (ek > 0.02 && lab[idx(ex, ey)]) { putPx(c, ex, ey, EYE[4]); addPx(g, ex, ey, LE, 1.0 * ek); putPx(c, ex + 1, ey, EYE[3]); addPx(g, ex + 1, ey, LE, 0.6 * ek); putPx(c, ex, ey + 1, EYE[2]); putPx(c, ex + 1, ey + 1, EYE[1]); addPx(g, ex, ey + 1, LE, 0.3 * ek); }
     if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, EYE[1], EYE[2], LE, 0.4);
     R.flash(c, m, p.flash);
     return m;
   }
 
   // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: where it stands, the crouch, the arch of the back, how far the front
+  // rears, the head, the jaw, the ear, the tail's two bends and all four feet are written for that frame.
   const withP = (p, o) => Object.assign({}, p, o);
   function idlePose(t, f) {
     const a = 2 * Math.PI * t, s = Math.sin(a), sn = Math.sin(4 * a);
@@ -133,23 +138,119 @@
       tail: [0.5 * Math.sin(a), Math.sin(a - 1.2)] });
   }
   const POSES = {
-    // test pose: Mordisco de Manada, it lunges with the jaw wide open
-    attack: [{ x: -6, crouch: 1, arch: -1, head: [-4, 1], jaw: 34, ear: 1, eyes: 1.5, tail: [-0.4, -0.6], legs: [[6, 2], [8, 0], [-3, 0], [-1, 0]] }]
+    // Mordisco de Manada: it gathers on its haunches, springs, flies at the hero with the jaw wide open (frames 3-4), the
+    // incisors snap shut on frame 5, it worries the bite, lets go and hops back to its place
+    attack: [
+      { x: 3, crouch: 2, arch: 1.5, head: [2, 1], ear: 0.6, eyes: 1.2, tail: [0.6, 1.0], legs: [[-2, 0], [0, 0], [2, 0], [4, 0]] },
+      { x: 4, crouch: 3, arch: 2.5, head: [2.5, 2], jaw: 6, ear: 0.9, eyes: 1.3, tail: [0.8, 1.4], legs: [[-3, 0], [-1, 0], [3, 0], [5, 0]] },
+      { x: -3, y: 3, arch: -0.5, rear: 1, head: [-3, 0], jaw: 22, ear: 1, eyes: 1.5, tail: [-0.2, -0.4], legs: [[6, 4], [8, 3], [-4, 2], [-2, 1]] },
+      { x: -9, y: 2, arch: -1, head: [-5, 1], jaw: 34, ear: 1, eyes: 1.6, tail: [-0.5, -0.8], legs: [[7, 2], [9, 1], [-5, 3], [-3, 2]] },
+      { x: -12, crouch: 1, arch: -1, head: [-5, 2.5], jaw: 6, ear: 1, eyes: 1.7, tail: [-0.2, -0.3], legs: [[5, 0], [7, 0], [-2, 0], [0, 0]] },
+      { x: -12, crouch: 2, head: [-4, 3], jaw: 3, ear: 0.8, eyes: 1.6, tail: [0.4, 0.9], legs: [[5, 0], [7, 0], [-1, 0], [1, 0]] },
+      { x: -9, crouch: 1, head: [-2, 0], jaw: 14, ear: 0.6, eyes: 1.4, tail: [0.6, 1.2], legs: [[3, 1], [5, 0], [-1, 0], [1, 0]] },
+      { x: -5, y: 2, head: [0, -1], jaw: 4, ear: 0.4, eyes: 1.2, tail: [0.2, 0.6], legs: [[1, 2], [3, 2], [0, 1], [2, 1]] },
+      { x: -2, crouch: 1, head: [0.5, 0.5], ear: 0.3, eyes: 1.05, tail: [0, 0.2], legs: [[0, 0], [2, 0], [0, 0], [2, 0]] }
+    ],
+    // Chillido: it rises on its hind legs with the forepaws tucked, throws its head up and squeals (frames 4-8, the jaw
+    // shaking open and shut), the rings of the squeal rolling towards the hero; red sparks of rage rise round it; it drops
+    // back onto all fours
+    cast: [
+      { crouch: 1, head: [1, 1], ear: 0.3, eyes: 1.1, tail: [0.3, 0.6] },
+      { crouch: 2, rear: 2, head: [1, -1], jaw: 4, ear: 0.6, eyes: 1.2, tail: [0.1, 0.3], legs: [[0, 1], [2, 1], [0, 0], [2, 0]] },
+      { crouch: 1, rear: 6, head: [0, -3], jaw: 10, ear: 0.8, eyes: 1.4, tail: [-0.3, -0.5], legs: [[-1, 5], [1, 5], [0, 0], [2, 0]] },
+      { rear: 10, head: [-1, -4], jaw: 32, ear: 1, eyes: 1.6, tail: [-0.4, -0.8], legs: [[0, 9], [2, 9], [0, 0], [2, 0]] },
+      { rear: 11, head: [-1, -4.5], jaw: 27, ear: 1, eyes: 1.7, tail: [-0.3, -0.6], legs: [[0, 10], [2, 11], [0, 0], [2, 0]] },
+      { rear: 11, head: [-1.5, -4], jaw: 34, ear: 1, eyes: 1.7, tail: [-0.4, -0.9], legs: [[1, 10], [2, 10], [0, 0], [2, 0]] },
+      { rear: 11, head: [-1, -4.5], jaw: 26, ear: 1, eyes: 1.6, tail: [-0.2, -0.5], legs: [[0, 10], [2, 11], [0, 0], [2, 0]] },
+      { rear: 10, head: [-0.5, -4], jaw: 30, ear: 0.9, eyes: 1.5, tail: [-0.3, -0.7], legs: [[0, 9], [2, 10], [0, 0], [2, 0]] },
+      { crouch: 1, rear: 6, head: [0, -2], jaw: 10, ear: 0.7, eyes: 1.3, tail: [0, 0.2], legs: [[0, 5], [2, 5], [0, 0], [2, 0]] },
+      { crouch: 2, rear: 2, head: [0.5, 0], jaw: 2, ear: 0.4, eyes: 1.15, tail: [0.4, 0.8], legs: [[0, 1], [2, 1], [0, 0], [2, 0]] },
+      { crouch: 1, head: [0.3, 0.6], ear: 0.2, eyes: 1.05, tail: [0.2, 0.5] }
+    ],
+    // struck: the head jerks up, it is knocked back a hop with its tail lashing, and it lands and settles
+    hurt: [
+      { x: 3, crouch: -1, arch: 1.5, head: [2, -2], jaw: 12, ear: 1, eyes: 1.3, flash: 0.85, tail: [0.8, 1.4], legs: [[-2, 1], [0, 0], [1, 0], [3, 0]] },
+      { x: 5, y: 1, arch: 2, head: [3, -1], jaw: 8, ear: 0.8, eyes: 1.2, flash: 0.4, tail: [0.4, 1.6], legs: [[-1, 2], [1, 1], [1, 1], [3, 1]] },
+      { x: 4, crouch: 2, arch: 1, head: [2, 1], jaw: 4, ear: 0.5, flash: 0.12, tail: [0, 0.6], legs: [[0, 0], [2, 0], [1, 0], [3, 0]] },
+      { x: 2, crouch: 1, head: [1, 0.5], ear: 0.3, tail: [-0.3, -0.2], legs: [[0, 0], [2, 0], [0, 0], [2, 0]] },
+      { x: 1, crouch: 1, head: [0.5, 0.3], ear: 0.2, tail: [0, 0.3] },
+      { crouch: 1, head: [0.2, 0.2], ear: 0.1, tail: [0.2, 0.4] }
+    ],
+    // the death: struck, it is thrown back into the air, lands, the legs give way and it sprawls flat on its belly, the
+    // head drops to the floor, the tail twitches once and goes limp, the eye dims and it comes apart from the floor up
+    death: [
+      { x: 3, crouch: -1, arch: 1.5, head: [2, -2], jaw: 14, ear: 1, eyes: 1.4, flash: 0.9, tail: [0.8, 1.2], legs: [[-2, 1], [0, 0], [1, 0], [3, 0]] },
+      { x: 5, y: 3, arch: 2, head: [3, -1], jaw: 18, ear: 1, eyes: 1.1, flash: 0.35, tail: [0.6, 1.6], legs: [[-2, 3], [0, 2], [2, 2], [4, 3]] },
+      { x: 6, y: 2, arch: 1, head: [3, 0], jaw: 14, ear: 0.9, eyes: 0.9, tail: [0.2, 1.0], legs: [[0, 2], [2, 1], [1, 1], [3, 2]] },
+      { x: 6, crouch: 3, head: [2, 3], jaw: 10, ear: 0.7, eyes: 0.7, tail: [-0.2, 0.2], legs: [[2, 0], [4, 0], [-1, 0], [1, 0]] },
+      { x: 6, crouch: 5, arch: -0.5, head: [1, 3], jaw: 8, ear: 0.6, eyes: 0.5, tail: [-0.4, -0.2], legs: [[5, 0], [7, 0], [-4, 0], [-2, 0]] },
+      { x: 6, crouch: 6, arch: -1, head: [0, 3.5], jaw: 6, ear: 0.6, eyes: 0.3, tail: [-0.5, -0.6], legs: [[6, 0], [8, 0], [-5, 0], [-3, 0]] },
+      { x: 6, crouch: 6, arch: -1, head: [0, 3.5], jaw: 6, ear: 0.5, eyes: 0.2, tail: [-0.3, 0.5], legs: [[6, 0], [8, 0], [-4, 1], [-3, 0]] },
+      { x: 6, crouch: 6.5, arch: -1, head: [0, 4], jaw: 4, ear: 0.5, eyes: 0.1, tail: [-0.5, -0.3], legs: [[6, 0], [8, 0], [-5, 0], [-3, 0]] },
+      { x: 6, crouch: 6.5, arch: -1, head: [0, 4], jaw: 4, ear: 0.5, eyes: 0, tail: [-0.6, -0.7], legs: [[6, 0], [8, 0], [-5, 0], [-3, 0]] },
+      { x: 6, crouch: 6.5, arch: -1, head: [0, 4], jaw: 4, ear: 0.5, eyes: 0, tail: [-0.6, -0.7], legs: [[6, 0], [8, 0], [-5, 0], [-3, 0]] },
+      { x: 6, crouch: 6.5, arch: -1, head: [0, 4], jaw: 4, ear: 0.5, eyes: 0, tail: [-0.6, -0.7], legs: [[6, 0], [8, 0], [-5, 0], [-3, 0]] }
+    ],
+    // summoned: it comes up out of a crack in the floor nose first, sniffs, scrabbles out with its forepaws, hops clear,
+    // lands, shakes the dirt off and settles
+    spawn: [
+      { y: -20, rear: 10, head: [0, -4], ear: 0.8, eyes: 1.2, legs: [[0, 0], [1, 0], [0, 0], [2, 0]] },
+      { y: -15, rear: 10, head: [-1, -3], jaw: 6, ear: 0.6, eyes: 1.3, legs: [[0, 0], [1, 0], [0, 0], [2, 0]] },
+      { y: -9, rear: 8, head: [-1, -2], jaw: 2, ear: 0.4, eyes: 1.3, legs: [[2, 9], [3, 9], [0, 0], [2, 0]] },
+      { y: -4, rear: 5, arch: 1, head: [-1, -1], ear: 0.5, eyes: 1.2, legs: [[3, 4], [4, 4], [0, 0], [2, 0]], tail: [-0.6, -0.8] },
+      { y: 3, rear: 1, arch: 2, head: [-1, 0], ear: 0.8, eyes: 1.2, legs: [[2, 2], [3, 2], [-1, 2], [0, 3]], tail: [-0.5, -0.5] },
+      { crouch: 3, arch: 1, head: [0, 1.5], ear: 0.6, eyes: 1.1, legs: [[1, 0], [3, 0], [0, 0], [2, 0]], tail: [-0.4, -0.6] },
+      { crouch: 1, head: [1, -1], ear: 0.9, eyes: 1.1, tail: [0.4, 1.0] },
+      { head: [-1, 0.5], ear: 0.2, eyes: 1.05, tail: [0.2, 0.4] },
+      { crouch: 1, head: [0, 0.2], ear: 0.1, tail: [0, 0.1] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false], ['spawn', 10, false]];
+  const STRIKE = 4;
 
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'spawn') R.hole(c, ROOT_X - 16, 13, [1, 1, 1, 0.9, 0.7, 0.45, 0.2][f] || 0);
     paint(c, g, F, t);
-    if (name === 'attack') R.star4(c, g, F.tip[0] - 3, F.tip[1] + 3, 4, EX);
+    const [tx, ty] = F.tip;
+    if (name === 'attack') {
+      if (f === 2 || f === 3) R.speedLines(c, g, F.gx + 20, F.by - 6, -1, 0.05, f === 2 ? 0.6 : 1, 11 + f, { cols: [EYE[2], RAMP.fur[5]], light: LE, count: 4, spread: 4, start: 2, len: [5, 9] });
+      const b0 = figure(withP(IDLE, POSES.attack[STRIKE])).tip;
+      if (f === STRIKE) { R.bite(c, g, b0[0] - 2, b0[1] + 1, 1, 0.6, { cols: BLOODC, light: LE, r: 5 }); R.star4(c, g, b0[0] - 4, b0[1] + 1, 4, EX); }
+      if (f === STRIKE + 1) R.bite(c, g, b0[0] - 2, b0[1] + 1, 0.45, 0.9, { cols: BLOODC, light: LE, r: 5 });
+      R.drops(c, g, b0[0] - 4, b0[1] + 2, f - STRIKE, 3, 6, { cols: BLOODC, light: LE });
+    } else if (name === 'cast') {
+      if (f >= 3 && f <= 10) R.arcs(c, g, tx - 2, ty + 1, f - 2.6, { count: 4, cols: [EYE[4], EYE[3], RAMP.pink[4]], lights: [LE, LE], speed: 5.5, life: 5 });
+      if (f === 3) R.star4(c, g, tx - 3, ty + 1, 3, EX);
+      if (f >= 5) R.motes(c, g, frac((f - 5) / 8), 41, 8, [F.gx - 18, F.by - 26, F.gx + 22, GROUND - 2], { cols: [EYE[3], EYE[4]], lights: [LE, LE], gain: 0.5 });
+      if (f === 6 || f === 8) R.star4(c, g, F.gx + (f === 6 ? 12 : -2), F.by - 14 - (f - 6), 2, EX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2.0, -0.2, 0.9, { hot: EYE[4], col: EYE[3], dark: EYE[1], light: LE, grav: 0.16, life: 5.5, solid: [RAMP.fur[3], RAMP.fur[5]] });
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 4, EX);
+      R.drops(c, g, h0[0] - 2, h0[1] + 1, f, 9, 5, { cols: BLOODC, light: LE });
+      if (name === 'death') {
+        if (f >= 3 && f <= 6) R.puffs(c, g, F.gx - 4, GROUND - 2, (f - 2.5) * 0.9, [1, 0.8, 0.55, 0.3][f - 3], 77 + f, 6, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 12 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 91, 8, [F.gx - 24, GROUND - 22, F.gx + 26, GROUND - 2], { cols: [EYE[3], RAMP.pink[4]], lights: [LE, LE], gain: 0.45 });
+      }
+    } else if (name === 'spawn') {
+      R.sparks(c, g, ROOT_X - 14, GROUND - 2, f + 0.6, 23, 10, 2.2, -Math.PI / 2, 1.1, DIRT);
+      if (f <= 5) R.puffs(c, g, ROOT_X - 12, GROUND - 2, f + 0.6, [1, 0.9, 0.75, 0.55, 0.4, 0.25][f], 31, 7, { lo: K.dust0, hi: K.dust1, rise: 0.8, spread: 12 });
+      if (f === 1) R.star4(c, g, F.eye[0], F.eye[1], 2, EX);
+    }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { pack_bite: 'attack', squeak: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.tip }; },
+    EVENTS: { attack: { strikes: [STRIKE] } }, META: { moves: { pack_bite: 'attack', squeak: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eye, body: F.body, claw: [S.tip[0] - 4, S.tip[1] + 1] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: respira con el lomo, olfatea moviendo el hocico, la oreja se mueve y la cola ondea por el suelo.'],
-      attack: ['Mordisco de Manada (pose de prueba)', 'Se lanza con la boca abierta y los incisivos por delante.'] },
-    extra: { TESTS: [['mordisco', 'attack', 0]], SHADOW_RX: 14 }
+      attack: ['Mordisco de Manada', 'Se agacha sobre las patas de atrás, salta y vuela hacia el héroe con la boca abierta; los incisivos se cierran en el fotograma 5, sacude el mordisco, suelta y vuelve a su sitio de un salto.'],
+      cast: ['Chillido', 'Se alza sobre las patas de atrás con las de delante recogidas, echa la cabeza arriba y chilla con la mandíbula temblando; los anillos del chillido ruedan hacia el héroe y le suben chispas rojas de rabia. Vuelve a cuatro patas.'],
+      hurt: ['Daño', 'El golpe le levanta la cabeza y la echa atrás de un salto con la cola azotando; cae y se asienta.'],
+      death: ['Muerte', 'El golpe la lanza atrás por el aire, cae, se le doblan las patas y se queda tendida, la cabeza en el suelo; la cola se agita una vez, se le apaga el ojo y se deshace desde el suelo. Termina en un fotograma vacío.'],
+      spawn: ['Aparición', 'La llaman y sale por una grieta del suelo con el hocico por delante, olfatea, se agarra con las patas, salta fuera, se sacude la tierra y se asienta.'] },
+    extra: { SHADOW_RX: 14 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

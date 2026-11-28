@@ -258,7 +258,10 @@ Gólem de Musgo** (`golem.html`), **el Acólito de Ceniza** (`acolyte.html`, má
 (`executioner.html`), **la Bruja del Pantano** (`hag.html`), **la Gárgola** (`gargoyle.html`), **el Minotauro**
 (`minotaur.html`), **el Escorpión Rey** (`scorpion.html`), **la Reina Micélida** (`mycelid.html`), **la Tejedora**
 (`weaver.html`) y **el Caballero Hueco** (`knight.html`; sus espadas flotantes `knight_blade.png` las sigue moviendo el
-juego). Los demás enemigos siguen con sus hojas anteriores hasta
+juego). De la ampliación del piso 1: **la Rata de Cripta**, **la Larva**, **la Víbora** y **el Cieno Menor** (los
+esbirros salen del suelo con su clip `spawn`), **el Cieno Mayor** (se divide en dos y acaba vacío), **el Escarabajo
+Acorazado**, **el Erizo de Hueso**, **la Madre Larva**, **el Cuervo Carroñero** y **el Sapo Glotón**. Los demás enemigos
+siguen con sus hojas anteriores hasta
 rehacerlos; una página que solo tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe.
 
 ```powershell

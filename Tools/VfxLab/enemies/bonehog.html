@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Erizo de Hueso</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -121,34 +120,130 @@
     const a = 2 * Math.PI * t, s = Math.sin(a), sn = Math.sin(4 * a);
     return withP(IDLE, { y: 0, bristle: 0.25 + 0.12 * Math.max(0, Math.sin(a * 2)), quiver: t * 2, head: [0.8 * Math.max(0, sn), 0.6 * Math.max(0, sn)], curl: 0.04 + 0.04 * s });
   }
+  // Every action frame below is its own drawing: where it stands, how far it has rolled into a ball, how the quills stand
+  // and how long they are, the ripple over them, the snout, the four feet and how many quills it has thrown.
   const POSES = {
-    // test pose: Lluvia de Púas, it bristles fully and the top quills fly off at the hero
-    quills: [{ y: 1, curl: 0.15, bristle: 1, ql: 2, quiver: 0.3, head: [-1, -1], eyes: 1.5, shot: 4, legs: [[1, 0], [3, 0], [-1, 0], [1, 0]] }]
+    // Rodar: it tucks into a ball with a hop, rolls at the hero (the quills churning round), slams into it on frame 5,
+    // bounces back and unrolls
+    attack: [
+      { curl: 0.4, bristle: 0.4, head: [1, 1], eyes: 1.2, quiver: 0.05, legs: [[-1, 0], [1, 0], [1, 0], [3, 0]] },
+      { y: 2, curl: 0.8, bristle: 0.6, quiver: 0.2, eyes: 1.3 },
+      { x: -2, y: 3, curl: 1, bristle: 0.7, quiver: 0.45, eyes: 1.4 },
+      { x: -10, curl: 1, bristle: 0.8, quiver: 0.7, eyes: 1.5 },
+      { x: -16, y: 1, curl: 1, bristle: 1, ql: 1, quiver: 0.95, eyes: 1.6 },
+      { x: -13, y: 4, curl: 1, bristle: 0.9, quiver: 0.8, eyes: 1.5 },
+      { x: -9, y: 2, curl: 0.8, bristle: 0.6, quiver: 0.6, eyes: 1.3 },
+      { x: -5, curl: 0.4, bristle: 0.4, quiver: 0.4, head: [0, 1], eyes: 1.2, legs: [[1, 1], [3, 0], [0, 0], [2, 1]] },
+      { x: -2, curl: 0.15, bristle: 0.3, quiver: 0.2, head: [0.5, 0.5], eyes: 1.05, legs: [[0, 0], [2, 1], [0, 1], [2, 0]] }
+    ],
+    // Lluvia de Púas: it braces and bristles fully, shudders, and throws its quills at the hero in three volleys (frames
+    // 4, 6 and 8); new stubs push out at once and it settles
+    quills: [
+      { bristle: 0.6, curl: 0.1, head: [1, 0], quiver: 0.1, eyes: 1.2 },
+      { y: 1, bristle: 0.9, ql: 1, curl: 0.15, quiver: 0.3, eyes: 1.4, legs: [[1, 0], [3, 0], [-1, 0], [1, 0]] },
+      { y: 1, bristle: 1, ql: 2, curl: 0.2, quiver: 0.5, head: [-1, -1], eyes: 1.5, legs: [[1, 0], [3, 0], [-1, 0], [1, 0]] },
+      { bristle: 1, ql: 2, curl: 0.1, quiver: 0.7, head: [-1, -1], shot: 2, eyes: 1.6, legs: [[1, 0], [3, 0], [-1, 0], [1, 0]] },
+      { y: 1, bristle: 1, ql: 2, curl: 0.18, quiver: 0.9, head: [-1, -1], shot: 2, eyes: 1.5, legs: [[1, 0], [3, 0], [-1, 0], [1, 0]] },
+      { bristle: 1, ql: 2, curl: 0.1, quiver: 1.1, head: [-1, -1], shot: 4, eyes: 1.6, legs: [[1, 0], [3, 0], [-1, 0], [1, 0]] },
+      { y: 1, bristle: 1, ql: 2, curl: 0.18, quiver: 1.3, head: [-1, -1], shot: 4, eyes: 1.5, legs: [[1, 0], [3, 0], [-1, 0], [1, 0]] },
+      { bristle: 1, ql: 2, curl: 0.1, quiver: 1.5, head: [-1, -1], shot: 6, eyes: 1.6, legs: [[1, 0], [3, 0], [-1, 0], [1, 0]] },
+      { bristle: 0.4, ql: -3, curl: 0.06, quiver: 1.7, head: [0, 0], eyes: 1.2 }
+    ],
+    // Erizarse: it hunches, then its quills shoot up long and rattle; glints run over their points and a ring of light
+    // runs out over the floor; they settle back
+    cast: [
+      { bristle: 0.35, curl: 0.1, head: [1, 1], eyes: 1.05 },
+      { bristle: 0.5, curl: 0.2, head: [2, 2], quiver: 0.2, eyes: 1.1 },
+      { bristle: 0.7, curl: 0.3, head: [2, 2], quiver: 0.4, eyes: 1.2 },
+      { bristle: 1, ql: 2, curl: 0.25, head: [0, 0], quiver: 0.6, eyes: 1.5 },
+      { bristle: 1, ql: 3, curl: 0.2, head: [-1, -1], quiver: 0.8, eyes: 1.6 },
+      { bristle: 1, ql: 3, curl: 0.22, head: [-1, -1], quiver: 1.0, eyes: 1.6 },
+      { bristle: 1, ql: 2.5, curl: 0.2, head: [-0.5, -0.5], quiver: 1.2, eyes: 1.5 },
+      { bristle: 0.9, ql: 2, curl: 0.15, quiver: 1.4, eyes: 1.4 },
+      { bristle: 0.7, ql: 1, curl: 0.1, quiver: 1.6, eyes: 1.25 },
+      { bristle: 0.5, ql: 0.5, curl: 0.06, quiver: 1.8, eyes: 1.1 },
+      { bristle: 0.35, curl: 0.05, quiver: 1.95, eyes: 1.05 }
+    ],
+    // struck: it flinches into a half ball with the quills up, is pushed back and uncurls
+    hurt: [
+      { x: 3, y: 1, curl: 0.3, bristle: 0.8, head: [2, -2], flash: 0.85, eyes: 1.3, legs: [[-1, 2], [1, 0], [1, 0], [3, 1]] },
+      { x: 5, curl: 0.2, bristle: 0.6, head: [2, -1], flash: 0.4, eyes: 1.2, quiver: 0.3 },
+      { x: 4, curl: 0.1, bristle: 0.4, head: [1, 0], flash: 0.12, quiver: 0.5 },
+      { x: 2, curl: 0.06, bristle: 0.3, quiver: 0.7 },
+      { x: 1, curl: 0.04, bristle: 0.26, quiver: 0.85 },
+      { x: 0.5, curl: 0.04, bristle: 0.25, quiver: 0.95 }
+    ],
+    // the death: struck, it is knocked up, lands, and rolls itself up tight; the quills droop flat, a leg twitches, the
+    // eye dims and it comes apart from the floor up
+    death: [
+      { x: 3, y: 1, curl: 0.3, bristle: 0.8, head: [2, -2], flash: 0.9, eyes: 1.4, legs: [[-1, 2], [1, 0], [1, 0], [3, 1]] },
+      { x: 5, y: 3, curl: 0.3, bristle: 0.9, head: [3, -2], flash: 0.35, eyes: 1.1, legs: [[-2, 3], [0, 2], [2, 2], [4, 3]] },
+      { x: 6, y: 1, curl: 0.5, bristle: 0.6, head: [2, 0], eyes: 0.9 },
+      { x: 6, curl: 0.7, bristle: 0.4, head: [1, 1], eyes: 0.7 },
+      { x: 6, curl: 0.85, bristle: 0.2, eyes: 0.5 },
+      { x: 6, curl: 0.95, bristle: 0.05, eyes: 0.3 },
+      { x: 6, curl: 1, bristle: 0, eyes: 0.2 },
+      { x: 6, curl: 1, bristle: 0, eyes: 0.1, legs: [[0, 2], [2, 0], [0, 0], [2, 0]] },
+      { x: 6, curl: 1, bristle: 0, eyes: 0 },
+      { x: 6, curl: 1, bristle: 0, eyes: 0 },
+      { x: 6, curl: 1, bristle: 0, eyes: 0 }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['quills', 2, false]];
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['quills', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, VOLLEYS = [3, 5, 7];
+  const BONE_FX = { hot: RAMP.bone[5], col: RAMP.bone[4], dark: RAMP.bone[2], light: LIGHT.white, gain: 0.35, solid: [RAMP.bone[2], RAMP.bone[4]] };
+  /** One bone dart in flight: its point at (x, y), flying left and a little down. */
+  function dart(c, g, x, y, k) {
+    if (x < 6) return;
+    for (const [qx, qy] of R.line(x, y, x + 7, y - 1.5)) putPx(c, qx + 0.5, qy + 0.5, RAMP.bone[qx < x + 3 ? 4 : 3]);
+    putPx(c, x, y, K.white); addPx(g, x, y, LIGHT.white, 0.5);
+    R.speedLines(c, g, x + 4, y - 1, -1, 0.2, k, 7 + Math.round(x), { count: 2, spread: 1.5, len: [5, 8], start: 6, cols: [RAMP.bone[3], RAMP.bone[2]], light: LIGHT.white });
+  }
 
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'quills') {
-      // the thrown quills in flight: bone darts towards the hero
-      let k = 0;
-      F.qs.forEach(([base, ang, len, id]) => {
-        if (!F.shotSet.has(id)) return;
-        const d = 22 + 9 * k++, x0 = base[0] - d * 1.6, y0 = base[1] - 10 + d * 0.25;
-        for (const [qx, qy] of R.line(x0, y0, x0 + 7, y0 - 1.5)) { putPx(c, qx + 0.5, qy + 0.5, RAMP.bone[4]); }
-        putPx(c, x0, y0, K.white); addPx(c === null ? g : g, x0, y0, LIGHT.white, 0.4);
-        R.speedLines(c, g, x0 + 4, y0 - 1, -1, 0.2, 0.7, 7 + k, { count: 2, spread: 1.5, len: [5, 8], start: 6, cols: [RAMP.bone[3], RAMP.bone[2]], light: LIGHT.white });
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE]));
+      if (f >= 2 && f <= 4) R.speedLines(c, g, F.gx + 6, F.by - 2, -1, 0, [0.5, 1, 0.8][f - 2], 31 + f, { cols: [RAMP.bone[4], RAMP.bone[2]], light: LIGHT.white, count: 6, spread: 10, start: 16 });
+      if (f >= 3 && f <= 5) R.puffs(c, g, F.gx + 8, GROUND - 2, (f - 2.5) * 0.9, [1, 0.8, 0.5][f - 3], 41 + f, 5, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 8 });
+      if (f === STRIKE) R.star4(c, g, S.gx - 26, S.by - 2, 5, BX);
+      if (f === STRIKE + 1) R.star4(c, g, S.gx - 26, S.by - 2, 3, BX);
+      R.sparks(c, g, S.gx - 26, S.by - 2, f - STRIKE + 0.8, 7, 10, 2.4, Math.PI, 1.0, BONE_FX);
+    } else if (name === 'quills') {
+      VOLLEYS.forEach((sf, j) => {
+        const age = f - sf; if (age < -0.5 || age > 2) return;
+        for (let d = 0; d < 2; d++) dart(c, g, F.gx - 10 - (age + 1) * 15 - d * 6, F.by - 20 + d * 5 + (age + 1) * 3 + j, age < 1 ? 1 : 0.6);
+        if (age === 0) R.star4(c, g, F.gx - 6, F.by - 18, 3, BX);
       });
+      if (f === 2) R.star4(c, g, F.gx, F.by - 22, 2, BX);
+    } else if (name === 'cast') {
+      if (f >= 4 && f <= 6) F.qs.filter((q, k) => k % 3 === f % 3).slice(0, 3).forEach(([b, ang, len]) => R.star4(c, g, b[0] + Math.cos(ang) * len, b[1] + Math.sin(ang) * len, f === 4 ? 3 : 2, BX));
+      if (f >= 3 && f <= 7) R.ring(c, g, F.gx, GROUND - 2, 16 + (f - 3) * 7, 1 - (f - 3) / 5, (16 + (f - 3) * 7) * 0.22, { col: RAMP.bone[5], light: LIGHT.white, gain: 0.5, above: true });
+      if (f >= 3) R.motes(c, g, frac((f - 3) / 9), 61, 7, [F.gx - 24, F.by - 30, F.gx + 24, GROUND - 2], { cols: [RAMP.bone[5], EYE[3]], lights: [LIGHT.white, LE], gain: 0.4 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.3, 0.9, BONE_FX);
+      R.drops(c, g, h0[0], h0[1] + 2, f, 5, 4, { cols: [EYE[1], EYE[2], EYE[3]], light: LE });
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 4, BX);
+      if (name === 'death') {
+        if (f >= 4 && f <= 7) R.puffs(c, g, F.gx, GROUND - 2, (f - 3.5) * 0.9, [1, 0.8, 0.55, 0.3][f - 4], 77 + f, 6, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 16 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 91, 9, [F.gx - 26, GROUND - 28, F.gx + 26, GROUND - 2], { cols: [RAMP.bone[5], EYE[3]], lights: [LIGHT.white, LE], gain: 0.4 });
+      }
     }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { roll: 'attack', quills: 'quills', bristle: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.tip }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, quills: { strikes: VOLLEYS } }, META: { moves: { roll: 'attack', quills: 'quills', bristle: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eye, body: F.body, claw: [S.gx - 26, S.by - 2] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: olfatea con el hocico, respira y una onda recorre las púas, que se erizan un poco y vuelven a bajar.'],
-      quills: ['Lluvia de Púas (pose de prueba)', 'Se eriza del todo y le salen disparadas las púas de arriba contra el héroe.'] },
-    extra: { TESTS: [['púas', 'quills', 0]], SHADOW_RX: 20 }
+      attack: ['Rodar', 'Se hace una bola de un salto, rueda contra el héroe con las púas girando, choca en el fotograma 5, rebota y se desenrosca.'],
+      quills: ['Lluvia de Púas', 'Se planta y se eriza del todo, tiembla y dispara sus púas contra el héroe en tres andanadas (fotogramas 4, 6 y 8); le asoman púas nuevas y se asienta.'],
+      cast: ['Erizarse', 'Se encoge y las púas se le disparan hacia arriba, largas, y tiemblan; destellos en las puntas y un anillo de luz por el suelo; vuelven a bajar.'],
+      hurt: ['Daño', 'Se encoge a medias con las púas de punta, el golpe lo empuja atrás y se desenrosca.'],
+      death: ['Muerte', 'El golpe lo levanta, cae y se enrosca del todo; las púas se le aplastan, una pata tiembla, se le apaga el ojo y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 20 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

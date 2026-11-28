@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Sapo Glotón</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -63,7 +62,9 @@
     const topAt = dx => H * Math.pow(Math.max(0, 1 - dx * dx), 0.42) * (1 - 0.14 * dx) * (1 + p.lean * 0.05 * dx);
     for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
       const i = y * CW + x, dx = (x + 0.5 - gx) / W, hh = gy + 0.5 - (y + 0.5);
-      if (Math.abs(dx) > 1 || hh < -0.5) continue;
+      // in the air the belly rounds off underneath (on the floor it sits flat)
+      const under = Math.min(Math.max(0, p.y), 7) * Math.sqrt(Math.max(0, 1 - dx * dx));
+      if (Math.abs(dx) > 1 || hh < -0.5 - under) continue;
       const top = topAt(dx);
       if (hh <= top) { lab[i] = L_.BODY; DX[i] = dx; DY[i] = hh / Math.max(1, top); }
     }
@@ -157,24 +158,151 @@
     const a = 2 * Math.PI * t, s = Math.sin(a), gulp = Math.max(0, Math.sin(a * 2));
     return withP(IDLE, { sq: 1 + 0.025 * s, sac: 0.15 + 0.6 * gulp * gulp, eyes: [f === 14 || f === 15 ? 0.2 : 1, 0.5 * Math.max(0, -s)] });
   }
+  // Every action frame below is its own drawing: where it squats or flies, the squash and lean of the body, the jaw, the
+  // throat sac, the eyes, the tongue's four points, the front feet and the hind leg are written for that frame.
   const POSES = {
-    // test pose: Lengüetazo, the mouth wide open and the tongue lashing out at the hero
-    tongue: [{ x: -3, sq: 1.06, lean: -3, jaw: 0.75, sac: 0, eyes: [1.2, 1], arms: [[3, 0], [2, 0]], tongue: [[4, -1], [16, -6], [30, -6], [40, -2]] }]
+    // Panzazo: it squats down, leaps at the hero with the hind legs unfolding, comes down belly first on frame 5 (it
+    // flattens on the floor), and hops back to its place
+    attack: [
+      { sq: 0.82, lean: 2, sac: 0.1, eyes: [1, 0] },
+      { sq: 0.72, lean: 3, sac: 0.1, thigh: 0.2, eyes: [1.1, 1] },
+      { x: -8, y: 14, sq: 1.22, lean: -4, jaw: 0.2, sac: 0, thigh: 1, eyes: [1.2, 1], arms: [[4, 6], [3, 5]] },
+      { x: -16, y: 12, sq: 1.1, lean: 4, jaw: 0.1, sac: 0, thigh: 0.8, eyes: [1.2, 0.5], arms: [[6, 4], [5, 3]] },
+      { x: -20, sq: 0.7, lean: 2, sac: 0.1, thigh: 0.3, eyes: [0.6, 0], arms: [[6, 0], [5, 0]] },
+      { x: -20, sq: 0.78, lean: 1, sac: 0.15, thigh: 0.2, eyes: [0.8, 0], arms: [[6, 0], [5, 0]] },
+      { x: -14, y: 6, sq: 1.12, lean: -2, sac: 0.1, thigh: 0.8, eyes: [1.1, 0.5], arms: [[3, 3], [2, 2]] },
+      { x: -7, y: 4, sq: 1.05, lean: 1, sac: 0.1, thigh: 0.6, eyes: [1, 0.3], arms: [[1, 2], [1, 1]] },
+      { x: -2, sq: 0.9, sac: 0.15, thigh: 0.1, eyes: [1, 0] }
+    ],
+    // Lengüetazo: it swells its throat, opens the mouth from side to side and lashes the tongue out at the hero (it hits
+    // on frame 5), then reels it back in and gulps
+    tongue: [
+      { sq: 0.92, sac: 0.6, eyes: [1.1, 0.5] },
+      { sq: 0.9, lean: 1, sac: 0.9, eyes: [1.2, 1] },
+      { x: -2, sq: 1.04, lean: -3, jaw: 0.75, sac: 0, eyes: [1.2, 1], arms: [[2, 0], [1, 0]], tongue: [[4, -1], [10, -4], [18, -5], [24, -3]] },
+      { x: -3, sq: 1.06, lean: -3, jaw: 0.75, sac: 0, eyes: [1.2, 1], arms: [[3, 0], [2, 0]], tongue: [[4, -1], [16, -6], [30, -6], [40, -2]] },
+      { x: -3, sq: 1.06, lean: -3, jaw: 0.7, sac: 0, eyes: [1.3, 1], arms: [[3, 0], [2, 0]], tongue: [[4, -1], [18, -5], [34, -4], [46, 1]] },
+      { x: -3, sq: 1.04, lean: -2, jaw: 0.7, sac: 0, eyes: [1.2, 1], arms: [[3, 0], [2, 0]], tongue: [[4, 0], [14, -2], [26, 0], [34, 3]] },
+      { x: -2, sq: 1.02, lean: -1, jaw: 0.6, sac: 0, eyes: [1.1, 0.5], arms: [[2, 0], [1, 0]], tongue: [[3, 0], [8, -1], [14, 0], [18, 2]] },
+      { x: -1, sq: 1.0, jaw: 0.4, sac: 0.1, eyes: [1.05, 0.3], tongue: [[2, 0], [4, 0], [6, 0], [8, 1]] },
+      { sq: 0.97, jaw: 0.1, sac: 0.5, eyes: [0.6, 0] }
+    ],
+    // Tragar: the tongue darts out low and snatches a card from the floor, reels it in, and it gulps it down: the eyes
+    // sink into its head to push it down, the throat bulges and the card glows inside it
+    swallow: [
+      { sq: 0.94, jaw: 0.3, sac: 0.2, eyes: [1.1, 1] },
+      { x: -2, sq: 1.04, jaw: 0.7, sac: 0, eyes: [1.2, 1], arms: [[2, 0], [1, 0]], tongue: [[4, 1], [14, 4], [24, 8], [32, 12]] },
+      { x: -2, sq: 1.04, jaw: 0.7, sac: 0, eyes: [1.3, 1], arms: [[2, 0], [1, 0]], tongue: [[4, 1], [16, 6], [28, 10], [38, 14]] },
+      { x: -2, sq: 1.02, jaw: 0.7, sac: 0, eyes: [1.2, 1], arms: [[2, 0], [1, 0]], tongue: [[4, 1], [12, 4], [20, 6], [26, 8]] },
+      { x: -1, sq: 1.0, jaw: 0.6, sac: 0, eyes: [1.1, 0.5], tongue: [[3, 1], [7, 2], [11, 3], [14, 3]] },
+      { sq: 0.98, jaw: 0.3, sac: 0.3, eyes: [1, 0] },
+      { sq: 0.92, sac: 0.8, eyes: [0.3, -1] },
+      { sq: 1.08, sac: 1.0, eyes: [0.2, -3] },
+      { sq: 1.0, sac: 0.8, eyes: [0.5, -2] },
+      { sq: 1.0, sac: 0.5, eyes: [1, 0] },
+      { sq: 1.0, sac: 0.3, eyes: [1, 0] }
+    ],
+    // vengeance and the like: it puffs its throat up huge and croaks three times, the croaks rolling at the hero
+    cast: [
+      { sq: 0.95, sac: 0.4, eyes: [1, 0.3] },
+      { sq: 0.92, sac: 0.7, eyes: [1.1, 1] },
+      { sq: 0.9, sac: 1.0, eyes: [1.2, 1] },
+      { sq: 0.9, sac: 1.2, jaw: 0.15, eyes: [1.3, 1] },
+      { sq: 0.96, sac: 0.6, eyes: [1.2, 0.8] },
+      { sq: 0.9, sac: 1.2, jaw: 0.15, eyes: [1.3, 1] },
+      { sq: 0.96, sac: 0.6, eyes: [1.2, 0.8] },
+      { sq: 0.9, sac: 1.1, jaw: 0.12, eyes: [1.25, 1] },
+      { sq: 0.97, sac: 0.5, eyes: [1.1, 0.5] },
+      { sq: 0.99, sac: 0.3, eyes: [1.05, 0.2] },
+      { sq: 1, sac: 0.2, eyes: [1, 0] }
+    ],
+    // struck: it is knocked up and back with the eyes squeezed and the mouth open, flattens as it lands and wobbles
+    hurt: [
+      { x: 3, sq: 1.15, lean: -4, jaw: 0.5, sac: 0.3, eyes: [0.3, 2], flash: 0.85 },
+      { x: 4, sq: 0.85, lean: 2, jaw: 0.2, sac: 0.2, eyes: [0.6, 1], flash: 0.4 },
+      { x: 3, sq: 1.06, sac: 0.2, eyes: [1, 0], flash: 0.12 },
+      { x: 1, sq: 0.97, sac: 0.15 },
+      { x: 0.5, sq: 1.01, sac: 0.15 },
+      { sq: 1, sac: 0.15 }
+    ],
+    // the death: struck, it bounces up, lands and sags flat with the eyes sinking shut and the tongue lolling out onto the
+    // floor; the hind leg kicks once and it comes apart from the floor up
+    death: [
+      { x: 3, sq: 1.15, lean: -4, jaw: 0.5, sac: 0.3, eyes: [0.3, 2], flash: 0.9 },
+      { x: 4, y: 4, sq: 1.2, lean: -5, jaw: 0.6, sac: 0.2, eyes: [0.5, 2], flash: 0.35, thigh: 0.8, arms: [[-2, 3], [-1, 2]] },
+      { x: 5, sq: 0.85, jaw: 0.4, sac: 0.1, eyes: [0.6, 0], thigh: 0.4 },
+      { x: 5, sq: 0.72, jaw: 0.3, sac: 0.05, eyes: [0.4, 0], thigh: 0.6, arms: [[3, 0], [2, 0]] },
+      { x: 5, sq: 0.62, jaw: 0.35, sac: 0, eyes: [0.2, -1], thigh: 0.8, arms: [[4, 0], [3, 0]], tongue: [[3, 1], [6, 3], [9, 5], [11, 6]] },
+      { x: 5, sq: 0.58, jaw: 0.35, sac: 0, eyes: [0.1, -1.5], thigh: 0.9, arms: [[4, 0], [3, 0]], tongue: [[3, 1], [6, 3], [9, 5], [11, 6]] },
+      { x: 5, sq: 0.58, jaw: 0.35, sac: 0, eyes: [0, -1.5], thigh: 0.5, arms: [[4, 0], [3, 0]], tongue: [[3, 1], [6, 3], [9, 5], [11, 6]] },
+      { x: 5, sq: 0.58, jaw: 0.35, sac: 0, eyes: [0, -2], thigh: 0.9, arms: [[4, 0], [3, 0]], tongue: [[3, 1], [6, 3], [9, 5], [11, 6]] },
+      { x: 5, sq: 0.58, jaw: 0.35, sac: 0, eyes: [0, -2], thigh: 0.9, arms: [[4, 0], [3, 0]], tongue: [[3, 1], [6, 3], [9, 5], [11, 6]] },
+      { x: 5, sq: 0.58, jaw: 0.35, sac: 0, eyes: [0, -2], thigh: 0.9, arms: [[4, 0], [3, 0]], tongue: [[3, 1], [6, 3], [9, 5], [11, 6]] },
+      { x: 5, sq: 0.58, jaw: 0.35, sac: 0, eyes: [0, -2], thigh: 0.9, arms: [[4, 0], [3, 0]], tongue: [[3, 1], [6, 3], [9, 5], [11, 6]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['tongue', 2, false]];
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['tongue', 10, false], ['swallow', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, LASH = 4;
+  const GOO = { cols: [RAMP.mouth[2], RAMP.mouth[3], RAMP.mouth[4]], light: [0.9, 0.4, 0.5] };
+  const SLIME = { hot: RAMP.belly[4], col: RAMP.belly[3], dark: RAMP.belly[1], light: [0.6, 0.8, 0.3], gain: 0.2, solid: [RAMP.skin[3], RAMP.skin[5]] };
+  /** The stolen card: a small upright card with a gold edge and a violet glint. */
+  function card(c, g, x, y, k) {
+    for (let dy = -3; dy <= 3; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const edge = Math.abs(dx) === 2 || Math.abs(dy) === 3;
+      putPx(c, x + dx + 0.5, y + dy + 0.5, edge ? RAMPS.gold[3] : (dx + dy) % 3 === 0 ? K.violet3 : K.violet2);
+      if (!edge) addPx(g, x + dx + 0.5, y + dy + 0.5, LIGHT.violet, 0.25 * k);
+    }
+  }
 
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'tongue' && F.tTip) R.star4(c, g, F.tTip[0] - 3, F.tTip[1], 4, EX);
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE]));
+      if (f === 2 || f === 3) R.speedLines(c, g, F.gx + 10, F.gy - F.H * 0.5, -0.8, 0.3, f === 2 ? 0.6 : 1, 13 + f, { cols: [RAMP.skin[6], RAMP.belly[3]], light: [0.6, 0.8, 0.3], count: 5, spread: 9, start: 22 });
+      if (f === STRIKE) { R.star4(c, g, S.gx - S.W - 3, GROUND - 4, 5, EX); R.ring(c, g, S.gx - 6, GROUND - 2, 30, 1, 6, { col: RAMP.belly[4], light: LE, gain: 0.5, above: true }); }
+      if (f === STRIKE + 1) R.ring(c, g, S.gx - 6, GROUND - 2, 42, 0.5, 8, { col: RAMP.belly[3], light: LE, gain: 0.4, above: true });
+      if (f >= STRIKE && f <= STRIKE + 2) R.puffs(c, g, S.gx - 10, GROUND - 2, (f - STRIKE + 0.6) * 1.1, [1, 0.75, 0.45][f - STRIKE], 37, 8, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 26 });
+      R.sparks(c, g, S.gx - S.W, GROUND - 3, f - STRIKE + 0.6, 41, 10, 2.2, -Math.PI * 0.8, 0.6, SLIME);
+    } else if (name === 'tongue') {
+      const S = figure(withP(IDLE, POSES.tongue[LASH])).tTip;
+      if (f === 3) R.speedLines(c, g, F.tTip[0] + 8, F.tTip[1], -1, 0.05, 0.9, 19, { cols: [RAMP.mouth[4], RAMP.mouth[3]], light: GOO.light, count: 3, spread: 3, start: 6, len: [6, 10] });
+      if (f === LASH) { R.star4(c, g, S[0] - 3, S[1], 5, EX); R.crescent(c, g, S[0] + 10, S[1] - 2, 12, Math.PI * 0.8, Math.PI * 1.2, 0, 1, 1, { cols: [RAMP.mouth[2], RAMP.mouth[3], RAMP.mouth[4]], light: GOO.light }); }
+      if (f === LASH + 1) R.star4(c, g, S[0] - 3, S[1], 3, EX);
+      R.drops(c, g, S[0] - 2, S[1], f - LASH, 5, 7, GOO);
+    } else if (name === 'swallow') {
+      if (f >= 2 && f <= 4 && F.tTip) card(c, g, F.tTip[0] - 1, F.tTip[1] - 3, 1);
+      if (f === 2) R.star4(c, g, F.tTip[0] - 1, F.tTip[1] - 7, 3, EX);
+      if (f >= 6 && f <= 9) { const [sx, sy] = F.sac; R.star4(c, g, sx - 1, sy, f === 7 ? 4 : 2, { core: K.white, col: K.violet3, edge: K.violet2, light: LIGHT.violet }); }
+      if (f >= 7) R.motes(c, g, frac((f - 7) / 6), 53, 6, [F.gx - 30, F.gy - 30, F.gx + 10, GROUND - 4], { cols: [K.violet3, RAMPS.gold[4]], lights: [LIGHT.violet, LIGHT.warm], gain: 0.5 });
+    } else if (name === 'cast') {
+      const [sx, sy] = F.sac;
+      [3, 5, 7].forEach(sf => { if (f >= sf) R.arcs(c, g, sx - 10, sy, f - sf + 0.4, { count: 1, cols: [EYE[4], EYE[3], RAMP.belly[3]], lights: [LE, LE], speed: 6, life: 4.5 }); });
+      if (f >= 3 && f <= 7 && f % 2 === 1) R.star4(c, g, sx - 12, sy, 2, EX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.3, 0.9, SLIME);
+      R.drops(c, g, h0[0], h0[1], f + 0.4, 9, 5, GOO);
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 4, EX);
+      if (name === 'death') {
+        if (f >= 3 && f <= 6) R.puffs(c, g, F.gx, GROUND - 2, (f - 2.5) * 0.9, [1, 0.8, 0.55, 0.3][f - 3], 77 + f, 7, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 26 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 91, 10, [F.gx - 34, GROUND - 26, F.gx + 34, GROUND - 2], { cols: [EYE[3], RAMP.wart[3]], lights: [LE, [0.6, 0.8, 0.3]], gain: 0.45 });
+      }
+    }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { belly: 'attack', tongue: 'tongue', swallow: 'swallow', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.mouth }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, tongue: { strikes: [LASH] } }, META: { moves: { belly: 'attack', tongue: 'tongue', swallow: 'swallow', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.tongue[LASH])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: [S.tTip[0] - 3, S.tTip[1]] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: agazapado, respira, la papada se hincha dos veces y parpadea con los ojos saltones.'],
-      tongue: ['Lengüetazo (pose de prueba)', 'Abre la boca de lado a lado y lanza la lengua contra el héroe.'] },
-    extra: { TESTS: [['lengüetazo', 'tongue', 0]], SHADOW_RX: 28 }
+      attack: ['Panzazo', 'Se agacha, salta hacia el héroe estirando las patas de atrás, cae de barriga en el fotograma 5 (se aplasta contra el suelo) y vuelve a su sitio de un brinco.'],
+      tongue: ['Lengüetazo', 'Hincha la papada, abre la boca de lado a lado y lanza la lengua contra el héroe (golpea en el fotograma 5); la recoge y traga.'],
+      swallow: ['Tragar', 'La lengua sale baja y atrapa una carta del suelo, la recoge y se la traga: los ojos se le hunden en la cabeza para empujarla, la papada se hincha y la carta brilla dentro.'],
+      cast: ['Croar', 'Hincha la papada enorme y croa tres veces; los croares ruedan hacia el héroe.'],
+      hurt: ['Daño', 'El golpe lo levanta y lo echa atrás con los ojos apretados y la boca abierta; se aplasta al caer y tiembla.'],
+      death: ['Muerte', 'El golpe lo hace rebotar, cae y se desinfla con los ojos hundiéndose y la lengua colgando hasta el suelo; la pata de atrás da una patada y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 28 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

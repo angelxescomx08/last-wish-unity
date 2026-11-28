@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Cieno Menor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -88,7 +87,7 @@
         if (((x + 0.5 - ex) / (k ? 1.5 : 1.7)) ** 2 + ((y + 0.5 - ey) / (2.1 * p.eyes[0] + 0.3)) ** 2 <= 1) lab[i] = L_.EYE;
       }
     });
-    const lost = R.keep(lab, [gx, gy - 3]);
+    const lost = R.keep(lab, [gx, gy - Math.min(3, H * 0.4)]);
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 22 - 3 : -99);
     return { p, lab, lab0, D, KH, gx, gy, H, W, lost, podTip, mouth: mc, eyes, chest: [gx - 2, gy - H * 0.5], body: [gx, gy - H * 0.4], front: [cxAt(0.4) - W, gy - H * 0.4] };
   }
@@ -131,24 +130,115 @@
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { h: 1 + 0.04 * s, w: 1 - 0.025 * s, lean: 1.2 * Math.sin(a - 0.6), rip: t * 2, ripA: 0.035, eyes: [f === 9 || f === 10 ? 0.25 : 1, 0], bones: [1.2 * Math.sin(a), 0.8 * Math.cos(a)] });
   }
+  // Every action frame below is its own drawing: the gel's height, width and lean, its ripples, the foot, the pseudopod,
+  // the mouth, the eyes and the bone's drift are written for that frame.
   const POSES = {
-    // test pose: Mordisco Viscoso, it rears, leans over the hero with its mouth open and a pseudopod reaching
-    attack: [{ x: -4, h: 1.25, w: 0.86, lean: 6, rip: 0.3, ripA: 0.06, foot: 1.4, pod: [10, 5, 2.5], mouth: 1, eyes: [1.2, -1], bones: [1, -2] }]
+    // Mordisco Viscoso: it squashes down to gather itself, springs up and leans over the hero with the mouth open and a
+    // pseudopod reaching, the gel bites shut round it on frame 5, then it pulls the pod back in and wobbles into place
+    attack: [
+      { h: 0.85, w: 1.12, lean: -2, foot: 1.2, rip: 0.1, ripA: 0.05, eyes: [0.8, 0], bones: [0, 1.5] },
+      { h: 0.75, w: 1.2, lean: -3, foot: 1.4, rip: 0.2, ripA: 0.06, eyes: [0.7, 0], bones: [0, 2] },
+      { x: -3, h: 1.3, w: 0.84, lean: 4, foot: 0.9, rip: 0.3, ripA: 0.07, mouth: 0.4, pod: [6, 6, 1], eyes: [1.1, -1], bones: [1, -1] },
+      { x: -6, h: 1.25, w: 0.86, lean: 7, foot: 1.3, rip: 0.35, ripA: 0.06, mouth: 1, pod: [11, 5, 2.5], eyes: [1.2, -1], bones: [1, -2] },
+      { x: -8, h: 1.05, w: 0.98, lean: 9, foot: 1.5, rip: 0.4, ripA: 0.07, mouth: 0.3, pod: [14, 3, 4], eyes: [1.2, -1.5], bones: [0, -1] },
+      { x: -8, h: 0.95, w: 1.05, lean: 8, foot: 1.5, rip: 0.5, ripA: 0.07, mouth: 0.15, pod: [13, 3, 4.5], eyes: [1.1, -1.5], bones: [-1, 0] },
+      { x: -6, h: 1.1, w: 0.95, lean: 5, foot: 1.3, rip: 0.6, ripA: 0.06, mouth: 0.5, pod: [8, 4, 3], eyes: [1.1, -1], bones: [-1, 1] },
+      { x: -3, h: 0.9, w: 1.08, lean: 2, foot: 1.1, rip: 0.7, ripA: 0.06, mouth: 0.1, pod: [3, 4, 1.5], eyes: [1, 0], bones: [0, 1.5] },
+      { x: -1, h: 1.05, w: 0.97, lean: 0, rip: 0.85, ripA: 0.05, eyes: [1, 0], bones: [0.5, 1] }
+    ],
+    // vengeance and the like: it quivers, sinks, then swells up tall with the gel boiling and a gurgle in its open mouth;
+    // bubbles of light rise off it and it settles back down
+    cast: [
+      { h: 0.9, w: 1.08, rip: 0.1, ripA: 0.05, eyes: [1, 0], bones: [0, 1] },
+      { h: 0.8, w: 1.15, rip: 0.25, ripA: 0.07, eyes: [0.6, 0], bones: [0, 2] },
+      { h: 1.2, w: 0.9, rip: 0.4, ripA: 0.09, eyes: [1.2, 0], bones: [1, -1] },
+      { h: 1.35, w: 0.85, rip: 0.55, ripA: 0.1, mouth: 0.5, eyes: [1.2, 0], bones: [1, -2] },
+      { h: 1.4, w: 0.84, rip: 0.7, ripA: 0.11, mouth: 0.7, eyes: [1.3, 0], bones: [0, -3] },
+      { h: 1.38, w: 0.85, rip: 0.85, ripA: 0.1, mouth: 0.6, eyes: [1.3, 0], bones: [-1, -3] },
+      { h: 1.3, w: 0.88, rip: 1.0, ripA: 0.09, mouth: 0.4, eyes: [1.2, 0], bones: [-1, -2] },
+      { h: 1.15, w: 0.93, rip: 1.15, ripA: 0.07, mouth: 0.2, eyes: [1.1, 0], bones: [-1, 0] },
+      { h: 0.95, w: 1.04, rip: 1.3, ripA: 0.06, eyes: [1, 0], bones: [0, 1] },
+      { h: 0.9, w: 1.06, rip: 1.45, ripA: 0.05, eyes: [1, 0], bones: [0.5, 1] },
+      { h: 1, w: 1, lean: -0.5, rip: 1.6, ripA: 0.04, eyes: [1, 0], bones: [0.2, 0.9] }
+    ],
+    // struck: it is knocked flat and back, the eyes squeezed shut and the bone thrown about inside, and it wobbles back up
+    hurt: [
+      { x: 3, h: 0.8, w: 1.2, lean: -5, rip: 0.2, ripA: 0.1, flash: 0.85, eyes: [0.3, 1], bones: [3, 1] },
+      { x: 4, h: 1.15, w: 0.9, lean: -3, rip: 0.35, ripA: 0.09, flash: 0.4, eyes: [0.6, 1], bones: [2, -1] },
+      { x: 3, h: 0.92, w: 1.06, lean: 1, rip: 0.5, ripA: 0.07, flash: 0.12, eyes: [1, 0], bones: [0, 1] },
+      { x: 1, h: 1.05, w: 0.97, lean: -1, rip: 0.65, ripA: 0.05, eyes: [1, 0], bones: [0, 0.5] },
+      { x: 0.5, h: 0.98, w: 1.01, lean: -0.5, rip: 0.8, ripA: 0.04, eyes: [1, 0], bones: [0, 0.8] },
+      { h: 1.01, w: 1, lean: -0.7, rip: 0.9, ripA: 0.035, eyes: [1, 0], bones: [0, 0.8] }
+    ],
+    // the death: struck, it wobbles, then sags into a spreading puddle with the eyes closing and the bone left lying in
+    // it, and the puddle comes apart
+    death: [
+      { x: 3, h: 0.8, w: 1.2, lean: -5, rip: 0.2, ripA: 0.1, flash: 0.9, eyes: [0.3, 1], bones: [3, 1] },
+      { x: 4, h: 1.2, w: 0.88, lean: -3, rip: 0.35, ripA: 0.1, flash: 0.35, mouth: 0.6, eyes: [0.5, 1], bones: [2, -1] },
+      { x: 4, h: 0.9, w: 1.1, lean: 2, rip: 0.5, ripA: 0.12, mouth: 0.3, eyes: [0.6, 0], bones: [0, 1] },
+      { x: 4, h: 0.7, w: 1.22, lean: 0, foot: 1.5, rip: 0.65, ripA: 0.1, mouth: 0.15, eyes: [0.5, 0], bones: [0, 2] },
+      { x: 4, h: 0.52, w: 1.32, foot: 1.8, rip: 0.8, ripA: 0.08, eyes: [0.4, 0], bones: [0, 3] },
+      { x: 4, h: 0.38, w: 1.42, foot: 2, rip: 0.95, ripA: 0.07, eyes: [0.3, 0], bones: [0, 3] },
+      { x: 4, h: 0.28, w: 1.5, foot: 2, rip: 1.1, ripA: 0.06, eyes: [0.2, 0], bones: [0, 3] },
+      { x: 4, h: 0.22, w: 1.55, foot: 2, rip: 1.25, ripA: 0.05, eyes: [0.1, 0], bones: [0, 3] },
+      { x: 4, h: 0.2, w: 1.56, foot: 2, rip: 1.4, ripA: 0.03, eyes: [0, 0], bones: [0, 3] },
+      { x: 4, h: 0.2, w: 1.56, foot: 2, rip: 1.5, ripA: 0.03, eyes: [0, 0], bones: [0, 3] },
+      { x: 4, h: 0.2, w: 1.56, foot: 2, rip: 1.6, ripA: 0.03, eyes: [0, 0], bones: [0, 3] }
+    ],
+    // split off the Cieno Mayor: gobbets rain onto a puddle that gathers itself up into a mound, overshoots, wobbles and
+    // opens its eyes
+    spawn: [
+      { h: 0.15, w: 1.5, foot: 2, rip: 0, ripA: 0.06, eyes: [0, 0], bones: [0, 3] },
+      { h: 0.3, w: 1.4, foot: 1.8, rip: 0.1, ripA: 0.07, eyes: [0, 0], bones: [0, 3] },
+      { h: 0.55, w: 1.25, foot: 1.5, rip: 0.2, ripA: 0.08, eyes: [0.3, 0], bones: [0, 2] },
+      { h: 0.85, w: 1.08, foot: 1.2, rip: 0.3, ripA: 0.1, eyes: [0.7, 0], bones: [0, 1] },
+      { h: 1.2, w: 0.9, rip: 0.4, ripA: 0.1, eyes: [1, 0], bones: [1, -1] },
+      { h: 1.25, w: 0.86, rip: 0.5, ripA: 0.09, mouth: 0.3, eyes: [1.1, 0], bones: [1, -2] },
+      { h: 0.88, w: 1.08, rip: 0.6, ripA: 0.07, eyes: [1, 0], bones: [0, 1] },
+      { h: 1.06, w: 0.97, lean: -0.5, rip: 0.7, ripA: 0.05, eyes: [1, 0], bones: [0, 0.5] },
+      { h: 0.98, w: 1.01, lean: -0.6, rip: 0.8, ripA: 0.04, eyes: [1, 0], bones: [0, 0.8] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  [0.06, 0.12, 0.18, 0.25, 0.32].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false], ['spawn', 10, false]];
+  const STRIKE = 4, GELC = [RAMP.gel[3], RAMP.gel[5], RAMP.gel[7]];
 
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack' && F.podTip) R.star4(c, g, F.podTip[0] - 1, F.podTip[1], 4, GX);
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])).podTip;
+      if (f === 3) R.speedLines(c, g, F.podTip[0] + 6, F.podTip[1], -1, 0.1, 0.8, 19, { cols: [RAMP.gel[6], RAMP.gel[4]], light: GL, count: 4, spread: 4, start: 4, len: [4, 7] });
+      if (f === STRIKE) { R.bite(c, g, S[0] - 1, S[1], 1, 0.4, { cols: GELC, light: GL, r: 4 }); R.star4(c, g, S[0] - 3, S[1], 4, GX); }
+      if (f === STRIKE + 1) R.star4(c, g, S[0] - 3, S[1] + 1, 2, GX);
+      R.drops(c, g, S[0] - 2, S[1] + 1, f - STRIKE, 5, 6, { cols: GELC, light: GL });
+    } else if (name === 'cast') {
+      if (f >= 2) R.motes(c, g, frac((f - 2) / 10), 47, 9, [F.gx - 20, F.gy - 34, F.gx + 20, GROUND - 2], { cols: [RAMP.gel[7], K.violet3], lights: [GL, LIGHT.violet], gain: 0.55 });
+      if (f === 4) R.star4(c, g, F.gx - 2, F.gy - F.H - 3, 4, GX);
+      if (f === 5) R.star4(c, g, F.gx + 8, F.gy - F.H, 2, GX);
+      if (f >= 3 && f <= 6) R.arcs(c, g, F.mouth[0] - 2, F.mouth[1], f - 2.6, { count: 2, cols: [RAMP.gel[7], RAMP.gel[6], K.violet3], lights: [GL, LIGHT.violet], speed: 4, life: 4, span: 0.6 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.drops(c, g, h0[0] - 4, h0[1], f + 0.5, 9, 8, { cols: GELC, light: GL });
+      if (f === 0) R.star4(c, g, h0[0] - 8, h0[1], 4, GX);
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 71, 8, [F.gx - 26, GROUND - 18, F.gx + 26, GROUND - 2], { cols: [RAMP.gel[6], K.violet3], lights: [GL, LIGHT.violet], gain: 0.45 });
+    } else if (name === 'spawn') {
+      if (f <= 3) R.drops(c, g, F.gx - 4, F.gy - 26, f + 1.5, 29, 7, { cols: GELC, light: GL, vx: [-1, 1], vy: [0.6, 1.6] });
+      if (f <= 4) R.drops(c, g, F.gx - 2, F.gy - 2, f + 0.5, 31, 6, { cols: GELC, light: GL, vx: [-1.4, 1.4], vy: [-1.6, -0.6] });
+      if (f === 4) R.star4(c, g, F.eyes[0][0], F.eyes[0][1], 2, GX);
+    }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { nibble: 'attack', glob: 'attack', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.front }; },
+    EVENTS: { attack: { strikes: [STRIKE] } }, META: { moves: { nibble: 'attack', glob: 'attack', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: [S.podTip[0] - 3, S.podTip[1]] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: el gel respira y tiembla, unas ondas le dan la vuelta a la superficie, suben burbujas, el hueso flota dentro y parpadea.'],
-      attack: ['Mordisco Viscoso (pose de prueba)', 'Se alza, se inclina sobre el héroe con la boca abierta y alarga un seudópodo.'] },
-    extra: { TESTS: [['mordisco', 'attack', 0]], SHADOW_RX: 16 }
+      attack: ['Mordisco Viscoso', 'Se aplasta para tomar impulso, se alza y se inclina sobre el héroe con la boca abierta y un seudópodo por delante; el gel se cierra de un bocado en el fotograma 5, recoge el seudópodo y vuelve a su sitio temblando.'],
+      cast: ['Hervir', 'Tiembla, se hunde y se estira hacia arriba con el gel hirviendo y un gorgoteo en la boca abierta; le suben burbujas de luz y vuelve a asentarse.'],
+      hurt: ['Daño', 'El golpe lo aplasta y lo echa atrás con los ojos cerrados y el hueso dando vueltas dentro; vuelve a alzarse temblando.'],
+      death: ['Muerte', 'El golpe lo hace temblar y se derrama en un charco que se extiende, cierra los ojos, el hueso se queda en el charco y el charco se deshace. Termina en un fotograma vacío.'],
+      spawn: ['Aparición', 'Se desprende del Cieno Mayor: caen goterones sobre un charco que se recoge en un montículo, se pasa de alto, tiembla y abre los ojos.'] },
+    extra: { SHADOW_RX: 16 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

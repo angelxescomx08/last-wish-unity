@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Escarabajo Acorazado</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -132,24 +131,122 @@
     const step = k => [0.8 * Math.max(0, Math.sin(a * 2 + k * 2.1)), Math.max(0, Math.sin(a * 2 + k * 2.1)) > 0.7 ? 1 : 0];
     return withP(IDLE, { y: 0, lean: 1.2 * s, horn: [28 + 2 * s, 0], ant: Math.sin(a * 3), near: [step(0), step(1), step(2)], far: [step(1.5), step(2.5), step(0.5)], shine: frac(t) * 3 - 1 });
   }
+  // Every action frame below is its own drawing: where it stands, the tip of the body, the wing cases and the soft wings,
+  // the curl, the horn's angle and bend, the antennae and all six feet are written for that frame.
   const POSES = {
-    // test pose: Embestida Acorazada, head down, the horn levelled, the cases lifted and the wings buzzing as it charges
-    ram: [{ x: -10, y: 1, lean: 8, open: 0.7, wings: 0.8, horn: [8, -1], ant: -1, eyes: 1.5, near: [[6, 2], [4, 0], [-3, 0]], far: [[7, 0], [5, 2], [-2, 0]] }]
+    // Cornada: it lowers its head with the horn down, steps in and tosses the horn up under the hero on frame 5, holds
+    // the toss and steps back
+    attack: [
+      { x: 2, lean: 6, horn: [18, 0], ant: -0.5, eyes: 1.2, near: [[-2, 0], [0, 0], [1, 0]], far: [[-1, 0], [1, 0], [2, 0]] },
+      { x: 3, lean: 10, horn: [10, -1], ant: -1, eyes: 1.35, near: [[-3, 0], [-1, 0], [2, 0]], far: [[-2, 0], [0, 0], [3, 0]] },
+      { x: -4, lean: 6, horn: [14, -1], ant: -1, eyes: 1.5, near: [[5, 2], [2, 0], [-2, 0]], far: [[4, 0], [3, 2], [-1, 0]] },
+      { x: -9, lean: 0, horn: [30, 0], ant: 0.5, eyes: 1.6, near: [[7, 0], [4, 1], [-4, 0]], far: [[7, 1], [5, 0], [-3, 0]] },
+      { x: -10, y: 1, lean: -8, horn: [48, 1.5], ant: 1, eyes: 1.7, near: [[7, 0], [4, 0], [-4, 0]], far: [[7, 0], [5, 0], [-3, 0]] },
+      { x: -10, y: 1, lean: -9, horn: [52, 2], ant: 1, eyes: 1.6, near: [[7, 0], [4, 0], [-4, 0]], far: [[7, 0], [5, 0], [-3, 0]] },
+      { x: -7, lean: -3, horn: [38, 1], ant: 0.5, eyes: 1.4, near: [[4, 1], [2, 0], [-2, 0]], far: [[5, 0], [3, 1], [-2, 0]] },
+      { x: -4, lean: 1, horn: [30, 0], ant: 0, eyes: 1.2, near: [[2, 0], [1, 1], [-1, 0]], far: [[2, 1], [2, 0], [-1, 0]] },
+      { x: -1, lean: 0.5, horn: [28, 0], ant: 0, eyes: 1.05, near: [[0, 0], [0.5, 0], [0, 1]], far: [[0, 0], [0, 1], [0.5, 0]] }
+    ],
+    // Embestida Acorazada: it backs up pawing, the wing cases lift and the wings start to buzz, it lowers the horn and
+    // charges (each stride written), slams into the hero on frame 7, bounces off and walks back
+    ram: [
+      { x: 3, lean: 4, open: 0.2, horn: [20, 0], eyes: 1.2, near: [[-2, 0], [0, 1], [1, 0]], far: [[-1, 1], [1, 0], [2, 0]] },
+      { x: 5, lean: 7, open: 0.5, wings: 0.3, horn: [14, -0.5], ant: -0.5, eyes: 1.3, near: [[-3, 0], [-1, 0], [3, 1]], far: [[-2, 0], [0, 1], [3, 0]] },
+      { x: 5, lean: 9, open: 0.7, wings: 0.7, horn: [10, -1], ant: -1, eyes: 1.4, near: [[-3, 1], [-1, 0], [3, 0]], far: [[-2, 0], [0, 0], [4, 1]] },
+      { x: 1, y: 1, lean: 8, open: 0.7, wings: 0.9, horn: [8, -1], ant: -1, eyes: 1.5, near: [[3, 2], [2, 0], [-1, 0]], far: [[4, 0], [3, 2], [0, 0]] },
+      { x: -6, y: 2, lean: 8, open: 0.7, wings: 0.8, horn: [8, -1], ant: -1, eyes: 1.5, near: [[6, 2], [4, 0], [-3, 0]], far: [[7, 0], [5, 2], [-2, 0]] },
+      { x: -14, y: 1, lean: 9, open: 0.7, wings: 1, horn: [6, -1], ant: -1, eyes: 1.6, near: [[8, 0], [5, 2], [-4, 1]], far: [[8, 2], [6, 0], [-3, 0]] },
+      { x: -18, lean: 10, open: 0.6, wings: 0.7, horn: [10, 0], ant: -1, eyes: 1.7, near: [[6, 0], [4, 0], [-3, 0]], far: [[7, 0], [5, 0], [-2, 0]] },
+      { x: -15, y: 2, lean: 2, open: 0.5, wings: 0.5, horn: [22, 1], ant: 0.5, eyes: 1.5, near: [[4, 2], [3, 2], [-2, 1]], far: [[4, 1], [3, 2], [-1, 2]] },
+      { x: -10, lean: 0, open: 0.3, wings: 0.2, horn: [28, 0], ant: 0.5, eyes: 1.3, near: [[2, 0], [1, 0], [-1, 0]], far: [[2, 0], [2, 0], [-1, 0]] },
+      { x: -6, lean: 0, open: 0.15, horn: [28, 0], eyes: 1.15, near: [[1, 1], [0, 0], [0, 0]], far: [[1, 0], [1, 1], [0, 0]] },
+      { x: -2, lean: 0, open: 0.05, horn: [28, 0], eyes: 1.05, near: [[0, 0], [0, 1], [0, 0]], far: [[0, 1], [0, 0], [0, 0]] }
+    ],
+    // Enroscarse: it tucks in its legs and head and drops inside its shell; a sheen runs over the wing cases and a ring of
+    // light runs out over the floor; it unrolls and stands up again
+    cast: [
+      { curl: 0.2, lean: 2, horn: [24, 0], ant: -0.5, eyes: 1 },
+      { curl: 0.5, lean: 3, horn: [20, 0], ant: -1, eyes: 0.9 },
+      { curl: 0.8, lean: 4, horn: [16, 0], ant: -1, eyes: 0.8 },
+      { curl: 1, lean: 4, horn: [14, 0], ant: -1, eyes: 0.6, shine: -0.6 },
+      { curl: 1, lean: 4, horn: [14, 0], ant: -1, eyes: 0.5, shine: -0.2 },
+      { curl: 1, lean: 4, horn: [14, 0], ant: -1, eyes: 0.5, shine: 0.2 },
+      { curl: 1, lean: 4, horn: [14, 0], ant: -1, eyes: 0.5, shine: 0.6 },
+      { curl: 1, lean: 4, horn: [14, 0], ant: -0.8, eyes: 0.6, shine: 1.0 },
+      { curl: 0.7, lean: 2, horn: [20, 0], ant: -0.4, eyes: 0.9 },
+      { curl: 0.4, lean: 1, horn: [24, 0], ant: 0, eyes: 1 },
+      { curl: 0.1, lean: 0, horn: [27, 0], ant: 0, eyes: 1 }
+    ],
+    // struck: the front is knocked up, it skids back a step and drops back onto its feet
+    hurt: [
+      { x: 3, y: 1, lean: -6, open: 0.3, horn: [36, 1], ant: 1, flash: 0.85, eyes: 1.3, near: [[-2, 2], [-1, 0], [1, 0]], far: [[-1, 0], [0, 2], [2, 0]] },
+      { x: 5, y: 1, lean: -7, open: 0.2, horn: [34, 0.5], ant: 0.5, flash: 0.4, eyes: 1.2, near: [[-2, 0], [-1, 1], [2, 0]], far: [[-1, 1], [0, 0], [2, 1]] },
+      { x: 4, lean: -3, open: 0.1, horn: [30, 0], flash: 0.12, near: [[-1, 0], [0, 0], [1, 0]], far: [[0, 0], [0, 0], [1, 0]] },
+      { x: 2, lean: 0, horn: [28, 0], near: [[0, 1], [0, 0], [0, 0]], far: [[0, 0], [0, 1], [0, 0]] },
+      { x: 1, lean: 0.5, horn: [28, 0] },
+      { x: 0.5, lean: 0.2, horn: [28, 0] }
+    ],
+    // the death: struck, it is knocked up with its legs kicking, lands, the cases hang open, the legs give way and it
+    // sinks flat with the horn on the floor; a leg twitches, the eyes dim and it comes apart from the floor up
+    death: [
+      { x: 3, y: 1, lean: -6, open: 0.3, horn: [36, 1], ant: 1, flash: 0.9, eyes: 1.4, near: [[-2, 2], [-1, 0], [1, 0]], far: [[-1, 0], [0, 2], [2, 0]] },
+      { x: 5, y: 3, lean: -10, open: 0.5, wings: 0.4, horn: [40, 1], ant: 1, flash: 0.35, eyes: 1.1, near: [[-2, 4], [0, 3], [2, 4]], far: [[-1, 3], [1, 4], [3, 3]] },
+      { x: 6, y: 1, lean: -4, open: 0.5, wings: 0.5, horn: [32, 0], ant: 0.5, eyes: 0.9, near: [[0, 1], [0, 0], [1, 1]], far: [[0, 0], [1, 1], [2, 0]] },
+      { x: 6, lean: 4, open: 0.4, wings: 0.3, curl: 0.3, horn: [20, 0], ant: -0.5, eyes: 0.7, near: [[2, 0], [1, 0], [-2, 0]], far: [[2, 0], [2, 0], [-1, 0]] },
+      { x: 6, lean: 8, open: 0.35, wings: 0.2, curl: 0.55, horn: [12, -1], ant: -1, eyes: 0.5, near: [[4, 0], [2, 0], [-4, 0]], far: [[4, 0], [3, 0], [-3, 0]] },
+      { x: 6, lean: 10, open: 0.3, curl: 0.7, horn: [8, -1], ant: -1, eyes: 0.3, near: [[5, 0], [3, 0], [-5, 0]], far: [[5, 0], [4, 0], [-4, 0]] },
+      { x: 6, lean: 10, open: 0.3, curl: 0.7, horn: [8, -1], ant: -0.6, eyes: 0.2, near: [[5, 0], [3, 1], [-5, 0]], far: [[5, 0], [4, 0], [-4, 0]] },
+      { x: 6, lean: 11, open: 0.3, curl: 0.75, horn: [7, -1], ant: -1, eyes: 0.1, near: [[5, 0], [3, 0], [-5, 0]], far: [[5, 0], [4, 0], [-4, 0]] },
+      { x: 6, lean: 11, open: 0.3, curl: 0.75, horn: [7, -1], ant: -1, eyes: 0, near: [[5, 0], [3, 0], [-5, 0]], far: [[5, 0], [4, 0], [-4, 0]] },
+      { x: 6, lean: 11, open: 0.3, curl: 0.75, horn: [7, -1], ant: -1, eyes: 0, near: [[5, 0], [3, 0], [-5, 0]], far: [[5, 0], [4, 0], [-4, 0]] },
+      { x: 6, lean: 11, open: 0.3, curl: 0.75, horn: [7, -1], ant: -1, eyes: 0, near: [[5, 0], [3, 0], [-5, 0]], far: [[5, 0], [4, 0], [-4, 0]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['ram', 2, false]];
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['ram', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, RAM = 6, LS = [0.4, 1.0, 0.9];
+  const SHELL_FX = { hot: K.steel4, col: K.steel3, dark: K.steel2, light: LS, gain: 0.4, solid: [RAMP.shell[3], RAMP.shell[6]] };
 
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'ram') { R.star4(c, g, F.hornTip[0] - 1, F.hornTip[1], 5, SX); R.speedLines(c, g, F.toPx(0, 8)[0], F.toPx(0, 8)[1], -1, 0, 0.9, 23, { count: 6, spread: 12, len: [6, 12], start: 26, cols: [RAMP.shell[6], K.steel3], light: [0.4, 1, 0.9] }); }
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])).hornTip;
+      if (f === 3) R.speedLines(c, g, F.hornTip[0] + 6, F.hornTip[1] + 2, -0.8, -0.5, 0.8, 13, { cols: [RAMP.shell[6], K.steel3], light: LS, count: 4, spread: 4, start: 4, len: [5, 8] });
+      if (f === STRIKE) { R.star4(c, g, S[0] - 1, S[1], 5, SX); R.crescent(c, g, S[0] + 8, S[1] + 10, 13, Math.PI * 0.75, Math.PI * 1.35, 0, 1, 1, { cols: [RAMP.shell[4], RAMP.shell[6], RAMP.shell[7]], light: LS }); }
+      if (f === STRIKE + 1) R.star4(c, g, S[0] - 1, S[1] - 1, 3, SX);
+      R.sparks(c, g, S[0], S[1], f - STRIKE + 0.8, 7, 9, 2.2, -Math.PI * 0.75, 0.8, SHELL_FX);
+    } else if (name === 'ram') {
+      const S = figure(withP(IDLE, POSES.ram[RAM])), body = F.toPx(0, 8);
+      if (f >= 3 && f <= 6) R.speedLines(c, g, body[0], body[1], -1, 0, [0.5, 0.8, 1, 0.9][f - 3], 23 + f, { count: 6, spread: 12, len: [6, 12], start: 26, cols: [RAMP.shell[6], K.steel3], light: LS });
+      if (f >= 2 && f <= 6) R.puffs(c, g, F.gx + 18, GROUND - 2, 1.2, 0.6, 31 + f, 3, { lo: K.dust0, hi: K.dust1, rise: 0.5, spread: 6 });
+      if (f === RAM) { R.star4(c, g, S.hornTip[0] - 2, S.hornTip[1], 6, SX); R.ring(c, g, S.hornTip[0] - 2, S.hornTip[1], 8, 1, 10, { col: RAMP.shell[7], light: LS, gain: 0.7, from: 0.25, to: 0.75 }); }
+      if (f === RAM + 1) R.star4(c, g, S.hornTip[0] - 2, S.hornTip[1], 3, SX);
+      R.sparks(c, g, S.hornTip[0] - 2, S.hornTip[1], f - RAM + 0.8, 9, 12, 2.6, Math.PI, 1.0, SHELL_FX);
+    } else if (name === 'cast') {
+      if (f >= 3 && f <= 7) R.ring(c, g, F.gx, GROUND - 2, 16 + (f - 3) * 7, 1 - (f - 3) / 5, (16 + (f - 3) * 7) * 0.22, { col: RAMP.shell[7], light: LS, gain: 0.6, above: true });
+      if (f >= 4 && f <= 7) { const s = F.toPx(-p.shine * 20, 15 - 6 * Math.abs(p.shine)); R.star4(c, g, s[0], s[1], f === 5 ? 4 : 2, SX); }
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.3, 0.9, SHELL_FX);
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 4, SX);
+      if (name === 'death') {
+        if (f >= 3 && f <= 6) R.puffs(c, g, F.gx, GROUND - 2, (f - 2.5) * 0.9, [1, 0.8, 0.55, 0.3][f - 3], 77 + f, 6, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 18 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 91, 9, [F.gx - 28, GROUND - 26, F.gx + 28, GROUND - 2], { cols: [RAMP.shell[7], EYE[3]], lights: [LS, LE], gain: 0.45 });
+      }
+    }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { horn: 'attack', ram: 'ram', curl: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.hornTip }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, ram: { strikes: [RAM] } }, META: { moves: { horn: 'attack', ram: 'ram', curl: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eye, body: F.body, claw: S.hornTip }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: las patas se mueven a su turno, el cuerno se mece, las antenas tantean y un brillo recorre los élitros.'],
-      ram: ['Embestida Acorazada (pose de prueba)', 'Baja la cabeza con el cuerno por delante, levanta los élitros y carga con las alas zumbando.'] },
-    extra: { TESTS: [['embestida', 'ram', 0]], SHADOW_RX: 22 }
+      attack: ['Cornada', 'Baja la cabeza con el cuerno abajo, da un paso y lanza el cuerno hacia arriba bajo el héroe en el fotograma 5; aguanta el envite y retrocede.'],
+      ram: ['Embestida Acorazada', 'Retrocede escarbando, levanta los élitros y las alas empiezan a zumbar, baja el cuerno y carga (cada zancada dibujada); choca contra el héroe en el fotograma 7, rebota y vuelve andando.'],
+      cast: ['Enroscarse', 'Recoge las patas y la cabeza y se hunde dentro del caparazón; un brillo recorre los élitros y un anillo de luz sale por el suelo; se desenrosca y se levanta.'],
+      hurt: ['Daño', 'El golpe le levanta la parte delantera, resbala un paso atrás y vuelve a caer sobre las patas.'],
+      death: ['Muerte', 'El golpe lo levanta pataleando, cae, los élitros se quedan abiertos, se le doblan las patas y se hunde con el cuerno en el suelo; una pata tiembla, se le apagan los ojos y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 22 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

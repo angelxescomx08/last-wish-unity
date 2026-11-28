@@ -356,9 +356,60 @@
       const n = F.length - 1, tIdx = Math.max(0, Math.min(n, Math.floor(heat * n + 0.5 + (B[i] - 0.5) * 0.9)));
       putPx(c, x, y, F[tIdx]); addPx(g, x, y, tIdx >= n - 1 ? LIGHT.ember : LIGHT.fire, gain * (0.15 + 0.22 * tIdx * 5 / n));
     }
+    /** Sound arcs (a screech, a wail, a caw) rolling out of (cx, cy) towards the hero: `count` arcs, one every 0.9 frames
+        of `age`. o: cols [bright, a, b] (alternating), lights [la, lb], speed (px per frame), life (frames), span (half
+        angle of the arc, radians), dir (the angle it rolls towards, default left), ry. */
+    function arcs(c, g, cx, cy, age, o = {}) {
+      const count = o.count ?? 3, cols = o.cols || [RAMPS.cyan[4], RAMPS.cyan[3], K.violet3], lights = o.lights || [LIGHT.cyan, LIGHT.violet];
+      const speed = o.speed ?? 6.5, life = o.life ?? 5.5, span = o.span ?? 0.95, dir = o.dir ?? Math.PI, ry = o.ry ?? 0.85, gain = o.gain ?? 0.75;
+      for (let j = 0; j < count; j++) {
+        const a = age - j * 0.9; if (a <= 0) continue;
+        const r = 4 + a * speed, k = 1 - a / life; if (k <= 0.05) continue;
+        const n = Math.ceil(r * span * 2.6);
+        for (let s = 0; s <= n; s++) {
+          const v = s / n, ang = dir - span + 2 * span * v, edgeK = Math.sin(Math.PI * v);
+          if (edgeK < 0.25) continue;
+          const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r * ry, alt = j % 2 === 1;
+          if (!inCell(x, y) || y >= GROUND - 1) continue;
+          putPx(c, x, y, k > 0.6 && edgeK > 0.8 ? cols[0] : alt ? cols[2] : cols[1], Math.min(1, k * 1.6 * edgeK));
+          addPx(g, x, y, alt ? lights[1] : lights[0], gain * k * edgeK);
+        }
+      }
+    }
+    /** A bite: two crescents that close like jaws in front of (x, y). k: how strong; open: how wide. o: cols, light, w. */
+    function bite(c, g, x, y, k, open, o = {}) {
+      const r = (o.r ?? 6) + 3 * open, opt = { cols: o.cols, light: o.light, w: o.w ?? 1.6 };
+      crescent(c, g, x, y - 1, r, Math.PI * 1.15, Math.PI * 0.62, 0, 1, k, opt);
+      crescent(c, g, x, y + 2, r, Math.PI * 0.85, Math.PI * 1.38, 0, 1, k, opt);
+    }
+    /** Drops thrown from (x, y) `age` frames ago that fall (blood, slime, venom, sap). o: cols [dark, mid, bright], light,
+        grav, vx [min, max], vy [min, max]. */
+    function drops(c, g, x, y, age, seed = 3, n = 6, o = {}) {
+      if (age < 0) return;
+      const r = rng(seed), cols = o.cols || [RAMPS.cyan[1], RAMPS.cyan[2], RAMPS.cyan[3]], light = o.light || LIGHT.cyan, grav = o.grav ?? 0.28;
+      const vxr = o.vx || [-1.2, 0.6], vyr = o.vy || [-1.2, 0.2];
+      for (let i = 0; i < n; i++) {
+        const vx = uni(r, vxr[0], vxr[1]), vy = uni(r, vyr[0], vyr[1]), lf = uni(r, 4, 6.5); if (age > lf) continue;
+        const px = x + vx * age, py = y + vy * age + grav * age * age, k = 1 - age / (lf + 1);
+        if (py >= GROUND - 1 || !inCell(px, py)) continue;
+        putPx(c, px, py, age < 2 ? cols[2] : cols[1]); addPx(g, px, py, light, (o.gain ?? 0.5) * k);
+        if (age < 3) putPx(c, px, py - 1, cols[0], 0.8);
+      }
+    }
+    /** A hole or crack in the floor at (cx, GROUND): a flat dark ellipse `rx` wide with a lit lip (a summoned minion comes up
+        out of it; drawn before the figure, which covers it). k 0..1: how open. */
+    function hole(c, cx, rx, k, o = {}) {
+      if (k <= 0.05) return;
+      const w = rx * k, lip = o.lip || K.dust1, dark = o.dark || K.void1;
+      for (let y = GROUND - 2; y <= GROUND + 1; y++) for (let x = Math.floor(cx - w - 1); x <= cx + w + 1; x++) {
+        const e = Math.hypot((x + 0.5 - cx) / Math.max(1, w), (y + 0.5 - (GROUND - 0.5)) / 1.6);
+        if (e > 1 || !inCell(x, y)) continue;
+        putPx(c, x + 0.5, y + 0.5, e > 0.78 && y <= GROUND - 1 ? lip : dark);
+      }
+    }
     return { CW, CH, N, GROUND, B, Cv, val, put, add, putPx, addPx, idx, mask, at, dilate, outline, nb, up, down, left, right, and, or, not,
       is, solid, touching, line, toneIdx, paintZone, clearLight, keep, spine, fillSpine, stroke, inPoly, fillRegion, fadeUp, burnEdge,
-      rims, flash, inCell, star4, sparks, puffs, motes, speedLines, ring, crescent, firePx };
+      rims, flash, inCell, star4, sparks, puffs, motes, speedLines, ring, crescent, firePx, arcs, bite, drops, hole };
   }
 
   /** The frame and export API every page hands to export_enemy_art.py (and to page.js): idle loop, actions that end on

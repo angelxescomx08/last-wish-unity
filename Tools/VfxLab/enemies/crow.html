@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Cuervo Carroñero</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -131,24 +130,127 @@
     const a = 2 * Math.PI * t, s = Math.sin(a), cock = f >= 8 && f <= 13 ? 1 : 0;
     return withP(IDLE, { y: 0, lean: 2 * s, head: [cock ? -1 : 0, cock ? -1 : 0], ang: cock ? 200 : 186 + 3 * Math.sin(a * 3), wing: [0.5 * s, 30, 12, 0], tail: [0.1 + 0.1 * s, 0.2 * Math.sin(a + 1)] });
   }
+  // Every action frame below is its own drawing: where it stands or flies, the tip of the body, the head and where the
+  // beak points, the gape, the near wing (shoulder lift, elbow and wrist angles, how far the feathers spread), the far
+  // wing, the tail fan and both feet are written for that frame.
   const POSES = {
-    // test pose: Picotazo al Ojo, the wings thrown open, it lunges and stabs with the beak
-    gouge: [{ x: -6, y: 6, lean: 24, head: [-4, 2], ang: 168, gape: 22, wing: [6, -60, -95, 1], far: 1, tail: [0.8, 0.6], legs: [[3, 4, 3], [7, 6, 4]], eyes: 1.5 }]
+    // Picoteo: it rears back, then stabs down twice with its whole body behind the beak (frames 5 and 7) and straightens
+    attack: [
+      { lean: -4, head: [1, -1], ang: 196, wing: [1, 28, 10, 0], tail: [0.2, 0.3], eyes: 1.2 },
+      { lean: -6, head: [2, -2], ang: 200, wing: [2, 25, 8, 0.1], tail: [0.25, 0.35], eyes: 1.3 },
+      { x: -3, lean: 14, head: [-2, 1], ang: 176, gape: 14, wing: [2, 30, 10, 0.2], tail: [0.3, 0.5], eyes: 1.4, legs: [[2, 0, 1], [6, 0, 1]] },
+      { x: -5, lean: 26, head: [-4, 3], ang: 162, gape: 18, wing: [3, 32, 14, 0.3], tail: [0.5, 0.7], eyes: 1.5, legs: [[2, 0, 2], [6, 0, 2]] },
+      { x: -5, lean: 30, head: [-5, 4], ang: 160, gape: 2, wing: [3, 34, 16, 0.3], tail: [0.5, 0.8], eyes: 1.6, legs: [[2, 0, 2], [6, 0, 2]] },
+      { x: -4, lean: 16, head: [-2, 1], ang: 178, gape: 12, wing: [2, 30, 12, 0.2], tail: [0.3, 0.5], eyes: 1.5, legs: [[2, 0, 1], [6, 0, 1]] },
+      { x: -6, lean: 30, head: [-5, 5], ang: 158, gape: 2, wing: [3, 34, 16, 0.3], tail: [0.6, 0.9], eyes: 1.6, legs: [[3, 0, 2], [7, 0, 2]] },
+      { x: -4, lean: 18, head: [-2, 2], ang: 176, gape: 6, wing: [2, 30, 12, 0.2], tail: [0.4, 0.6], eyes: 1.4, legs: [[2, 0, 1], [6, 0, 1]] },
+      { x: -2, lean: 6, head: [0, 0], ang: 186, wing: [1, 30, 12, 0.05], tail: [0.2, 0.3], eyes: 1.2 },
+      { x: -1, lean: 2, head: [-0.5, -0.5], ang: 192, wing: [0.5, 30, 12, 0], tail: [0.12, 0.2], eyes: 1.05 }
+    ],
+    // Picotazo al Ojo: it crouches and throws its wings up, takes off with a downstroke, hangs over the hero with the beak
+    // wide and stabs on frame 6; it tugs, drops back and folds its wings
+    gouge: [
+      { lean: -6, head: [2, 1], ang: 196, wing: [2, 10, -10, 0.4], far: 0.3, tail: [0.3, 0.4], legs: [[0, 0, 2], [5, 0, 2]], eyes: 1.2 },
+      { lean: -10, head: [3, 0], ang: 205, wing: [6, -40, -80, 0.9], far: 0.8, tail: [0.6, 0.5], legs: [[0, 0, 3], [5, 0, 3]], eyes: 1.4 },
+      { x: -2, y: 4, lean: 6, head: [0, 0], ang: 186, gape: 6, wing: [6, -70, -100, 1], far: 1, tail: [0.8, 0.4], legs: [[2, 3, 2], [6, 5, 3]], eyes: 1.5 },
+      { x: -5, y: 8, lean: 18, head: [-3, 1], ang: 172, gape: 20, wing: [4, -20, -40, 1], far: 0.9, tail: [0.8, 0.6], legs: [[3, 5, 3], [7, 7, 4]], eyes: 1.5 },
+      { x: -7, y: 7, lean: 24, head: [-4, 2], ang: 168, gape: 24, wing: [6, -60, -95, 1], far: 1, tail: [0.8, 0.6], legs: [[3, 4, 3], [7, 6, 4]], eyes: 1.6 },
+      { x: -9, y: 4, lean: 30, head: [-6, 4], ang: 160, gape: 4, wing: [3, 10, 30, 0.8], far: 0.7, tail: [0.6, 0.8], legs: [[4, 2, 3], [8, 4, 4]], eyes: 1.7 },
+      { x: -9, y: 3, lean: 26, head: [-5, 4], ang: 162, gape: 10, wing: [4, -10, -20, 0.8], far: 0.7, tail: [0.5, 0.7], legs: [[4, 1, 3], [8, 3, 3]], eyes: 1.6 },
+      { x: -5, y: 2, lean: 10, head: [-1, 1], ang: 180, gape: 8, wing: [3, 10, 0, 0.5], far: 0.4, tail: [0.4, 0.5], legs: [[2, 1, 2], [6, 2, 2]], eyes: 1.4 },
+      { x: -2, lean: 2, head: [0, 0], ang: 186, wing: [1, 26, 10, 0.1], tail: [0.2, 0.3], legs: [[0, 0, 1], [5, 0, 1]], eyes: 1.15 }
+    ],
+    // Graznido: it throws its head up, then stretches forward with the wings half open and caws twice (frames 3 and 6),
+    // the beak gaping and the caw rolling at the hero; it folds back up
+    cast: [
+      { lean: -2, head: [1, 0], ang: 192, wing: [1, 28, 10, 0.1], eyes: 1.1 },
+      { lean: -6, head: [2, -2], ang: 210, gape: 6, wing: [3, 10, -10, 0.4], far: 0.3, tail: [0.4, 0.5], eyes: 1.2 },
+      { lean: 8, head: [-2, 0], ang: 178, gape: 34, wing: [5, -30, -60, 0.8], far: 0.7, tail: [0.7, 0.6], eyes: 1.5 },
+      { lean: 10, head: [-3, 1], ang: 176, gape: 38, wing: [5, -40, -70, 0.9], far: 0.8, tail: [0.75, 0.6], eyes: 1.6 },
+      { lean: 6, head: [-1, 0], ang: 182, gape: 16, wing: [4, -20, -40, 0.7], far: 0.6, tail: [0.6, 0.5], eyes: 1.5 },
+      { lean: 12, head: [-3, 1], ang: 174, gape: 38, wing: [6, -45, -80, 1], far: 0.9, tail: [0.8, 0.7], eyes: 1.7 },
+      { lean: 12, head: [-3, 1.5], ang: 172, gape: 40, wing: [6, -50, -85, 1], far: 1, tail: [0.8, 0.7], eyes: 1.7 },
+      { lean: 8, head: [-1, 1], ang: 180, gape: 20, wing: [4, -10, -30, 0.6], far: 0.5, tail: [0.6, 0.5], eyes: 1.5 },
+      { lean: 4, head: [0, 0.5], ang: 184, gape: 6, wing: [2, 15, 0, 0.3], far: 0.2, tail: [0.3, 0.4], eyes: 1.3 },
+      { lean: 1, head: [0, 0], ang: 186, wing: [1, 26, 10, 0.1], tail: [0.2, 0.3], eyes: 1.15 },
+      { lean: 0, head: [0, 0], ang: 186, wing: [0.3, 29, 12, 0], tail: [0.12, 0.2], eyes: 1.05 }
+    ],
+    // struck: it is knocked back off its feet with the wings flung up, lands and folds them
+    hurt: [
+      { x: 3, y: 2, lean: -14, head: [2, -2], ang: 210, gape: 14, wing: [6, -40, -70, 0.8], far: 0.6, tail: [0.8, 0.8], flash: 0.85, eyes: 1.3, legs: [[-1, 2, 0], [4, 3, 0]] },
+      { x: 5, y: 3, lean: -10, head: [2, -1], ang: 200, gape: 8, wing: [4, -20, -40, 0.6], far: 0.4, tail: [0.6, 0.6], flash: 0.4, eyes: 1.2, legs: [[-1, 3, 0], [4, 4, 0]] },
+      { x: 4, y: 1, lean: -4, head: [1, 0], ang: 192, gape: 2, wing: [2, 10, 0, 0.3], tail: [0.4, 0.4], flash: 0.12, legs: [[0, 1, 1], [5, 1, 1]] },
+      { x: 2, lean: -1, ang: 188, wing: [1, 24, 8, 0.1], tail: [0.2, 0.3] },
+      { x: 1, wing: [0.5, 28, 11, 0], tail: [0.15, 0.2] },
+      { x: 0.5, wing: [0.2, 30, 12, 0], tail: [0.1, 0.17] }
+    ],
+    // the death: struck, it flaps up with the wings flung wide, loses the air and pitches forward onto its breast with
+    // the beak on the floor and the tail up, a wing splayed; the eye dims and it comes apart from the floor up
+    death: [
+      { x: 3, y: 2, lean: -14, head: [2, -2], ang: 210, gape: 14, wing: [6, -40, -70, 0.8], far: 0.6, tail: [0.8, 0.8], flash: 0.9, eyes: 1.4, legs: [[-1, 2, 0], [4, 3, 0]] },
+      { x: 4, y: 6, lean: -18, head: [2, -3], ang: 215, gape: 20, wing: [7, -60, -95, 1], far: 1, tail: [0.9, 0.9], flash: 0.35, eyes: 1.1, legs: [[-2, 5, 0], [3, 7, 0]] },
+      { x: 4, y: 4, lean: 0, head: [0, 0], ang: 190, gape: 14, wing: [5, -20, -40, 0.8], far: 0.6, tail: [0.6, 0.6], eyes: 0.9, legs: [[0, 3, 1], [5, 4, 1]] },
+      { x: 3, y: -2, lean: 25, head: [-1, 2], ang: 175, gape: 10, wing: [3, 10, 20, 0.6], far: 0.3, tail: [0.6, 0.7], eyes: 0.7, legs: [[0, 0, 3], [5, 0, 3]] },
+      { x: 2, y: -9, lean: 45, head: [-1, 3], ang: 160, gape: 8, wing: [2, 20, 40, 0.7], far: 0.1, tail: [0.55, 0.8], eyes: 0.5, legs: [[0, 0, 3], [5, 0, 3]] },
+      { x: 2, y: -16, lean: 62, head: [0, 3], ang: 150, gape: 6, wing: [1, 30, 60, 0.8], tail: [0.5, 0.8], eyes: 0.3, legs: [[0, 0, 3], [5, 0, 3]] },
+      { x: 2, y: -18, lean: 68, head: [0, 3], ang: 148, gape: 6, wing: [0, 34, 70, 0.9], tail: [0.4, 0.6], eyes: 0.2, legs: [[0, 0, 3], [5, 0, 3]] },
+      { x: 2, y: -18, lean: 70, head: [0, 3], ang: 148, gape: 5, wing: [0, 34, 72, 0.9], tail: [0.3, 0.5], eyes: 0.1, legs: [[0, 0, 3], [5, 0, 3]] },
+      { x: 2, y: -18, lean: 70, head: [0, 3], ang: 148, gape: 5, wing: [0, 34, 72, 0.9], tail: [0.3, 0.5], eyes: 0, legs: [[0, 0, 3], [5, 0, 3]] },
+      { x: 2, y: -18, lean: 70, head: [0, 3], ang: 148, gape: 5, wing: [0, 34, 72, 0.9], tail: [0.3, 0.5], eyes: 0, legs: [[0, 0, 3], [5, 0, 3]] },
+      { x: 2, y: -18, lean: 70, head: [0, 3], ang: 148, gape: 5, wing: [0, 34, 72, 0.9], tail: [0.3, 0.5], eyes: 0, legs: [[0, 0, 3], [5, 0, 3]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['gouge', 2, false]];
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 11, false], ['gouge', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const PECKS = [4, 6], GOUGE = 5;
+  const FEATHER = { hot: EYE[4], col: EYE[3], dark: EYE[1], light: LE, gain: 0.5, solid: [RAMP.plume[3], RAMP.plume[5]] };
+  const BLOODC = [hex('#5a0c1c'), hex('#a8203a'), hex('#e0405a')];
 
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'gouge') R.star4(c, g, F.beakTip[0] - 2, F.beakTip[1], 4, EX);
+    const bt = F.beakTip;
+    if (name === 'attack') {
+      if (f === 3 || f === 5) R.speedLines(c, g, bt[0] + 6, bt[1] - 3, -0.8, 0.6, 0.8, 11 + f, { cols: [EYE[3], RAMP.plume[6]], light: LE, count: 3, spread: 3, start: 4, len: [4, 7] });
+      PECKS.forEach((sf, j) => {
+        const S = figure(withP(IDLE, POSES.attack[sf])).beakTip;
+        if (f === sf) R.star4(c, g, S[0] - 2, S[1] + 1, 4 - j, EX);
+        if (f === sf + 1) R.star4(c, g, S[0] - 2, S[1] + 1, 2, EX);
+        R.drops(c, g, S[0] - 2, S[1] + 1, f - sf, 3 + j, 4, { cols: BLOODC, light: LE });
+      });
+    } else if (name === 'gouge') {
+      const S = figure(withP(IDLE, POSES.gouge[GOUGE])).beakTip;
+      if (f === 2 || f === 3) R.speedLines(c, g, F.gx + 4, F.gy - 26, -0.6, -0.6, 0.7, 21 + f, { cols: [RAMP.plume[6], EYE[3]], light: LE, count: 5, spread: 8, start: 10 });
+      if (f === 4) R.speedLines(c, g, bt[0] + 6, bt[1] - 4, -0.8, 0.6, 1, 29, { cols: [EYE[3], RAMP.plume[6]], light: LE, count: 4, spread: 3, start: 4, len: [5, 9] });
+      if (f === GOUGE) { R.star4(c, g, S[0] - 2, S[1] + 1, 5, EX); R.crescent(c, g, S[0] + 6, S[1] - 8, 11, Math.PI * 0.6, Math.PI * 1.05, 0, 1, 1, { cols: [EYE[1], EYE[2], EYE[3]], light: LE }); }
+      if (f === GOUGE + 1) R.star4(c, g, S[0] - 2, S[1] + 1, 3, EX);
+      R.drops(c, g, S[0] - 2, S[1] + 1, f - GOUGE, 7, 7, { cols: BLOODC, light: LE });
+      R.sparks(c, g, F.gx, F.gy - 22, f - 1 + 0.8, 31, 6, 1.6, -0.4, 1.2, FEATHER);
+    } else if (name === 'cast') {
+      if (f >= 2) R.arcs(c, g, bt[0] - 1, bt[1] + 2, f - 1.6, { count: 2, cols: [EYE[4], EYE[3], K.violet3], lights: [LE, LIGHT.violet], speed: 6, life: 5 });
+      if (f >= 5) R.arcs(c, g, bt[0] - 1, bt[1] + 2, f - 4.6, { count: 2, cols: [EYE[4], EYE[3], K.violet3], lights: [LE, LIGHT.violet], speed: 6, life: 5 });
+      if (f === 2 || f === 5) R.star4(c, g, bt[0] - 2, bt[1] + 2, 3, EX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.3, 0.9, FEATHER);
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 4, EX);
+      if (name === 'death') {
+        if (f >= 5 && f <= 8) R.puffs(c, g, F.gx - 10, GROUND - 2, (f - 4.5) * 0.9, [1, 0.8, 0.55, 0.3][f - 5], 77 + f, 6, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 18 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 91, 9, [F.gx - 34, GROUND - 26, F.gx + 20, GROUND - 2], { cols: [EYE[3], K.violet3], lights: [LE, LIGHT.violet], gain: 0.45 });
+      }
+    }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { peck: 'attack', gouge: 'gouge', caw: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.beakTip }; },
+    EVENTS: { attack: { strikes: PECKS }, gouge: { strikes: [GOUGE] } }, META: { moves: { peck: 'attack', gouge: 'gouge', caw: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[PECKS[0]])); return { chest: F.chest, eyes: F.eye, body: F.body, claw: [S.beakTip[0] - 2, S.beakTip[1] + 1] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: se balancea sobre las patas, acomoda el ala, abre un poco la cola y ladea la cabeza para mirar al héroe.'],
-      gouge: ['Picotazo al Ojo (pose de prueba)', 'Abre las alas, se lanza y clava el pico.'] },
-    extra: { TESTS: [['picotazo', 'gouge', 0]], SHADOW_RX: 16 }
+      attack: ['Picoteo', 'Se echa atrás y pica dos veces con todo el cuerpo detrás del pico (fotogramas 5 y 7); vuelve a erguirse.'],
+      gouge: ['Picotazo al Ojo', 'Se agacha y alza las alas, despega de un aletazo, se cierne sobre el héroe con el pico abierto y lo clava en el fotograma 6; tira, se deja caer y pliega las alas.'],
+      cast: ['Graznido', 'Echa la cabeza arriba, se estira hacia delante con las alas a medio abrir y grazna dos veces (fotogramas 3 y 6); el graznido rueda hacia el héroe.'],
+      hurt: ['Daño', 'El golpe lo levanta y lo echa atrás con las alas abiertas; cae y las pliega.'],
+      death: ['Muerte', 'El golpe lo hace aletear hacia arriba con las alas abiertas, pierde el aire y cae de pecho con el pico en el suelo y la cola en alto, un ala abierta; se le apaga el ojo y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 16 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
