@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Comandante de la Ciudadela</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -40,7 +39,8 @@
   // ---------------------------------------------------------------------------------------------- the pose
   // x, y; lean (deg); hd [da, db]; cape: the cape flies back (+); plume: lifts (+) or droops (-); fa / ba: elbow e and
   // hand f [u, d] from the shoulder; sw: [the rapier's angle (deg, screen, from the fist to the point)]; flag: [the phase of
-  // the pennant's wave, how much it streams out (0 hangs .. 1 flat)]; legs [near, far]: [step, knee]; eyes; flash, fade.
+  // the pennant's wave, how much it streams out (0 hangs .. 1 flat)]; horn: the bugle's angle (deg, screen) when it blows
+  // it (the rapier sheathed); legs [near, far]: [step, knee]; eyes; flash, fade.
   const IDLE = { x: 0, y: 0, lean: 3, hd: [0, 0], cape: 0, plume: 0, fa: { e: [4, 9], f: [11, 12] }, ba: { e: [2, 9], f: [6, 13] }, sw: [-168], flag: [0, 0.5], legs: [[8, 2], [-7, 0]], eyes: 1, flash: 0, fade: 0 };
   const HIP = 26, SH = 48, HC = 56, BL = 30, FL = 15, FH = 9;
   function figure(p) {
@@ -113,15 +113,28 @@
     const hand = arm(p.fa, true);
     // the rapier: a swept hilt round the fist, a long thin blade
     const sa = rad(p.sw[0]), ux = Math.cos(sa), uy = Math.sin(sa), nx = -uy, ny = ux, rp = s => [hand[0] + ux * s * Z, hand[1] + uy * s * Z];
-    R.stroke(lab, L_.HILT, rp(-4)[0], rp(-4)[1], sa, 0, 3 * Z, 1.1 * Z, 1.1 * Z, i => lab[i] !== L_.HAND);
     const gd = rp(2.6);
-    R.stroke(lab, L_.HILT, gd[0] + nx * 3.4 * Z, gd[1] + ny * 3.4 * Z, sa - Math.PI / 2, 0, 6.8 * Z, 0.9, 0.9, null);   // the cross guard
-    R.stroke(lab, L_.HILT, gd[0] - nx * 3.2 * Z, gd[1] - ny * 3.2 * Z, sa + 2.2, -1.6, 7 * Z, 0.8, 0.8, i => lab[i] !== L_.HAND);   // the knuckle bow sweeping round the fist
-    R.stroke(lab, L_.BLADE, gd[0], gd[1], sa, 0, BL * Z, 1.1, 0.5, above);
+    if (!p.horn) {
+      R.stroke(lab, L_.HILT, rp(-4)[0], rp(-4)[1], sa, 0, 3 * Z, 1.1 * Z, 1.1 * Z, i => lab[i] !== L_.HAND);
+      R.stroke(lab, L_.HILT, gd[0] + nx * 3.4 * Z, gd[1] + ny * 3.4 * Z, sa - Math.PI / 2, 0, 6.8 * Z, 0.9, 0.9, null);   // the cross guard
+      R.stroke(lab, L_.HILT, gd[0] - nx * 3.2 * Z, gd[1] - ny * 3.2 * Z, sa + 2.2, -1.6, 7 * Z, 0.8, 0.8, i => lab[i] !== L_.HAND);   // the knuckle bow sweeping round the fist
+      R.stroke(lab, L_.BLADE, gd[0], gd[1], sa, 0, BL * Z, 1.1, 0.5, above);
+    } else {
+      // the bugle call: the rapier is sheathed at its hip (its hilt and scabbard) and the fist holds a brass horn to the visor
+      const hp = toPx(-1, HIP + 1);
+      R.stroke(lab, L_.HILT, hp[0], hp[1], rad(62) + th, 0, 17 * Z, 1.1, 0.8, i => lab[i] === 0 || lab[i] === L_.CAPE);
+      R.stroke(lab, L_.HILT, hp[0] - 2 * Z, hp[1] - 1.4 * Z, rad(-30) + th, 0, 4 * Z, 1, 1, i => lab[i] !== L_.HAND);
+      const ha = rad(p.horn), hx = Math.cos(ha), hy = Math.sin(ha);
+      R.stroke(lab, L_.HILT, hand[0], hand[1], ha, 0.25, 10 * Z, 0.9, 2.2, null);
+      const bell = [hand[0] + hx * 10 * Z, hand[1] + hy * 10 * Z];
+      for (let y = Math.floor(bell[1] - 6); y <= bell[1] + 6; y++) for (let x = Math.floor(bell[0] - 6); x <= bell[0] + 6; x++) {
+        const i = idx(x, y); if (i >= 0 && Math.hypot(x + 0.5 - bell[0], y + 0.5 - bell[1]) <= 2.6 * Z) lab[i] = L_.HILT;
+      }
+    }
     const lost = R.keep(lab, toPx(0, HIP + 10));
-    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 70 - 4 : -99);
     const face = toPx(4 + p.hd[0], HC + 0.6 - p.hd[1]);
-    return { p, lab, lab0, T, V, DA, DB, FT, gx, gy, toPx, lost, hand, point: rp(2.6 + BL), shield: sc, flag: pt, face, chest: toPx(2, SH - 8), body: toPx(0, HIP + 8) };
+    return { p, lab, lab0, T, V, DA, DB, FT, gx, gy, toPx, lost, hand, point: rp(2.6 + BL), bell: p.horn ? [hand[0] + Math.cos(rad(p.horn)) * 13 * Z, hand[1] + Math.sin(rad(p.horn)) * 13 * Z] : null, shield: sc, flag: pt, face, chest: toPx(2, SH - 8), body: toPx(0, HIP + 8) };
   }
   // ---------------------------------------------------------------------------------------------- painting
   function paint(c, g, F, t) {
@@ -174,22 +187,162 @@
     return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 3 + 0.8 * s, hd: [0, 0.3 * s], cape: 0.3 * Math.sin(a - 1), plume: 0.6 * Math.sin(a - 0.8), eyes: 1 + 0.25 * Math.sin(a * 3),
       fa: A([4, 9], [11, 12 - 0.5 * s]), sw: [-168 + 2 * s], flag: [a * 2, 0.5 + 0.15 * Math.sin(a - 0.4)] });
   }
+  // Every action frame is its own drawing: the lean and the step, the helm and its plume, the cape and the pennant, both
+  // arms (elbow and fist), the shield where the far arm holds it, the rapier's angle or the bugle are written for that frame.
+  const LUNGE = [[17, 4], [-10, 0]];
   const POSES = {
-    // test pose: Estocada de Mando, a deep lunge, the rapier at full reach, the cape flying
-    attack: [{ x: -8, y: 3, lean: 18, hd: [0, 0.8], cape: 1, plume: 1.5, eyes: 1.8, fa: A([9, 2], [20, 3]), ba: A([3, 7], [6, 10]), sw: [-178], flag: [1.6, 0.9], legs: [[17, 4], [-10, 0]] }]
+    // Estocada de Mando: it draws the rapier back past its shoulder, then lunges deep and runs the hero through on frame
+    // 5, the cape flying; it holds, recovers and comes back to guard
+    attack: [
+      { lean: 2, eyes: 1.2, fa: A([3, 8], [7, 9]), sw: [-176], flag: [0.6, 0.55] },
+      { x: 1, lean: -2, cape: -0.3, plume: -0.4, eyes: 1.4, fa: A([1, 6], [1, 5]), sw: [-184], flag: [1.2, 0.6], legs: [[9, 2], [-8, 0]] },
+      { x: 1, lean: -3, cape: -0.4, plume: -0.6, eyes: 1.6, fa: A([0, 6], [-2, 5]), sw: [-186], flag: [1.8, 0.6], legs: [[10, 2], [-8, 0]] },
+      { x: -3, lean: 8, cape: 0.4, plume: 0.6, eyes: 1.8, fa: A([5, 4], [12, 4]), sw: [-178], flag: [2.4, 0.7], legs: [[13, 3], [-9, 0]] },
+      { x: -6, y: 2, lean: 15, hd: [0, 0.6], cape: 0.8, plume: 1.2, eyes: 1.9, fa: A([8, 2], [18, 3]), ba: A([3, 7], [6, 10]), sw: [-178], flag: [3, 0.85], legs: [[16, 4], [-10, 0]] },
+      { x: -8, y: 3, lean: 18, hd: [0, 0.8], cape: 1, plume: 1.5, eyes: 2, fa: A([9, 2], [20, 3]), ba: A([3, 7], [6, 10]), sw: [-178], flag: [3.6, 0.9], legs: LUNGE },
+      { x: -8, y: 3, lean: 18, hd: [0, 0.8], cape: 0.9, plume: 1.4, eyes: 1.9, fa: A([9, 2], [20, 3.5]), ba: A([3, 7], [6, 10]), sw: [-177], flag: [4.2, 0.85], legs: LUNGE },
+      { x: -6, y: 2, lean: 13, cape: 0.6, plume: 1, eyes: 1.6, fa: A([7, 4], [15, 6]), sw: [-174], flag: [4.8, 0.75], legs: [[15, 3], [-9, 0]] },
+      { x: -3, y: 1, lean: 8, cape: 0.3, plume: 0.6, eyes: 1.4, fa: A([5, 7], [12, 10]), sw: [-170], flag: [5.4, 0.65], legs: [[11, 2], [-8, 0]] },
+      { x: -1, lean: 4, cape: 0.1, plume: 0.2, eyes: 1.2, fa: A([4, 9], [11, 12]), sw: [-168], flag: [6, 0.55] }
+    ],
+    // Lanza Perforante: it draws the rapier back while a lance of ice grows along the blade, charges and drives it through
+    // the hero on frame 6; the ice shatters off the blade and it comes back to guard
+    lance: [
+      { lean: 2, eyes: 1.3, fa: A([3, 8], [6, 8]), sw: [-178], flag: [0.6, 0.6] },
+      { x: 1, lean: -2, cape: -0.3, plume: -0.4, eyes: 1.5, fa: A([1, 6], [0, 4]), sw: [-182], flag: [1.2, 0.6], legs: [[9, 2], [-8, 0]] },
+      { x: 2, lean: -4, cape: -0.5, plume: -0.7, eyes: 1.7, fa: A([0, 6], [-3, 4]), sw: [-184], flag: [1.8, 0.6], legs: [[10, 2], [-8, 0]] },
+      { x: 2, lean: -4, cape: -0.5, plume: -0.7, eyes: 1.9, fa: A([0, 6], [-3, 4]), sw: [-184], flag: [2.4, 0.6], legs: [[10, 2], [-8, 0]] },
+      { x: -3, y: 1, lean: 10, cape: 0.6, plume: 0.8, eyes: 2, fa: A([6, 3], [13, 3]), sw: [-179], flag: [3, 0.8], legs: [[14, 4], [-8, 0]] },
+      { x: -7, lean: 14, cape: 1, plume: 1.3, eyes: 2.1, fa: A([8, 2], [17, 3]), ba: A([3, 7], [6, 10]), sw: [-178], flag: [3.6, 0.95], legs: [[6, 3], [-12, 2]] },
+      { x: -9, y: 3, lean: 19, hd: [0, 0.8], cape: 1.1, plume: 1.6, eyes: 2.2, fa: A([9, 2], [20, 3]), ba: A([3, 7], [6, 10]), sw: [-178], flag: [4.2, 1], legs: LUNGE },
+      { x: -9, y: 3, lean: 19, hd: [0, 0.8], cape: 1, plume: 1.5, eyes: 2, fa: A([9, 2], [20, 3.5]), ba: A([3, 7], [6, 10]), sw: [-177], flag: [4.8, 0.95], legs: LUNGE },
+      { x: -7, y: 2, lean: 14, cape: 0.7, plume: 1.1, eyes: 1.7, fa: A([7, 4], [15, 6]), sw: [-174], flag: [5.4, 0.8], legs: [[15, 3], [-9, 0]] },
+      { x: -4, y: 1, lean: 9, cape: 0.4, plume: 0.6, eyes: 1.4, fa: A([5, 7], [12, 10]), sw: [-170], flag: [6, 0.65], legs: [[11, 2], [-8, 0]] },
+      { x: -1, lean: 4, cape: 0.1, plume: 0.2, eyes: 1.2, fa: A([4, 9], [11, 12]), sw: [-168], flag: [6.6, 0.55] }
+    ],
+    // Llamada a la Guardia: it raises the rapier high over its plume and holds it there as it shouts the order, the frost
+    // gem of its shield blazing; then it brings the point down at the hero and back to guard
+    call: [
+      { lean: 2, eyes: 1.2, fa: A([3, 7], [7, 6]), sw: [-150], flag: [0.6, 0.55] },
+      { lean: -2, hd: [0, -0.6], plume: -0.4, eyes: 1.4, fa: A([3, 0], [5, -6]), sw: [-110], flag: [1.2, 0.6] },
+      { lean: -5, hd: [0, -1.2], cape: -0.3, plume: -0.8, eyes: 1.7, fa: A([3, -4], [6, -10]), sw: [-122], flag: [1.8, 0.7], legs: [[9, 2], [-8, 0]] },
+      { lean: -6, hd: [0, -1.5], cape: -0.4, plume: -1, eyes: 2, fa: A([3, -5], [6, -11]), sw: [-122], flag: [2.4, 0.8], legs: [[9, 2], [-8, 0]] },
+      { x: 1, lean: -6, hd: [0, -1.5], cape: -0.5, plume: -1, eyes: 2.2, fa: A([3, -5], [6, -11]), sw: [-120], flag: [3, 0.9], legs: [[9, 2], [-8, 0]] },
+      { x: -1, lean: -6, hd: [0, -1.5], cape: -0.4, plume: -1, eyes: 2.2, fa: A([3, -5], [6, -11]), sw: [-123], flag: [3.6, 0.9], legs: [[9, 2], [-8, 0]] },
+      { lean: -6, hd: [0, -1.5], cape: -0.5, plume: -1, eyes: 2.1, fa: A([3, -5], [6, -11]), sw: [-121], flag: [4.2, 0.85], legs: [[9, 2], [-8, 0]] },
+      { x: -2, lean: 6, cape: 0.3, plume: 0.5, eyes: 2, fa: A([6, -2], [13, -4]), sw: [-140], flag: [4.8, 0.8], legs: [[12, 3], [-8, 0]] },
+      { x: -3, lean: 10, cape: 0.6, plume: 0.9, eyes: 1.8, fa: A([8, 2], [17, 3]), sw: [-176], flag: [5.4, 0.75], legs: [[13, 3], [-9, 0]] },
+      { x: -2, lean: 7, cape: 0.3, plume: 0.5, eyes: 1.5, fa: A([6, 6], [13, 9]), sw: [-170], flag: [6, 0.65], legs: [[10, 2], [-8, 0]] },
+      { x: -1, lean: 4, eyes: 1.2, fa: A([4, 9], [11, 12]), sw: [-168], flag: [6.6, 0.55] }
+    ],
+    // Toque de Corneta: it sheathes the rapier, lifts a brass bugle to its visor and blows a long call (frames 3-8), the
+    // pennant streaming; then it draws the rapier again
+    bugle: [
+      { lean: 3, eyes: 1.1, fa: A([3, 8], [3, 12]), sw: [110], flag: [0.6, 0.55] },
+      { lean: 2, eyes: 1.2, fa: A([3, 2], [2, -3]), horn: -150, flag: [1.2, 0.6] },
+      { lean: -2, hd: [0, -0.6], plume: -0.4, eyes: 1.4, fa: A([3, -2], [1, -8]), horn: -154, flag: [1.8, 0.7] },
+      { lean: -4, hd: [0, -1], cape: -0.2, plume: -0.7, eyes: 1.7, fa: A([3, -2], [1, -9]), horn: -158, flag: [2.4, 0.8], legs: [[9, 2], [-8, 0]] },
+      { x: 1, lean: -5, hd: [0, -1.2], cape: -0.3, plume: -0.9, eyes: 1.9, fa: A([3, -2], [1, -9.5]), horn: -160, flag: [3, 0.9], legs: [[9, 2], [-8, 0]] },
+      { lean: -5, hd: [0, -1.2], cape: -0.4, plume: -1, eyes: 2, fa: A([3, -2], [1, -9.5]), horn: -160, flag: [3.6, 1], legs: [[9, 2], [-8, 0]] },
+      { x: 1, lean: -5, hd: [0, -1.2], cape: -0.3, plume: -0.9, eyes: 2, fa: A([3, -2], [1, -9.5]), horn: -160, flag: [4.2, 1], legs: [[9, 2], [-8, 0]] },
+      { lean: -5, hd: [0, -1.2], cape: -0.4, plume: -1, eyes: 1.9, fa: A([3, -2], [1, -9.5]), horn: -160, flag: [4.8, 0.95], legs: [[9, 2], [-8, 0]] },
+      { lean: -3, hd: [0, -0.8], cape: -0.2, plume: -0.6, eyes: 1.7, fa: A([3, -2], [1, -9]), horn: -156, flag: [5.4, 0.85], legs: [[9, 2], [-8, 0]] },
+      { lean: 1, eyes: 1.4, fa: A([3, 4], [2, 6]), horn: -120, flag: [6, 0.7] },
+      { lean: 3, eyes: 1.2, fa: A([3, 8], [8, 11]), sw: [-150], flag: [6.6, 0.6] }
+    ],
+    // Cerrar Filas: it brings the shield round in front of it and sets its feet behind it, the rapier laid over its rim,
+    // while a ward of blue light settles on it; then it lowers it
+    cast: [
+      { lean: 3, eyes: 1.1, ba: A([2, 8], [5, 11]) },
+      { lean: 1, eyes: 1.3, ba: A([3, 5], [8, 6]), fa: A([4, 6], [9, 6]), sw: [-174], legs: [[8, 2], [-8, 0]] },
+      { y: 1, lean: 0, eyes: 1.5, ba: A([4, 3], [10, 3]), fa: A([5, 3], [11, 2]), sw: [-178], legs: [[9, 3], [-8, 1]] },
+      { y: 2, lean: -1, hd: [0, 0.4], eyes: 1.6, ba: A([4, 2], [10, 1.5]), fa: A([5, 2], [12, 1]), sw: [-180], legs: [[10, 4], [-8, 2]] },
+      { y: 2, lean: -1, hd: [0, 0.4], eyes: 1.7, ba: A([4, 2], [10, 1.5]), fa: A([5, 2], [12, 1]), sw: [-180], legs: [[10, 4], [-8, 2]] },
+      { y: 2, lean: -1, hd: [0, 0.4], eyes: 1.7, ba: A([4, 2], [10, 1]), fa: A([5, 2], [12, 0.5]), sw: [-181], legs: [[10, 4], [-8, 2]] },
+      { y: 2, lean: -1, hd: [0, 0.4], eyes: 1.7, ba: A([4, 2], [10, 1.5]), fa: A([5, 2], [12, 1]), sw: [-180], legs: [[10, 4], [-8, 2]] },
+      { y: 2, lean: -1, hd: [0, 0.4], eyes: 1.6, ba: A([4, 2], [10, 1.5]), fa: A([5, 2], [12, 1]), sw: [-180], legs: [[10, 4], [-8, 2]] },
+      { y: 1, lean: 0, eyes: 1.5, ba: A([4, 3], [10, 3]), fa: A([5, 3], [11, 2]), sw: [-178], legs: [[9, 3], [-8, 1]] },
+      { lean: 2, eyes: 1.3, ba: A([3, 6], [7, 9]), fa: A([4, 7], [10, 9]), sw: [-172] },
+      { lean: 3, eyes: 1.1, ba: A([2, 9], [6, 13]), fa: A([4, 9], [11, 11.5]), sw: [-168] }
+    ],
+    // struck: it rocks back behind its shield with a flash, the cape and the plume flung forward; it stands again
+    hurt: [
+      { x: 3, lean: -2, hd: [1, -1], cape: -0.8, plume: 1.2, flash: 0.85, eyes: 1.4, fa: A([4, 8], [9, 10]), sw: [-160], flag: [1, 0.3], legs: [[5, 2], [-8, 0]] },
+      { x: 4, lean: -1, hd: [1, -0.5], cape: -0.6, plume: 0.8, flash: 0.4, eyes: 1.3, fa: A([4, 9], [10, 11]), sw: [-164], flag: [1.6, 0.35], legs: [[5, 2], [-8, 0]] },
+      { x: 3, lean: 1, cape: -0.2, plume: 0.4, flash: 0.12, sw: [-166], flag: [2.2, 0.4] },
+      { x: 2, lean: 2, cape: 0.1, flag: [2.8, 0.45] },
+      { x: 1, lean: 2.6, flag: [3.4, 0.5] },
+      { x: 0.5, lean: 3, flag: [4, 0.5] }
+    ],
+    // the death: struck, it staggers; it plants the rapier point down to hold itself up, its knees give and it sinks onto
+    // them leaning on it, the shield sliding down its arm; the frost in its slit goes out and it crumbles from the floor up
+    death: [
+      { x: 3, lean: -3, hd: [1, -1], cape: -0.9, plume: 1.2, flash: 0.9, eyes: 1.5, legs: [[5, 2], [-8, 0]] },
+      { x: 4, lean: -6, hd: [1, -2], cape: -1, plume: 1.4, flash: 0.3, eyes: 1.2, fa: A([4, 9], [8, 14]), sw: [100], flag: [1, 0.3], legs: [[5, 2], [-8, 0]] },
+      { x: 4, y: 4, lean: 2, cape: -0.4, plume: 0.6, eyes: 1, fa: A([5, 8], [11, 13]), ba: A([2, 9], [4, 14]), sw: [94], flag: [1.6, 0.2], legs: [[7, 6], [-5, 5]] },
+      { x: 4, y: 10, lean: 10, plume: 0, eyes: 0.8, fa: A([6, 6], [13, 9]), ba: A([3, 9], [5, 13]), sw: [92], flag: [2.2, 0.1], legs: [[8, 10], [-4, 9]] },
+      { x: 4, y: 15, lean: 18, hd: [0, 1], cape: 0.3, plume: -0.5, eyes: 0.6, fa: A([6, 4], [13, 6]), ba: A([3, 8], [6, 11]), sw: [90], flag: [2.8, 0], legs: [[9, 13], [-3, 12]] },
+      { x: 4, y: 17, lean: 22, hd: [0, 2], cape: 0.4, plume: -0.8, eyes: 0.35, fa: A([6, 4], [13, 5]), ba: A([3, 8], [6, 10]), sw: [90], flag: [3.2, 0], legs: [[10, 14], [-3, 13]] },
+      { x: 4, y: 18, lean: 26, hd: [0, 2.5], cape: 0.4, plume: -1, eyes: 0.1, fa: A([6, 4], [13, 5]), ba: A([3, 8], [6, 10]), sw: [90], flag: [3.4, 0], legs: [[10, 14], [-3, 13]] },
+      { x: 4, y: 18, lean: 26, hd: [0, 2.5], cape: 0.4, plume: -1, eyes: 0, fa: A([6, 4], [13, 5]), ba: A([3, 8], [6, 10]), sw: [90], flag: [3.5, 0], legs: [[10, 14], [-3, 13]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 11, false], ['lance', 12, false], ['call', 12, false], ['bugle', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 5, LANCE = 6;
+  const CHIPS = { hot: ICE[4], col: ICE[3], dark: ICE[1], light: LI, gain: 0.6, grav: 0.2 };
+  const BLUE = { core: K.white, col: hex('#9ccaff'), edge: hex('#4a90e0'), light: [0.3, 0.6, 1.0] };
+  const GOLD = { core: K.white, col: RAMP.gold[4], edge: RAMP.gold[3], light: [1, 0.8, 0.35] };
+  function iceAlong(c, g, F, k) {   // a lance of ice along the blade, k of its length grown
+    const [hx, hy] = F.hand, [px, py] = F.point, ux = px - hx, uy = py - hy, L = Math.hypot(ux, uy) || 1;
+    for (let s = 6; s < L * (0.5 + 0.6 * k); s += 0.5) { const w = 1.6 * k * (1 - s / (L * 1.1)) + 0.4; for (let j = -w; j <= w; j += 0.5) { const x = hx + ux / L * s - uy / L * j, y = hy + uy / L * s + ux / L * j; putPx(c, x, y, Math.abs(j) < 0.6 ? ICE[4] : ICE[3]); addPx(g, x, y, LI, 0.3); } }
+  }
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') { R.star4(c, g, F.point[0] - 2, F.point[1], 7, FX); R.speedLines(c, g, F.point[0] + 16, F.point[1], -1, 0, 1, 13, { cols: [ICE[3], K.steel3], light: LI, count: 5, spread: 8 }); }
+    const pointAt = (clip, sf) => figure(withP(IDLE, POSES[clip][sf])).point;
+    if (name === 'attack') {
+      if (f === 4) R.speedLines(c, g, F.point[0] + 16, F.point[1], -1, 0, 1, 13, { cols: [ICE[3], K.steel3], light: LI, count: 5, spread: 8 });
+      const S = pointAt('attack', STRIKE);
+      if (f === STRIKE) R.star4(c, g, S[0] - 2, S[1], 7, FX);
+      if (f === STRIKE + 1) R.star4(c, g, S[0] - 2, S[1], 3, FX);
+      R.sparks(c, g, S[0], S[1], f - STRIKE + 0.6, 21, 9, 2, Math.PI, 0.9, CHIPS);
+    } else if (name === 'lance') {
+      if (f >= 1 && f <= 7) iceAlong(c, g, F, Math.min(1, f / 3));
+      if (f === 5) R.speedLines(c, g, F.point[0] + 16, F.point[1], -1, 0, 1, 15, { cols: [ICE[3], K.steel3], light: LI, count: 6, spread: 10 });
+      const S = pointAt('lance', LANCE);
+      if (f === LANCE) { R.star4(c, g, S[0] - 3, S[1], 9, FX); R.ring(c, g, S[0] - 3, S[1], 8, 1, 8, { col: ICE[3], light: LI }); }
+      if (f >= LANCE + 1) R.sparks(c, g, S[0] + 10, S[1], f - LANCE + 0.4, 25, 12, 2, Math.PI, 1.5, CHIPS);
+    } else if (name === 'call') {
+      if (f >= 3 && f <= 6) { R.star4(c, g, F.point[0], F.point[1], 5 + (f % 2) * 2, GOLD); R.ring(c, g, F.gx, GROUND - 2, 16 + (f - 3) * 10, 1 - (f - 3) / 4, (16 + (f - 3) * 10) * 0.22, { col: RAMP.gold[4], light: GOLD.light, gain: 0.6, above: true }); R.motes(c, g, frac((f - 3) / 4), 31, 10, [F.gx - 30, GROUND - 70, F.gx + 24, GROUND - 4], { cols: [RAMP.gold[4], ICE[3]], lights: [GOLD.light, LI], gain: 0.5 }); }
+    } else if (name === 'bugle') {
+      if (f >= 3 && f <= 8 && F.bell) R.arcs(c, g, F.bell[0], F.bell[1], (f - 2.6) % 3 + 0.5, { count: 3, cols: [RAMP.gold[4], RAMP.gold[3], ICE[3]], lights: [GOLD.light, LI], dir: Math.PI * 1.1 });
+      if (f === 3 && F.bell) R.star4(c, g, F.bell[0] - 2, F.bell[1], 5, GOLD);
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 9) { const k = f <= 3 ? (f - 1) / 2 : f >= 8 ? (10 - f) / 3 : 1, s = F.shield; R.ring(c, g, s[0], s[1], 14, k, 20, { col: BLUE.col, light: BLUE.light, gain: 0.7 }); R.ring(c, g, s[0], s[1], 10, k * 0.7, 15, { col: BLUE.edge, light: BLUE.light, gain: 0.5 }); }
+      if (f === 3) R.star4(c, g, F.shield[0], F.shield[1] - 10, 6, BLUE);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 8, h0[1], 6, FX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.3, 0.9, CHIPS);
+      if (name === 'death' && f >= 3 && f <= 7) R.puffs(c, g, F.gx, GROUND - 2, (f - 2.5) * 1.1, [1, 0.85, 0.65, 0.45, 0.25][f - 3], 81 + f, 8, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 24 });
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 71, 8, [F.gx - 26, GROUND - 34, F.gx + 22, GROUND - 2], { cols: [ICE[3], ICE[2]], lights: [LI, LI], gain: 0.45 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { command_thrust: 'attack', piercing_lance: 'lance', call_guard: 'call', last_charge: 'call', bugle_call: 'bugle', close_ranks: 'cast', vengeance: 'cast' }, boss: true, elite: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.face, body: F.body, claw: F.point }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, lance: { strikes: [LANCE] } },
+    META: { moves: { command_thrust: 'attack', piercing_lance: 'lance', call_guard: 'call', last_charge: 'call', bugle_call: 'bugle', close_ranks: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.face, body: F.body, claw: S.point }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: en guardia tras el escudo azul con el estoque apuntando al héroe; la capa y el banderín de la espalda ondean y la gema del escudo late.'],
-      attack: ['Estocada de Mando (pose de prueba)', 'Una estocada a fondo con el estoque a todo lo largo del brazo y la capa al viento.'] },
-    extra: { TESTS: [['estocada', 'attack', 0]], SHADOW_RX: 18 }
+      attack: ['Estocada de Mando', 'Echa el estoque atrás pasado el hombro y se lanza a fondo: atraviesa al héroe en el fotograma 6 con la capa al viento. Aguanta, se recoge y vuelve a la guardia.'],
+      lance: ['Lanza Perforante', 'Echa el estoque atrás mientras le crece a lo largo de la hoja una lanza de hielo, carga y atraviesa con ella al héroe en el fotograma 7; el hielo se le desprende de la hoja y vuelve a la guardia.'],
+      call: ['Llamada a la Guardia', 'Alza el estoque por encima del penacho y lo sostiene mientras grita la orden y arde la gema del escudo; luego baja la punta hacia el héroe y vuelve a la guardia.'],
+      bugle: ['Toque de Corneta', 'Envaina el estoque, se lleva una corneta de latón a la visera y toca una llamada larga (fotogramas 4 a 9) con el banderín al viento; luego vuelve a desenvainar.'],
+      cast: ['Cerrar Filas', 'Trae el escudo por delante y se planta tras él con el estoque sobre el borde mientras se le asienta encima una guarda de luz azul; luego lo baja.'],
+      hurt: ['Daño', 'Se balancea hacia atrás tras el escudo con un destello, la capa y el penacho echados hacia delante; se vuelve a plantar.'],
+      death: ['Muerte', 'Se tambalea y clava el estoque de punta para sostenerse; le fallan las rodillas y se hinca apoyado en él mientras el escudo le resbala por el brazo; se apaga la escarcha de la rendija y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 18 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

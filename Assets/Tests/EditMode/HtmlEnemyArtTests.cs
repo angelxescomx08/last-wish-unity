@@ -446,6 +446,27 @@ namespace LastWish.Tests
                 Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 } },
                 Moves = new Dictionary<string, string> { ["cold_pulse"] = "cast", ["life_beat"] = "beat", ["vengeance"] = "attack" },
             };
+            yield return new Spec
+            {
+                Name = "Comandante de la Ciudadela", Id = "commander", CellW = 208, CellH = 120, AnchorX = 132, AnchorY = 116, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 11, false), ("lance", 12, false), ("call", 12, false), ("bugle", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 }, ["lance"] = new[] { 6 } },
+                Moves = new Dictionary<string, string> { ["command_thrust"] = "attack", ["piercing_lance"] = "lance", ["call_guard"] = "call", ["last_charge"] = "call", ["bugle_call"] = "bugle", ["close_ranks"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Wendigo", Id = "wendigo", CellW = 208, CellH = 124, AnchorX = 126, AnchorY = 120, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 11, false), ("claws", 12, false), ("howl", 12, false), ("hunger", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 }, ["claws"] = new[] { 3, 6 } },
+                Moves = new Dictionary<string, string> { ["devour_flesh"] = "attack", ["twin_claws"] = "claws", ["frozen_howl"] = "howl", ["endless_hunger"] = "hunger", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Cronomante", Id = "chronomancer", CellW = 208, CellH = 120, AnchorX = 142, AnchorY = 116, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 11, false), ("paradox", 12, false), ("future", 12, false), ("rewind", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 }, ["paradox"] = new[] { 3, 6, 9 }, ["future"] = new[] { 7 } },
+                Moves = new Dictionary<string, string> { ["slow_time"] = "attack", ["paradox"] = "paradox", ["future_strike"] = "future", ["rewind"] = "rewind", ["time_loop"] = "rewind", ["vengeance"] = "cast" },
+            };
         }
 
         private sealed class Recorder : IRenderBackend

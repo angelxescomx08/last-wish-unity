@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Cronomante</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -106,7 +105,7 @@
     const fAng = Math.atan2(fs.dir[1], fs.dir[0]);
     [-1.5, -0.5, 0.5, 1.5].forEach(o => R.stroke(lab, L_.HAND, hand[0] + Math.cos(fAng + 1.57) * o * 0.9, hand[1] + Math.sin(fAng + 1.57) * o * 0.9, fAng + o * 0.25, 0.3, (3 - Math.abs(o) * 0.4) * Z, 0.75, 0.5, i => lab[i] !== L_.FACE));
     const lost = R.keep(lab, world(0, 18));
-    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 75 - 4 : -99);
     const fcx = cxAt(HC);
     return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand, hourglass: hg, staffFoot: foot,
       eyes: [[fcx - 4.6 * Z, yAt(HC + 0.8)], [fcx - 1.8 * Z, yAt(HC + 0.8)]], chest: world(1, 32), body: world(0, 20) };
@@ -163,29 +162,183 @@
   const withP = (p, o) => Object.assign({}, p, o);
   const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
   const WF = [3.2, 3.0, 4.0], WB = [3.0, 2.8, 3.6];
+  /** The far sleeve reaching the staff's grip [u, d] of this frame. */
+  const BA = (u, d) => SL([[-3, SH - 1], [lerp(-3, u, 0.35) - 1, lerp(SH - 1, d, 0.35) + 2], [lerp(-3, u, 0.7) - 0.5, lerp(SH - 1, d, 0.7) + 1], [u, d]], WB);
+  const ST = (u, d, lean, lift = 0) => ({ staff: [u, d, lean, lift], ba: BA(u, d) });
   IDLE.fa = SL([[3, SH - 1], [6, SH - 8], [9, SH - 12], [12, SH - 13]], WF);
-  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 5], [-10, SH - 8], [-12, SH - 10]], WB);
+  IDLE.ba = BA(-12, 30);
   function idlePose(t, f) {
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { bow: 1 + 0.6 * s, sway: 0.25 * Math.sin(a - 1), hat: 0.4 * Math.sin(a - 0.7), eyes: 1 + 0.2 * Math.sin(a * 3), time: 0.4 + 0.2 * Math.sin(a * 2), sand: frac(t),
       fa: SL([[3, SH - 1], [6, SH - 8], [9, SH - 12 + 0.4 * s], [12, SH - 13 + 0.6 * s]], WF, 1, [0, -0.5 * Math.sin(a - 0.8)]), staff: [-12, 30, -2 + 0.6 * s, 0] });
   }
+  // Every action frame is its own drawing: the stoop, the hem, the hat's point, both sleeves (four spine points, their
+  // widths, sag and drag), the staff's grip, lean and lift, the sand in the hourglass and the glow of time are written for
+  // that frame.
+  const PALM = (x, s = 0.5, d = [-1.5, 1]) => SL([[3, SH - 1], [8, SH - 1], [13, SH], [17 + x, SH + 1]], [3.1, 2.7, 3.6], s, d);
+  const BACK = SL([[3, SH - 1], [4, SH - 4], [5, SH - 6], [7, SH - 5]], WF, 1.1, [0.6, 0]);
+  const UP = SL([[3, SH - 1], [4, SH + 4], [4, SH + 9], [3, SH + 13]], [3.1, 2.8, 3.6], 1.2);
   const POSES = {
-    // test pose: Ralentizar, it holds out its palm and a clock face of light turns in front of it, slowing the hero
-    attack: [{ x: -1, bow: 3, sway: -0.5, hat: 1, eyes: 1.8, time: 1, sand: 0.3, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 1]], [3.1, 2.7, 3.6], 0.5, [-1.5, 1]), staff: [-11, 31, 4, 0] }]
+    // Ralentizar: it draws its palm back to its beard and gathers the hour in it, then holds the palm out and a clock face
+    // of light flies from it and closes round the hero on frame 5, its hands winding down; it lowers the palm
+    attack: [
+      { bow: 1.5, eyes: 1.2, time: 0.6, sand: 0.1, fa: SL([[3, SH - 1], [5, SH - 5], [7, SH - 8], [9, SH - 8]], WF) },
+      { x: 1, bow: 0, sway: 0.3, hat: -0.3, eyes: 1.4, time: 0.8, sand: 0.15, fa: BACK },
+      { x: 1, bow: -0.5, sway: 0.3, hat: -0.4, eyes: 1.6, time: 1, sand: 0.2, fa: BACK, staff: [-12, 30, -4, 0] },
+      { x: -1, bow: 3, sway: -0.4, hat: 0.8, eyes: 1.8, time: 1, sand: 0.25, fa: PALM(-2, 0.6, [-1, 0.6]), staff: [-11, 31, 2, 0] },
+      { x: -1, bow: 3.5, sway: -0.5, hat: 1, eyes: 1.9, time: 1, sand: 0.3, fa: PALM(0), staff: [-11, 31, 4, 0] },
+      { x: -1, bow: 3.5, sway: -0.6, hat: 1.1, eyes: 2, time: 1, sand: 0.35, fa: PALM(0, 0.6, [-0.4, 0.4]), staff: [-11, 31, 4, 0] },
+      { x: -1, bow: 3, sway: -0.5, hat: 0.9, eyes: 1.8, time: 0.8, sand: 0.4, fa: PALM(-1, 0.8, [0.4, 0]), staff: [-11, 31, 3, 0] },
+      { bow: 2.5, sway: -0.3, hat: 0.6, eyes: 1.5, time: 0.6, sand: 0.45, fa: SL([[3, SH - 1], [7, SH - 4], [11, SH - 7], [14, SH - 8]], WF, 1, [0.6, -0.3]), staff: [-12, 30, 1, 0] },
+      { bow: 2, hat: 0.3, eyes: 1.3, time: 0.5, sand: 0.5, fa: SL([[3, SH - 1], [6, SH - 7], [9, SH - 11], [12, SH - 12]], WF, 1, [0.4, -0.4]), staff: [-12, 30, -1, 0] },
+      { bow: 1.5, eyes: 1.1, time: 0.45, sand: 0.55, fa: SL([[3, SH - 1], [6, SH - 8], [9, SH - 12], [12, SH - 13]], WF), staff: [-12, 30, -2, 0] }
+    ],
+    // Paradoja: it thrusts its palm at the hero three times and from each thrust a shard of broken time strikes (frames 3,
+    // 6 and 9), the hourglass flipping its sand between them; then it settles
+    paradox: [
+      { bow: 1.5, eyes: 1.3, time: 0.7, sand: 0.1, fa: BACK },
+      { x: 1, bow: 0, sway: 0.3, hat: -0.3, eyes: 1.5, time: 0.9, sand: 0.4, fa: BACK, staff: [-12, 30, -4, 0] },
+      { x: -1, bow: 3, sway: -0.4, hat: 0.7, eyes: 1.7, time: 1, sand: 0.7, fa: PALM(-2, 0.6, [-1, 0.6]) },
+      { x: -2, bow: 4, sway: -0.6, hat: 1, eyes: 2, time: 1, sand: 0.95, fa: PALM(1, 0.4, [-1.5, 1]), staff: [-11, 31, 4, 0] },
+      { x: 0, bow: 1, sway: 0.2, hat: 0, eyes: 1.7, time: 0.8, sand: 0.05, fa: BACK, staff: [-12, 30, -3, 0] },
+      { x: -1, bow: 3, sway: -0.4, hat: 0.7, eyes: 1.8, time: 1, sand: 0.35, fa: PALM(-2, 0.6, [-1, 0.6]) },
+      { x: -2, bow: 4, sway: -0.6, hat: 1, eyes: 2.1, time: 1, sand: 0.65, fa: PALM(1, 0.4, [-1.5, 1]), staff: [-11, 31, 4, 0] },
+      { x: 0, bow: 1, sway: 0.2, hat: 0, eyes: 1.8, time: 0.8, sand: 0.95, fa: BACK, staff: [-12, 30, -3, 0] },
+      { x: -1, bow: 3, sway: -0.4, hat: 0.7, eyes: 1.9, time: 1, sand: 0.1, fa: PALM(-2, 0.6, [-1, 0.6]) },
+      { x: -3, bow: 5, sway: -0.7, hat: 1.2, eyes: 2.2, time: 1, sand: 0.3, fa: PALM(2, 0.4, [-1.5, 1]), staff: [-10, 31, 5, 0] },
+      { x: -1, bow: 3, sway: -0.3, hat: 0.6, eyes: 1.6, time: 0.7, sand: 0.45, fa: SL([[3, SH - 1], [7, SH - 4], [11, SH - 7], [14, SH - 8]], WF, 1, [0.6, -0.3]), staff: [-12, 30, 1, 0] }
+    ],
+    // Golpe del Futuro: it lifts the staff and points the hourglass at the hero; the sand stops, the hourglass flares, and a
+    // great golden clock hand strikes the hero out of the air on frame 7; it plants the staff again
+    future: [
+      { bow: 1, eyes: 1.2, time: 0.6, sand: 0.5 },
+      { bow: 0, hat: -0.3, eyes: 1.4, time: 0.8, sand: 0.5, ...ST(-9, 34, 6, 3) },
+      { bow: -1, hat: -0.5, sway: 0.2, eyes: 1.6, time: 1, sand: 0.5, ...ST(-6, 38, 16, 6), fa: SL([[3, SH - 1], [5, SH + 2], [7, SH + 4], [9, SH + 5]], WF, 1.1) },
+      { bow: -1, hat: -0.6, sway: 0.3, eyes: 1.8, time: 1, sand: 0.5, ...ST(-4, 40, 30, 8), fa: SL([[3, SH - 1], [5, SH + 2], [7, SH + 4], [9, SH + 5]], WF, 1.1) },
+      { bow: 0, hat: -0.4, sway: 0.2, eyes: 2, time: 1, sand: 0.5, ...ST(-3, 40, 42, 8), fa: SL([[3, SH - 1], [6, SH], [9, SH], [12, SH + 1]], WF, 1) },
+      { bow: 0, hat: -0.4, sway: 0.2, eyes: 2.2, time: 1, sand: 0.5, ...ST(-3, 40, 44, 8), fa: SL([[3, SH - 1], [6, SH], [9, SH], [12, SH + 1]], WF, 1) },
+      { bow: 0.5, hat: -0.3, sway: 0.1, eyes: 2.3, time: 1, sand: 0.5, ...ST(-3, 40, 46, 8), fa: SL([[3, SH - 1], [6, SH], [9, SH], [12, SH + 1]], WF, 1) },
+      { x: -1, bow: 2, hat: 0.4, sway: -0.3, eyes: 2.3, time: 1, sand: 0.5, ...ST(-3, 40, 48, 8), fa: SL([[3, SH - 1], [7, SH - 1], [11, SH], [14, SH + 1]], WF, 0.8) },
+      { bow: 1, hat: 0.2, eyes: 1.9, time: 0.8, sand: 0.55, ...ST(-5, 38, 30, 6) },
+      { bow: 0.5, eyes: 1.6, time: 0.6, sand: 0.6, ...ST(-8, 34, 14, 3) },
+      { bow: 1, eyes: 1.3, time: 0.5, sand: 0.65, ...ST(-11, 31, 2, 0) },
+      { bow: 1, eyes: 1.1, time: 0.45, sand: 0.7, ...ST(-12, 30, -2, 0) }
+    ],
+    // Rebobinar: it raises the staff and holds the hourglass up high; the sand runs back up, clock faces turn backwards round
+    // it and it straightens as time unwinds; then it plants the staff
+    rewind: [
+      { bow: 1, eyes: 1.2, time: 0.6, sand: 0.9 },
+      { bow: 0, hat: -0.3, eyes: 1.4, time: 0.8, sand: 0.9, ...ST(-10, 36, -4, 4), fa: SL([[3, SH - 1], [5, SH - 2], [7, SH], [8, SH + 3]], WF, 1.1) },
+      { bow: -1, hat: -0.6, eyes: 1.7, time: 1, sand: 0.85, ...ST(-8, 42, -6, 9), fa: UP },
+      { bow: -1.5, hat: -0.8, sway: 0.3, eyes: 2, time: 1, sand: 0.7, ...ST(-8, 44, -6, 11), fa: UP },
+      { bow: -1.5, hat: -0.9, sway: 0.4, eyes: 2.1, time: 1, sand: 0.55, ...ST(-8, 44, -6, 11), fa: UP },
+      { bow: -1.5, hat: -0.9, sway: 0.5, eyes: 2.2, time: 1, sand: 0.4, ...ST(-8, 44, -6, 11), fa: UP },
+      { bow: -1.5, hat: -0.9, sway: 0.4, eyes: 2.2, time: 1, sand: 0.25, ...ST(-8, 44, -6, 11), fa: UP },
+      { bow: -1.5, hat: -0.8, sway: 0.3, eyes: 2.1, time: 1, sand: 0.1, ...ST(-8, 44, -6, 11), fa: UP },
+      { bow: -1, hat: -0.6, eyes: 1.9, time: 1, sand: 0, ...ST(-8, 42, -6, 9), fa: UP },
+      { y: 0, bow: 0, hat: -0.3, eyes: 1.6, time: 0.8, sand: 0, ...ST(-10, 36, -4, 4), fa: SL([[3, SH - 1], [5, SH - 2], [7, SH], [8, SH + 3]], WF, 1.1) },
+      { bow: 1, eyes: 1.3, time: 0.6, sand: 0.02, ...ST(-12, 30, -2, 0) }
+    ],
+    // Venganza: it leans on the staff and flings its free hand up, and a ring of hours wheels round it while the stars of
+    // its robe blaze; then it lowers the hand
+    cast: [
+      { bow: 1, eyes: 1.2, time: 0.6 },
+      { bow: 0, hat: -0.2, eyes: 1.4, time: 0.8, fa: SL([[3, SH - 1], [6, SH - 3], [9, SH - 4], [12, SH - 3]], WF) },
+      { bow: -1, hat: -0.5, eyes: 1.7, time: 1, fa: SL([[3, SH - 1], [7, SH + 1], [11, SH + 2], [14, SH + 4]], WF, 1.1) },
+      { bow: -1.5, hat: -0.7, sway: 0.3, eyes: 2, time: 1, fa: SL([[3, SH - 1], [7, SH + 2], [11, SH + 4], [14, SH + 6]], WF, 1.1) },
+      { bow: -1.5, hat: -0.8, sway: 0.4, eyes: 2.2, time: 1, fa: SL([[3, SH - 1], [7, SH + 2], [11, SH + 4], [14, SH + 6]], WF, 1.2) },
+      { bow: -1.5, hat: -0.8, sway: 0.5, eyes: 2.3, time: 1, fa: SL([[3, SH - 1], [7, SH + 2], [11, SH + 4], [14, SH + 6.5]], WF, 1.2) },
+      { bow: -1.5, hat: -0.8, sway: 0.4, eyes: 2.3, time: 1, fa: SL([[3, SH - 1], [7, SH + 2], [11, SH + 4], [14, SH + 6]], WF, 1.2) },
+      { bow: -1.5, hat: -0.7, sway: 0.3, eyes: 2.1, time: 1, fa: SL([[3, SH - 1], [7, SH + 2], [11, SH + 4], [14, SH + 6]], WF, 1.1) },
+      { bow: -0.5, hat: -0.4, sway: 0.1, eyes: 1.8, time: 0.9, fa: SL([[3, SH - 1], [7, SH - 1], [10, SH - 2], [13, SH - 1]], WF) },
+      { bow: 0.5, eyes: 1.5, time: 0.7, fa: SL([[3, SH - 1], [6, SH - 6], [9, SH - 9], [12, SH - 10]], WF) },
+      { bow: 1, eyes: 1.2, time: 0.5 }
+    ],
+    // struck: it reels back with a flash, the hat and the beard flung back; it leans on its staff again
+    hurt: [
+      { x: 3, bow: -2.5, sway: -0.7, hat: -1, flash: 0.85, eyes: 1.4, time: 0.9, fa: SL([[3, SH - 1], [5, SH - 4], [7, SH - 5], [9, SH - 4]], WF, 1, [1, 0]), staff: [-12, 30, -6, 0] },
+      { x: 4, bow: -1.5, sway: -0.5, hat: -0.7, flash: 0.4, eyes: 1.3, time: 0.7, fa: SL([[3, SH - 1], [5, SH - 6], [8, SH - 8], [10, SH - 8]], WF, 1, [0.8, 0]), staff: [-12, 30, -5, 0] },
+      { x: 3, bow: -0.5, sway: -0.2, hat: -0.3, flash: 0.12, staff: [-12, 30, -4, 0] },
+      { x: 2, bow: 0.2, sway: 0.1, staff: [-12, 30, -3, 0] },
+      { x: 1, bow: 0.7 },
+      { x: 0.5, bow: 1 }
+    ],
+    // the death: struck, it reels and the hourglass cracks; the years catch up with it all at once: it stoops lower and
+    // lower over the staff, sinks into its robe as the sand runs out, its eyes go out and it falls apart into dust from the
+    // floor up
+    death: [
+      { x: 3, bow: -2.5, sway: -0.7, hat: -1, flash: 0.9, eyes: 1.4, time: 1, staff: [-12, 30, -6, 0] },
+      { x: 4, bow: -3, sway: -0.9, hat: -1.2, flash: 0.3, eyes: 1.2, time: 1.2, sand: 0.2, fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 13], [5, SH - 17]], WF, 1.2), staff: [-12, 30, -8, 0] },
+      { x: 4, bow: 2, sway: -0.3, eyes: 1, time: 0.8, sand: 0.4, fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 14], [4, SH - 18]], WF, 1.2), staff: [-12, 30, -4, 0] },
+      { x: 4, sink: 2, bow: 6, sway: 0.2, hat: 0.6, eyes: 0.8, time: 0.6, sand: 0.6, fa: SL([[3, SH - 1], [5, SH - 8], [6, SH - 14], [6, SH - 18]], WF, 1.2), ...ST(-12, 28, 2, 0) },
+      { x: 4, sink: 4, bow: 10, sway: 0.4, hat: 1, eyes: 0.6, time: 0.4, sand: 0.8, fa: SL([[3, SH - 1], [6, SH - 8], [8, SH - 13], [9, SH - 16]], WF, 1.2), ...ST(-12, 26, 6, 0) },
+      { x: 4, sink: 6, bow: 13, sway: 0.4, hat: 1.3, eyes: 0.35, time: 0.2, sand: 0.95, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2), ...ST(-12, 24, 9, 0) },
+      { x: 4, sink: 7, bow: 15, sway: 0.3, hat: 1.4, eyes: 0.1, time: 0.1, sand: 1, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2), ...ST(-12, 23, 10, 0) },
+      { x: 4, sink: 7, bow: 15, sway: 0.3, hat: 1.4, eyes: 0, time: 0, sand: 1, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2), ...ST(-12, 23, 10, 0) }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 11, false], ['paradox', 12, false], ['future', 12, false], ['rewind', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 5, PARADOX = [3, 6, 9], FUTURE = 7;
+  const GOLD = SAND, LGd = [1, 0.8, 0.35];
+  const SHARD = { hot: TIME[4], col: TIME[3], dark: TIME[1], light: LT, gain: 0.6 };
+  const DUST = { hot: SAND[3], col: SAND[2], dark: SAND[0], light: LGd, gain: 0.3, grav: 0.2 };
+  /** A shard of broken time in flight: a thin diamond of blue light with a gold core. */
+  function shard(c, g, x, y, k) {
+    for (let yy = -4; yy <= 4; yy++) for (let xx = -7; xx <= 7; xx++) { if (Math.abs(xx) / 7 + Math.abs(yy) / 3 > 1) continue; putPx(c, x + xx, y + yy, Math.abs(xx) < 2 && Math.abs(yy) < 1 ? GOLD[3] : TIME[3], k); addPx(g, x + xx, y + yy, LT, 0.4 * k); }
+  }
+  /** A great golden clock hand falling point first. */
+  function bigHand(c, g, x, y, len, k) {
+    for (let s = 0; s < len; s += 0.5) { const w = s < 6 ? (s / 6) * 2.4 : s < 9 ? 2.4 - (s - 6) * 0.5 : 0.9; for (let j = -w; j <= w; j += 0.5) { putPx(c, x + j, y - s, Math.abs(j) < 0.6 ? GOLD[3] : GOLD[2], k); addPx(g, x + j, y - s, LGd, 0.35 * k); } }
+    R.ring(c, g, x, y - len, 3, k, 3, { col: GOLD[3], light: LGd, gain: 0.5 });
+  }
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') { clockFace(c, g, F.hand[0] - 12, F.hand[1], 9, 1, t); R.star4(c, g, F.hourglass[0], F.hourglass[1], 4, TX); }
+    const handAt = (clip, sf) => figure(withP(IDLE, POSES[clip][sf])).hand;
+    if (name === 'attack') {
+      const H = handAt('attack', 4);
+      if (f >= 3 && f <= 4) clockFace(c, g, H[0] - 10 - (f - 3) * 14, H[1], 8, 1, t);
+      if (f === STRIKE) { clockFace(c, g, H[0] - 40, H[1], 12, 1, -t); R.star4(c, g, H[0] - 40, H[1], 6, TX); }
+      if (f === STRIKE + 1) clockFace(c, g, H[0] - 40, H[1], 14, 0.6, -t);
+      R.sparks(c, g, H[0] - 40, H[1], f - STRIKE + 0.6, 21, 8, 1.6, Math.PI, 1.6, SHARD);
+    } else if (name === 'paradox') {
+      PARADOX.forEach((sf, j) => { const H = handAt('paradox', sf); if (f === sf) { shard(c, g, H[0] - 26, H[1] - 2 + j * 2, 1); R.star4(c, g, H[0] - 38, H[1] - 2 + j * 2, 6 + j, TX); } if (f === sf - 1) R.star4(c, g, H[0] - 2, H[1], 4, TX); R.sparks(c, g, H[0] - 38, H[1], f - sf + 0.6, 31 + j, 7, 1.6, Math.PI, 1.4, SHARD); });
+    } else if (name === 'future') {
+      if (f >= 3 && f <= 7) R.star4(c, g, F.hourglass[0], F.hourglass[1], 4 + (f % 2) * 2, TX);
+      const hx = F.gx - 78;
+      if (f === 5) bigHand(c, g, hx, 30, 18, 0.6);
+      if (f === 6) bigHand(c, g, hx, 70, 24, 1);
+      if (f === FUTURE) { bigHand(c, g, hx, 96, 26, 1); R.star4(c, g, hx, 96, 9, TX); R.ring(c, g, hx, 96, 10, 1, 10, { col: GOLD[3], light: LGd }); }
+      if (f >= FUTURE) R.sparks(c, g, hx, 96, f - FUTURE + 0.6, 41, 10, 2, -Math.PI / 2, 2, DUST);
+    } else if (name === 'rewind') {
+      if (f >= 2 && f <= 9) { const k = f <= 3 ? (f - 1) / 2 : f >= 9 ? 0.5 : 1; clockFace(c, g, F.gx - 2, F.base - 44, 34, k, -f / 12); clockFace(c, g, F.hourglass[0], F.hourglass[1], 9, k, -f / 6); R.motes(c, g, 1 - frac((f - 2) / 8), 51, 12, [F.gx - 34, F.base - 80, F.gx + 30, F.base - 4], { cols: [TIME[3], GOLD[3]], lights: [LT, LGd], gain: 0.5 }); }
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 8) { const k = f <= 3 ? (f - 1) / 2 : f >= 8 ? 0.5 : 1; clockFace(c, g, F.gx - 2, F.base - 40, 30, k, f / 10); R.ring(c, g, F.gx, GROUND - 2, 20 + (f - 2) * 6, 1 - (f - 2) / 8, (20 + (f - 2) * 6) * 0.22, { col: TIME[3], light: LT, gain: 0.5, above: true }); }
+      if (f === 5) R.star4(c, g, F.hourglass[0], F.hourglass[1], 6, TX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 6, TX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2, -0.3, 0.9, SHARD);
+      if (name === 'death' && f === 1) R.star4(c, g, F.hourglass[0], F.hourglass[1], 6, TX);
+      if (name === 'death' && f >= 2 && f <= 8) R.sparks(c, g, F.hourglass[0], F.hourglass[1] + 6, (f - 2) % 3 + 0.6, 17 + f, 6, 0.6, Math.PI / 2, 0.5, DUST);
+      if (name === 'death' && f >= 4 && f <= 8) R.puffs(c, g, F.gx, GROUND - 2, (f - 3.5) * 1.1, [1, 0.8, 0.6, 0.4, 0.2][f - 4], 81 + f, 8, { lo: SAND[0], hi: SAND[2], rise: 0.5, spread: 22 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { slow_time: 'attack', paradox: 'paradox', future_strike: 'future', rewind: 'rewind', time_loop: 'rewind', vengeance: 'cast' }, boss: true, elite: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.hand }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, paradox: { strikes: PARADOX }, future: { strikes: [FUTURE] } },
+    META: { moves: { slow_time: 'attack', paradox: 'paradox', future_strike: 'future', rewind: 'rewind', time_loop: 'rewind', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[4])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.hand }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: apoyado en su báculo; la arena cae dentro del reloj de arena, la barba y la túnica se mecen y las estrellas de la túnica brillan.'],
-      attack: ['Ralentizar (pose de prueba)', 'Tiende la palma y delante gira una esfera de reloj hecha de luz que frena al héroe.'] },
-    extra: { TESTS: [['ralentizar', 'attack', 0]], SHADOW_RX: 16 }
+      attack: ['Ralentizar', 'Recoge la palma junto a la barba y reúne en ella la hora; luego la tiende y una esfera de reloj de luz sale volando y se cierra sobre el héroe en el fotograma 6 con las agujas atrasándose. Baja la palma.'],
+      paradox: ['Paradoja', 'Adelanta la palma tres veces hacia el héroe y de cada golpe sale una esquirla de tiempo roto que alcanza en los fotogramas 4, 7 y 10; el reloj de arena da la vuelta a la arena entre medias. Luego se asienta.'],
+      future: ['Golpe del Futuro', 'Levanta el báculo y apunta el reloj de arena al héroe; la arena se para, el reloj se enciende y una gran aguja dorada cae del aire sobre el héroe en el fotograma 8. Vuelve a plantar el báculo.'],
+      rewind: ['Rebobinar', 'Alza el báculo y sostiene el reloj de arena en lo alto; la arena sube, las esferas de reloj giran al revés a su alrededor y se endereza mientras el tiempo se deshace; luego planta el báculo.'],
+      cast: ['Venganza', 'Se apoya en el báculo y alza la mano libre, y una rueda de horas gira a su alrededor mientras arden las estrellas de la túnica; luego baja la mano.'],
+      hurt: ['Daño', 'Retrocede con un destello, el sombrero y la barba echados hacia atrás; vuelve a apoyarse en el báculo.'],
+      death: ['Muerte', 'Se tambalea y se raja el reloj de arena; los años le caen encima de golpe: se encorva cada vez más sobre el báculo y se hunde en la túnica mientras se acaba la arena, se le apagan los ojos y se deshace en polvo desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 16 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
