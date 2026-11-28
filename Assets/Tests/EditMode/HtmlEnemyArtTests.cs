@@ -340,6 +340,27 @@ namespace LastWish.Tests
                 Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["flash"] = new[] { 4 }, ["split"] = new[] { 6 } },
                 Moves = new Dictionary<string, string> { ["prism_ray"] = "attack", ["blinding_flash"] = "flash", ["mirror_split"] = "split", ["hypnotic_glow"] = "cast", ["vengeance"] = "cast" },
             };
+            yield return new Spec
+            {
+                Name = "Paladín Caído", Id = "paladin", CellW = 208, CellH = 120, AnchorX = 142, AnchorY = 116, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 11, false), ("condemn", 11, false), ("fury", 12, false), ("oath", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 }, ["condemn"] = new[] { 3, 6 }, ["fury"] = new[] { 3, 6, 9 } },
+                Moves = new Dictionary<string, string> { ["judgment_hammer"] = "attack", ["condemn"] = "condemn", ["unholy_fury"] = "fury", ["oath_broken"] = "oath", ["shield_of_faith"] = "cast", ["profane_roar"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Condesa Carmesí", Id = "countess", CellW = 208, CellH = 120, AnchorX = 142, AnchorY = 116, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("cuts", 11, false), ("bite", 11, false), ("hunger", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["cuts"] = new[] { 3, 6 }, ["bite"] = new[] { 5 } },
+                Moves = new Dictionary<string, string> { ["crimson_kiss"] = "attack", ["bleeding_cut"] = "cuts", ["crimson_bite"] = "bite", ["eternal_hunger"] = "hunger", ["call_colony"] = "hunger", ["mist_veil"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Sumo Sacerdote del Abismo", Id = "highpriest", CellW = 208, CellH = 120, AnchorX = 142, AnchorY = 116, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("flames", 11, false), ("call", 11, false), ("offering", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["flames"] = new[] { 4, 7 }, ["call"] = new[] { 6 }, ["offering"] = new[] { 7 } },
+                Moves = new Dictionary<string, string> { ["ceremonial_dagger"] = "attack", ["abyss_punish"] = "attack", ["abyss_flames"] = "flames", ["abyss_call"] = "call", ["dark_offering"] = "offering", ["abyss_blessing"] = "cast", ["ascension"] = "cast", ["vengeance"] = "cast" },
+            };
         }
 
         private sealed class Recorder : IRenderBackend

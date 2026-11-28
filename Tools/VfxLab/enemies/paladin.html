@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Paladín Caído</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -56,11 +55,14 @@
     };
     // the heater shield on the far arm, behind everything: a pointed shield seen at an angle
     const bsh = toPx(-6, SH - 3), bh = [bsh[0] - p.ba.f[0] * Z, bsh[1] + p.ba.f[1] * Z];
-    for (let y = Math.floor(bh[1] - 22); y <= bh[1] + 22; y++) for (let x = Math.floor(bh[0] - 16); x <= bh[0] + 16; x++) {
-      const i = idx(x, y); if (i < 0 || y >= GROUND || lab[i]) continue;
-      const u = (x + 0.5 - bh[0] - 2 * Z) / Z, v = (y + 0.5 - bh[1] + 4 * Z) / Z, w = v < 0 ? 7.5 : 7.5 * (1 - Math.pow(v / 16, 1.6));
-      if (v > -9 && v < 16 && Math.abs(u) <= w * 0.75) lab[i] = L_.SHIELD;
-    }
+    const shieldAt = free => {
+      for (let y = Math.floor(bh[1] - 22); y <= bh[1] + 22; y++) for (let x = Math.floor(bh[0] - 16); x <= bh[0] + 16; x++) {
+        const i = idx(x, y); if (i < 0 || y >= GROUND || !free(i)) continue;
+        const u = (x + 0.5 - bh[0] - 2 * Z) / Z, v = (y + 0.5 - bh[1] + 4 * Z) / Z, w = v < 0 ? 7.5 : 7.5 * (1 - Math.pow(v / 16, 1.6));
+        if (v > -9 && v < 16 && Math.abs(u) <= w * 0.75) lab[i] = L_.SHIELD;
+      }
+    };
+    if (!p.shieldFront) shieldAt(empty);
     arm(p.ba, false);
     const leg = ([step, knee], near) => {
       const hip = toPx(near ? 3.5 : -3.5, HIP - 2), foot = [gx - step * Z, GROUND - 2.4 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
@@ -81,6 +83,7 @@
         const rag = HIP - 17 + 2.2 * Math.abs(Math.sin(a * 1.3 + 0.5)) + 1.2 * Math.abs(Math.sin(a * 3.1));
         if (Math.abs(a - ca) <= hw && b > rag && (L !== 0 || b < HIP)) L = L_.TABARD;
       }
+      if (b > SH - 1 && b < HC - 2 && Math.abs(a - 1) <= 3.6) L = L_.TORSO;   // the gorget: the helm never comes off the body
       const qa = (a - 7) / 5.2, qb = (b - SH + 1) / 4.4;
       if (qa * qa + qb * qb <= 1 && b > SH - 5) L = L_.PAUL;
       const ha = a - 1 - p.hd[0], hb = b - HC + p.hd[1];
@@ -93,6 +96,7 @@
     R.stroke(lab, L_.HORN, hp[0], hp[1], -Math.PI / 2 + 0.5 + rad(p.lean), -1.1, 11 * Z, 2.2, 0.5, empty);
     const hn = toPx(4.6 + p.hd[0], HC + 4 - p.hd[1]);
     R.stroke(lab, L_.HORN, hn[0], hn[1], -Math.PI / 2 - 0.25 + rad(p.lean), 1.0, 10 * Z, 2.2, 0.5, null);
+    if (p.shieldFront) shieldAt(i => lab[i] !== L_.HELM && lab[i] !== L_.HORN && lab[i] !== L_.PAUL);   // swung round in front of the body
     const hand = arm(p.fa, true);
     // the war hammer: the haft through the gauntlet, a heavy square head with a back spike at its end
     const ha_ = rad(p.ham[0]), ux = Math.cos(ha_), uy = Math.sin(ha_), nx = -uy, ny = ux, HL = 24 * Z;
@@ -107,7 +111,7 @@
     const lost = R.keep(lab, toPx(0, HIP + 10));
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
     const face = toPx(4.2 + p.hd[0], HC + 0.5 - p.hd[1]);
-    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, hammer: hc, hdir: [nx, ny], face, chest: toPx(2, SH - 8), body: toPx(0, HIP + 8) };
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, hammer: hc, shield: [bh[0] + 2 * Z, bh[1] + 2 * Z], hdir: [nx, ny], face, chest: toPx(2, SH - 8), body: toPx(0, HIP + 8) };
   }
   // ---------------------------------------------------------------------------------------------- painting
   function paint(c, g, F, t) {
@@ -159,22 +163,160 @@
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 4 + s, hd: [0, 0.4 * s], tab: 0.4 * Math.sin(a - 1), eyes: 1 + 0.25 * Math.sin(a * 3), fa: A([4, 11], [9 + 0.5 * s, 20 - 0.5 * s]), ham: [116 + 2 * s] });
   }
+  // Every action frame is its own drawing: the sink and lean, the helm, the tabard's swing, both arms (elbow and hand),
+  // the hammer's angle, the shield in front or at the back and both legs are written for that frame.
+  const UP = { fa: A([2, -8], [-1, -15]), ham: [-140] }, DOWN = (x, y, lean, hamA) => ({ x, y, lean, hd: [0, 1], fa: A([8, 2], [16, 6]), ham: [hamA], tab: 1, legs: [[13, 3], [-7, 0]] });
   const POSES = {
-    // test pose: Martillo del Juicio, the hammer raised high over its helm before it comes down on the hero
-    attack: [{ lean: -5, hd: [0, -0.5], tab: -0.8, fa: A([2, -8], [-1, -15]), ba: A([-5, 8], [-8, 14]), ham: [-140], legs: [[10, 2], [-7, 0]], eyes: 1.7 }]
+    // Martillo del Juicio: it hauls the hammer up over its helm, holds it there and brings it down in front of it on frame
+    // 5; the blow holds, then it lifts the hammer and lets it hang again
+    attack: [
+      { lean: 2, fa: A([4, 6], [8, 10]), ham: [160], tab: 0.2, eyes: 1.2 },
+      { lean: -2, fa: A([3, -2], [3, -8]), ham: [-160], eyes: 1.4 },
+      { lean: -5, hd: [0, -0.5], tab: -0.8, ...UP, legs: [[10, 2], [-7, 0]], eyes: 1.7 },
+      { lean: -6, hd: [0, -0.5], tab: -0.9, fa: A([1, -8], [-1, -14]), ham: [-128], legs: [[10, 2], [-7, 0]], eyes: 1.8 },
+      { x: -4, lean: 10, tab: 0.4, fa: A([5, -6], [10, -12]), ham: [-60], legs: [[12, 3], [-7, 0]], eyes: 1.9 },
+      { ...DOWN(-7, 2, 22, 95), eyes: 2 },
+      { ...DOWN(-7, 2, 22, 97), eyes: 1.8 },
+      { x: -6, y: 1, lean: 18, fa: A([7, 4], [14, 9]), ham: [105], tab: 0.6, legs: [[11, 3], [-7, 0]], eyes: 1.5 },
+      { x: -4, lean: 12, fa: A([6, 7], [12, 14]), ham: [110], tab: 0.3, legs: [[9, 2], [-6, 0]], eyes: 1.3 },
+      { x: -2, lean: 7, fa: A([5, 9], [10, 18]), ham: [114], eyes: 1.1 }
+    ],
+    // Condenar: a flat swing of the hammer across the hero (frame 3) and, without stopping, a blow from overhead (6)
+    condemn: [
+      { lean: 0, fa: A([1, 6], [-4, 6]), ham: [0], eyes: 1.2 },
+      { lean: -3, fa: A([0, 4], [-6, 2]), ham: [-20], tab: -0.4, eyes: 1.4 },
+      { x: -3, lean: 8, fa: A([5, 2], [10, 0]), ham: [-170], tab: 0.3, legs: [[10, 2], [-7, 0]], eyes: 1.6 },
+      { x: -5, lean: 14, fa: A([7, 4], [15, 4]), ham: [180], tab: 0.6, legs: [[12, 3], [-7, 0]], eyes: 1.8 },
+      { x: -5, lean: 14, fa: A([7, 5], [14, 8]), ham: [200], tab: 0.5, legs: [[12, 3], [-7, 0]], eyes: 1.7 },
+      { x: -4, lean: 6, fa: A([4, -4], [6, -12]), ham: [-120], tab: -0.3, legs: [[11, 2], [-7, 0]], eyes: 1.8 },
+      { ...DOWN(-7, 2, 24, 100), eyes: 2 },
+      { x: -6, y: 1, lean: 20, fa: A([7, 5], [14, 11]), ham: [106], tab: 0.6, legs: [[11, 3], [-7, 0]], eyes: 1.6 },
+      { x: -4, lean: 12, fa: A([6, 7], [12, 15]), ham: [110], tab: 0.3, legs: [[9, 2], [-6, 0]], eyes: 1.3 },
+      { x: -2, lean: 7, fa: A([5, 9], [10, 18]), ham: [114], eyes: 1.1 }
+    ],
+    // Furia Impía: three blows from overhead one after the other (frames 3, 6, 9), the corrupt fire roaring out of the
+    // cracks of its plate
+    fury: [
+      { lean: 0, fa: A([2, -6], [0, -13]), ham: [-130], tab: -0.5, eyes: 1.6 },
+      { lean: -4, fa: A([1, -8], [-1, -14]), ham: [-125], tab: -0.8, legs: [[10, 2], [-7, 0]], eyes: 1.8 },
+      { x: -4, lean: 14, fa: A([6, -4], [12, -8]), ham: [-50], tab: 0.4, legs: [[12, 3], [-7, 0]], eyes: 2 },
+      { ...DOWN(-6, 2, 22, 95), eyes: 2.2 },
+      { x: -5, y: 1, lean: 10, fa: A([3, -6], [2, -13]), ham: [-110], tab: -0.2, legs: [[12, 3], [-7, 0]], eyes: 2 },
+      { x: -6, lean: 14, fa: A([6, -4], [12, -8]), ham: [-50], tab: 0.4, legs: [[13, 3], [-7, 0]], eyes: 2.1 },
+      { ...DOWN(-8, 2, 24, 96), eyes: 2.3 },
+      { x: -7, y: 1, lean: 12, fa: A([3, -6], [2, -13]), ham: [-110], tab: -0.2, legs: [[13, 3], [-7, 0]], eyes: 2.1 },
+      { x: -7, lean: 16, fa: A([6, -4], [12, -8]), ham: [-50], tab: 0.4, legs: [[14, 3], [-7, 0]], eyes: 2.2 },
+      { ...DOWN(-9, 3, 26, 98), eyes: 2.5 },
+      { x: -6, y: 2, lean: 18, fa: A([7, 6], [13, 12]), ham: [108], tab: 0.5, legs: [[11, 3], [-7, 0]], eyes: 1.6 }
+    ],
+    // Juramento Roto: it hunches over its hammer, then throws its head back and lifts the hammer in a roar while the
+    // corrupt fire bursts out of every crack of its plate
+    oath: [
+      { lean: 6, eyes: 1.1 },
+      { lean: 9, hd: [0, 1], eyes: 1.2, fa: A([4, 10], [8, 18]) },
+      { lean: 11, hd: [0, 1.5], eyes: 1.3, fa: A([4, 10], [8, 18]) },
+      { lean: -6, hd: [0, -2], fa: A([3, -4], [4, -12]), ham: [-110], tab: -1, eyes: 2.2, legs: [[9, 2], [-7, 0]] },
+      { x: 1, lean: -7, hd: [0, -2], fa: A([3, -5], [4, -13]), ham: [-108], tab: -1.1, eyes: 2.5, legs: [[9, 2], [-7, 0]] },
+      { x: -1, lean: -7, hd: [0, -2], fa: A([3, -5], [4, -13]), ham: [-112], tab: -0.9, eyes: 2.5, legs: [[9, 2], [-7, 0]] },
+      { x: 1, lean: -7, hd: [0, -2], fa: A([3, -5], [4, -13]), ham: [-108], tab: -1.1, eyes: 2.4, legs: [[9, 2], [-7, 0]] },
+      { x: -1, lean: -6, hd: [0, -1.5], fa: A([3, -4], [4, -12]), ham: [-112], tab: -0.8, eyes: 2.2, legs: [[9, 2], [-7, 0]] },
+      { lean: -2, hd: [0, -1], fa: A([4, 2], [7, -2]), ham: [-160], tab: -0.4, eyes: 1.8 },
+      { lean: 2, fa: A([4, 7], [8, 12]), ham: [150], eyes: 1.4 },
+      { lean: 4, fa: A([4, 10], [9, 18]), ham: [120], eyes: 1.2 }
+    ],
+    // Escudo de Fe: it swings the shield round in front of itself and holds it up while a ward of blue light settles on it
+    cast: [
+      { lean: 4, ba: A([-2, 8], [0, 12]), eyes: 1.1 },
+      { lean: 2, ba: A([2, 4], [6, 6]), shieldFront: true, eyes: 1.3 },
+      { lean: 1, ba: A([4, 2], [9, 2]), shieldFront: true, eyes: 1.5, legs: [[8, 2], [-7, 0]] },
+      { lean: 1, ba: A([4, 2], [9, 1.5]), shieldFront: true, eyes: 1.6, legs: [[8, 2], [-7, 0]] },
+      { lean: 1, ba: A([4, 2], [9, 1.5]), shieldFront: true, eyes: 1.7, legs: [[8, 2], [-7, 0]] },
+      { lean: 1, ba: A([4, 2], [9, 1.5]), shieldFront: true, eyes: 1.7, legs: [[8, 2], [-7, 0]] },
+      { lean: 1, ba: A([4, 2], [9, 1.5]), shieldFront: true, eyes: 1.6, legs: [[8, 2], [-7, 0]] },
+      { lean: 1, ba: A([4, 2], [9, 2]), shieldFront: true, eyes: 1.5, legs: [[8, 2], [-7, 0]] },
+      { lean: 2, ba: A([2, 5], [5, 7]), shieldFront: true, eyes: 1.3 },
+      { lean: 3, ba: A([-2, 8], [-2, 13]), eyes: 1.2 },
+      { lean: 4, ba: A([-4, 10], [-6, 18]), eyes: 1.1 }
+    ],
+    // struck: it rocks back with a flash and the tabard flying; it stands again
+    hurt: [
+      { x: 3, lean: -2, hd: [1, -1], tab: -0.8, fa: A([4, 9], [8, 17]), ham: [120], flash: 0.85, eyes: 1.4, legs: [[5, 2], [-8, 0]] },
+      { x: 4, lean: -1, hd: [1, -0.5], tab: -0.6, fa: A([4, 10], [8, 18]), ham: [118], flash: 0.4, eyes: 1.3, legs: [[5, 2], [-8, 0]] },
+      { x: 3, lean: 1, tab: -0.2, flash: 0.12 },
+      { x: 2, lean: 2.5, tab: 0.1 },
+      { x: 1, lean: 3.5 },
+      { x: 0.5, lean: 4 }
+    ],
+    // the death: struck, it staggers, its knees give and it sinks onto them, leaning on the hammer planted head down; the
+    // ember in its slit goes out and the armour crumbles from the floor up
+    death: [
+      { x: 3, lean: -3, hd: [1, -1], tab: -0.9, flash: 0.9, eyes: 1.5, legs: [[5, 2], [-8, 0]] },
+      { x: 4, lean: -6, hd: [1, -2], tab: -1, flash: 0.3, eyes: 1.2, fa: A([4, 9], [7, 17]), ham: [80], legs: [[5, 2], [-8, 0]] },
+      { x: 4, y: 4, lean: 2, tab: -0.4, eyes: 1, fa: A([5, 8], [10, 14]), ham: [88], legs: [[7, 6], [-5, 5]] },
+      { x: 4, y: 10, lean: 10, tab: 0, eyes: 0.8, fa: A([6, 6], [12, 10]), ham: [90], legs: [[8, 10], [-4, 9]] },
+      { x: 4, y: 16, lean: 18, hd: [0, 1], tab: 0.3, eyes: 0.6, fa: A([6, 4], [12, 6]), ham: [90], legs: [[9, 13], [-3, 12]] },
+      { x: 4, y: 18, lean: 22, hd: [0, 2], tab: 0.4, eyes: 0.35, fa: A([6, 4], [12, 6]), ham: [90], legs: [[10, 14], [-3, 13]] },
+      { x: 4, y: 19, lean: 26, hd: [0, 2.5], tab: 0.4, eyes: 0.1, fa: A([6, 4], [12, 6]), ham: [90], legs: [[10, 14], [-3, 13]] },
+      { x: 4, y: 19, lean: 26, hd: [0, 2.5], tab: 0.4, eyes: 0, fa: A([6, 4], [12, 6]), ham: [90], legs: [[10, 14], [-3, 13]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 11, false], ['condemn', 11, false], ['fury', 12, false], ['oath', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 5, CONDEMN = [3, 6], FURY = [3, 6, 9];
+  const EMBERS = { hot: EMBER[4], col: EMBER[3], dark: EMBER[1], light: LF, gain: 0.7, grav: -0.04, life: 9 };
+  const CHIPS = { hot: K.steel4, col: K.steel3, dark: K.steel2, light: LIGHT.white, gain: 0.4, grav: 0.25 };
+  const BLUE = { core: K.white, col: hex('#9ccaff'), edge: hex('#4a90e0'), light: [0.3, 0.6, 1.0] };
+  function impact(c, g, f, sf, H, seed, big) {
+    const hx = H[0] - 2, hy = Math.min(GROUND - 3, H[1]);
+    if (f === sf) R.star4(c, g, hx, hy, big ? 8 : 6, FX);
+    if (f >= sf && f <= sf + 3) { R.ring(c, g, hx, GROUND - 2, 10 + (f - sf) * 9, 1 - (f - sf) / 4, (10 + (f - sf) * 9) * 0.22, { col: EMBER[3], light: LF, gain: 0.6, above: true }); R.puffs(c, g, hx, GROUND - 2, (f - sf + 0.6) * 1.2, 1 - (f - sf) / 4, seed, 6, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 16 }); }
+    R.sparks(c, g, hx, hy, f - sf + 0.6, seed + 1, 10, 2.4, -Math.PI / 2, 1.2, EMBERS);
+  }
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') R.star4(c, g, F.hammer[0], F.hammer[1], 5, FX);
+    const H = (clip, sf) => figure(withP(IDLE, POSES[clip][sf])).hammer;
+    if (name === 'attack') {
+      if (f === 4) R.speedLines(c, g, F.hammer[0] + 4, F.hammer[1] - 6, -0.6, 0.8, 1, 11, { cols: [EMBER[3], K.steel3], light: LF, count: 5, spread: 8 });
+      impact(c, g, f, STRIKE, H('attack', STRIKE), 31, true);
+    } else if (name === 'condemn') {
+      const S = H('condemn', 3);
+      if (f === 2) R.speedLines(c, g, F.hammer[0] + 6, F.hammer[1], -1, 0, 1, 13, { cols: [EMBER[3], K.steel3], light: LF, count: 5, spread: 6 });
+      if (f === 3) { R.star4(c, g, S[0] - 4, S[1], 7, FX); R.crescent(c, g, F.hand[0], F.hand[1], 26, Math.PI * 0.2, Math.PI * 1.0, 0, 1, 1, { cols: [EMBER[1], EMBER[2], EMBER[3]], light: LF, w: 2.2, ry: 0.4 }); }
+      R.sparks(c, g, S[0] - 4, S[1], f - 3 + 0.6, 41, 9, 2.2, Math.PI, 0.9, CHIPS);
+      impact(c, g, f, 6, H('condemn', 6), 43, true);
+    } else if (name === 'fury') {
+      FURY.forEach((sf, j) => impact(c, g, f, sf, H('fury', sf), 51 + j * 3, j === 2));
+      R.sparks(c, g, F.chest[0], F.chest[1], frac(f / 4) * 4 + 0.5, 61 + (f >> 2), 6, 1.2, -Math.PI / 2, 1.2, EMBERS);
+    } else if (name === 'oath') {
+      if (f >= 3 && f <= 8) { R.arcs(c, g, F.face[0] - 6, F.face[1], (f - 2.6) % 3 + 0.5, { count: 3, cols: [EMBER[4], EMBER[3], EMBER[2]], lights: [LF, LF] }); R.sparks(c, g, F.chest[0], F.chest[1], (f - 3) % 4 + 0.8, 71 + f, 10, 1.6, -Math.PI / 2, 1.4, EMBERS); }
+      if (f === 3) { R.star4(c, g, F.face[0], F.face[1], 8, FX); R.ring(c, g, F.gx, GROUND - 2, 30, 1, 6, { col: EMBER[3], light: LF, gain: 0.8, above: true }); }
+      if (f >= 4 && f <= 7) R.ring(c, g, F.gx, GROUND - 2, 30 + (f - 3) * 10, 1 - (f - 3) / 5, 6 + (f - 3) * 2, { col: EMBER[2], light: LF, gain: 0.6, above: true });
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 9) { const k = f <= 3 ? (f - 1) / 2 : f >= 8 ? (10 - f) / 3 : 1, s = F.shield; R.ring(c, g, s[0], s[1], 16, k, 22, { col: BLUE.col, light: BLUE.light, gain: 0.7 }); R.ring(c, g, s[0], s[1], 12, k * 0.7, 17, { col: BLUE.edge, light: BLUE.light, gain: 0.5 }); }
+      if (f === 3) R.star4(c, g, F.shield[0], F.shield[1] - 10, 6, BLUE);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 8, h0[1], 6, FX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.3, 0.9, CHIPS);
+      if (name === 'death' && f >= 3 && f <= 7) R.puffs(c, g, F.gx, GROUND - 2, (f - 2.5) * 1.1, [1, 0.85, 0.65, 0.45, 0.25][f - 3], 81 + f, 8, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 24 });
+      if (name === 'death' && f >= 6) R.sparks(c, g, F.face[0], F.face[1], (f - 6) % 4 + 0.8, 91 + f, 3, 0.8, -Math.PI / 2, 0.6, EMBERS);
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { judgment_hammer: 'attack', condemn: 'condemn', unholy_fury: 'fury', oath_broken: 'oath', shield_of_faith: 'cast', profane_roar: 'cast', vengeance: 'cast' }, boss: true, elite: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.face, body: F.body, claw: F.hammer }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, condemn: { strikes: CONDEMN }, fury: { strikes: FURY } },
+    META: { moves: { judgment_hammer: 'attack', condemn: 'condemn', unholy_fury: 'fury', oath_broken: 'oath', shield_of_faith: 'cast', profane_roar: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.condemn[3])); return { chest: F.chest, eyes: F.face, body: F.body, claw: [S.hammer[0] - 4, S.hammer[1]] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: en pie con el martillo colgando y el escudo a la espalda; la sobrevesta se mece y la brasa de la rendija late.'],
-      attack: ['Martillo del Juicio (pose de prueba)', 'Alza el martillo por encima del yelmo antes de descargarlo sobre el héroe.'] },
-    extra: { TESTS: [['martillo', 'attack', 0]], SHADOW_RX: 18 }
+      attack: ['Martillo del Juicio', 'Sube el martillo por encima del yelmo, lo sostiene y lo descarga delante en el fotograma 6; aguanta el golpe y lo deja colgar otra vez.'],
+      condemn: ['Condenar', 'Un barrido plano del martillo que cruza al héroe (fotograma 4) y, sin parar, un golpe desde arriba (7).'],
+      fury: ['Furia Impía', 'Tres golpes desde arriba seguidos (fotogramas 4, 7 y 10) mientras el fuego corrupto sale por las grietas de la armadura.'],
+      oath: ['Juramento Roto', 'Se encorva sobre el martillo y luego echa la cabeza atrás y lo alza rugiendo mientras el fuego corrupto revienta por todas las grietas.'],
+      cast: ['Escudo de Fe', 'Trae el escudo por delante y lo sostiene en alto mientras se le asienta encima una guarda de luz azul.'],
+      hurt: ['Daño', 'Se balancea hacia atrás con un destello y la sobrevesta al aire; se vuelve a plantar.'],
+      death: ['Muerte', 'Se tambalea, le fallan las rodillas y se hinca apoyado en el martillo clavado de cabeza; se apaga la brasa de la rendija y la armadura se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 18 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

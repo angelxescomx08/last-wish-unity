@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Sumo Sacerdote del Abismo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -44,12 +43,12 @@
   // x; bow: it leans towards the hero (px at the head); sway: the hem swings back (+); eyes; orb: the orb's fire (0..1);
   // fa / ba: the near and far sleeves OF THIS FRAME (p: four spine points [u, d] in body units, w: half widths
   // [shoulder, middle, cuff], sag, drag [du, dd]); staff: [u, d] of the grip (the far hand) and the staff's lean (deg,
-  // + tips the top towards the hero); open: the near hand's fingers spread (0..1); flash, fade.
+  // + tips the top towards the hero) and lift (px of its foot off the floor); open: the near hand's fingers spread (0..1); flash, fade.
   const IDLE = { x: 0, bow: 0, sway: 0, eyes: 1, orb: 0.4, flash: 0, fade: 0, fa: null, ba: null, staff: [-11, 30, -2], open: 0.3 };
   const SH = 40, HC = 47, MH = 24;
   function figure(p) {
     const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
-    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const gx = ROOT_X + p.x, base = GROUND - 1 + Math.round((p.sink || 0) * Z);   // sink: + sinking into its robes, - floating
     const fwd = d => p.bow * Math.pow(clamp01(d / (HC + 8)), 1.5);
     const cxAt = d => gx - fwd(d) * Z;
     const yAt = d => base - d * Z;
@@ -93,7 +92,7 @@
     };
     // the staff at its back: a gold shaft from the floor, a crescent and the orb at the top; the far hand holds it
     const sg = world(p.staff[0], p.staff[1]), sa = rad(90 + p.staff[2]), sux = Math.cos(sa), suy = -Math.sin(sa);   // up the staff
-    const foot = [sg[0] + sux * (GROUND - 2 - sg[1]) / suy, GROUND - 2], top = [sg[0] + sux * 34 * Z, sg[1] + suy * 34 * Z];
+    const lift = p.staff[3] || 0, foot = [sg[0] + sux * (GROUND - 2 - lift - sg[1]) / suy, GROUND - 2 - lift], top = [sg[0] + sux * 34 * Z, sg[1] + suy * 34 * Z];
     R.fillSpine(lab, L_.STAFF, R.spine([foot, [lerp(foot[0], top[0], 0.33), lerp(foot[1], top[1], 0.33)], [lerp(foot[0], top[0], 0.66), lerp(foot[1], top[1], 0.66)], top], 1.1 * Z, 50), i => lab[i] === 0, { T });
     const orb = [top[0] + sux * 4.6 * Z, top[1] + suy * 4.6 * Z];
     for (let yy = Math.floor(orb[1] - 9); yy <= orb[1] + 9; yy++) for (let xx = Math.floor(orb[0] - 9); xx <= orb[0] + 9; xx++) {
@@ -120,7 +119,7 @@
     const lost = R.keep(lab, world(0, 18));
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
     const fcx = cxAt(HC);
-    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand, orb, fdir: fs.dir,
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand, orb, fdir: fs.dir, staffFoot: foot,
       eyes: [[fcx - 5.2 * Z, yAt(HC + 0.6)], [fcx - 2.2 * Z, yAt(HC + 0.6)]], chest: world(1, 32), body: world(0, 22) };
   }
   // ---------------------------------------------------------------------------------------------- painting
@@ -188,31 +187,174 @@
   // ---------------------------------------------------------------------------------------------- the frames
   const withP = (p, o) => Object.assign({}, p, o);
   const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
-  IDLE.fa = SL([[3, SH - 1], [6, SH - 8], [9, SH - 13], [12, SH - 15]], [3.2, 3.0, 4.0]);
-  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 5], [-9, SH - 8], [-11, SH - 10]], [3.0, 2.8, 3.6]);
+  const WF = [3.2, 3.0, 4.0], WB = [3.0, 2.8, 3.6];
+  IDLE.fa = SL([[3, SH - 1], [6, SH - 8], [9, SH - 13], [12, SH - 15]], WF);
+  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 5], [-9, SH - 8], [-11, SH - 10]], WB);
   function idlePose(t, f) {
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { bow: 0.6 * s, sway: 0.25 * Math.sin(a - 1), eyes: 1 + 0.2 * Math.sin(a * 3), orb: 0.45 + 0.25 * Math.sin(a * 2), open: 0.3 + 0.2 * Math.max(0, Math.sin(a * 2 - 1)),
-      fa: SL([[3, SH - 1], [6, SH - 8], [9, SH - 13 + 0.4 * s], [12, SH - 15 + 0.6 * s]], [3.2, 3.0, 4.0], 1, [0, -0.5 * Math.sin(a - 0.8)]),
-      ba: SL([[-3, SH - 1], [-7, SH - 5], [-9, SH - 8], [-11, SH - 10]], [3.0, 2.8, 3.6]), staff: [-11, 30, -2 + 0.6 * s] });
+      fa: SL([[3, SH - 1], [6, SH - 8], [9, SH - 13 + 0.4 * s], [12, SH - 15 + 0.6 * s]], WF, 1, [0, -0.5 * Math.sin(a - 0.8)]),
+      ba: SL([[-3, SH - 1], [-7, SH - 5], [-9, SH - 8], [-11, SH - 10]], WB), staff: [-11, 30, -2 + 0.6 * s, 0] });
   }
+  // the far sleeve that ends on the staff's grip [u, d] (the grip moves, the hand stays on it)
+  const GRIP = (u, d) => SL([[-3, SH - 1], [-7, lerp(SH - 1, d, 0.4)], [lerp(-7, u, 0.6), lerp(SH - 1, d, 0.75)], [u, d]], WB);
+  const PALM_OUT = SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 1]], [3.1, 2.7, 3.6], 0.5, [-1.5, 1]);
+  // Every action frame is its own drawing: the lean, the hem, the near sleeve (spine, widths, sag, drag), the fingers'
+  // spread, the far sleeve on the staff and where the staff stands, the orb's fire and how high it floats are written.
   const POSES = {
-    // test pose: Llamas del Abismo, it raises the staff and holds out its palm, and abyss fire flares in it and in the orb
-    attack: [{ x: -1, bow: 2.5, sway: -0.5, eyes: 1.8, orb: 1, open: 1, staff: [-10, 34, 6], fa: SL([[3, SH - 1], [8, SH - 2], [12, SH - 1], [15, SH + 2]], [3.1, 2.7, 3.6], 0.5, [-1.5, 1]),
-      ba: SL([[-3, SH - 1], [-7, SH - 2], [-9, SH - 4], [-10, SH - 6]], [3.0, 2.8, 3.6]) }]
+    // Castigo del Abismo: it draws its palm back and thrusts it at the hero; a bolt of abyss fire leaves it on frame 4
+    attack: [
+      { bow: 1, open: 0.5, orb: 0.5, eyes: 1.2, fa: SL([[3, SH - 1], [5, SH - 6], [7, SH - 9], [9, SH - 9]], WF) },
+      { bow: -1, open: 0.2, orb: 0.7, eyes: 1.4, fa: SL([[3, SH - 1], [4, SH - 4], [4, SH - 6], [3, SH - 5]], WF, 1.1, [0.6, 0]) },
+      { x: -1, bow: 2, open: 0.6, orb: 0.9, eyes: 1.6, fa: SL([[3, SH - 1], [7, SH - 2], [11, SH - 2], [14, SH - 1]], WF, 0.7, [-1, 0.5]) },
+      { x: -3, bow: 5, sway: -0.6, open: 1, orb: 1, eyes: 1.7, fa: PALM_OUT },
+      { x: -3, bow: 5, sway: -0.7, open: 1, orb: 1.1, eyes: 1.9, fa: PALM_OUT },
+      { x: -3, bow: 5, sway: -0.6, open: 0.9, orb: 1, eyes: 1.8, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 0.5]], [3.1, 2.7, 3.6], 0.7, [0.5, 0]) },
+      { x: -2, bow: 3, sway: -0.3, open: 0.7, orb: 0.8, eyes: 1.5, fa: SL([[3, SH - 1], [7, SH - 4], [10, SH - 7], [13, SH - 9]], WF, 0.9, [0.6, -0.4]) },
+      { x: -1, bow: 1, open: 0.5, orb: 0.6, eyes: 1.3, fa: SL([[3, SH - 1], [6, SH - 7], [9, SH - 11], [12, SH - 13]], WF) },
+      { bow: 0.5, open: 0.4, orb: 0.5, eyes: 1.1 }
+    ],
+    // Llamas del Abismo: it raises the staff and holds out its palm; abyss fire bursts from it at the hero (frames 4, 7)
+    flames: [
+      { bow: 1, open: 0.5, orb: 0.6, eyes: 1.2, staff: [-11, 30, -1, 0] },
+      { bow: 0, open: 0.7, orb: 0.8, eyes: 1.4, fa: SL([[3, SH - 1], [6, SH - 4], [9, SH - 4], [11, SH - 2]], WF), staff: [-11, 31, 2, 1], ba: GRIP(-11, 31) },
+      { bow: 2, open: 1, orb: 1, eyes: 1.6, fa: SL([[3, SH - 1], [8, SH - 2], [12, SH - 1], [15, SH + 2]], WF, 0.6), staff: [-10, 33, 4, 2], ba: GRIP(-10, 33) },
+      { x: -1, bow: 3, open: 1, orb: 1.1, eyes: 1.7, fa: SL([[3, SH - 1], [8, SH - 1], [12, SH + 1], [15, SH + 4]], WF, 0.6), staff: [-10, 34, 6, 2], ba: GRIP(-10, 34) },
+      { x: -2, bow: 4, sway: -0.5, open: 1, orb: 1.3, eyes: 1.9, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH + 1], [16, SH + 4]], WF, 0.5, [-1, 0.5]), staff: [-10, 34, 7, 2], ba: GRIP(-10, 34) },
+      { x: -1, bow: 3, sway: -0.3, open: 1, orb: 1.1, eyes: 1.8, fa: SL([[3, SH - 1], [8, SH - 1], [12, SH + 1], [15, SH + 4]], WF, 0.6), staff: [-10, 34, 6, 2], ba: GRIP(-10, 34) },
+      { x: -1, bow: 2, open: 0.9, orb: 1.1, eyes: 1.7, fa: SL([[3, SH - 1], [8, SH - 1], [12, SH + 1], [14, SH + 4]], WF, 0.7), staff: [-10, 34, 6, 2], ba: GRIP(-10, 34) },
+      { x: -3, bow: 5, sway: -0.6, open: 1, orb: 1.4, eyes: 2, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH + 1], [16, SH + 4]], WF, 0.5, [-1, 0.5]), staff: [-10, 34, 8, 2], ba: GRIP(-10, 34) },
+      { x: -2, bow: 3, sway: -0.3, open: 0.8, orb: 1, eyes: 1.6, fa: SL([[3, SH - 1], [7, SH - 4], [10, SH - 6], [13, SH - 7]], WF), staff: [-11, 32, 4, 1], ba: GRIP(-11, 32) },
+      { x: -1, bow: 1, open: 0.5, orb: 0.7, eyes: 1.3, fa: SL([[3, SH - 1], [6, SH - 7], [9, SH - 11], [12, SH - 13]], WF), staff: [-11, 30, 0, 0] }
+    ],
+    // Llamada del Abismo: it lifts the staff off the floor, high, and drives its foot down; a rift of the abyss opens in
+    // the floor in front of it (frame 6)
+    call: [
+      { bow: 0, orb: 0.6, eyes: 1.2, staff: [-11, 31, 0, 1], ba: GRIP(-11, 31) },
+      { bow: -1, orb: 0.8, eyes: 1.4, staff: [-10, 36, 2, 6], ba: GRIP(-10, 36) },
+      { bow: -2, orb: 1, eyes: 1.6, staff: [-9, 42, 4, 12], ba: GRIP(-9, 42) },
+      { bow: -2, orb: 1.2, eyes: 1.8, staff: [-9, 43, 5, 13], ba: GRIP(-9, 43) },
+      { bow: 1, orb: 1.2, eyes: 1.8, staff: [-10, 36, 6, 6], ba: GRIP(-10, 36) },
+      { bow: 2, orb: 1.3, eyes: 1.9, staff: [-11, 31, 7, 1], ba: GRIP(-11, 31) },
+      { bow: 3, orb: 1.5, eyes: 2.1, staff: [-11, 30, 8, 0], ba: GRIP(-11, 30) },
+      { bow: 2.5, orb: 1.2, eyes: 1.9, staff: [-11, 30, 6, 0], ba: GRIP(-11, 30) },
+      { bow: 1.5, orb: 0.9, eyes: 1.6, staff: [-11, 30, 3, 0], ba: GRIP(-11, 30) },
+      { bow: 0.5, orb: 0.6, eyes: 1.3, staff: [-11, 30, 0, 0], ba: GRIP(-11, 30) }
+    ],
+    // Ofrenda Oscura: it holds its palm up and a dark orb of the abyss grows over it, pulsing; on frame 7 it thrusts the
+    // palm out and the orb flies at the hero
+    offering: [
+      { bow: 0.5, open: 0.6, eyes: 1.2 },
+      { bow: 0, open: 1, eyes: 1.4, fa: SL([[3, SH - 1], [6, SH - 4], [9, SH - 3], [11, SH]], WF, 1, [0, -0.4]) },
+      { bow: -1, open: 1, eyes: 1.6, orb: 0.8, fa: SL([[3, SH - 1], [6, SH - 3], [9, SH - 2], [11, SH + 1]], WF) },
+      { bow: -1, open: 1, eyes: 1.7, orb: 0.9, fa: SL([[3, SH - 1], [6, SH - 3], [9, SH - 2], [11, SH + 1.5]], WF) },
+      { bow: -1.5, open: 1, eyes: 1.8, orb: 1, fa: SL([[3, SH - 1], [6, SH - 3], [9, SH - 2], [11, SH + 1]], WF) },
+      { bow: -1.5, open: 1, eyes: 1.9, orb: 1.1, fa: SL([[3, SH - 1], [6, SH - 3], [9, SH - 2], [11, SH + 1.5]], WF) },
+      { bow: -1, open: 1, eyes: 2, orb: 1.2, fa: SL([[3, SH - 1], [6, SH - 3], [9, SH - 2], [11, SH + 1]], WF) },
+      { x: -3, bow: 5, sway: -0.6, open: 1, eyes: 2.1, orb: 1.4, fa: PALM_OUT },
+      { x: -3, bow: 5, sway: -0.7, open: 1, eyes: 1.9, orb: 1.1, fa: PALM_OUT },
+      { x: -2, bow: 3, open: 0.7, eyes: 1.5, orb: 0.8, fa: SL([[3, SH - 1], [7, SH - 4], [10, SH - 7], [13, SH - 9]], WF) },
+      { x: -1, bow: 1, open: 0.5, eyes: 1.2, orb: 0.6, fa: SL([[3, SH - 1], [6, SH - 7], [9, SH - 11], [12, SH - 13]], WF) }
+    ],
+    // Bendición del Abismo / Ascensión: it raises its palm high and rises a little off the floor while the abyss light
+    // pours down round it; then it settles
+    cast: [
+      { bow: 0, open: 0.6, eyes: 1.2 },
+      { sink: -1, bow: -1, open: 1, eyes: 1.4, orb: 0.8, fa: SL([[3, SH - 1], [4, SH + 3], [5, SH + 7], [5, SH + 10]], WF, 1.1, [0.4, -0.6]) },
+      { sink: -3, bow: -2, open: 1, eyes: 1.6, orb: 1, fa: SL([[3, SH - 1], [4, SH + 4], [5, SH + 9], [5, SH + 13]], WF, 1.1) },
+      { sink: -5, bow: -2, open: 1, eyes: 1.8, orb: 1.2, fa: SL([[3, SH - 1], [4, SH + 5], [5, SH + 10], [5, SH + 15]], WF, 1.1) },
+      { sink: -6, bow: -2, open: 1, eyes: 2, orb: 1.3, sway: 0.3, fa: SL([[3, SH - 1], [4, SH + 5], [5, SH + 10], [5, SH + 15.5]], WF, 1.1) },
+      { sink: -6, bow: -2, open: 1, eyes: 2.1, orb: 1.4, sway: 0.5, fa: SL([[3, SH - 1], [4, SH + 5], [5, SH + 10], [5, SH + 15.5]], WF, 1.1) },
+      { sink: -6, bow: -2, open: 1, eyes: 2.1, orb: 1.4, sway: 0.4, fa: SL([[3, SH - 1], [4, SH + 5], [5, SH + 10], [5, SH + 15.5]], WF, 1.1) },
+      { sink: -6, bow: -2, open: 1, eyes: 2, orb: 1.3, sway: 0.2, fa: SL([[3, SH - 1], [4, SH + 5], [5, SH + 10], [5, SH + 15]], WF, 1.1) },
+      { sink: -4, bow: -1, open: 0.9, eyes: 1.7, orb: 1, fa: SL([[3, SH - 1], [5, SH + 1], [7, SH + 3], [9, SH + 4]], WF, 1, [0, 0.6]) },
+      { sink: -2, bow: 0, open: 0.6, eyes: 1.4, orb: 0.7, fa: SL([[3, SH - 1], [6, SH - 5], [9, SH - 9], [12, SH - 11]], WF) },
+      { sink: -0.5, bow: 0.3, open: 0.4, eyes: 1.2, orb: 0.5 }
+    ],
+    // struck: it rocks back with a flash, the staff tipping back; it straightens
+    hurt: [
+      { x: 3, bow: -2, sway: -0.6, flash: 0.85, eyes: 1.4, open: 0.9, staff: [-11, 30, -6, 0], fa: SL([[3, SH - 1], [5, SH - 6], [7, SH - 9], [9, SH - 9]], WF) },
+      { x: 4, bow: -2, sway: -0.4, flash: 0.4, eyes: 1.3, open: 0.8, staff: [-11, 30, -5, 0], fa: SL([[3, SH - 1], [5, SH - 6], [8, SH - 10], [10, SH - 11]], WF) },
+      { x: 3, bow: -1, sway: -0.1, flash: 0.12, staff: [-11, 30, -4, 0] },
+      { x: 2, bow: 0, sway: 0.1, staff: [-11, 30, -3, 0] },
+      { x: 1, bow: 0.2, staff: [-11, 30, -2.5, 0] },
+      { x: 0.5, bow: 0.1, staff: [-11, 30, -2, 0] }
+    ],
+    // the death: struck, it reels, the orb goes dark and its staff tips over, it sinks down into its robes and comes apart
+    // from the floor up
+    death: [
+      { x: 3, bow: -2, sway: -0.6, flash: 0.9, eyes: 1.4, staff: [-11, 30, -6, 0] },
+      { x: 4, bow: -4, sway: -0.8, flash: 0.3, eyes: 1.2, orb: 0.3, staff: [-11, 30, -8, 0], fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 13], [5, SH - 17]], WF, 1.2) },
+      { x: 4, sink: 3, bow: 2, sway: -0.2, eyes: 0.9, orb: 0.1, staff: [-11, 27, 10, 0], ba: GRIP(-11, 27), fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 14], [4, SH - 18]], WF, 1.2) },
+      { x: 4, sink: 7, bow: 6, sway: 0.2, eyes: 0.6, orb: 0, staff: [-11, 23, 22, 0], ba: GRIP(-11, 23), fa: SL([[3, SH - 1], [5, SH - 8], [6, SH - 14], [6, SH - 18]], WF, 1.2) },
+      { x: 4, sink: 11, bow: 10, sway: 0.4, eyes: 0.4, orb: 0, staff: [-11, 19, 36, 0], ba: GRIP(-11, 19), fa: SL([[3, SH - 1], [6, SH - 8], [8, SH - 13], [9, SH - 16]], WF, 1.2) },
+      { x: 4, sink: 14, bow: 13, sway: 0.4, eyes: 0.2, orb: 0, staff: [-11, 16, 48, 0], ba: GRIP(-11, 16), fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2) },
+      { x: 4, sink: 16, bow: 15, sway: 0.3, eyes: 0, orb: 0, staff: [-11, 14, 56, 0], ba: GRIP(-11, 14), fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2) }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['flames', 11, false], ['call', 11, false], ['offering', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, FLAMES = [4, 7], CALL = 6, OFFER = 7;
+  const SPARK = { hot: ABYSS[4], col: ABYSS[3], dark: ABYSS[1], light: LA, gain: 0.7, grav: -0.03 };
+  const bolt = (c, g, x, y, px) => { const S = R.spine([[x, y], [x + 4, y], [x + 8, y], [px, y]], t => lerp(3, 0.5, t), 20);
+    S.forEach(s => { for (let yy = Math.floor(s.y - s.r); yy <= s.y + s.r; yy++) for (let xx = Math.floor(s.x - s.r); xx <= s.x + s.r; xx++) { if (Math.hypot(xx + 0.5 - s.x, yy + 0.5 - s.y) > s.r) continue; putPx(c, xx + 0.5, yy + 0.5, s.t < 0.3 ? ABYSS[4] : ABYSS[3]); addPx(g, xx + 0.5, yy + 0.5, LA, 0.8 * (1 - s.t)); } }); };
+  function darkOrb(c, g, x, y, r, t) {
+    for (let yy = Math.floor(y - r - 1); yy <= y + r + 1; yy++) for (let xx = Math.floor(x - r - 1); xx <= x + r + 1; xx++) {
+      const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y) / r; if (d > 1) continue;
+      putPx(c, xx + 0.5, yy + 0.5, d > 0.8 ? ABYSS[3] : d > 0.45 ? ABYSS[1] : K.void1); addPx(g, xx + 0.5, yy + 0.5, LA, d > 0.8 ? 0.8 : 0.2);
+    }
+  }
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'call' && f >= CALL) R.hole(c, F.gx - 56, 22, [1, 1, 0.9, 0.7, 0.4][f - CALL] || 0, { lip: ABYSS[3], dark: ABYSS[0] });
     paint(c, g, F, t);
-    if (name === 'attack') { abyssFlame(c, g, F.hand[0] - 2, F.hand[1] - 2, t, 1, 14); R.star4(c, g, F.orb[0], F.orb[1], 6, AX); }
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])).hand;
+      if (f === 3) abyssFlame(c, g, F.hand[0] - 2, F.hand[1] - 1, t, 0.6, 8);
+      if (f >= STRIKE && f <= STRIKE + 2) { const hx = S[0] - 4 - (f - STRIKE) * 26; bolt(c, g, hx, S[1], hx + 16); }
+      if (f === STRIKE) R.star4(c, g, S[0] - 4, S[1], 6, AX);
+      R.sparks(c, g, S[0] - 4, S[1], f - STRIKE + 0.6, 21, 8, 2.0, Math.PI, 0.9, SPARK);
+    } else if (name === 'flames') {
+      if (f >= 2 && f <= 8) abyssFlame(c, g, F.hand[0] - 2, F.hand[1] - 2, t + f * 0.05, 0.8, 10);
+      FLAMES.forEach((sf, j) => {
+        const S = figure(withP(IDLE, POSES.flames[sf])).hand;
+        if (f >= sf && f <= sf + 2) for (let k = 0; k < 3; k++) abyssFlame(c, g, S[0] - 14 - k * 12 - (f - sf) * 8, GROUND - 2 - (f - sf) * 0, t + k * 0.3, 1 - (f - sf) / 3, 16 - k * 2);
+        if (f === sf) R.star4(c, g, S[0] - 4, S[1] - 4, 6, AX);
+        R.sparks(c, g, S[0] - 4, S[1] - 2, f - sf + 0.6, 23 + j, 9, 2.0, Math.PI * 1.1, 0.6, SPARK);
+      });
+      if (f >= 2 && f <= 8) R.star4(c, g, F.orb[0], F.orb[1], 3 + (f % 2) * 2, AX);
+    } else if (name === 'call') {
+      if (f >= 2 && f <= 5) R.star4(c, g, F.orb[0], F.orb[1], 4 + (f % 2) * 2, AX);
+      if (f === CALL) { R.star4(c, g, F.staffFoot[0], F.staffFoot[1] - 2, 7, AX); R.ring(c, g, F.staffFoot[0], GROUND - 2, 16, 1, 4, { col: ABYSS[3], light: LA, gain: 0.8, above: true }); }
+      if (f >= CALL) { for (let k = 0; k < 3; k++) abyssFlame(c, g, F.gx - 64 + k * 8, GROUND - 2, t + k * 0.4, [1, 0.9, 0.7, 0.45, 0.2][f - CALL] || 0, 14 - k * 2); R.motes(c, g, frac((f - CALL) / 5), 33, 8, [F.gx - 78, GROUND - 40, F.gx - 34, GROUND - 2], { cols: [ABYSS[3], ABYSS[4]], lights: [LA, LA], gain: 0.6 }); }
+    } else if (name === 'offering') {
+      if (f >= 1 && f < OFFER) { const r = 1.5 + f * 0.9; darkOrb(c, g, F.hand[0] - 1, F.hand[1] - 5 - r, r, t); if (f % 2) R.star4(c, g, F.hand[0] - 1, F.hand[1] - 5 - 2 * r, 3, AX); }
+      if (f >= OFFER && f <= OFFER + 2) { const S = figure(withP(IDLE, POSES.offering[OFFER])).hand, x = S[0] - 10 - (f - OFFER) * 24; darkOrb(c, g, x, S[1] - 2, 6, t); R.speedLines(c, g, x + 8, S[1] - 2, -1, 0, 1, 41 + f, { cols: [ABYSS[3], ABYSS[2]], light: LA, count: 5, spread: 5 }); }
+      if (f === OFFER) R.star4(c, g, F.hand[0] - 6, F.hand[1], 7, AX);
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 8) { R.motes(c, g, frac((f - 2) / 7), 35, 14, [F.gx - 30, F.base - 90, F.gx + 26, F.base], { cols: [ABYSS[3], ABYSS[4]], lights: [LA, LA], gain: 0.6 }); R.ring(c, g, F.gx, GROUND - 2, 20 + ((f - 2) % 3) * 8, 0.8, 4 + ((f - 2) % 3) * 1.5, { col: ABYSS[3], light: LA, gain: 0.6, above: true }); }
+      if (f === 4) R.star4(c, g, F.hand[0], F.hand[1] - 6, 7, AX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 6, AX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.0, -0.3, 0.9, SPARK);
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 51, 10, [F.gx - 30, GROUND - 40, F.gx + 30, GROUND - 2], { cols: [ABYSS[3], ABYSS[2]], lights: [LA, LA], gain: 0.45 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { ceremonial_dagger: 'attack', abyss_punish: 'attack', abyss_flames: 'flames', abyss_call: 'call', dark_offering: 'offering', abyss_blessing: 'cast', ascension: 'cast', vengeance: 'cast' }, boss: true, elite: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.hand }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, flames: { strikes: FLAMES }, call: { strikes: [CALL] }, offering: { strikes: [OFFER] } },
+    META: { moves: { ceremonial_dagger: 'attack', abyss_punish: 'attack', abyss_flames: 'flames', abyss_call: 'call', dark_offering: 'offering', abyss_blessing: 'cast', ascension: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.hand }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: erguido junto a su báculo, con la palma tendida; el orbe del abismo late, las runas de la estola se encienden y se apagan.'],
-      attack: ['Llamas del Abismo (pose de prueba)', 'Alza el báculo y tiende la palma: el fuego del abismo prende en ella y en el orbe.'] },
-    extra: { TESTS: [['llamas', 'attack', 0]], SHADOW_RX: 16 }
+      attack: ['Castigo del Abismo', 'Echa la palma atrás y la tiende hacia el héroe: un rayo de fuego del abismo sale de ella en el fotograma 5.'],
+      flames: ['Llamas del Abismo', 'Alza el báculo y tiende la palma: el fuego del abismo brota hacia el héroe dos veces (fotogramas 5 y 8).'],
+      call: ['Llamada del Abismo', 'Levanta el báculo del suelo, muy alto, y clava el pie; delante se abre una grieta del abismo (fotograma 7).'],
+      offering: ['Ofrenda Oscura', 'Sostiene la palma hacia arriba y sobre ella crece un orbe oscuro del abismo que late; en el fotograma 8 la tiende y el orbe vuela hacia el héroe.'],
+      cast: ['Bendición del Abismo', 'Alza la palma y se eleva un poco del suelo mientras la luz del abismo cae a su alrededor; luego se posa.'],
+      hurt: ['Daño', 'Se balancea hacia atrás con un destello y el báculo se inclina; se endereza.'],
+      death: ['Muerte', 'Se tambalea, el orbe se apaga y el báculo se cae, se hunde en sus ropas y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 16 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

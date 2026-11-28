@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Condesa Carmesí</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -48,7 +47,7 @@
   const WAIST = 30, SH = 45, HC = 54;
   function figure(p) {
     const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
-    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const gx = ROOT_X + p.x, base = GROUND - 1 + Math.round((p.sink || 0) * Z);   // sink: sinking into her gown as she dies
     const fwd = d => p.bow * Math.pow(clamp01(d / (HC + 6)), 1.5);
     const cxAt = d => gx - fwd(d) * Z;
     const yAt = d => base - d * Z;
@@ -145,8 +144,14 @@
         putPx(c, ex + dx, ey + dy, j === 0 ? (ek > 1.4 ? BLOOD[4] : BLOOD[3]) : RAMP.hair[1]); if (j === 0 && ek > 0.02) addPx(g, ex + dx, ey + dy, LB, 0.9 * ek * (k ? 0.7 : 1));
       });
     });
-    const [mx, my] = F.mouth;
-    if (lab[idx(mx, my)] === L_.SKIN) { putPx(c, mx, my, BLOOD[1]); putPx(c, mx + 1, my, BLOOD[1]); }
+    const [mx, my] = F.mouth, mo = p.mouth || 0;
+    if (lab[idx(mx, my)] === L_.SKIN) {
+      putPx(c, mx, my, BLOOD[1]); putPx(c, mx + 1, my, BLOOD[1]);
+      if (mo > 0.3) {   // the mouth open: dark inside, two white fangs
+        putPx(c, mx, my + 1, BLOOD[0]); putPx(c, mx + 1, my + 1, BLOOD[0]); if (mo > 0.6) { putPx(c, mx - 1, my, BLOOD[1]); putPx(c, mx, my + 2, BLOOD[0]); }
+        putPx(c, mx, my + (mo > 0.6 ? 1 : 0.5), K.white); putPx(c, mx + 1, my + (mo > 0.6 ? 1 : 0.5), K.white);
+      }
+    }
     if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, BLOOD[0], BLOOD[1], LB, 0.5);
     R.flash(c, m, p.flash);
     return m;
@@ -154,31 +159,166 @@
   // ---------------------------------------------------------------------------------------------- the frames
   const withP = (p, o) => Object.assign({}, p, o);
   const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
-  IDLE.fa = SL([[3, SH - 1], [5, SH - 8], [7, SH - 13], [9, SH - 16]], [2.6, 2.2, 3.0]);
-  IDLE.ba = SL([[-2, SH - 1], [-4, SH - 8], [-4, SH - 13], [-3, SH - 17]], [2.4, 2.2, 2.8]);
+  const WF = [2.6, 2.2, 3.0], WB = [2.4, 2.2, 2.8];
+  IDLE.fa = SL([[3, SH - 1], [5, SH - 8], [7, SH - 13], [9, SH - 16]], WF);
+  IDLE.ba = SL([[-2, SH - 1], [-4, SH - 8], [-4, SH - 13], [-3, SH - 17]], WB);
+  const CURL = [[-0.6, 0.9], [-0.2, 1.0], [0.2, 1.1], [0.6, 1.2]], SPREAD = [[-0.7, 0.3], [-0.25, 0.35], [0.2, 0.4], [0.65, 0.5]];
   function idlePose(t, f) {
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { bow: 0.6 * s, sway: 0.25 * Math.sin(a - 1), spread: 0.3 + 0.1 * Math.sin(a - 0.6), hd: [0, Math.round(0.6 * s * 2) / 2], eyes: 1 + 0.25 * Math.sin(a * 3),
-      fa: SL([[3, SH - 1], [5, SH - 8], [7, SH - 13 + 0.5 * s], [9, SH - 16 + 0.7 * s]], [2.6, 2.2, 3.0], 1, [0, -0.4 * Math.sin(a - 0.8)]),
+      fa: SL([[3, SH - 1], [5, SH - 8], [7, SH - 13 + 0.5 * s], [9, SH - 16 + 0.7 * s]], WF, 1, [0, -0.4 * Math.sin(a - 0.8)]),
       nails: [[-0.6, 0.6 + 0.1 * s], [-0.2, 0.7], [0.2, 0.8 - 0.1 * s], [0.6, 0.9]] });
   }
+  const OUT = (x, bow, sway, spread, eyes, fa, nails = SPREAD, o = {}) => Object.assign({ x, bow, sway, spread, eyes, fa, nails }, o);
+  // Every action frame is its own drawing: the lean, the skirt's swing, the cape's spread, the head, both sleeves (spine,
+  // widths, sag, drag), each nail and the mouth are written for that frame.
   const POSES = {
-    // test pose: Beso Carmesí, she sweeps at the hero with the cape flying open, the hand reaching with the nails spread
-    attack: [{ x: -4, bow: 7, sway: -0.9, spread: 1, hd: [0.5, 0.5], eyes: 1.8, fa: SL([[3, SH - 1], [8, SH - 2], [13, SH - 2], [18, SH - 1]], [2.5, 2.1, 2.8], 0.4, [-1.5, 1]),
-      ba: SL([[-2, SH - 1], [-5, SH - 4], [-8, SH - 6], [-10, SH - 5]], [2.4, 2.2, 2.8]), nails: [[-0.7, 0.3], [-0.25, 0.35], [0.2, 0.4], [0.65, 0.5]] }]
+    // Beso Carmesí: she sweeps at the hero with the cape flying open and rakes her nails across them on frame 4
+    attack: [
+      OUT(0, 1, 0, 0.4, 1.3, SL([[3, SH - 1], [3, SH - 4], [2, SH - 6], [1, SH - 6]], WF), CURL),
+      OUT(0, -1, 0.3, 0.6, 1.5, SL([[3, SH - 1], [2, SH - 1], [0, SH + 2], [-1, SH + 4]], WF, 1.1, [0.5, -0.5]), CURL),
+      OUT(-2, 3, -0.4, 0.8, 1.6, SL([[3, SH - 1], [7, SH - 1], [11, SH - 1], [15, SH]], WF, 0.6, [-1, 0.5])),
+      OUT(-4, 7, -0.9, 1, 1.8, SL([[3, SH - 1], [8, SH - 2], [13, SH - 2], [18, SH - 1]], [2.5, 2.1, 2.8], 0.4, [-1.5, 1])),
+      OUT(-5, 8, -1, 1, 1.9, SL([[3, SH - 1], [9, SH - 3], [14, SH - 4], [19, SH - 4]], [2.5, 2.1, 2.8], 0.5, [-0.5, 0.8])),
+      OUT(-5, 8, -0.9, 0.9, 1.8, SL([[3, SH - 1], [9, SH - 4], [13, SH - 6], [17, SH - 8]], WF, 0.8, [0.6, -0.2])),
+      OUT(-3, 5, -0.5, 0.7, 1.5, SL([[3, SH - 1], [7, SH - 6], [10, SH - 10], [12, SH - 12]], WF, 1, [0.6, -0.4]), CURL),
+      OUT(-2, 3, -0.2, 0.5, 1.3, SL([[3, SH - 1], [6, SH - 7], [8, SH - 12], [10, SH - 15]], WF), CURL),
+      OUT(-1, 1, 0, 0.35, 1.1, SL([[3, SH - 1], [5, SH - 8], [7, SH - 13], [9, SH - 16]], WF), CURL)
+    ],
+    // Corte Sangrante: a slash of the nails down across the hero (frame 3) and a backhand up across again (6)
+    cuts: [
+      OUT(0, 1, 0, 0.4, 1.3, SL([[3, SH - 1], [4, SH + 3], [4, SH + 7], [3, SH + 10]], WF, 1.1), CURL),
+      OUT(0, 0, 0.2, 0.5, 1.5, SL([[3, SH - 1], [4, SH + 4], [5, SH + 8], [5, SH + 12]], WF, 1.1, [0.4, -0.6]), CURL),
+      OUT(-3, 5, -0.5, 0.8, 1.7, SL([[3, SH - 1], [8, SH + 1], [12, SH], [16, SH - 2]], [2.5, 2.1, 2.8], 0.4, [-1.5, 1.2])),
+      OUT(-4, 7, -0.8, 1, 1.9, SL([[3, SH - 1], [8, SH - 4], [12, SH - 9], [14, SH - 13]], WF, 0.6, [-0.5, 1])),
+      OUT(-4, 6, -0.7, 0.9, 1.8, SL([[3, SH - 1], [7, SH - 6], [9, SH - 12], [10, SH - 16]], WF, 0.9, [0.5, 0])),
+      OUT(-4, 7, -0.8, 0.9, 1.8, SL([[3, SH - 1], [8, SH - 5], [13, SH - 6], [17, SH - 5]], [2.5, 2.1, 2.8], 0.5, [-1, -0.5])),
+      OUT(-5, 8, -1, 1, 2, SL([[3, SH - 1], [8, SH], [13, SH + 3], [16, SH + 7]], [2.5, 2.1, 2.8], 0.5, [-0.5, -1])),
+      OUT(-4, 6, -0.6, 0.8, 1.7, SL([[3, SH - 1], [6, SH + 1], [9, SH + 3], [11, SH + 5]], WF, 0.9, [0.6, 0])),
+      OUT(-2, 3, -0.3, 0.6, 1.4, SL([[3, SH - 1], [5, SH - 4], [8, SH - 7], [10, SH - 9]], WF), CURL),
+      OUT(-1, 1, 0, 0.4, 1.2, SL([[3, SH - 1], [5, SH - 7], [7, SH - 12], [9, SH - 15]], WF), CURL)
+    ],
+    // Mordisco Carmesí: she rises, then lunges at the hero's throat with the cape flung open and her fangs bared, bites
+    // on frame 5 and drinks; she lets go and draws herself up again
+    bite: [
+      OUT(0, 2, 0, 0.2, 1.4, IDLE.fa, CURL),
+      OUT(0, 1, 0.4, 0, 1.6, SL([[3, SH - 1], [4, SH - 6], [5, SH - 10], [5, SH - 13]], WF), CURL, { hd: [0, -1] }),
+      OUT(-2, 5, -0.2, 0.3, 1.8, SL([[3, SH - 1], [6, SH - 4], [9, SH - 6], [11, SH - 7]], WF), CURL, { mouth: 0.5 }),
+      OUT(-5, 9, -0.8, 0.8, 1.9, SL([[3, SH - 1], [8, SH - 2], [12, SH - 3], [15, SH - 3]], WF, 0.6), SPREAD, { hd: [1.5, 1], mouth: 1 }),
+      OUT(-7, 12, -1, 1, 2, SL([[3, SH - 1], [8, SH - 2], [12, SH - 3], [15, SH - 3]], WF, 0.6), SPREAD, { hd: [2, 2], mouth: 1 }),
+      OUT(-7, 12, -1, 1, 2.1, SL([[3, SH - 1], [8, SH - 3], [12, SH - 4], [15, SH - 5]], WF, 0.7), CURL, { hd: [2, 2.5], mouth: 0.4 }),
+      OUT(-7, 12, -0.9, 1, 2.1, SL([[3, SH - 1], [8, SH - 3], [12, SH - 4], [15, SH - 5]], WF, 0.7), CURL, { hd: [2, 2.5], mouth: 0.3 }),
+      OUT(-5, 9, -0.6, 0.8, 1.8, SL([[3, SH - 1], [7, SH - 5], [10, SH - 8], [12, SH - 10]], WF), CURL, { hd: [1, 1.5], mouth: 0.6 }),
+      OUT(-3, 5, -0.3, 0.6, 1.5, SL([[3, SH - 1], [6, SH - 7], [8, SH - 11], [9, SH - 14]], WF), CURL, { hd: [0.5, 1], mouth: 0.3 }),
+      OUT(-1, 2, 0, 0.4, 1.2, IDLE.fa, CURL, { mouth: 0 })
+    ],
+    // Hambre Eterna: she flings her arms wide and the cape opens behind her like wings, her eyes blazing, while a mist of
+    // blood boils up round her
+    hunger: [
+      OUT(0, 0, 0, 0.4, 1.3, IDLE.fa, CURL),
+      OUT(0, -1, 0.2, 0.8, 1.6, SL([[3, SH - 1], [6, SH + 1], [9, SH + 3], [12, SH + 4]], WF, 1, [0, -0.6]), SPREAD, { ba: SL([[-2, SH - 1], [-6, SH + 1], [-9, SH + 3], [-12, SH + 4]], WB) }),
+      OUT(0, -2, 0.3, 1.2, 1.8, SL([[3, SH - 1], [6, SH + 2], [10, SH + 5], [13, SH + 7]], WF, 1, [0, -0.6]), SPREAD, { ba: SL([[-2, SH - 1], [-6, SH + 2], [-10, SH + 5], [-13, SH + 7]], WB), hd: [0, -1] }),
+      OUT(0, -2, 0.4, 1.6, 2, SL([[3, SH - 1], [6, SH + 2], [10, SH + 6], [13, SH + 9]], WF), SPREAD, { ba: SL([[-2, SH - 1], [-6, SH + 2], [-10, SH + 6], [-13, SH + 9]], WB), hd: [0, -1.5], mouth: 1 }),
+      OUT(0, -2, 0.2, 1.7, 2.2, SL([[3, SH - 1], [6, SH + 2], [10, SH + 6], [13, SH + 9.5]], WF), SPREAD, { ba: SL([[-2, SH - 1], [-6, SH + 2], [-10, SH + 6], [-13, SH + 9.5]], WB), hd: [0, -1.5], mouth: 1 }),
+      OUT(0, -2, 0.5, 1.6, 2.2, SL([[3, SH - 1], [6, SH + 2], [10, SH + 6], [13, SH + 9]], WF), SPREAD, { ba: SL([[-2, SH - 1], [-6, SH + 2], [-10, SH + 6], [-13, SH + 9]], WB), hd: [0, -1.5], mouth: 1 }),
+      OUT(0, -2, 0.2, 1.7, 2.2, SL([[3, SH - 1], [6, SH + 2], [10, SH + 6], [13, SH + 9.5]], WF), SPREAD, { ba: SL([[-2, SH - 1], [-6, SH + 2], [-10, SH + 6], [-13, SH + 9.5]], WB), hd: [0, -1.5], mouth: 0.8 }),
+      OUT(0, -2, 0.4, 1.6, 2, SL([[3, SH - 1], [6, SH + 2], [10, SH + 6], [13, SH + 9]], WF), SPREAD, { ba: SL([[-2, SH - 1], [-6, SH + 2], [-10, SH + 6], [-13, SH + 9]], WB), hd: [0, -1], mouth: 0.6 }),
+      OUT(0, -1, 0.2, 1.2, 1.7, SL([[3, SH - 1], [6, SH], [9, SH], [12, SH - 1]], WF, 1, [0, 0.6]), CURL, { ba: SL([[-2, SH - 1], [-6, SH - 1], [-9, SH - 2], [-11, SH - 4]], WB) }),
+      OUT(0, 0, 0.1, 0.7, 1.4, SL([[3, SH - 1], [5, SH - 6], [7, SH - 10], [9, SH - 13]], WF), CURL),
+      OUT(0, 0.3, 0, 0.4, 1.2, IDLE.fa, CURL)
+    ],
+    // Velo de Niebla: she bows her head and draws the cape round herself while a red mist rises out of the floor and
+    // wraps her, then lifts again
+    cast: [
+      OUT(0, 1, 0, 0.3, 1.1, IDLE.fa, CURL),
+      OUT(0, 2, 0.1, 0.2, 0.9, SL([[3, SH - 1], [4, SH - 5], [3, SH - 7], [1, SH - 6]], WF), CURL, { hd: [0, 0.5] }),
+      OUT(0, 3, 0.2, 0.1, 0.7, SL([[3, SH - 1], [4, SH - 5], [2, SH - 7], [0, SH - 6]], WF), CURL, { hd: [0, 1] }),
+      OUT(0, 4, 0.2, 0.05, 0.6, SL([[3, SH - 1], [4, SH - 5], [2, SH - 7], [0, SH - 6]], WF), CURL, { hd: [0, 1] }),
+      OUT(0, 4, 0.3, 0.05, 0.6, SL([[3, SH - 1], [4, SH - 5], [2, SH - 7], [0, SH - 6]], WF), CURL, { hd: [0, 1] }),
+      OUT(0, 4, 0.2, 0.05, 0.7, SL([[3, SH - 1], [4, SH - 5], [2, SH - 7], [0, SH - 6]], WF), CURL, { hd: [0, 1] }),
+      OUT(0, 4, 0.3, 0.05, 0.8, SL([[3, SH - 1], [4, SH - 5], [2, SH - 7], [0, SH - 6]], WF), CURL, { hd: [0, 1] }),
+      OUT(0, 3, 0.2, 0.1, 1.2, SL([[3, SH - 1], [4, SH - 5], [3, SH - 7], [1, SH - 6]], WF), CURL, { hd: [0, 0.5] }),
+      OUT(0, 1, 0.1, 0.25, 1.6, SL([[3, SH - 1], [5, SH - 6], [7, SH - 10], [8, SH - 12]], WF), CURL),
+      OUT(0, 0, 0, 0.35, 1.4, IDLE.fa, CURL),
+      OUT(0, 0.2, 0, 0.3, 1.2, IDLE.fa, CURL)
+    ],
+    // struck: she reels back with a flash, the cape flaring; she draws herself up
+    hurt: [
+      OUT(3, -2, -0.6, 0.6, 1.4, SL([[3, SH - 1], [4, SH - 6], [6, SH - 9], [8, SH - 10]], WF), CURL, { flash: 0.85, hd: [-0.5, -1] }),
+      OUT(4, -2, -0.4, 0.5, 1.3, SL([[3, SH - 1], [4, SH - 7], [6, SH - 10], [8, SH - 12]], WF), CURL, { flash: 0.4, hd: [-0.5, -0.5] }),
+      OUT(3, -1, -0.1, 0.4, 1.1, IDLE.fa, CURL, { flash: 0.12 }),
+      OUT(2, 0, 0.1, 0.35, 1, IDLE.fa, CURL),
+      OUT(1, 0.2, 0, 0.3, 1, IDLE.fa, CURL),
+      OUT(0.5, 0.1, 0, 0.3, 1, IDLE.fa, CURL)
+    ],
+    // the death: struck, she shrieks with the cape flung wide, then sags and sinks down into the folds of her gown and cape
+    // and comes apart into ash from the floor up
+    death: [
+      OUT(3, -2, -0.6, 0.7, 1.5, IDLE.fa, CURL, { flash: 0.9, hd: [-0.5, -1] }),
+      OUT(4, -4, -0.8, 1.3, 1.3, SL([[3, SH - 1], [6, SH + 1], [9, SH + 3], [12, SH + 4]], WF), SPREAD, { flash: 0.3, hd: [-1, -1.5], mouth: 1 }),
+      OUT(4, 2, -0.2, 1, 1, SL([[3, SH - 1], [4, SH - 8], [5, SH - 13], [5, SH - 17]], WF, 1.2), CURL, { sink: 3, mouth: 0.6 }),
+      OUT(4, 6, 0.2, 0.7, 0.7, SL([[3, SH - 1], [5, SH - 8], [6, SH - 14], [6, SH - 18]], WF, 1.2), CURL, { sink: 7, hd: [0, 1] }),
+      OUT(4, 10, 0.4, 0.5, 0.45, SL([[3, SH - 1], [6, SH - 8], [8, SH - 13], [9, SH - 16]], WF, 1.2), CURL, { sink: 11, hd: [0, 1.5] }),
+      OUT(4, 13, 0.4, 0.4, 0.2, SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2), CURL, { sink: 14, hd: [0, 2] }),
+      OUT(4, 15, 0.3, 0.4, 0, SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2), CURL, { sink: 16, hd: [0, 2] })
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['cuts', 11, false], ['bite', 11, false], ['hunger', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, CUTS = [3, 6], BITE = 5;
+  const DROPS = { cols: [BLOOD[0], BLOOD[1], BLOOD[2]], light: LB, gain: 0.4 };
+  const MIST = { lo: BLOOD[0], hi: BLOOD[1], light: LB, gain: 0.25, rise: 0.8, spread: 8 };
+  const rake = (c, g, H, a0, a1, k = 1) => R.crescent(c, g, H[0] + 4, H[1], 13, a0, a1, 0, 1, k, { cols: [BLOOD[1], BLOOD[2], BLOOD[3]], light: LB, w: 1.8 });
   function draw(name, f, p, F, c, g, t) {
+    if ((name === 'cast' && f >= 1 && f <= 9) || (name === 'hunger' && f >= 2 && f <= 8)) {   // the mist behind her
+      for (let j = 0; j < 3; j++) R.puffs(c, g, F.gx + 10 - j * 14, GROUND - 2, ((f + j * 2) % 6) + 1, 0.9, 91 + j * 7 + (f >> 1), 5, MIST);
+    }
     paint(c, g, F, t);
-    if (name === 'attack') { R.puffs(c, g, F.hand[0] - 6, F.hand[1] + 2, 3, 0.8, 11, 5, { lo: BLOOD[0], hi: BLOOD[1], light: LB, gain: 0.25, rise: 0.4, spread: 6 }); R.star4(c, g, F.tips[1][0], F.tips[1][1], 4, BX); }
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE]));
+      if (f === 3) R.speedLines(c, g, F.hand[0] + 8, F.hand[1], -1, 0, 1, 11, { cols: [BLOOD[3], K.steel3], light: LB, count: 5, spread: 6 });
+      if (f === STRIKE) { rake(c, g, S.hand, Math.PI * 1.3, Math.PI * 0.7); R.star4(c, g, S.tips[1][0], S.tips[1][1], 5, BX); }
+      R.drops(c, g, S.tips[1][0], S.tips[1][1], f - STRIKE, 21, 7, DROPS);
+    } else if (name === 'cuts') {
+      CUTS.forEach((sf, j) => {
+        const S = figure(withP(IDLE, POSES.cuts[sf]));
+        if (f === sf) { rake(c, g, S.hand, j ? Math.PI * 0.75 : Math.PI * 1.35, j ? Math.PI * 1.3 : Math.PI * 0.7); R.star4(c, g, S.tips[1][0], S.tips[1][1], 5, BX); }
+        R.drops(c, g, S.tips[1][0], S.tips[1][1], f - sf, 23 + j, 6, DROPS);
+      });
+    } else if (name === 'bite') {
+      const S = figure(withP(IDLE, POSES.bite[BITE]));
+      if (f === BITE - 1) R.bite(c, g, S.mouth[0] - 4, S.mouth[1], 1, 0.8, { cols: [BLOOD[1], BLOOD[2], BLOOD[3]], light: LB });
+      if (f === BITE) { R.bite(c, g, S.mouth[0] - 4, S.mouth[1], 1, 0.1, { cols: [BLOOD[1], BLOOD[2], BLOOD[3]], light: LB }); R.star4(c, g, S.mouth[0] - 5, S.mouth[1], 5, BX); }
+      if (f >= BITE && f <= BITE + 2) for (let k = 0; k < 4; k++) { const u = frac((f - BITE) / 3 + k / 4), x = S.mouth[0] - 10 + u * 8, y = S.mouth[1] + Math.sin(u * 6 + k) * 1.5; putPx(c, x, y, BLOOD[3]); addPx(g, x, y, LB, 0.7 * (1 - u)); }
+      R.drops(c, g, S.mouth[0] - 4, S.mouth[1] + 2, f - BITE - 2, 25, 6, DROPS);
+    } else if (name === 'hunger') {
+      if (f === 3) R.star4(c, g, F.eyes[0][0], F.eyes[0][1], 6, BX);
+      if (f >= 3 && f <= 8) { R.motes(c, g, frac((f - 3) / 6), 31, 12, [F.gx - 40, F.base - 80, F.gx + 30, F.base - 4], { cols: [BLOOD[3], BLOOD[2]], lights: [LB, LB], gain: 0.6 }); R.arcs(c, g, F.mouth[0] - 4, F.mouth[1], (f - 2.6) % 3 + 0.5, { count: 2, cols: [BLOOD[4], BLOOD[3], BLOOD[2]], lights: [LB, LB] }); }
+    } else if (name === 'cast') {
+      if (f >= 3 && f <= 7) R.motes(c, g, frac((f - 3) / 5), 33, 10, [F.gx - 30, F.base - 70, F.gx + 20, F.base - 4], { cols: [BLOOD[2], BLOOD[3]], lights: [LB, LB], gain: 0.5 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, BX);
+      R.drops(c, g, h0[0], h0[1], f, 13, 8, DROPS);
+      if (name === 'death' && f === 1) R.arcs(c, g, F.mouth[0] - 4, F.mouth[1], 1, { count: 3, cols: [BLOOD[4], BLOOD[3], BLOOD[2]], lights: [LB, LB] });
+      if (name === 'death' && f >= 9) R.puffs(c, g, F.gx, GROUND - 2, (f - 8) * 1.1, 1 - (f - 9) / 8, 61 + f, 7, { lo: RAMP.cape[2], hi: RAMP.cape[4], rise: 1.2, spread: 16 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { crimson_kiss: 'attack', bleeding_cut: 'cuts', crimson_bite: 'bite', eternal_hunger: 'hunger', call_colony: 'hunger', mist_veil: 'cast', vengeance: 'cast' }, boss: true, elite: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tips[1] }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, cuts: { strikes: CUTS }, bite: { strikes: [BITE] } },
+    META: { moves: { crimson_kiss: 'attack', bleeding_cut: 'cuts', crimson_bite: 'bite', eternal_hunger: 'hunger', call_colony: 'hunger', mist_veil: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.tips[1] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: erguida, la capa entreabierta detrás; la seda del vestido brilla al mecerse, las uñas se curvan y le laten los ojos rojos.'],
-      attack: ['Beso Carmesí (pose de prueba)', 'Se lanza hacia el héroe con la capa abierta y la mano tendida, las uñas abiertas en abanico.'] },
-    extra: { TESTS: [['beso', 'attack', 0]], SHADOW_RX: 16 }
+      attack: ['Beso Carmesí', 'Se lanza hacia el héroe con la capa abierta y le pasa las uñas por encima en el fotograma 5.'],
+      cuts: ['Corte Sangrante', 'Un tajo de uñas de arriba abajo que cruza al héroe (fotograma 4) y un revés de abajo arriba (7).'],
+      bite: ['Mordisco Carmesí', 'Se alza y se lanza al cuello del héroe con la capa abierta y los colmillos fuera; muerde en el fotograma 6 y bebe; lo suelta y se vuelve a erguir.'],
+      hunger: ['Hambre Eterna', 'Abre los brazos y la capa se despliega detrás como unas alas, con los ojos encendidos, mientras una niebla de sangre hierve a su alrededor.'],
+      cast: ['Velo de Niebla', 'Inclina la cabeza y se envuelve en la capa mientras una niebla roja sube del suelo y la cubre; luego se vuelve a alzar.'],
+      hurt: ['Daño', 'Se tambalea hacia atrás con un destello y la capa al aire; se vuelve a erguir.'],
+      death: ['Muerte', 'Chilla con la capa abierta, se encoge y se hunde entre los pliegues del vestido y la capa, y se deshace en ceniza desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 16 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
