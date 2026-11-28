@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Centinela Rúnico</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -138,22 +137,123 @@
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 3 + s, hd: [0, 0.4 * s], rune: 0.5 + 0.3 * Math.sin(a * 2), fa: A([3, 12], [5 + 0.5 * s, 24 - 0.5 * s]), ba: A([-2, 12], [-1, 24 - 0.5 * s]) });
   }
+  // Every action frame is its own drawing: the sink and lean of the stone body, the head, both arms (elbow, fist and the
+  // swell of the forearm), both legs and the burn of the runes are written for that frame.
   const POSES = {
-    // test pose: Mazo Rúnico, it heaves both fists up over its head, runes blazing, before slamming them down
-    attack: [{ y: 0, lean: -6, hd: [0, -1], fa: A([2, -13], [-1, -25], 0.6), ba: A([0, -13], [4, -24], 0.6), legs: [[10, 2], [-7, 0]], rune: 1, eyes: 1.6 }]
+    // Mazo Rúnico: it heaves both fists up over its head, runes blazing, and brings them down together on the floor in
+    // front of it on frame 4 with all its weight; it straightens slowly
+    attack: [
+      { lean: 0, fa: A([3, 4], [4, -6]), ba: A([-2, 4], [0, -6]), rune: 0.7, eyes: 1.2 },
+      { lean: -4, fa: A([2, -8], [0, -18], 0.3), ba: A([-2, -8], [2, -18], 0.3), rune: 0.85, legs: [[9, 2], [-7, 0]], eyes: 1.4 },
+      { lean: -6, hd: [0, -1], fa: A([2, -13], [-1, -25], 0.6), ba: A([0, -13], [4, -24], 0.6), rune: 1, legs: [[10, 2], [-7, 0]], eyes: 1.6 },
+      { x: -4, y: 1, lean: 12, fa: A([8, -8], [16, -12], 0.6), ba: A([6, -8], [14, -12], 0.6), rune: 1, legs: [[12, 3], [-7, 0]], eyes: 1.8 },
+      { x: -6, y: 3, lean: 24, hd: [0, 1], fa: A([10, 4], [18, 14], 0.6), ba: A([8, 4], [16, 14], 0.6), rune: 1.2, legs: [[12, 4], [-7, 1]], eyes: 1.9 },
+      { x: -6, y: 3, lean: 24, hd: [0, 1], fa: A([10, 4], [18, 14.5], 0.6), ba: A([8, 4], [16, 14.5], 0.6), rune: 1.1, legs: [[12, 4], [-7, 1]], eyes: 1.8 },
+      { x: -4, y: 2, lean: 18, fa: A([8, 6], [13, 16], 0.3), ba: A([5, 6], [10, 16], 0.3), rune: 0.9, legs: [[11, 3], [-7, 1]], eyes: 1.5 },
+      { x: -2, y: 1, lean: 10, fa: A([5, 9], [8, 20]), ba: A([2, 9], [4, 20]), rune: 0.7, legs: [[9, 2], [-6, 0]], eyes: 1.3 },
+      { x: -1, lean: 5, fa: A([4, 11], [6, 23]), ba: A([-1, 11], [0, 23]), rune: 0.6, eyes: 1.1 }
+    ],
+    // Estallido Rúnico: it draws its fists apart and claps them together in front of its chest; the rune bursts out of
+    // them (frame 4), and again (frame 7)
+    burst: [
+      { fa: A([4, 8], [8, 14]), ba: A([-1, 8], [3, 14]), rune: 0.7, eyes: 1.2 },
+      { lean: -2, fa: A([6, 2], [2, -2]), ba: A([-2, 2], [-4, -2]), rune: 0.85, eyes: 1.4 },
+      { lean: -3, fa: A([7, 0], [3, -4]), ba: A([-3, 0], [-6, -4]), rune: 1, eyes: 1.6 },
+      { lean: 4, x: -1, fa: A([8, 4], [12, 4], 0.5), ba: A([4, 4], [10, 4], 0.5), rune: 1, legs: [[9, 2], [-6, 0]], eyes: 1.7 },
+      { lean: 6, x: -2, fa: A([8, 5], [13, 5], 0.6), ba: A([5, 5], [12, 5], 0.6), rune: 1.3, legs: [[10, 2], [-6, 0]], eyes: 1.9 },
+      { lean: 4, x: -1, fa: A([7, 3], [5, 0]), ba: A([-1, 3], [-3, 0]), rune: 1, eyes: 1.6 },
+      { lean: 4, x: -1, fa: A([8, 4], [12, 4], 0.5), ba: A([4, 4], [10, 4], 0.5), rune: 1.1, legs: [[9, 2], [-6, 0]], eyes: 1.7 },
+      { lean: 7, x: -3, fa: A([8, 5], [13, 5], 0.6), ba: A([5, 5], [12, 5], 0.6), rune: 1.4, legs: [[11, 3], [-6, 0]], eyes: 2 },
+      { lean: 5, x: -2, fa: A([6, 8], [9, 14]), ba: A([3, 8], [5, 14]), rune: 1, legs: [[9, 2], [-6, 0]], eyes: 1.5 },
+      { lean: 4, x: -1, fa: A([4, 10], [6, 20]), ba: A([0, 10], [1, 20]), rune: 0.7, eyes: 1.2 }
+    ],
+    // Runa de Guarda: it lifts its fist in front of it and a rune of warding draws itself in the air before it, held, then
+    // it lowers the fist
+    cast: [
+      { fa: A([4, 8], [8, 14]), rune: 0.7, eyes: 1.2 },
+      { lean: 0, fa: A([6, 2], [12, -2]), rune: 0.9, eyes: 1.4 },
+      { lean: -1, fa: A([7, -2], [14, -6]), rune: 1, eyes: 1.6 },
+      { lean: -1, fa: A([7, -2], [14, -6.5]), rune: 1.2, eyes: 1.7 },
+      { lean: -1, fa: A([7, -2], [14, -7]), rune: 1.3, eyes: 1.8 },
+      { lean: -1, fa: A([7, -2], [14, -7]), rune: 1.3, eyes: 1.8 },
+      { lean: -1, fa: A([7, -2], [14, -7]), rune: 1.2, eyes: 1.8 },
+      { lean: -1, fa: A([7, -2], [14, -6.5]), rune: 1.1, eyes: 1.7 },
+      { lean: 0, fa: A([7, -1], [14, -5]), rune: 1, eyes: 1.6 },
+      { lean: 1, fa: A([6, 4], [11, 6]), rune: 0.8, eyes: 1.4 },
+      { lean: 2, fa: A([4, 9], [6, 18]), rune: 0.6, eyes: 1.2 }
+    ],
+    // struck: the stone rocks back with a flash, the runes flaring; it settles
+    hurt: [
+      { x: 3, lean: -2, hd: [1, -1], fa: A([2, 11], [2, 22]), flash: 0.85, rune: 1, eyes: 1.4, legs: [[5, 1], [-7, 0]] },
+      { x: 4, lean: -1, hd: [1, -0.5], fa: A([2, 11], [3, 23]), flash: 0.4, rune: 0.9, eyes: 1.3, legs: [[5, 1], [-7, 0]] },
+      { x: 3, lean: 1, flash: 0.12, rune: 0.7 },
+      { x: 2, lean: 2, rune: 0.6 },
+      { x: 1, lean: 2.5, rune: 0.55 },
+      { x: 0.5, lean: 3, rune: 0.5 }
+    ],
+    // the death: struck, it staggers, the runes gutter out one by one, its knees give and it sinks forward onto them, its
+    // fists on the floor; the stone crumbles from the floor up
+    death: [
+      { x: 3, lean: -3, hd: [1, -1], flash: 0.9, rune: 1.2, eyes: 1.4, legs: [[5, 1], [-7, 0]] },
+      { x: 4, lean: -6, hd: [1, -1.5], flash: 0.3, rune: 0.5, eyes: 0.9, fa: A([2, 12], [3, 24]), ba: A([-3, 12], [-3, 24]), legs: [[5, 1], [-7, 0]] },
+      { x: 4, y: 4, lean: 0, rune: 0.35, eyes: 0.7, fa: A([3, 12], [5, 24]), legs: [[7, 6], [-5, 5]] },
+      { x: 4, y: 10, lean: 8, rune: 0.2, eyes: 0.5, fa: A([4, 12], [7, 23]), ba: A([0, 12], [2, 23]), legs: [[8, 10], [-4, 9]] },
+      { x: 4, y: 16, lean: 16, rune: 0.1, eyes: 0.4, fa: A([5, 12], [8, 22]), ba: A([2, 12], [4, 22]), legs: [[9, 13], [-3, 12]] },
+      { x: 4, y: 20, lean: 22, rune: 0.05, eyes: 0.2, fa: A([6, 11], [10, 20]), ba: A([3, 11], [6, 20]), legs: [[10, 14], [-3, 13]] },
+      { x: 4, y: 22, lean: 26, rune: 0, eyes: 0, fa: A([7, 10], [11, 19]), ba: A([4, 10], [7, 19]), legs: [[10, 14], [-3, 13]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['burst', 11, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, BURST = [4, 7];
+  const CHIPS = { hot: STONE[6], col: STONE[5], dark: STONE[3], light: LR, gain: 0, grav: 0.3, life: 8, solid: [STONE[3], STONE[5]] };
+  const SPARK = { hot: RUNE[4], col: RUNE[3], dark: RUNE[1], light: LR, gain: 0.8 };
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'cast' && f >= 2 && f <= 9) {   // the ward rune drawn in the air in front of the fist (behind the fist)
+      const k = f <= 4 ? (f - 1) / 3 : f >= 8 ? (10 - f) / 3 : 1, [x, y] = [F.fist[0] - 10, F.fist[1]];
+      R.ring(c, g, x, y, 11, k, 13, { col: RUNE[3], light: LR, gain: 0.7 });
+      R.ring(c, g, x, y, 7, k * 0.8, 8.5, { col: RUNE[2], light: LR, gain: 0.5 });
+      for (let d = -9; d <= 9; d++) { putPx(c, x, y + d, RUNE[3], k); addPx(g, x, y + d, LR, 0.5 * k); }
+      for (let d = -4; d <= 4; d++) { putPx(c, x + d, y - 3, RUNE[3], k); addPx(g, x + d, y - 3, LR, 0.5 * k); }
+    }
     paint(c, g, F, t);
-    if (name === 'attack') { R.star4(c, g, F.fist[0], F.fist[1] - 5, 6, RX); R.ring(c, g, F.fist[0], F.fist[1], 10, 0.7, 6); }
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE]));
+      if (f === 3) R.speedLines(c, g, F.fist[0] + 2, F.fist[1] - 8, -0.5, 0.86, 1, 11, { cols: [RUNE[3], STONE[5]], light: LR, count: 5, spread: 8 });
+      const hx = S.fist[0] - 4, hy = GROUND - 3;
+      if (f === STRIKE) R.star4(c, g, hx, hy, 7, RX);
+      if (f >= STRIKE && f <= STRIKE + 4) { R.ring(c, g, hx, GROUND - 2, 10 + (f - STRIKE) * 9, 1 - (f - STRIKE) / 5, (10 + (f - STRIKE) * 9) * 0.22, { col: RUNE[3], light: LR, gain: 0.7, above: true }); R.puffs(c, g, hx, GROUND - 2, (f - STRIKE + 0.6) * 1.2, 1 - (f - STRIKE) / 5, 37, 6, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 16 }); }
+      R.sparks(c, g, hx, hy, f - STRIKE + 0.6, 21, 12, 2.6, -Math.PI / 2, 1.2, CHIPS);
+    } else if (name === 'burst') {
+      BURST.forEach((sf, j) => {
+        const S = figure(withP(IDLE, POSES.burst[sf])).fist;
+        if (f === sf) R.star4(c, g, S[0] - 4, S[1], 7, RX);
+        if (f >= sf && f <= sf + 3) R.ring(c, g, S[0] - 4, S[1], 6 + (f - sf) * 8, 1 - (f - sf) / 4, 6 + (f - sf) * 8, { col: RUNE[3], light: LR, gain: 0.8 });
+        R.sparks(c, g, S[0] - 4, S[1], f - sf + 0.6, 23 + j, 10, 2.4, Math.PI, 1.0, SPARK);
+      });
+    } else if (name === 'cast') {
+      if (f === 3 || f === 6) R.star4(c, g, F.fist[0] - 10, F.fist[1] - 9, 4, RX);
+      if (f >= 3 && f <= 8) R.motes(c, g, frac((f - 3) / 6), 31, 8, [F.fist[0] - 24, F.fist[1] - 16, F.fist[0], F.fist[1] + 14], { cols: [RUNE[3], RUNE[4]], lights: [LR, LR], gain: 0.6 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 8, h0[1], 5, RX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.3, 0.9, CHIPS);
+      if (name === 'death' && f >= 3 && f <= 7) R.puffs(c, g, F.gx, GROUND - 2, (f - 2.5) * 1.1, [1, 0.85, 0.65, 0.45, 0.25][f - 3], 61 + f, 8, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 22 });
+      if (name === 'death' && f >= 11) R.sparks(c, g, F.gx, GROUND - 20, f - 10.4, 71 + f, 6, 1.2, -Math.PI / 2, 1.4, CHIPS);
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { rune_maul: 'attack', rune_burst: 'burst', ward_rune: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.slit[0], body: F.body, claw: F.fist }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, burst: { strikes: BURST } }, META: { moves: { rune_maul: 'attack', rune_burst: 'burst', ward_rune: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.burst[4])); return { chest: F.chest, eyes: F.slit[0], body: F.body, claw: [S.fist[0] - 4, S.fist[1]] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: de guardia con los puños colgando; la piedra respira un píxel y las runas laten del pecho a los nudillos.'],
-      attack: ['Mazo Rúnico (pose de prueba)', 'Alza los dos puños por encima de la cabeza con las runas al rojo blanco antes de descargarlos.'] },
-    extra: { TESTS: [['mazo', 'attack', 0]], SHADOW_RX: 18 }
+      attack: ['Mazo Rúnico', 'Alza los dos puños por encima de la cabeza con las runas encendidas y los descarga juntos contra el suelo delante de él en el fotograma 5 con todo su peso; se endereza despacio.'],
+      burst: ['Estallido Rúnico', 'Separa los puños y los junta de golpe delante del pecho: la runa estalla hacia fuera (fotograma 5), y otra vez (8).'],
+      cast: ['Runa de Guarda', 'Alza el puño delante de él y una runa de protección se dibuja en el aire; la sostiene y baja el puño.'],
+      hurt: ['Daño', 'La piedra se balancea hacia atrás con un destello y las runas se avivan; se asienta.'],
+      death: ['Muerte', 'Se tambalea, las runas se apagan, le fallan las rodillas y se hunde hacia delante con los puños en el suelo; la piedra se desmorona desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 18 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

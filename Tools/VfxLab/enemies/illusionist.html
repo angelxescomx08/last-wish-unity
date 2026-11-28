@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Ilusionista</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -50,7 +49,7 @@
   const SH = 34, HC = 42, HH = 24;
   function figure(p) {
     const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
-    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const gx = ROOT_X + p.x, base = GROUND - 1 + Math.round((p.sink || 0) * Z);   // sink: sinking into its robe as it dies
     const fwd = d => p.bow * Math.pow(clamp01(d / (HC + 8)), 1.5);
     const cxAt = d => gx - fwd(d) * Z;
     const yAt = d => base - d * Z;
@@ -170,39 +169,139 @@
   // ---------------------------------------------------------------------------------------------- the frames
   const withP = (p, o) => Object.assign({}, p, o);
   const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
-  IDLE.fa = SL([[3, SH - 1], [5, SH - 7], [8, SH - 9], [10, SH - 8]], [2.8, 2.6, 3.4]);
-  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 4], [-9, SH - 1], [-10, SH + 3]], [2.6, 2.4, 3.0]);
+  const WF = [2.8, 2.6, 3.4], WB = [2.6, 2.4, 3.0];
+  IDLE.fa = SL([[3, SH - 1], [5, SH - 7], [8, SH - 9], [10, SH - 8]], WF);
+  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 4], [-9, SH - 1], [-10, SH + 3]], WB);
   function idlePose(t, f) {
     const a = 2 * Math.PI * t, s = Math.sin(a), c2 = Math.sin(a * 2);
     return withP(IDLE, { bow: 0.8 * s, sway: 0.3 * Math.sin(a - 1), hat: 0.4 * Math.sin(a - 0.7), eyes: 1 + 0.2 * Math.sin(a * 3), prism: 0.4 + 0.3 * c2,
-      fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 9 + 0.5 * s], [10, SH - 8 + 0.8 * s]], [2.8, 2.6, 3.4], 1, [0, -0.5 * Math.sin(a - 0.8)]),
-      ba: SL([[-3, SH - 1], [-7, SH - 4], [-9, SH - 1 - 0.5 * s], [-10, SH + 3 - 0.8 * s]], [2.6, 2.4, 3.0], 1, [0.4 * Math.sin(a - 0.8), 0]) });
+      fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 9 + 0.5 * s], [10, SH - 8 + 0.8 * s]], WF, 1, [0, -0.5 * Math.sin(a - 0.8)]),
+      ba: SL([[-3, SH - 1], [-7, SH - 4], [-9, SH - 1 - 0.5 * s], [-10, SH + 3 - 0.8 * s]], WB, 1, [0.4 * Math.sin(a - 0.8), 0]) });
   }
+  const HYP = k => { const a = k * 0.9; return SL([[3, SH - 1], [6, SH - 4 + 2 * Math.sin(a)], [9 + 2 * Math.cos(a), SH - 4 + 3 * Math.sin(a)], [12 + 3 * Math.cos(a), SH - 3 + 3 * Math.sin(a)]], WF, 0.9, [-Math.sin(a), Math.cos(a) * 0.6]); };
+  const HYB = k => { const a = k * 0.9 + Math.PI; return SL([[-3, SH - 1], [-6, SH - 1 + 2 * Math.sin(a)], [-8 + 2 * Math.cos(a), SH + 2 + 3 * Math.sin(a)], [-9 + 3 * Math.cos(a), SH + 5 + 3 * Math.sin(a)]], WB, 0.9); };
+  // Every action frame is its own drawing: the lean, the hem, the hat's point, both sleeves (spine, widths, sag, drag)
+  // and the prism's shine are written for that frame.
   const POSES = {
-    // test pose: Rayo Prismático, it thrusts the prism at the hero and a rainbow beam bursts out of it
-    attack: [{ x: -1, bow: 3, sway: -0.5, hat: 1.2, eyes: 1.6, prism: 1, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH + 0], [17, SH + 1]], [2.7, 2.3, 3.2], 0.4, [-2, 0.8]),
-      ba: SL([[-3, SH - 1], [-8, SH - 2], [-11, SH + 1], [-12, SH + 5]], [2.6, 2.4, 3.0], 0.8, [0, 0]) }]
+    // Rayo Prismático: it draws the prism back, thrusts it out at the hero and a rainbow beam bursts from it (frame 4)
+    attack: [
+      { bow: 1, prism: 0.5, eyes: 1.2, fa: SL([[3, SH - 1], [5, SH - 4], [8, SH - 4], [11, SH - 2]], WF) },
+      { bow: -1, hat: -0.4, prism: 0.7, eyes: 1.4, fa: SL([[3, SH - 1], [4, SH - 2], [5, SH + 1], [6, SH + 3]], WF, 1.1, [0.6, 0]), ba: SL([[-3, SH - 1], [-7, SH - 2], [-10, SH + 1], [-11, SH + 5]], WB) },
+      { bow: 2, hat: 0.6, sway: -0.3, prism: 0.9, eyes: 1.5, fa: SL([[3, SH - 1], [7, SH - 1], [11, SH], [14, SH + 1]], WF, 0.6, [-1, 0.4]), ba: SL([[-3, SH - 1], [-8, SH - 2], [-11, SH + 1], [-12, SH + 5]], WB) },
+      { x: -1, bow: 3, hat: 1.2, sway: -0.5, prism: 1, eyes: 1.6, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 1]], [2.7, 2.3, 3.2], 0.4, [-2, 0.8]), ba: SL([[-3, SH - 1], [-8, SH - 2], [-11, SH + 1], [-12, SH + 5]], WB) },
+      { x: -1, bow: 3, hat: 1.3, sway: -0.6, prism: 1.2, eyes: 1.8, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 1]], [2.7, 2.3, 3.2], 0.5, [-1, 0.5]), ba: SL([[-3, SH - 1], [-8, SH - 2], [-11, SH + 1], [-12, SH + 5]], WB) },
+      { x: -1, bow: 3, hat: 1.2, sway: -0.6, prism: 1.1, eyes: 1.8, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 1]], [2.7, 2.3, 3.2], 0.6, [0, 0.2]), ba: SL([[-3, SH - 1], [-8, SH - 2], [-11, SH + 1], [-12, SH + 5]], WB) },
+      { bow: 2, hat: 0.8, sway: -0.3, prism: 0.8, eyes: 1.5, fa: SL([[3, SH - 1], [7, SH - 2], [11, SH - 2], [14, SH - 1]], WF, 0.8, [0.6, -0.3]) },
+      { bow: 1, hat: 0.4, prism: 0.6, eyes: 1.3, fa: SL([[3, SH - 1], [6, SH - 4], [9, SH - 6], [12, SH - 6]], WF, 1, [0.4, -0.4]) },
+      { bow: 0.5, hat: 0.1, prism: 0.45, eyes: 1.1, fa: SL([[3, SH - 1], [5, SH - 6], [8, SH - 8], [10, SH - 7.5]], WF) }
+    ],
+    // Destello Cegador: it lifts the prism high over its hat in both hands and it flares white, blinding (frame 4)
+    flash: [
+      { prism: 0.5, eyes: 1.2, fa: SL([[3, SH - 1], [4, SH + 2], [5, SH + 6], [5, SH + 9]], WF, 1.1) },
+      { bow: -1, hat: -0.5, prism: 0.7, eyes: 1.4, fa: SL([[3, SH - 1], [4, SH + 4], [4, SH + 9], [3, SH + 13]], WF, 1.1, [0.4, -0.6]), ba: SL([[-3, SH - 1], [-5, SH + 2], [-6, SH + 6], [-5, SH + 9]], WB) },
+      { bow: -2, hat: -0.8, prism: 0.9, eyes: 1.5, fa: SL([[3, SH - 1], [4, SH + 5], [4, SH + 11], [3, SH + 16]], WF, 1.1), ba: SL([[-3, SH - 1], [-5, SH + 3], [-5, SH + 9], [-3, SH + 14]], WB) },
+      { bow: -2, hat: -0.9, prism: 1.3, eyes: 1.7, fa: SL([[3, SH - 1], [4, SH + 5], [4, SH + 11], [3, SH + 16]], WF, 1.1), ba: SL([[-3, SH - 1], [-5, SH + 3], [-5, SH + 9], [-3, SH + 14]], WB) },
+      { bow: -2, hat: -1, prism: 2, eyes: 2, fa: SL([[3, SH - 1], [4, SH + 5], [4, SH + 11], [3, SH + 16.5]], WF, 1.1), ba: SL([[-3, SH - 1], [-5, SH + 3], [-5, SH + 9], [-3, SH + 14.5]], WB) },
+      { bow: -2, hat: -0.9, prism: 1.5, eyes: 1.8, fa: SL([[3, SH - 1], [4, SH + 5], [4, SH + 11], [3, SH + 16]], WF, 1.1), ba: SL([[-3, SH - 1], [-5, SH + 3], [-5, SH + 9], [-3, SH + 14]], WB) },
+      { bow: -1, hat: -0.6, prism: 1, eyes: 1.6, fa: SL([[3, SH - 1], [4, SH + 4], [5, SH + 9], [5, SH + 13]], WF, 1.1, [0, 0.5]), ba: SL([[-3, SH - 1], [-6, SH + 2], [-7, SH + 6], [-7, SH + 9]], WB) },
+      { bow: 0, hat: -0.2, prism: 0.7, eyes: 1.4, fa: SL([[3, SH - 1], [5, SH + 1], [7, SH + 2], [9, SH + 3]], WF, 1, [0, 0.6]) },
+      { bow: 0.3, prism: 0.5, eyes: 1.2, fa: SL([[3, SH - 1], [5, SH - 5], [8, SH - 7], [10, SH - 6]], WF) }
+    ],
+    // Dividirse: it spins aside out of its own image; the image it leaves behind becomes an Illusion (frame 6)
+    split: [
+      { bow: 1, prism: 0.5, eyes: 1.3 },
+      { x: 2, bow: -1, sway: 0.6, hat: -1, prism: 0.7, eyes: 1.5, ba: SL([[-3, SH - 1], [-7, SH + 1], [-9, SH + 5], [-9, SH + 9]], WB) },
+      { x: 5, bow: -1, sway: 0.8, hat: -1.2, prism: 0.9, eyes: 1.6, ba: SL([[-3, SH - 1], [-7, SH + 2], [-9, SH + 6], [-8, SH + 10]], WB) },
+      { x: 8, bow: 0, sway: 0.6, hat: -0.8, prism: 1, eyes: 1.7, fa: SL([[3, SH - 1], [6, SH - 2], [9, SH - 1], [11, SH + 2]], WF) },
+      { x: 10, bow: 0, sway: 0.3, hat: -0.4, prism: 1, eyes: 1.8, fa: SL([[3, SH - 1], [6, SH - 2], [9, SH - 1], [11, SH + 2]], WF) },
+      { x: 10, bow: 0, sway: 0.1, prism: 1.1, eyes: 1.8, fa: SL([[3, SH - 1], [6, SH - 1], [9, SH + 1], [11, SH + 4]], WF) },
+      { x: 9, bow: 1, sway: 0, prism: 1.3, eyes: 2, fa: SL([[3, SH - 1], [7, SH - 1], [11, SH], [14, SH + 1]], WF, 0.7) },
+      { x: 7, bow: 1, prism: 0.9, eyes: 1.6 },
+      { x: 5, bow: 0.8, prism: 0.7, eyes: 1.4 },
+      { x: 3, bow: 0.5, prism: 0.55, eyes: 1.2 },
+      { x: 1, bow: 0.2, prism: 0.45, eyes: 1.1 }
+    ],
+    // Brillo Hipnótico: its hands weave slow circles round the prism and rings of light roll out of it at the hero
+    cast: Array.from({ length: 11 }, (_, k) => ({ bow: 1 + 0.5 * Math.sin(k * 0.6), hat: 0.5 * Math.sin(k * 0.7), prism: 0.7 + 0.4 * Math.sin(k * 0.9), eyes: 1.4 + 0.4 * Math.sin(k * 0.5),
+      fa: k < 10 ? HYP(k) : SL([[3, SH - 1], [5, SH - 7], [8, SH - 9], [10, SH - 8]], WF), ba: k < 10 ? HYB(k) : IDLE.ba })),
+    // struck: it reels back with a flash, the hat's point flung forward; it straightens
+    hurt: [
+      { x: 3, bow: -2, sway: -0.6, hat: 1.4, flash: 0.85, eyes: 1.3, fa: SL([[3, SH - 1], [5, SH - 6], [7, SH - 7], [9, SH - 5]], WF) },
+      { x: 4, bow: -2, sway: -0.4, hat: 1.1, flash: 0.4, eyes: 1.2, fa: SL([[3, SH - 1], [5, SH - 6], [7, SH - 7], [9, SH - 6]], WF) },
+      { x: 3, bow: -1, sway: -0.1, hat: 0.6, flash: 0.12 },
+      { x: 2, bow: 0, sway: 0.1, hat: 0.3 },
+      { x: 1, bow: 0.2, hat: 0.1 },
+      { x: 0.5, bow: 0.1 }
+    ],
+    // the death: struck, it reels, the prism's light goes out, it sinks down into its own robe, hat bowed, and comes
+    // apart from the floor up
+    death: [
+      { x: 3, bow: -2, sway: -0.6, hat: 1.4, flash: 0.9, eyes: 1.3 },
+      { x: 4, bow: -3, sway: -0.8, hat: 1.6, flash: 0.3, eyes: 0.8, prism: 0.1, fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 13], [5, SH - 17]], WF, 1.2) },
+      { x: 4, sink: 3, bow: 2, sway: -0.2, hat: 1, eyes: 0.6, prism: 0, fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 14], [4, SH - 18]], WF, 1.2) },
+      { x: 4, sink: 7, bow: 6, sway: 0.2, hat: 1.5, eyes: 0.4, prism: 0, fa: SL([[3, SH - 1], [5, SH - 8], [6, SH - 14], [6, SH - 18]], WF, 1.2), ba: SL([[-3, SH - 1], [-5, SH - 8], [-5, SH - 13], [-4, SH - 17]], WB) },
+      { x: 4, sink: 11, bow: 10, sway: 0.4, hat: 2, eyes: 0.25, prism: 0, fa: SL([[3, SH - 1], [6, SH - 8], [8, SH - 13], [9, SH - 16]], WF, 1.2), ba: SL([[-3, SH - 1], [-5, SH - 8], [-5, SH - 13], [-4, SH - 17]], WB) },
+      { x: 4, sink: 14, bow: 13, sway: 0.4, hat: 2.2, eyes: 0.1, prism: 0, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2), ba: SL([[-3, SH - 1], [-5, SH - 8], [-5, SH - 13], [-4, SH - 17]], WB) },
+      { x: 4, sink: 16, bow: 15, sway: 0.3, hat: 2.3, eyes: 0, prism: 0, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2), ba: SL([[-3, SH - 1], [-5, SH - 8], [-5, SH - 13], [-4, SH - 17]], WB) }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
-  function beam(c, g, F, k) {
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['flash', 10, false], ['split', 11, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, FLASH = 4, SPLIT = 6;
+  const SPARK = { hot: GLOW[4], col: GLOW[3], dark: GLOW[1], light: LT, gain: 0.7 };
+  function beam(c, g, F, k, len = 1) {
     const [x0, y0] = F.prism;
-    for (let j = 0; j < 5; j++) for (let x = Math.floor(x0 - 3); x > 3; x--) {
+    for (let j = 0; j < 5; j++) for (let x = Math.floor(x0 - 3); x > Math.max(3, x0 - 3 - (x0 - 3) * len); x--) {
       const y = y0 - 2 + j + (x0 - x) * 0.02 * (j - 2), a = k * (1 - (x0 - x) / (x0 + 6));
       putPx(c, x + 0.5, y, BOW[j], a * 1.5); addPx(g, x + 0.5, y, LIGHT.white, 0.35 * a);
     }
-    R.star4(c, g, x0, y0, 6, TX);
+  }
+  function ghost(c, g, k) {   // the image it leaves behind: its outline in lavender light where it stood
+    if (k <= 0.05) return;
+    const G = figure(idlePose(0, 0)), m = solid(G.lab), o = and(outline(m), R.mask((x, y, i) => B[i] < k));
+    put(c, o, hex('#b8a4ff')); add(g, o, [0.6, 0.45, 1.0], 0.6 * k);
+    put(c, and(m, R.mask((x, y, i) => B[i] < 0.25 * k)), hex('#766eae'));
   }
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'split' && f >= 2 && f <= 9) ghost(c, g, f < SPLIT ? 0.4 + 0.1 * f : 1 - (f - SPLIT) * 0.2);
     paint(c, g, F, t);
-    if (name === 'attack') beam(c, g, F, 1);
+    if (name === 'attack') {
+      if (f === 3) beam(c, g, F, 0.8, 0.3);
+      if (f >= STRIKE && f <= STRIKE + 1) beam(c, g, F, 1);
+      if (f === STRIKE + 2) beam(c, g, F, 0.5);
+      if (f === STRIKE) R.star4(c, g, F.prism[0], F.prism[1], 6, TX);
+      R.sparks(c, g, F.prism[0] - 30, F.prism[1], f - STRIKE + 0.6, 21, 8, 2.0, Math.PI, 0.9, SPARK);
+    } else if (name === 'flash') {
+      if (f === 3) R.motes(c, g, 0.5, 31, 8, [F.prism[0] - 12, F.prism[1] - 10, F.prism[0] + 12, F.prism[1] + 10], { cols: [K.white, GLOW[3]], lights: [LIGHT.white, LT], gain: 0.8 });
+      if (f === FLASH) { R.star4(c, g, F.prism[0], F.prism[1], 14, { core: K.white, col: K.white, edge: GLOW[3], light: LIGHT.white, gain: 1.6 }); R.ring(c, g, F.prism[0], F.prism[1], 14, 1, 14, { col: K.white, light: LIGHT.white, gain: 1 }); }
+      if (f >= FLASH + 1 && f <= FLASH + 3) R.ring(c, g, F.prism[0], F.prism[1], 14 + (f - FLASH) * 10, 1 - (f - FLASH) / 4, 14 + (f - FLASH) * 10, { col: GLOW[3], light: LT, gain: 0.8 });
+    } else if (name === 'split') {
+      if (f === SPLIT) { const G = figure(idlePose(0, 0)); R.star4(c, g, G.eyes[0][0], G.eyes[0][1], 6, TX); }
+      if (f >= 2 && f <= 5) R.speedLines(c, g, F.gx - 10, F.base - 30, 1, 0, 1, 41 + f, { cols: [GLOW[3], hex('#b8a4ff')], light: LT, count: 5, spread: 14 });
+    } else if (name === 'cast') {
+      if (f >= 1 && f <= 9) for (let j = 0; j < 3; j++) { const a = f - 1 - j * 3; if (a >= 0 && a < 6) R.ring(c, g, F.prism[0] - 4 - a * 6, F.prism[1], 3 + a * 2, 1 - a / 6, 4 + a * 3, { col: j % 2 ? GLOW[2] : GLOW[3], light: LT, gain: 0.6 }); }
+      if (f % 3 === 0) R.star4(c, g, F.prism[0], F.prism[1], 4, TX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, TX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2.0, -0.3, 0.9, SPARK);
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 51, 8, [F.gx - 20, GROUND - 30, F.gx + 20, GROUND - 2], { cols: [GLOW[3], hex('#ff70c0')], lights: [LT, LT], gain: 0.4 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { prism_ray: 'attack', blinding_flash: 'flash', mirror_split: 'split', hypnotic_glow: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.prism }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, flash: { strikes: [FLASH] }, split: { strikes: [SPLIT] } },
+    META: { moves: { prism_ray: 'attack', blinding_flash: 'flash', mirror_split: 'split', hypnotic_glow: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.prism }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: se mece con las manos en alto; el prisma destella, el pico del sombrero se dobla y le brillan los ojos tras la máscara.'],
-      attack: ['Rayo Prismático (pose de prueba)', 'Adelanta el prisma hacia el héroe y de él sale un rayo con los colores del arcoíris.'] },
-    extra: { TESTS: [['rayo', 'attack', 0]], SHADOW_RX: 12 }
+      attack: ['Rayo Prismático', 'Echa el prisma atrás, lo adelanta hacia el héroe y de él sale un rayo con los colores del arcoíris (fotograma 5).'],
+      flash: ['Destello Cegador', 'Alza el prisma por encima del sombrero con las dos manos y estalla en una luz blanca que ciega (fotograma 5).'],
+      split: ['Dividirse', 'Gira y se aparta de su propia imagen; la imagen que deja se convierte en una Ilusión (fotograma 7).'],
+      cast: ['Brillo Hipnótico', 'Las manos trazan círculos lentos alrededor del prisma y de él salen anillos de luz hacia el héroe.'],
+      hurt: ['Daño', 'Se tambalea hacia atrás con un destello y el pico del sombrero hacia delante; se endereza.'],
+      death: ['Muerte', 'Se tambalea, el prisma se apaga, se hunde en su túnica con el sombrero inclinado y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 12 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

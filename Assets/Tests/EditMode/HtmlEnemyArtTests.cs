@@ -305,6 +305,41 @@ namespace LastWish.Tests
                 Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["slash"] = new[] { 3, 6 } },
                 Moves = new Dictionary<string, string> { ["ritual_dagger"] = "attack", ["blood_slash"] = "slash", ["dark_rite"] = "cast", ["vengeance"] = "cast" },
             };
+            yield return new Spec
+            {
+                Name = "Sanguijuela Gigante", Id = "leech", CellW = 160, CellH = 108, AnchorX = 112, AnchorY = 104,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("drain", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["drain"] = new[] { 5 } },
+                Moves = new Dictionary<string, string> { ["suction_cup"] = "attack", ["drain"] = "drain", ["clot"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Sombra Rencorosa", Id = "shade", CellW = 144, CellH = 108, AnchorX = 96, AnchorY = 104,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("rend", 11, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["rend"] = new[] { 3, 6 } },
+                Moves = new Dictionary<string, string> { ["shadow_claw"] = "attack", ["rend"] = "rend", ["grudge_grow"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Centinela Rúnico", Id = "sentinel", CellW = 160, CellH = 116, AnchorX = 104, AnchorY = 112,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("burst", 11, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["burst"] = new[] { 4, 7 } },
+                Moves = new Dictionary<string, string> { ["rune_maul"] = "attack", ["rune_burst"] = "burst", ["ward_rune"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Trol de Cloaca", Id = "troll", CellW = 160, CellH = 116, AnchorX = 104, AnchorY = 112,
+                Clips = new[] { ("idle", 24, true), ("attack", 11, false), ("claws", 11, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 }, ["claws"] = new[] { 3, 6 } },
+                Moves = new Dictionary<string, string> { ["club"] = "attack", ["double_claw"] = "claws", ["lick_wounds"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Ilusionista", Id = "illusionist", CellW = 144, CellH = 108, AnchorX = 94, AnchorY = 104,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("flash", 10, false), ("split", 11, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["flash"] = new[] { 4 }, ["split"] = new[] { 6 } },
+                Moves = new Dictionary<string, string> { ["prism_ray"] = "attack", ["blinding_flash"] = "flash", ["mirror_split"] = "split", ["hypnotic_glow"] = "cast", ["vengeance"] = "cast" },
+            };
         }
 
         private sealed class Recorder : IRenderBackend

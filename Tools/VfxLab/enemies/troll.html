@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Trol de Cloaca</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -99,8 +98,8 @@
     const CS = R.spine([cp(-4), cp(CL * 0.35), cp(CL * 0.7), cp(CL)], t => lerp(1.6, 4.2, Math.pow(t, 1.6)) * Z, 48);
     R.fillSpine(lab, L_.CLUB, CS, i => lab[i] !== L_.HAND, { T, V });
     const lost = R.keep(lab, toPx(0, HIP + 10));
-    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 90 - 4 : -99);
-    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, clubHead: cp(CL), hc, eyes: [[hc[0] - 3.4 * Z, hc[1] - 1.6 * Z], [hc[0] - 0.6 * Z, hc[1] - 1.8 * Z]], chest: toPx(4, SH - 8), body: toPx(0, HIP + 10) };
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 48 - 4 : -99);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, backHand: bh, clubHead: cp(CL), hc, eyes: [[hc[0] - 3.4 * Z, hc[1] - 1.6 * Z], [hc[0] - 0.6 * Z, hc[1] - 1.8 * Z]], chest: toPx(4, SH - 8), body: toPx(0, HIP + 10) };
   }
   // ---------------------------------------------------------------------------------------------- painting
   function paint(c, g, F, t) {
@@ -151,22 +150,115 @@
     return withP(IDLE, { y: Math.round(0.6 - 0.6 * s), lean: 28 + 1.5 * s, hd: [0, 0.5 * s], jaw: 0.2 + 0.2 * Math.max(0, Math.sin(a * 2)), eyes: 1 + 0.2 * Math.sin(a * 3),
       fa: A([3, 11], [6 + 0.6 * s, 22 - 0.6 * s]), ba: A([-1, 11], [1, 24 - 0.6 * s]), club: [118 + 2 * s] });
   }
+  // Every action frame is its own drawing: the sink and hunch, the head and jaw, both arms (elbow and hand), the club's
+  // angle and both legs are written for that frame.
   const POSES = {
-    // test pose: Garrotazo, it rears back with the club over its shoulder before bringing it down on the hero
-    attack: [{ y: 0, lean: 6, hd: [-1, 2], jaw: 0.9, fa: A([2, -6], [-2, -14]), ba: A([3, 6], [7, 14]), club: [-150], legs: [[9, 1], [-8, 0]], eyes: 1.6 }]
+    // Garrotazo: it lifts the club, rears back with it over its shoulder and the mouth open, and brings it down in front of
+    // it on frame 5 with all its bulk; it drags it back
+    attack: [
+      { lean: 24, jaw: 0.3, club: [140], fa: A([3, 8], [6, 16]), eyes: 1.1 },
+      { lean: 14, jaw: 0.5, club: [200], fa: A([3, 2], [2, -4]), eyes: 1.3, legs: [[7, 1], [-7, 0]] },
+      { lean: 6, hd: [-1, 2], jaw: 0.9, club: [-150], fa: A([2, -6], [-2, -14]), ba: A([3, 6], [7, 14]), legs: [[9, 1], [-8, 0]], eyes: 1.6 },
+      { lean: 4, hd: [-1, 2], jaw: 1, club: [-130], fa: A([2, -8], [-3, -15]), ba: A([3, 6], [7, 14]), legs: [[9, 1], [-8, 0]], eyes: 1.7 },
+      { x: -4, lean: 22, hd: [0, 1], jaw: 1, club: [-60], fa: A([5, -4], [10, -8]), ba: A([3, 8], [6, 16]), legs: [[11, 2], [-8, 0]], eyes: 1.8 },
+      { x: -8, y: 2, lean: 36, hd: [1, 2], jaw: 1, club: [100], fa: A([7, 6], [14, 14]), ba: A([4, 10], [8, 20]), legs: [[13, 3], [-8, 0]], eyes: 1.9 },
+      { x: -8, y: 2, lean: 36, hd: [1, 2], jaw: 0.8, club: [104], fa: A([7, 6], [14, 14.5]), ba: A([4, 10], [8, 20]), legs: [[13, 3], [-8, 0]], eyes: 1.7 },
+      { x: -6, y: 1, lean: 32, jaw: 0.6, club: [110], fa: A([6, 8], [11, 16]), legs: [[11, 2], [-7, 0]], eyes: 1.5 },
+      { x: -4, lean: 30, jaw: 0.4, club: [114], fa: A([4, 10], [8, 19]), legs: [[9, 2], [-6, 0]], eyes: 1.3 },
+      { x: -2, lean: 29, jaw: 0.3, club: [117], fa: A([3, 11], [6, 21]), eyes: 1.1 }
+    ],
+    // Doble Zarpazo: the free hand rakes its claws across the hero (frame 3), swings back and rakes again (frame 6)
+    claws: [
+      { lean: 26, jaw: 0.4, ba: A([-2, 6], [-6, 6]), eyes: 1.2 },
+      { lean: 22, jaw: 0.6, ba: A([-3, 0], [-8, -4]), eyes: 1.4 },
+      { x: -3, lean: 30, jaw: 0.8, ba: A([2, -2], [8, 0]), legs: [[9, 2], [-7, 0]], eyes: 1.6 },
+      { x: -5, lean: 34, hd: [1, 1], jaw: 1, ba: A([6, 6], [14, 14]), legs: [[11, 3], [-7, 0]], eyes: 1.8 },
+      { x: -5, lean: 32, jaw: 0.8, ba: A([4, 10], [8, 20]), legs: [[11, 3], [-7, 0]], eyes: 1.6 },
+      { x: -4, lean: 26, jaw: 0.7, ba: A([-2, 4], [-6, 2]), legs: [[9, 2], [-7, 0]], eyes: 1.6 },
+      { x: -6, lean: 34, hd: [1, 1], jaw: 1, ba: A([6, 4], [15, 10]), legs: [[12, 3], [-7, 0]], eyes: 1.9 },
+      { x: -5, lean: 32, jaw: 0.8, ba: A([4, 9], [9, 19]), legs: [[11, 3], [-7, 0]], eyes: 1.6 },
+      { x: -3, lean: 30, jaw: 0.5, ba: A([1, 10], [4, 22]), legs: [[8, 2], [-6, 0]], eyes: 1.3 },
+      { x: -1, lean: 28, jaw: 0.3, eyes: 1.1 }
+    ],
+    // Lamer Heridas: it lifts its free forearm to its mouth and licks the wound with slobbering laps; the green slime on
+    // its skin glows and knits it shut
+    cast: [
+      { lean: 26, jaw: 0.3, ba: A([2, 8], [6, 6]), eyes: 1 },
+      { lean: 22, hd: [-1, 1], jaw: 0.6, ba: A([8, 6], [14, 3]), eyes: 0.9 },
+      { lean: 20, hd: [-1, 1.5], jaw: 1, ba: A([8, 6], [14, 3]), eyes: 0.8 },
+      { lean: 20, hd: [-1, 1], jaw: 0.3, ba: A([8, 6], [14, 2.5]), eyes: 0.8 },
+      { lean: 20, hd: [-1, 1.5], jaw: 1, ba: A([8, 6], [14, 3]), eyes: 0.8 },
+      { lean: 20, hd: [-1, 1], jaw: 0.3, ba: A([8, 6], [14, 2.5]), eyes: 0.9 },
+      { lean: 20, hd: [-1, 1.5], jaw: 1, ba: A([8, 6], [14, 3]), eyes: 1 },
+      { lean: 21, hd: [-1, 1], jaw: 0.4, ba: A([8, 6], [14, 3]), eyes: 1.2 },
+      { lean: 24, jaw: 0.3, ba: A([3, 8], [6, 12]), eyes: 1.2 },
+      { lean: 26, jaw: 0.25, ba: A([0, 10], [2, 20]), eyes: 1.1 },
+      { lean: 27, jaw: 0.2, eyes: 1 }
+    ],
+    // struck: it rears back with the head snapped up and the mouth open, then hunches again
+    hurt: [
+      { x: 3, lean: 18, hd: [1, -2], jaw: 0.8, flash: 0.85, eyes: 1.4, legs: [[5, 2], [-7, 0]] },
+      { x: 4, lean: 20, hd: [1, -1], jaw: 0.7, flash: 0.4, eyes: 1.2, legs: [[5, 2], [-7, 0]] },
+      { x: 3, lean: 23, jaw: 0.5, flash: 0.12 },
+      { x: 2, lean: 25, jaw: 0.35 },
+      { x: 1, lean: 27, jaw: 0.25 },
+      { x: 0.5, lean: 28, jaw: 0.2 }
+    ],
+    // the death: struck, it roars with the head thrown back, its knees give, the club slips from its fist and it pitches
+    // forward onto its face; it crumbles from the floor up
+    death: [
+      { x: 3, lean: 16, hd: [1, -2], jaw: 0.9, flash: 0.9, eyes: 1.4, legs: [[5, 2], [-7, 0]] },
+      { x: 4, lean: 10, hd: [1, -3], jaw: 1, flash: 0.3, eyes: 1.2, fa: A([3, 9], [5, 18]), club: [90], legs: [[5, 2], [-7, 0]] },
+      { x: 4, y: 4, lean: 24, hd: [0, 0], jaw: 0.8, eyes: 0.9, fa: A([4, 10], [7, 18]), club: [75], legs: [[7, 6], [-5, 5]] },
+      { x: 4, y: 10, lean: 36, hd: [0, 1], jaw: 0.6, eyes: 0.7, fa: A([5, 10], [9, 17]), ba: A([3, 10], [6, 18]), club: [60], legs: [[8, 10], [-4, 9]] },
+      { x: 4, y: 15, lean: 48, hd: [0, 2], jaw: 0.5, eyes: 0.4, fa: A([6, 9], [11, 15]), ba: A([4, 9], [8, 15]), club: [35], legs: [[9, 13], [-3, 12]] },
+      { x: 4, y: 18, lean: 58, hd: [0, 3], jaw: 0.4, eyes: 0.2, fa: A([7, 8], [13, 12]), ba: A([5, 8], [10, 12]), club: [15], legs: [[10, 14], [-3, 13]] },
+      { x: 4, y: 20, lean: 64, hd: [0, 3], jaw: 0.4, eyes: 0, fa: A([7, 7], [14, 10]), ba: A([5, 7], [11, 10]), club: [5], legs: [[10, 15], [-3, 14]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 11, false], ['claws', 11, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 5, CLAWS = [3, 6];
+  const DIRT = { hot: K.dust1, col: K.dust1, dark: K.dust0, light: LS, gain: 0, grav: 0.25, life: 8, solid: [K.dust0, K.dust1] };
+  const SPARK = { hot: SLIME[3], col: SLIME[2], dark: SLIME[1], light: LS, gain: 0.4, grav: 0.25 };
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') R.star4(c, g, F.clubHead[0], F.clubHead[1], 4, SX);
+    if (name === 'attack') {
+      if (f === 4) R.speedLines(c, g, F.clubHead[0] + 6, F.clubHead[1] - 4, -0.7, 0.7, 1, 11, { cols: [K.steel3, RAMP.wood[4]], light: LIGHT.warm, count: 5, spread: 8 });
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])), hx = S.clubHead[0], hy = Math.min(GROUND - 3, S.clubHead[1]);
+      if (f === STRIKE) R.star4(c, g, hx, hy, 7, SX);
+      if (f >= STRIKE && f <= STRIKE + 3) { R.puffs(c, g, hx, GROUND - 2, (f - STRIKE + 0.6) * 1.2, 1 - (f - STRIKE) / 4, 37, 7, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 14 }); R.ring(c, g, hx, GROUND - 2, 8 + (f - STRIKE) * 8, 1 - (f - STRIKE) / 4, (8 + (f - STRIKE) * 8) * 0.22, { col: K.dust1, light: LS, gain: 0.2, above: true }); }
+      R.sparks(c, g, hx, hy, f - STRIKE + 0.6, 21, 10, 2.4, -Math.PI / 2, 1.3, DIRT);
+    } else if (name === 'claws') {
+      CLAWS.forEach((sf, j) => {
+        const S = figure(withP(IDLE, POSES.claws[sf])).backHand;
+        if (f === sf) { R.crescent(c, g, S[0] + 8, S[1] - 6, 13, Math.PI * 1.4, Math.PI * 0.75, 0, 1, 1, { cols: [SLIME[1], SLIME[2], K.steel3], light: LS, w: 1.8 }); R.star4(c, g, S[0] - 3, S[1], 5, SX); }
+        R.sparks(c, g, S[0] - 3, S[1], f - sf + 0.6, 23 + j, 7, 2.0, Math.PI * 0.8, 0.9, SPARK);
+      });
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 7 && f % 2 === 0) R.drops(c, g, F.hc[0] - 2, F.hc[1] + 4, 1, 31 + f, 3, { cols: [SLIME[0], SLIME[1], SLIME[2]], light: LS, vx: [-0.4, 0.4], vy: [0, 0.6] });
+      if (f >= 3) R.motes(c, g, frac((f - 3) / 7), 33, 10, [F.gx - 30, F.gy - 70, F.gx + 20, F.gy - 10], { cols: [SLIME[3], SLIME[2]], lights: [LS, LS], gain: 0.6 });
+      if (f === 6) R.star4(c, g, F.backHand[0], F.backHand[1], 5, SX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, SX);
+      R.drops(c, g, h0[0], h0[1], f, 13, 8, { cols: [SLIME[0], SLIME[1], SLIME[2]], light: LS });
+      if (name === 'death' && f === 1) R.arcs(c, g, F.hc[0] - 8, F.hc[1], 1, { count: 3, cols: [K.steel4, K.steel3, K.steel2], lights: [LIGHT.white, LIGHT.white] });
+      if (name === 'death' && f >= 4 && f <= 8) R.puffs(c, g, F.gx - 14, GROUND - 2, (f - 3.5), [1, 0.85, 0.65, 0.45, 0.25][f - 4], 61 + f, 8, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 26 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { club: 'attack', double_claw: 'claws', lick_wounds: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.clubHead }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, claws: { strikes: CLAWS } }, META: { moves: { club: 'attack', double_claw: 'claws', lick_wounds: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.claws[3])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.backHand }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: encorvado con el garrote colgando; respira con la barriga, babea con la mandíbula floja y le brillan los ojos amarillos.'],
-      attack: ['Garrotazo (pose de prueba)', 'Se echa hacia atrás con el garrote por encima del hombro y la boca abierta antes de descargarlo.'] },
-    extra: { TESTS: [['garrotazo', 'attack', 0]], SHADOW_RX: 18 }
+      attack: ['Garrotazo', 'Levanta el garrote, se echa atrás con él por encima del hombro y la boca abierta y lo descarga delante en el fotograma 6 con todo su peso; lo arrastra de vuelta.'],
+      claws: ['Doble Zarpazo', 'La mano libre le pasa las garras al héroe (fotograma 4), se echa atrás y vuelve a arañar (7).'],
+      cast: ['Lamer Heridas', 'Se lleva el antebrazo a la boca y se lame la herida a lengüetazos; el limo verde de la piel brilla y la cierra.'],
+      hurt: ['Daño', 'Se echa atrás con la cabeza levantada y la boca abierta; vuelve a encorvarse.'],
+      death: ['Muerte', 'Ruge con la cabeza echada atrás, le fallan las rodillas, el garrote se le cae y se desploma de cara; se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 18 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

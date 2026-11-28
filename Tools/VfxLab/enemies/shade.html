@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Sombra Rencorosa</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -52,14 +51,14 @@
     const bA = arm(p.ba, false);
     // far hand: two hooked claws
     [-0.4, 0.4].forEach(o => R.stroke(lab, L_.ARM_B, bA.hand[0], bA.hand[1], bA.dir + o, 0.9, 6, 1.0, 0.4, empty));
-    // tatters hanging from the body's lower edge, each waving with its own phase
-    for (let k = 0; k < 4; k++) {
-      const s = [lerp(belly[0], tail[0], 0.2 + k * 0.22) - 4, lerp(belly[1], tail[1], 0.2 + k * 0.22) + 3], ph = p.tat * 2 * Math.PI + k * 1.7;
-      R.stroke(lab, L_.TATTER, s[0], s[1], Math.PI / 2 + 0.35 + 0.25 * Math.sin(ph), 0.5 * Math.sin(ph + 1), 9 - k * 1.2, 2.0, 0.5, empty);
-    }
     // the body: one spine from the bowed head to the curled tail
     const S = R.spine([head, chest, belly, tail], t => t < 0.18 ? lerp(5.2, 7.8, t / 0.18) : t < 0.5 ? lerp(7.8, 9.2, (t - 0.18) / 0.32) : lerp(9.2, 1.0, Math.pow((t - 0.5) / 0.5, 1.2)), 60);
     R.fillSpine(lab, L_.BODY, S, null, { T, V });
+    // tatters hanging from the body's lower edge (they start inside it, so they never come loose), each waving with its own phase
+    for (let k = 0; k < 4; k++) {
+      const q = S[Math.round((0.5 + k * 0.11) * 60)], st = [q.x + q.nx * q.r * 0.6, q.y + q.ny * q.r * 0.6], ph = p.tat * 2 * Math.PI + k * 1.7;
+      R.stroke(lab, L_.TATTER, st[0], st[1], Math.PI / 2 + 0.35 + 0.25 * Math.sin(ph), 0.5 * Math.sin(ph + 1), 9 - k * 1.2 + q.r * 0.4, 2.0, 0.5, i => lab[i] === 0 || lab[i] === L_.TATTER);
+    }
     for (let y = Math.floor(head[1] - 9); y <= head[1] + 8; y++) for (let x = Math.floor(head[0] - 9); x <= head[0] + 8; x++) {
       const i = idx(x, y); if (i < 0) continue;
       if (((x + 0.5 - head[0] + 1) / 6.2) ** 2 + ((y + 0.5 - head[1]) / 5.6) ** 2 <= 1) lab[i] = L_.HEAD;
@@ -68,7 +67,7 @@
     const tips = p.claws.map(([o, hook]) => R.stroke(lab, L_.CLAW, fA.hand[0], fA.hand[1], fA.dir + o, hook, 7.5, 1.1, 0.35, null));
     const lost = R.keep(lab, chest);
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 80 - 4 - p.hover : -99);
-    return { p, lab, lab0, T, V, gx, by, lost, head, heart: [chest[0] + 2, chest[1] + 3], hand: fA.hand, tips,
+    return { p, lab, lab0, T, V, gx, by, lost, head, heart: [chest[0] + 2, chest[1] + 3], hand: fA.hand, backHand: bA.hand, tips,
       eyes: [[head[0] - 4.2, head[1] + 0.5], [head[0] - 1.2, head[1] + 0.2]], chest, body: belly };
   }
   // ---------------------------------------------------------------------------------------------- painting
@@ -109,27 +108,121 @@
   // ---------------------------------------------------------------------------------------------- the frames
   const withP = (p, o) => Object.assign({}, p, o);
   const A = (e, f) => ({ e, f });
+  const CL = (a, b, c) => [[-0.5 + a, 0.8 + b], [0 + a, 0.9 + b], [0.5 + a, 1.0 + b]].map(([o, h], k) => [o * c, h]);
   function idlePose(t, f) {
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { hover: Math.round(16 + 2 * s), lean: 4 + s, hd: [0, Math.round(0.8 * Math.sin(a - 0.5))], curl: 0.4 * Math.sin(a - 1), tat: t * 2, grudge: 0.5 + 0.2 * Math.sin(a * 2), eyes: 1 + 0.2 * Math.sin(a * 3),
       fa: A([-6, 10], [-12 - s, 18 - s]), ba: A([5, 10], [7, 20 + s]), claws: [[-0.5, 0.8 + 0.15 * s], [0, 0.9], [0.5, 1.0 - 0.15 * s]] });
   }
+  // Every action frame is its own drawing: the hover, the hunch, the head, the tail's curl, the tatters, both arms (elbow
+  // and hand) and each claw's angle and hook are written for that frame.
   const POSES = {
-    // test pose: Garra Umbría, it lunges and rakes the near claws at the hero, fingers spread
-    attack: [{ x: -4, hover: 18, lean: 10, hd: [-2, 2], curl: 0.9, tat: 0.3, fa: A([-10, 2], [-22, 0]), ba: A([7, 6], [12, 14]), claws: [[-0.9, 0.3], [-0.15, 0.4], [0.6, 0.5]], eyes: 1.8, grudge: 1 }]
+    // Garra Umbría: it rears with the claws curled, lunges and rakes them down across the hero on frame 4, follows through
+    attack: [
+      { lean: 2, hover: 18, tat: 0.1, fa: A([-4, 2], [-6, -6]), claws: [[-0.5, 1.2], [0, 1.3], [0.5, 1.4]], eyes: 1.3, grudge: 0.6 },
+      { lean: -2, hover: 20, curl: -0.2, tat: 0.2, fa: A([-2, -4], [-2, -14]), claws: [[-0.6, 1.0], [0, 1.1], [0.6, 1.2]], eyes: 1.5, grudge: 0.7 },
+      { x: -3, lean: 6, hover: 19, curl: 0.2, tat: 0.3, fa: A([-8, -4], [-16, -8]), claws: [[-0.7, 0.7], [-0.1, 0.8], [0.6, 0.9]], eyes: 1.6, grudge: 0.8 },
+      { x: -6, lean: 10, hover: 17, curl: 0.6, tat: 0.4, fa: A([-11, 0], [-22, 2]), claws: [[-0.9, 0.3], [-0.15, 0.4], [0.6, 0.5]], eyes: 1.8, grudge: 1 },
+      { x: -8, lean: 12, hover: 15, curl: 0.9, tat: 0.5, hd: [-2, 2], fa: A([-10, 6], [-20, 14]), claws: [[-0.8, 0.6], [-0.1, 0.7], [0.6, 0.8]], eyes: 1.8, grudge: 1 },
+      { x: -8, lean: 12, hover: 15, curl: 0.9, tat: 0.6, hd: [-2, 2], fa: A([-9, 8], [-17, 18]), claws: [[-0.6, 0.9], [0, 1.0], [0.6, 1.1]], eyes: 1.6, grudge: 0.9 },
+      { x: -5, lean: 9, hover: 16, curl: 0.6, tat: 0.7, fa: A([-8, 9], [-15, 18]), claws: [[-0.5, 0.9], [0, 1.0], [0.5, 1.1]], eyes: 1.4, grudge: 0.7 },
+      { x: -3, lean: 6, hover: 17, curl: 0.3, tat: 0.8, fa: A([-7, 10], [-13, 18]), eyes: 1.2, grudge: 0.6 },
+      { x: -1, lean: 5, hover: 16, curl: 0.1, tat: 0.9, eyes: 1.1, grudge: 0.5 }
+    ],
+    // Desgarrar: the near claws rake down across the hero (frame 3), then the far arm swings round and rakes too (6)
+    rend: [
+      { lean: 3, hover: 18, fa: A([-4, 2], [-6, -6]), ba: A([4, 4], [6, -4]), claws: [[-0.5, 1.2], [0, 1.3], [0.5, 1.4]], eyes: 1.3, grudge: 0.7 },
+      { x: -2, lean: 6, hover: 18, curl: 0.3, tat: 0.15, fa: A([-6, -2], [-10, -10]), ba: A([3, 0], [4, -8]), eyes: 1.5, grudge: 0.8 },
+      { x: -5, lean: 10, hover: 17, curl: 0.6, tat: 0.3, fa: A([-11, 0], [-21, 0]), ba: A([2, -1], [2, -9]), claws: [[-0.9, 0.3], [-0.15, 0.4], [0.6, 0.5]], eyes: 1.7, grudge: 1 },
+      { x: -7, lean: 12, hover: 15, curl: 0.9, tat: 0.45, hd: [-2, 2], fa: A([-10, 6], [-19, 14]), ba: A([2, -2], [0, -10]), claws: [[-0.8, 0.6], [-0.1, 0.7], [0.6, 0.8]], eyes: 1.8, grudge: 1 },
+      { x: -7, lean: 11, hover: 15, curl: 0.8, tat: 0.6, fa: A([-7, 10], [-12, 20]), ba: A([-2, -2], [-8, -8]), eyes: 1.7, grudge: 1 },
+      { x: -8, lean: 13, hover: 15, curl: 0.9, tat: 0.75, fa: A([-5, 10], [-8, 20]), ba: A([-6, 2], [-18, 4]), eyes: 1.8, grudge: 1 },
+      { x: -9, lean: 14, hover: 14, curl: 1, tat: 0.9, hd: [-2, 2], fa: A([-5, 10], [-8, 20]), ba: A([-6, 6], [-17, 14]), eyes: 1.9, grudge: 1 },
+      { x: -7, lean: 11, hover: 15, curl: 0.7, tat: 1.0, fa: A([-6, 10], [-10, 19]), ba: A([-2, 8], [-6, 18]), eyes: 1.6, grudge: 0.8 },
+      { x: -4, lean: 8, hover: 16, curl: 0.4, tat: 1.1, ba: A([3, 10], [5, 20]), eyes: 1.4, grudge: 0.7 },
+      { x: -2, lean: 6, hover: 16, curl: 0.2, tat: 1.2, eyes: 1.2, grudge: 0.6 }
+    ],
+    // Rencor Creciente: it curls round its chest while the grudge in it swells and beats harder, then rears up with its
+    // arms flung wide and the pink veins blazing
+    cast: [
+      { lean: 6, hover: 16, grudge: 0.6, eyes: 1.1 },
+      { lean: 10, hover: 14, curl: 0.5, fa: A([-2, 8], [2, 12]), ba: A([4, 8], [0, 12]), grudge: 0.8, eyes: 1 },
+      { lean: 12, hover: 13, curl: 0.7, hd: [0, 2], fa: A([-2, 8], [3, 12]), ba: A([4, 8], [1, 12]), grudge: 1, eyes: 0.9 },
+      { lean: 12, hover: 13, curl: 0.7, hd: [0, 2], fa: A([-2, 8], [3, 12]), ba: A([4, 8], [1, 12]), grudge: 1.3, eyes: 1 },
+      { lean: 10, hover: 14, curl: 0.6, hd: [0, 1], fa: A([-2, 8], [2, 12]), ba: A([4, 8], [0, 12]), grudge: 1.6, eyes: 1.3 },
+      { lean: 2, hover: 19, curl: -0.3, hd: [0, -2], fa: A([-8, -2], [-14, -10]), ba: A([6, -2], [12, -8]), claws: [[-0.9, 0.2], [-0.2, 0.3], [0.5, 0.4]], grudge: 2, eyes: 2 },
+      { lean: 1, hover: 20, curl: -0.4, hd: [0, -2], fa: A([-8, -3], [-15, -11]), ba: A([6, -3], [13, -9]), claws: [[-0.9, 0.2], [-0.2, 0.3], [0.5, 0.4]], grudge: 2.2, eyes: 2.2 },
+      { lean: 2, hover: 19, curl: -0.3, hd: [0, -1.5], fa: A([-8, -2], [-14, -10]), ba: A([6, -2], [12, -8]), claws: [[-0.9, 0.3], [-0.2, 0.4], [0.5, 0.5]], grudge: 2, eyes: 2 },
+      { lean: 4, hover: 18, hd: [0, -0.5], fa: A([-7, 4], [-12, 6]), ba: A([5, 4], [8, 8]), grudge: 1.4, eyes: 1.6 },
+      { lean: 4, hover: 17, fa: A([-6, 8], [-12, 14]), ba: A([5, 8], [7, 16]), grudge: 0.9, eyes: 1.3 },
+      { lean: 4, hover: 16, grudge: 0.6, eyes: 1.1 }
+    ],
+    // struck: knocked up and back, head thrown back, flashing; it hunches again
+    hurt: [
+      { x: 4, hover: 19, lean: -4, hd: [2, -2], curl: -0.4, flash: 0.85, eyes: 1.4, fa: A([-4, 8], [-8, 14]) },
+      { x: 5, hover: 19, lean: -3, hd: [1, -1], curl: -0.3, flash: 0.4, eyes: 1.2, fa: A([-4, 8], [-9, 15]) },
+      { x: 4, hover: 18, lean: 0, curl: -0.1, flash: 0.12 },
+      { x: 2, hover: 17, lean: 2 },
+      { x: 1, hover: 16, lean: 3 },
+      { x: 0.5, hover: 16, lean: 4 }
+    ],
+    // the death: struck, it shrieks with its head thrown back, the grudge goes out, it sinks to the floor curled up and
+    // comes apart into shadow from the floor up
+    death: [
+      { x: 4, hover: 19, lean: -4, hd: [2, -2], curl: -0.4, flash: 0.9, eyes: 1.4 },
+      { x: 5, hover: 20, lean: -6, hd: [2, -3], curl: -0.6, flash: 0.3, eyes: 1, grudge: 0.5, fa: A([-6, -2], [-10, -10]), ba: A([6, -2], [10, -8]) },
+      { x: 5, hover: 12, lean: 4, curl: 0, eyes: 0.8, grudge: 0.35, fa: A([-5, 6], [-9, 12]) },
+      { x: 5, hover: 8, lean: 10, curl: 0.6, eyes: 0.6, grudge: 0.25, fa: A([-4, 9], [-7, 16]) },
+      { x: 5, hover: 5, lean: 16, curl: 0.9, hd: [-1, 2], eyes: 0.4, grudge: 0.15, fa: A([-4, 10], [-6, 17]) },
+      { x: 5, hover: 3, lean: 20, curl: 1, hd: [-1, 3], eyes: 0.2, grudge: 0.05, fa: A([-4, 10], [-6, 17]) },
+      { x: 5, hover: 2, lean: 22, curl: 1, hd: [-1, 3], eyes: 0, grudge: 0, fa: A([-4, 10], [-6, 17]) }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['rend', 11, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, REND = [3, 6];
+  const SPARK = { hot: GRUDGE[4], col: GRUDGE[3], dark: GRUDGE[1], light: LP, gain: 0.6 };
+  const rake = (c, g, H, k) => R.crescent(c, g, H[0] + 6, H[1] - 4, 12, Math.PI * 1.35, Math.PI * 0.7, 0, 1, k, { cols: [GRUDGE[1], GRUDGE[2], GRUDGE[3]], light: LP, w: 1.8 });
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') { R.crescent(c, g, F.hand[0] + 6, F.hand[1] + 2, 12, Math.PI * 1.35, Math.PI * 0.7, 0, 1, 1, { cols: [GRUDGE[1], GRUDGE[2], GRUDGE[3]], light: LP, w: 1.8 }); R.star4(c, g, F.tips[1][0], F.tips[1][1], 4, PX); }
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE]));
+      if (f === 3) R.speedLines(c, g, F.hand[0] + 8, F.hand[1], -1, 0.1, 1, 7, { cols: [GRUDGE[3], SHADOW[5]], light: LP, count: 5, spread: 6 });
+      if (f === STRIKE) { rake(c, g, S.hand, 1); R.star4(c, g, S.tips[1][0], S.tips[1][1], 5, PX); }
+      if (f === STRIKE + 1) rake(c, g, S.hand, 0.5);
+      R.sparks(c, g, S.tips[1][0], S.tips[1][1], f - STRIKE + 0.6, 21, 8, 2.0, Math.PI * 0.8, 0.9, SPARK);
+    } else if (name === 'rend') {
+      REND.forEach((sf, j) => {
+        const S = figure(withP(IDLE, POSES.rend[sf])), H = j ? [S.backHand[0], S.backHand[1]] : S.hand;
+        if (f === sf) { rake(c, g, H, 1); R.star4(c, g, H[0] - 6, H[1] + 2, 5, PX); }
+        R.sparks(c, g, H[0] - 6, H[1] + 2, f - sf + 0.6, 23 + j, 7, 1.9, Math.PI * 0.8, 0.9, SPARK);
+      });
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 5) R.ring(c, g, F.heart[0], F.heart[1], 6 + (f - 2) * 2, 0.8, 5 + (f - 2) * 2, { col: GRUDGE[2], light: LP, gain: 0.6 });
+      if (f === 5) R.star4(c, g, F.heart[0], F.heart[1], 7, PX);
+      if (f >= 5 && f <= 9) R.ring(c, g, F.heart[0], F.heart[1], 10 + (f - 5) * 7, 1 - (f - 5) / 5, 8 + (f - 5) * 6, { col: GRUDGE[3], light: LP, gain: 0.7 });
+      if (f >= 5) R.motes(c, g, frac((f - 5) / 6), 33, 10, [F.gx - 30, F.by - 60, F.gx + 20, F.by - 4], { cols: [GRUDGE[3], GRUDGE[4]], lights: [LP, LP], gain: 0.6 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, PX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2.0, -0.3, 0.9, SPARK);
+      if (name === 'death' && f === 1) R.arcs(c, g, F.head[0] - 6, F.head[1], 1, { count: 3, cols: [GRUDGE[4], GRUDGE[3], GRUDGE[2]], lights: [LP, LP] });
+      if (name === 'death' && f === 2) R.arcs(c, g, F.head[0] - 6, F.head[1], 2.2, { count: 3, cols: [GRUDGE[4], GRUDGE[3], GRUDGE[2]], lights: [LP, LP] });
+      if (name === 'death' && f >= 11) R.puffs(c, g, F.gx, GROUND - 2, (f - 10) * 1.2, 1 - (f - 11) / 6, 51 + f, 6, { lo: SHADOW[1], hi: SHADOW[3], rise: 1.2, spread: 12 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { shadow_claw: 'attack', rend: 'rend', grudge_grow: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.heart, eyes: F.eyes[0], body: F.body, claw: F.tips[1] }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, rend: { strikes: REND } }, META: { moves: { shadow_claw: 'attack', rend: 'rend', grudge_grow: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.heart, eyes: F.eyes[0], body: F.body, claw: S.tips[1] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: flota encorvada; sube y baja, los jirones ondean, las garras se cierran y se abren y el rencor le late en el pecho.'],
-      attack: ['Garra Umbría (pose de prueba)', 'Se lanza hacia el héroe y le rastrilla con las garras abiertas.'] },
-    extra: { TESTS: [['garra', 'attack', 0]], SHADOW_RX: 12 }
+      attack: ['Garra Umbría', 'Se alza con las garras curvadas, se lanza y las pasa rastrillando por el héroe en el fotograma 5; acompaña el golpe.'],
+      rend: ['Desgarrar', 'Las garras de delante bajan rastrillando por el héroe (fotograma 4) y luego el otro brazo da la vuelta y rastrilla también (7).'],
+      cast: ['Rencor Creciente', 'Se enrosca sobre el pecho mientras el rencor se le hincha y late más fuerte; luego se alza con los brazos abiertos y las venas rosas encendidas.'],
+      hurt: ['Daño', 'El golpe la levanta y la echa atrás con la cabeza hacia atrás y un destello; vuelve a encorvarse.'],
+      death: ['Muerte', 'Chilla con la cabeza echada atrás, se le apaga el rencor, se hunde hasta el suelo enroscada y se deshace en sombra desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 12 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

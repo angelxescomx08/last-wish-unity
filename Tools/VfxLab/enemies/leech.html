@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Sanguijuela Gigante</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -38,8 +37,8 @@
   // ---------------------------------------------------------------------------------------------- the pose
   // x; rear: the front rears off the floor (px); arch: the middle humps up (px); reach: the head pushes towards the
   // hero (px; the body stretches and thins); wave: the crawl's phase; mouth: the sucker opens (0..1); head [dx, dy];
-  // blood: how full it is (0..1); flash, fade.
-  const IDLE = { x: 0, rear: 0, arch: 6, reach: 0, wave: 0, mouth: 0.2, head: [0, 0], blood: 0.5, flash: 0, fade: 0 };
+  // blood: how full it is (0..1); clot: its skin crusts over (0..1); flash, fade.
+  const IDLE = { x: 0, rear: 0, arch: 6, reach: 0, wave: 0, mouth: 0.2, head: [0, 0], blood: 0.5, clot: 0, flash: 0, fade: 0 };
   const RINGS = 13;
   function figure(p) {
     const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N);
@@ -90,6 +89,10 @@
     // the blood it has drunk shows through the skin, sloshing towards the head
     const blood = and(or(body, belly), R.mask((x, y, i) => V[i] > -0.25 && V[i] < 0.4 && T[i] > 0.2 && T[i] < 0.2 + 0.6 * p.blood && Math.abs(frac(T[i] * RINGS) - 0.5) < 0.38));
     put(c, blood, BLOOD[1], 0.5 + 0.3 * Math.sin(t * 4 * Math.PI)); add(g, blood, LB, 0.12 * p.blood * (1 - p.fade));
+    if (p.clot > 0) {   // the clot: a dark crust spreading over the skin in plates
+      const crust = and(or(body, belly), R.mask((x, y) => vnoise(x * 0.32, y * 0.32) > 0.66 - 0.36 * p.clot));
+      put(c, crust, BLOOD[0]); put(c, and(crust, not(up(crust))), SKIN[3]); put(c, and(crust, R.mask((x, y, i) => B[i] < 0.12)), BLOOD[1]);
+    }
     paintZone(c, suck, SKIN, () => 0.45, 0.5); put(c, and(suck, not(up(suck))), SKIN[5]);
     // the mouth sucker: a fleshy rim, the throat dark and red, the crown of little teeth round it
     paintZone(c, mouth, SKIN, () => 0.7, 0.5);
@@ -111,22 +114,115 @@
     const a = 2 * Math.PI * t;
     return withP(IDLE, { wave: frac(1 - t * 2) * 1.2 - 0.1, arch: 6 + 2 * Math.sin(a * 2), reach: 2 * Math.sin(a * 2 - 1), head: [0, Math.sin(a * 2 + 1)], mouth: 0.2 + 0.25 * Math.max(0, Math.sin(a * 2)), blood: 0.5 + 0.1 * Math.sin(a) });
   }
+  // Every action frame is its own drawing: how far the front rears, the hump, the stretch (the body thins as it reaches),
+  // the crawl wave, the head, the sucker, the blood inside and the clot on the skin are written for that frame.
   const POSES = {
-    // test pose: Ventosa, it rears up, stretches out and opens the sucker at the hero
-    attack: [{ x: -4, rear: 26, arch: 2, reach: 12, wave: 0.85, mouth: 1, head: [-2, -4], blood: 0.6 }]
+    // Ventosa: it coils back, rears, lunges out stretched thin and clamps the sucker on the hero on frame 4, then lets go
+    attack: [
+      { rear: 4, reach: -2, arch: 7, mouth: 0.3, wave: 0.9 },
+      { rear: 10, arch: 4, reach: -5, mouth: 0.5, wave: 0.8, head: [1, -1] },
+      { rear: 18, arch: 1, reach: -3, mouth: 0.7, wave: 0.7, head: [1, -2] },
+      { x: -2, rear: 22, arch: 0, reach: 8, mouth: 1, wave: 0.85, head: [-2, -2] },
+      { x: -4, rear: 14, arch: 1, reach: 16, mouth: 1, wave: 0.95, head: [-4, 2] },
+      { x: -4, rear: 10, arch: 2, reach: 15, mouth: 0.8, wave: 0.9, head: [-3, 3] },
+      { x: -2, rear: 6, arch: 4, reach: 10, mouth: 0.5, wave: 0.7, head: [-1, 2] },
+      { x: -1, rear: 3, arch: 5, reach: 5, mouth: 0.3, wave: 0.5, head: [0, 1] },
+      { rear: 1, arch: 6, reach: 2, mouth: 0.25, wave: 0.35 }
+    ],
+    // Drenar: it lunges and latches on (frame 5 drinks), and gulps the hero's blood: pulses run back along it from the
+    // mouth to the tail, it swells and humps up; then it lets go, full
+    drain: [
+      { rear: 6, arch: 6, mouth: 0.4, wave: 0.9 },
+      { rear: 16, arch: 3, reach: 4, mouth: 0.8, wave: 0.8, head: [0, -2] },
+      { x: -2, rear: 20, arch: 1, reach: 10, mouth: 1, wave: 0.9, head: [-2, -2] },
+      { x: -4, rear: 14, arch: 1, reach: 16, mouth: 1, wave: 0.95, head: [-4, 2] },
+      { x: -5, rear: 10, arch: 4, reach: 17, mouth: 0.6, wave: 0.95, head: [-4, 3], blood: 0.6 },
+      { x: -5, rear: 10, arch: 7, reach: 17, mouth: 0.5, wave: 0.8, head: [-4, 3], blood: 0.7 },
+      { x: -5, rear: 10, arch: 9, reach: 16, mouth: 0.55, wave: 0.6, head: [-4, 3], blood: 0.8 },
+      { x: -5, rear: 10, arch: 10, reach: 16, mouth: 0.5, wave: 0.4, head: [-4, 3], blood: 0.9 },
+      { x: -5, rear: 10, arch: 11, reach: 16, mouth: 0.55, wave: 0.2, head: [-4, 3], blood: 1 },
+      { x: -2, rear: 6, arch: 10, reach: 8, mouth: 0.8, wave: 0.1, head: [-1, 1], blood: 1 },
+      { x: -1, rear: 2, arch: 8, reach: 3, mouth: 0.4, wave: 0.0, blood: 0.8 }
+    ],
+    // Coágulo: it pulls itself in tight, humped, and its skin crusts over into a dark clot that pulses; then it softens
+    cast: [
+      { arch: 8, reach: -4, mouth: 0.1, wave: 0.5 },
+      { arch: 12, reach: -8, mouth: 0, wave: 0.5, clot: 0.2 },
+      { arch: 15, reach: -10, mouth: 0, wave: 0.5, clot: 0.5 },
+      { arch: 16, reach: -11, mouth: 0, wave: 0.5, clot: 0.8 },
+      { arch: 17, reach: -11, mouth: 0, wave: 0.5, clot: 1 },
+      { arch: 16, reach: -11, mouth: 0, wave: 0.5, clot: 0.9 },
+      { arch: 17, reach: -11, mouth: 0, wave: 0.5, clot: 1 },
+      { arch: 16, reach: -10, mouth: 0, wave: 0.5, clot: 0.9 },
+      { arch: 12, reach: -6, mouth: 0.1, wave: 0.45, clot: 0.7 },
+      { arch: 9, reach: -2, mouth: 0.15, wave: 0.4, clot: 0.4 },
+      { arch: 7, reach: 0, mouth: 0.2, wave: 0.2, clot: 0.1 }
+    ],
+    // struck: it recoils, the front thrown back and the sucker gaping, then flattens out again
+    hurt: [
+      { x: 3, rear: 2, arch: 9, reach: -4, mouth: 0.8, flash: 0.85, wave: 0.3 },
+      { x: 4, rear: 3, arch: 9, reach: -3, mouth: 0.7, flash: 0.4, wave: 0.25 },
+      { x: 3, rear: 2, arch: 8, reach: -2, mouth: 0.5, flash: 0.12, wave: 0.2 },
+      { x: 2, arch: 7, reach: -1, mouth: 0.35, wave: 0.1 },
+      { x: 1, arch: 6.5, mouth: 0.25, wave: 0.0 },
+      { x: 0.5, arch: 6, mouth: 0.2, wave: -0.1 }
+    ],
+    // the death: struck, it rears up writhing with the sucker gaping, flops down flat and stretched, the blood draining
+    // out of it, and comes apart from the floor up
+    death: [
+      { x: 3, rear: 6, arch: 8, reach: -3, mouth: 1, flash: 0.9, wave: 0.3 },
+      { x: 4, rear: 14, arch: 4, reach: 0, mouth: 1, flash: 0.3, wave: 0.6, head: [2, -3] },
+      { x: 4, rear: 8, arch: 2, reach: 2, mouth: 0.8, wave: 0.8, head: [1, -1], blood: 0.4 },
+      { x: 4, rear: 0, arch: 1, reach: 6, mouth: 0.6, wave: 0.9, blood: 0.3 },
+      { x: 4, rear: 0, arch: 0, reach: 8, mouth: 0.5, wave: 0.95, blood: 0.2 },
+      { x: 4, rear: 0, arch: 0, reach: 8, mouth: 0.4, wave: 1.0, blood: 0.1 },
+      { x: 4, rear: 0, arch: 0, reach: 8, mouth: 0.3, wave: 1.05, blood: 0.05 },
+      { x: 4, rear: 0, arch: 0, reach: 8, mouth: 0.3, wave: 1.1, blood: 0 }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['drain', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, DRAIN = 5;
+  const DROPS = { cols: [BLOOD[0], BLOOD[1], BLOOD[2]], light: LB, gain: 0.4 };
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') R.star4(c, g, F.mouth[0] - 3, F.mouth[1], 4, BX);
+    const mouthAt = (clip, sf) => figure(withP(IDLE, POSES[clip][sf])).mouth;
+    if (name === 'attack') {
+      if (f === 3) R.speedLines(c, g, F.mouth[0] + 10, F.mouth[1], -1, 0.1, 1, 11, { cols: [BLOOD[3], SKIN[5]], light: LB, count: 5, spread: 6 });
+      const M = mouthAt('attack', STRIKE);
+      if (f === STRIKE) { R.bite(c, g, M[0] - 3, M[1], 1, 0.6, { cols: [BLOOD[1], BLOOD[2], BLOOD[3]], light: LB }); R.star4(c, g, M[0] - 4, M[1], 5, BX); }
+      R.drops(c, g, M[0] - 3, M[1], f - STRIKE, 21, 7, DROPS);
+    } else if (name === 'drain') {
+      const M = mouthAt('drain', DRAIN);
+      if (f === 3) R.bite(c, g, M[0] - 3, M[1], 1, 0.6, { cols: [BLOOD[1], BLOOD[2], BLOOD[3]], light: LB });
+      if (f >= DRAIN && f <= 8) {
+        for (let k = 0; k < 4; k++) { const u = frac((f - DRAIN) / 3 + k / 4), x = M[0] - 12 + u * 10, y = M[1] + Math.sin(u * 6 + k) * 2; putPx(c, x, y, BLOOD[3]); addPx(g, x, y, LB, 0.7 * (1 - u)); }
+        if (f === DRAIN) R.star4(c, g, M[0] - 4, M[1], 5, BX);
+      }
+      R.drops(c, g, M[0] - 3, M[1] + 2, f - 9, 23, 5, DROPS);
+    } else if (name === 'cast') {
+      if (f >= 3 && f <= 7 && f % 2 === 1) R.ring(c, g, F.body[0], F.body[1] - 2, 16, 0.6, 9, { col: BLOOD[2], light: LB, gain: 0.5 });
+      if (f === 4) R.star4(c, g, F.body[0], F.body[1] - 10, 4, BX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, BX);
+      R.drops(c, g, h0[0], h0[1], f, 13, 8, DROPS);
+      if (name === 'death' && f >= 3 && f <= 9) R.drops(c, g, F.mouth[0], F.mouth[1] + 2, (f - 3) % 4, 31 + f, 3, DROPS);
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 41, 8, [F.gx - 40, GROUND - 24, F.gx + 30, GROUND - 2], { cols: [BLOOD[2], BLOOD[1]], lights: [LB, LB], gain: 0.4 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { suction_cup: 'attack', drain: 'drain', clot: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.mouth }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, drain: { strikes: [DRAIN] } }, META: { moves: { suction_cup: 'attack', drain: 'drain', clot: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eye, body: F.body, claw: S.mouth }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: agarrada al suelo por la ventosa trasera; una onda le recorre los anillos, la sangre bebida se mece bajo la piel y la boca tantea.'],
-      attack: ['Ventosa (pose de prueba)', 'Se yergue, se estira hacia el héroe y abre la ventosa con su corona de dientes.'] },
-    extra: { TESTS: [['ventosa', 'attack', 0]], SHADOW_RX: 26 }
+      attack: ['Ventosa', 'Se encoge, se yergue, se lanza estirada y le planta la ventosa al héroe en el fotograma 5; luego se suelta.'],
+      drain: ['Drenar', 'Se lanza y se agarra (bebe en el fotograma 6): la sangre del héroe corre en pulsos desde la boca hasta la cola, se hincha y se arquea; luego se suelta, llena.'],
+      cast: ['Coágulo', 'Se recoge en un bulto y la piel se le cubre de una costra oscura que late; luego se ablanda otra vez.'],
+      hurt: ['Daño', 'Retrocede con la parte de delante echada atrás y la ventosa abierta; vuelve a extenderse.'],
+      death: ['Muerte', 'Se yergue retorciéndose con la ventosa abierta, cae plana y estirada mientras la sangre se le escapa, y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 26 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
