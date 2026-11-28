@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Duelista Espectral</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -167,25 +166,152 @@
     return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), hd: [0, 0.3 * s], tails: [0.2 + 0.2 * Math.sin(a - 1), 0.1 * Math.sin(a - 1.5)], glow: 1 + 0.2 * Math.sin(a * 2),
       fa: A([6, 8], [15, 6 + 0.6 * s]), blade: [176 + 2 * Math.sin(a + 0.5), 0] });
   }
+  // Every action frame below is its own drawing: the sink and tip of the body, the head, the hat's tilt, the coat tails,
+  // both arms (elbow and hand), the rapier's angle and bend and both legs (step, knee) are written for that frame.
   const POSES = {
-    // test pose: Estocada, a full lunge, the rapier straight at the hero
-    attack: [{ x: -10, y: 5, lean: 14, hd: [-1, 0.5], hat: -4, tails: [1.2, 0.8], fa: A([10, 2], [20, 2]), ba: A([-8, 3], [-16, 6]), blade: [180, 0], legs: [[22, 9], [-14, -2]], glow: 1.5 }]
+    // Estocada: it draws the point back, sinks, and lunges at full stretch (the blade bends in a smear on frames 3-4), the
+    // point lands on frame 5 and whips back, and it recovers into its guard with the tails swinging after it
+    attack: [
+      { y: 1, lean: -2, hd: [1, 0], tails: [0.1, 0], fa: A([4, 8], [10, 5]), ba: A([-6, -3], [-5, -11]), blade: [172, 0], legs: [[9, 3], [-8, 0]], glow: 1.1 },
+      { y: 2, lean: -4, hd: [1, 0], tails: [0.1, 0], fa: A([2, 7], [6, 4]), ba: A([-6, -3], [-5, -11]), blade: [170, 0], legs: [[8, 4], [-9, 1]], glow: 1.2 },
+      { x: -4, y: 3, lean: 6, tails: [0.6, 0.3], fa: A([7, 5], [14, 3]), ba: A([-7, 0], [-12, 2]), blade: [178, 1.5], legs: [[15, 6], [-11, 0]], glow: 1.3 },
+      { x: -8, y: 4, lean: 12, hd: [-0.5, 0.5], hat: -2, tails: [1, 0.6], fa: A([9, 3], [19, 2]), ba: A([-8, 2], [-15, 5]), blade: [180, 2], legs: [[20, 8], [-13, -1]], glow: 1.4 },
+      { x: -10, y: 5, lean: 14, hd: [-1, 0.5], hat: -4, tails: [1.2, 0.8], fa: A([10, 2], [20, 2]), ba: A([-8, 3], [-16, 6]), blade: [180, 0], legs: [[22, 9], [-14, -2]], glow: 1.5 },
+      { x: -10, y: 5, lean: 14, hd: [-1, 0.5], hat: -4, tails: [1.3, 0.7], fa: A([10, 2], [20, 2]), ba: A([-8, 3], [-16, 6]), blade: [181, -0.6], legs: [[22, 9], [-14, -2]], glow: 1.5 },
+      { x: -7, y: 4, lean: 9, hd: [-0.5, 0.3], hat: -2, tails: [1.0, 0.5], fa: A([9, 4], [17, 4]), ba: A([-7, 1], [-12, 1]), blade: [178, 0], legs: [[17, 7], [-12, -1]], glow: 1.3 },
+      { x: -4, y: 3, lean: 5, tails: [0.6, 0.3], fa: A([7, 6], [16, 5]), ba: A([-6, -1], [-7, -6]), blade: [177, 0], legs: [[13, 5], [-10, 0]], glow: 1.15 },
+      { x: -1, y: 1, lean: 3, tails: [0.2, 0.05], fa: A([6, 8], [15, 6]), ba: A([-6, -2], [-4, -10]), blade: [177, 0], legs: [[10, 3], [-8, 0]], glow: 1.05 }
+    ],
+    // Finta y Réplica: a quick feint high at the face (frame 4), the point circles under the hero's guard and the real
+    // thrust goes in low (frame 7); it springs back into its guard
+    flurry: [
+      { lean: 0, fa: A([5, 7], [12, 4]), blade: [170, 0], glow: 1.1 },
+      { x: -3, y: 2, lean: 6, fa: A([8, 3], [17, -1]), blade: [170, 1], tails: [0.4, 0.2], legs: [[13, 4], [-9, 0]], glow: 1.2 },
+      { x: -5, y: 3, lean: 10, fa: A([9, 1], [19, -3]), blade: [166, 1.5], tails: [0.6, 0.3], legs: [[16, 6], [-10, 0]], glow: 1.3 },
+      { x: -6, y: 3, lean: 11, hat: -2, fa: A([10, 0], [20, -4]), blade: [168, 0], tails: [0.7, 0.35], legs: [[17, 6], [-10, 0]], glow: 1.4 },
+      { x: -4, y: 2, lean: 6, fa: A([7, 6], [13, 4]), blade: [182, -1], tails: [0.5, 0.2], legs: [[13, 4], [-9, 0]], glow: 1.3 },
+      { x: -6, y: 4, lean: 12, fa: A([9, 6], [19, 8]), blade: [190, 1.5], tails: [0.8, 0.4], legs: [[18, 7], [-11, -1]], glow: 1.4 },
+      { x: -8, y: 5, lean: 14, hat: -3, fa: A([10, 6], [21, 9]), blade: [192, 0], tails: [1.0, 0.5], legs: [[20, 8], [-12, -1]], glow: 1.5 },
+      { x: -5, y: 3, lean: 8, fa: A([8, 6], [17, 6]), blade: [184, 0], tails: [0.7, 0.3], legs: [[15, 5], [-10, 0]], glow: 1.3 },
+      { x: -2, y: 1, lean: 4, fa: A([6, 7], [15, 6]), blade: [178, 0], tails: [0.3, 0.1], legs: [[11, 3], [-8, 0]], glow: 1.15 }
+    ],
+    // Flecha: it coils on its back leg, then runs at the hero with the blade levelled (the far leg crosses in front, each
+    // stride written), the point goes in on frame 7 at full stretch, whips, and it walks back to its place
+    fleche: [
+      { y: 2, lean: -4, fa: A([4, 7], [9, 4]), blade: [172, 0], legs: [[9, 4], [-8, 1]], glow: 1.1 },
+      { y: 4, lean: -2, fa: A([3, 6], [7, 2]), ba: A([-6, -4], [-3, -12]), blade: [170, 0], legs: [[8, 6], [-9, 3]], glow: 1.3 },
+      { x: -4, y: 3, lean: 12, fa: A([8, 4], [16, 2]), blade: [178, 1], tails: [0.6, 0.4], legs: [[14, 5], [-12, 0]], glow: 1.4 },
+      { x: -10, y: 1, lean: 20, hat: -3, fa: A([10, 2], [20, 1]), ba: A([-8, 2], [-14, 4]), blade: [180, 2], tails: [1.2, 1.0], legs: [[10, 3], [4, 6]], glow: 1.5 },
+      { x: -16, y: 2, lean: 24, hat: -4, fa: A([10, 2], [21, 1]), ba: A([-8, 2], [-14, 4]), blade: [180, 2.5], tails: [1.5, 1.2], legs: [[4, 2], [16, 5]], glow: 1.5 },
+      { x: -21, y: 3, lean: 26, hat: -5, fa: A([10, 2], [21, 1]), ba: A([-8, 3], [-15, 5]), blade: [180, 1], tails: [1.6, 1.1], legs: [[14, 6], [6, 3]], glow: 1.6 },
+      { x: -24, y: 4, lean: 24, hd: [-1, 0.5], hat: -5, fa: A([10, 2], [21, 2]), ba: A([-8, 3], [-16, 6]), blade: [180, 0], tails: [1.4, 1.0], legs: [[20, 8], [-6, 0]], glow: 1.7 },
+      { x: -24, y: 4, lean: 22, hd: [-1, 0.5], hat: -4, fa: A([10, 2], [21, 2]), ba: A([-8, 3], [-16, 6]), blade: [181, -0.6], tails: [1.6, 0.9], legs: [[20, 8], [-6, 0]], glow: 1.6 },
+      { x: -18, y: 3, lean: 12, hat: -2, fa: A([8, 5], [16, 4]), ba: A([-7, 0], [-10, -2]), blade: [178, 0], tails: [1.0, 0.6], legs: [[16, 5], [-8, 0]], glow: 1.4 },
+      { x: -11, y: 2, lean: 6, fa: A([7, 7], [15, 5]), ba: A([-6, -2], [-5, -9]), blade: [177, 0], tails: [0.6, 0.4], legs: [[12, 4], [-8, 1]], glow: 1.25 },
+      { x: -5, y: 1, lean: 3, fa: A([6, 8], [15, 6]), ba: A([-6, -2], [-4, -10]), blade: [177, 0], tails: [0.3, 0.1], legs: [[10, 3], [-8, 0]], glow: 1.1 }
+    ],
+    // En Guardia / Segundo Aliento: it brings the hilt up before its face in a salute, the blade shining, sweeps it down
+    // into its guard and a cold ring of light runs out round its feet
+    cast: [
+      { lean: 0, fa: A([5, 6], [10, 2]), blade: [200, 0], glow: 1.1 },
+      { lean: -2, hd: [0.5, 0], fa: A([4, 3], [7, 0]), blade: [220, 0], hat: -3, glow: 1.3 },
+      { lean: -3, hd: [0.5, 0], fa: A([4, 2], [6, 0]), blade: [228, 0], hat: -6, glow: 1.5 },
+      { lean: -3, hd: [0.5, 0], fa: A([4, 2], [6, 0]), blade: [228, 0], hat: -6, glow: 1.6 },
+      { lean: -2, hd: [0.5, 0], fa: A([4, 2], [6, 0.5]), blade: [227, 0], hat: -5, glow: 1.7 },
+      { lean: 0, fa: A([6, 4], [13, 2]), blade: [210, 2], hat: -3, glow: 1.6 },
+      { lean: 2, fa: A([7, 7], [17, 6]), blade: [186, 1], hat: -1, tails: [0.4, 0.2], glow: 1.55 },
+      { lean: 2, fa: A([7, 8], [16, 7]), ba: A([-6, -3], [-4, -12]), blade: [176, -0.5], tails: [0.5, 0.2], glow: 1.5 },
+      { lean: 2, fa: A([6, 8], [15, 6]), blade: [177, 0], tails: [0.35, 0.1], glow: 1.4 },
+      { lean: 2, fa: A([6, 8], [15, 6]), blade: [177, 0], tails: [0.2, 0], glow: 1.3 },
+      { lean: 2, fa: A([6, 8], [15, 6]), blade: [177, 0], tails: [0.1, -0.05], glow: 1.15 }
+    ],
+    // struck: it is driven back a step with the hat knocked up, the guard broken, and it recovers it
+    hurt: [
+      { x: 3, y: 1, lean: -8, hd: [1, -1], hat: 6, tails: [-0.4, 0.3], fa: A([4, 9], [9, 10]), blade: [196, 0], flash: 0.85, glow: 1.4, legs: [[8, 3], [-10, 1]] },
+      { x: 5, y: 2, lean: -6, hd: [1, -0.5], hat: 4, tails: [-0.3, 0.2], fa: A([4, 9], [10, 9]), blade: [192, 0], flash: 0.4, glow: 1.3, legs: [[8, 3], [-10, 1]] },
+      { x: 4, y: 2, lean: -2, hat: 2, tails: [0, 0.1], fa: A([5, 8], [13, 7]), blade: [184, 0], flash: 0.12, glow: 1.2 },
+      { x: 2, y: 1, lean: 1, hat: 1, tails: [0.2, 0], fa: A([6, 8], [15, 6]), blade: [178, 0], glow: 1.1 },
+      { x: 1, y: 1, lean: 2, tails: [0.15, -0.05], blade: [177, 0] },
+      { y: 1, lean: 2, tails: [0.05, -0.1], blade: [177, 0] }
+    ],
+    // the death: struck, it reels with the hat thrown back, the rapier droops point down, it sinks to its knees and bows
+    // forward while its light fades; it comes apart from the floor up into motes of cold light
+    death: [
+      { x: 3, y: 1, lean: -8, hd: [1, -1], hat: 6, tails: [-0.4, 0.3], fa: A([4, 9], [9, 10]), blade: [196, 0], flash: 0.9, glow: 1.5, legs: [[8, 3], [-10, 1]] },
+      { x: 5, y: 2, lean: -10, hd: [1, -2], hat: 10, tails: [-0.5, 0.4], fa: A([3, 10], [6, 14]), blade: [150, 0], flash: 0.35, glow: 1.6, legs: [[8, 3], [-10, 1]] },
+      { x: 6, y: 5, lean: -4, hd: [0.5, -1], hat: 8, tails: [-0.2, 0.2], fa: A([3, 11], [5, 18]), blade: [120, 0], glow: 1.4, legs: [[10, 5], [-8, 3]] },
+      { x: 6, y: 12, lean: 6, hd: [0, 1], hat: 4, tails: [0.2, 0], fa: A([3, 11], [4, 20]), blade: [100, 0], glow: 1.2, legs: [[12, 10], [-6, 8]] },
+      { x: 6, y: 18, lean: 14, hd: [0, 2], hat: 0, tails: [0.4, -0.1], fa: A([3, 11], [4, 20]), blade: [96, 0], glow: 1.0, legs: [[14, 13], [-4, 12]] },
+      { x: 6, y: 20, lean: 20, hd: [0, 2.5], hat: -2, tails: [0.6, -0.2], fa: A([3, 11], [4, 20]), blade: [94, 0], glow: 0.8, legs: [[14, 14], [-4, 13]] },
+      { x: 6, y: 21, lean: 24, hd: [0, 3], hat: -3, tails: [0.6, -0.2], fa: A([3, 11], [3, 20]), blade: [94, 0], glow: 0.6, legs: [[14, 14], [-4, 13]] },
+      { x: 6, y: 22, lean: 26, hd: [0, 3], hat: -4, tails: [0.6, -0.2], fa: A([3, 11], [3, 20]), blade: [93, 0], glow: 0.5, legs: [[14, 14], [-4, 13]] },
+      { x: 6, y: 22, lean: 26, hd: [0, 3], hat: -4, tails: [0.6, -0.2], fa: A([3, 11], [3, 20]), blade: [93, 0], glow: 0.4, legs: [[14, 14], [-4, 13]] },
+      { x: 6, y: 22, lean: 26, hd: [0, 3], hat: -4, tails: [0.6, -0.2], fa: A([3, 11], [3, 20]), blade: [93, 0], glow: 0.4, legs: [[14, 14], [-4, 13]] },
+      { x: 6, y: 22, lean: 26, hd: [0, 3], hat: -4, tails: [0.6, -0.2], fa: A([3, 11], [3, 20]), blade: [93, 0], glow: 0.4, legs: [[14, 14], [-4, 13]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  [0.1, 0.2, 0.32, 0.44, 0.58].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['flurry', 10, false], ['fleche', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, FEINTS = [3, 6], FLECHE = 6;
+  const STEEL = { hot: K.steel4, col: RAMPS.cyan[3], dark: RAMPS.cyan[1], light: LIGHT.cyan, gain: 0.6 };
+  /** The point going in: a white star, a thin crescent of the thrust and sparks. */
+  function thrust(c, g, pt, k, seed) {
+    R.star4(c, g, pt[0] - 1, pt[1], Math.round(3 + 3 * k), ST);
+    R.ring(c, g, pt[0] + 2, pt[1], 6 * k + 2, k, 4 * k + 2, { col: RAMPS.cyan[3], light: LIGHT.cyan, gain: 0.6, from: 0.3, to: 0.7 });
+  }
 
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
     R.motes(c, g, t, 41, 5, [F.gx - 20, F.gy - 70, F.gx + 20, F.gy - 6], { gain: 0.4, under: solid(F.lab) });
-    if (name === 'attack') { R.star4(c, g, F.point[0], F.point[1], 6, ST); R.speedLines(c, g, F.point[0], F.point[1], -1, 0, 1, 7, { count: 5, spread: 7, len: [8, 14], start: 10 }); }
+    const pt = F.point;
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])).point;
+      if (f === 2 || f === 3) R.speedLines(c, g, pt[0] + 10, pt[1], -1, 0, f === 2 ? 0.6 : 1, 7 + f, { count: 5, spread: 7, len: [8, 14], start: 10 });
+      if (f === STRIKE) thrust(c, g, S, 1, 3);
+      if (f === STRIKE + 1) R.star4(c, g, S[0] - 1, S[1], 3, ST);
+      R.sparks(c, g, S[0], S[1], f - STRIKE + 0.6, 9, 8, 2.2, Math.PI, 0.8, STEEL);
+    } else if (name === 'flurry') {
+      FEINTS.forEach((sf, j) => {
+        const S = figure(withP(IDLE, POSES.flurry[sf])).point;
+        if (f === sf) thrust(c, g, S, j ? 1 : 0.7, 5 + j);
+        if (f === sf + 1) R.star4(c, g, S[0] - 1, S[1], 2, ST);
+        R.sparks(c, g, S[0], S[1], f - sf + 0.6, 11 + j, 6, 2.0, Math.PI, 0.8, STEEL);
+      });
+      if (f === 2 || f === 5) R.speedLines(c, g, pt[0] + 8, pt[1], -1, f === 2 ? -0.2 : 0.2, 0.8, 21 + f, { count: 3, spread: 4, len: [6, 10], start: 8 });
+      if (f === 4) R.crescent(c, g, F.hand[0] - 14, F.hand[1] + 2, 9, Math.PI * 1.3, Math.PI * 0.7, 0, 1, 0.8, {});
+    } else if (name === 'fleche') {
+      const S = figure(withP(IDLE, POSES.fleche[FLECHE])).point;
+      if (f >= 2 && f <= 6) R.speedLines(c, g, F.toPx(0, HIP + 14)[0], F.toPx(0, HIP + 14)[1], -1, 0, [0.5, 0.8, 1, 1, 0.8][f - 2], 31 + f, { count: 7, spread: 16, len: [10, 18], start: 16 });
+      if (f >= 3 && f <= 6) R.puffs(c, g, F.gx + 14, GROUND - 2, 1.2, 0.5, 41 + f, 3, { lo: K.dust0, hi: K.dust1, rise: 0.5, spread: 6 });
+      if (f === FLECHE) thrust(c, g, S, 1.2, 7);
+      if (f === FLECHE + 1) R.star4(c, g, S[0] - 1, S[1], 3, ST);
+      R.sparks(c, g, S[0], S[1], f - FLECHE + 0.6, 13, 10, 2.4, Math.PI, 0.8, STEEL);
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 4) R.star4(c, g, pt[0], pt[1], [3, 5, 3][f - 2], ST);
+      if (f === 5) R.crescent(c, g, F.hand[0], F.hand[1], 40, Math.PI * 1.25, Math.PI * 1.0, 0, 1, 1, {});
+      if (f >= 6 && f <= 10) R.ring(c, g, F.gx, GROUND - 2, 14 + (f - 6) * 9, 1 - (f - 6) / 5, (14 + (f - 6) * 9) * 0.22, { col: RAMPS.cyan[3], light: LIGHT.cyan, gain: 0.6, above: true });
+      if (f >= 6) R.motes(c, g, frac((f - 6) / 6), 59, 8, [F.gx - 26, F.gy - 80, F.gx + 26, GROUND - 2], { gain: 0.5 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.3, 0.9, { hot: RAMP.ghost[4], col: RAMP.ghost[3], dark: RAMP.ghost[1], light: GH, gain: 0.6 });
+      if (f === 0) R.star4(c, g, h0[0] - 8, h0[1], 5, ST);
+      if (name === 'death' && f >= 9) R.motes(c, g, frac(f / 8), 97, 14, [F.gx - 40, GROUND - 60, F.gx + 30, GROUND - 2], { cols: [RAMP.ghost[4], RAMPS.cyan[3]], lights: [GH, LIGHT.cyan], gain: 0.55 });
+    }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { lunge: 'attack', feint: 'flurry', fleche: 'fleche', en_garde: 'cast', second_wind: 'cast', vengeance: 'cast' }, boss: true, elite: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.point }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, flurry: { strikes: FEINTS }, fleche: { strikes: [FLECHE] } },
+    META: { moves: { lunge: 'attack', feint: 'flurry', fleche: 'fleche', en_garde: 'cast', second_wind: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.point }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: en guardia, con el estoque hacia el héroe y la mano de atrás alzada; respira, los faldones se mecen y la luz del fantasma late.'],
-      attack: ['Estocada (pose de prueba)', 'Se tira a fondo con el estoque recto hacia el héroe.'] },
-    extra: { TESTS: [['estocada', 'attack', 0]], SHADOW_RX: 22 }
+      attack: ['Estocada', 'Recoge la punta, se hunde y se tira a fondo (la hoja se curva en un barrido en los fotogramas 3 y 4); la punta entra en el fotograma 5, latiguea y vuelve a su guardia con los faldones detrás.'],
+      flurry: ['Finta y Réplica', 'Una finta rápida a la cara (fotograma 4), la punta da la vuelta por debajo de la guardia del héroe y la estocada de verdad entra baja (fotograma 7); vuelve a su guardia de un salto.'],
+      fleche: ['Flecha', 'Se carga sobre la pierna de atrás y corre hacia el héroe con la hoja tendida (la pierna de atrás cruza por delante, cada zancada dibujada); la punta entra en el fotograma 7 con todo el brazo estirado, latiguea y vuelve andando a su sitio.'],
+      cast: ['En Guardia', 'Lleva la empuñadura ante la cara en un saludo con la hoja brillando, la baja de un barrido a su guardia y un anillo de luz fría le rodea los pies.'],
+      hurt: ['Daño', 'El golpe lo empuja un paso atrás con el sombrero levantado y la guardia rota; la recupera.'],
+      death: ['Muerte', 'El golpe lo hace tambalearse con el sombrero echado atrás, el estoque cae con la punta abajo, se hunde de rodillas y se inclina mientras se le apaga la luz; se deshace desde el suelo en motas de luz fría. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 22 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

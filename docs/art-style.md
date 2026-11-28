@@ -34,6 +34,7 @@ Referencias aprobadas (mirarlas antes de dibujar):
 | Enemigos sobre el kit compartido (`kit.js`, `page.js`, `page.css`): Murciélago Vampiro, Seta Explosiva, Gólem de Musgo, Acólito de Ceniza, Diablillo, Mímico | `Tools/VfxLab/enemies/bat.html`, `bomb.html`, `golem.html`, `acolyte.html`, `imp.html`, `mimic.html` |
 | Élites y jefes originales sobre el kit: Verdugo, Bruja del Pantano, Gárgola, Minotauro, Escorpión Rey, Reina Micélida, Tejedora, Caballero Hueco | `Tools/VfxLab/enemies/executioner.html`, `hag.html`, `gargoyle.html`, `minotaur.html`, `scorpion.html`, `mycelid.html`, `weaver.html`, `knight.html` |
 | Ampliación del piso 1 sobre el kit (normales y esbirros): Rata de Cripta, Larva, Víbora, Cieno Menor, Cieno Mayor, Escarabajo Acorazado, Erizo de Hueso, Madre Larva, Cuervo Carroñero, Sapo Glotón | `Tools/VfxLab/enemies/rat.html`, `larva.html`, `viper.html`, `ooze_small.html`, `ooze.html`, `beetle.html`, `bonehog.html`, `broodmother.html`, `crow.html`, `toad.html` |
+| Élites y jefes del piso 1 sobre el kit: Rey Rata, Coloso de la Forja, Duelista Espectral, El Gran Inquisidor, La Sierpe Mudapiel, El Sepulturero, La Plañidera | `Tools/VfxLab/enemies/ratking.html`, `colossus.html`, `duelist.html`, `inquisitor.html`, `serpent.html`, `gravedigger.html`, `mourner.html` |
 
 ---
 
@@ -734,9 +735,25 @@ Carroñero** (`crow.html`): Picoteo (dos picotazos), Picotazo al Ojo (despega y 
 para tragarla) y Croar. Todos con daño y una muerte que se deshace desde el suelo; los esbirros conservan su clip
 `spawn`, que empieza con la figura saliendo del suelo (el corte del suelo la recorta) y acaba en el fotograma 0 del
 reposo. El kit suma `arcs` (chillidos, graznidos), `bite` (dos medialunas que se cierran), `drops` (sangre, savia, gel) y
-`hole` (la grieta de la que sale un esbirro). Una página que solo tiene la pose de prueba lleva `<meta name="draft">` y el
-exportador no la escribe. Pendientes de rehacer con el método: la Pícara (su hoja actual es por piezas) y los otros 37
-enemigos (siete de ellos, los élites y jefes del piso 1, ya con su pose de prueba).
+`hole` (la grieta de la que sale un esbirro). **Élites y jefes del piso 1 (27-11-2026)**: **el Rey Rata** (`ratking.html`):
+Mordisco Real, Latigazo de Colas (el nudo de colas le pasa por encima del lomo y restalla tres veces; cada fotograma escribe
+dónde está el nudo y dónde caen las puntas), Llamar a la Plaga (golpea el suelo con el cetro y se abren ojos rojos) y
+Festín de la Corte; **el Coloso de la Forja** (`colossus.html`): Pisada de Hierro, Martillo Pilón (se echa el martillo al
+hombro con la caldera al blanco y lo clava en el suelo), Avivar la Caldera, Aturdido (la caldera casi se apaga, estrellas) y
+Rugido de la Forja; **el Duelista Espectral** (`duelist.html`): Estocada, Finta y Réplica, Flecha (corre con la hoja tendida,
+cada zancada dibujada) y En Guardia (saludo con la empuñadura); **el Gran Inquisidor** (`inquisitor.html`): Veredicto (tres
+golpes de incensario con la cadena detrás), Juicio (un sello le arranca el escudo al héroe y vuela al libro), Hoguera (una
+columna de fuego bajo el héroe), Confiscación (cierra el libro de golpe) y Edicto; **la Sierpe Mudapiel** (`serpent.html`):
+Colmillos, Coletazo (la cola le pasa por encima y restalla tres veces), Constricción (la cola corre por el suelo y se enrosca
+al héroe), Muda (revienta fuera de la piel vieja) y Llamar a la Nidada; **el Sepulturero** (`gravedigger.html`): Palazo,
+Réquiem (palazo y estocada con la pala), Cavar (dos paladas de tierra por encima del hombro), Duelo y Aturdido; y **la
+Plañidera** (`mourner.html`): Réquiem (dos zarpazos), Alarido (dos gritos), Llanto Final, Lamento y Aparición (sale de la tumba
+cuando la desentierra su hermano). Los jefes conservan `boss` (y `elite` el Rey Rata, el Coloso y el Duelista). Lección: una
+cabeza que se alza con el pose (`hd` hacia arriba) se despega del cuello si la figura no lo tiene; el Sepulturero lleva un
+cuello flaco en el mapa y el Inquisidor no alza la cabeza más de un píxel. Los jirones del bajo de la Plañidera que la onda
+deja sueltos se recortan al dibujar el vestido (son parte del deshilachado, no una pieza perdida). Una página que solo
+tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe. Pendientes de rehacer con el método: la
+Pícara (su hoja actual es por piezas) y los 30 enemigos de los pisos 2 y 3.
 
 **Lecciones de la Babosa (12-11-2026), para cuerpos sin brazos:** el gel es un lomo con anchos unido al pie con una unión
 suave (sin juntas); una ola demasiado estrecha parecía un gusano: la masa se conserva (los anchos crecen cuando se estira).

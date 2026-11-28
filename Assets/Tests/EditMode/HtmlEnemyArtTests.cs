@@ -227,6 +227,55 @@ namespace LastWish.Tests
                 Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 } },
                 Moves = new Dictionary<string, string> { ["venom_fang"] = "attack", ["lurk"] = "cast", ["vengeance"] = "cast" },
             };
+            yield return new Spec
+            {
+                Name = "Rey Rata", Id = "ratking", CellW = 208, CellH = 120, AnchorX = 124, AnchorY = 116, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("tail", 12, false), ("call", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["tail"] = new[] { 4, 6, 8 }, ["call"] = new[] { 6 } },
+                Moves = new Dictionary<string, string> { ["royal_bite"] = "attack", ["tail_whip"] = "tail", ["call_swarm"] = "call", ["plague_fury"] = "call", ["court_feast"] = "cast", ["rally"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Coloso de la Forja", Id = "colossus", CellW = 208, CellH = 120, AnchorX = 120, AnchorY = 116, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("hammer", 14, false), ("stoke", 12, false), ("stun", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["hammer"] = new[] { 8 } },
+                Moves = new Dictionary<string, string> { ["iron_step"] = "attack", ["pile_driver"] = "hammer", ["stoke"] = "stoke", ["overheat"] = "stoke", ["stunned"] = "stun", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Duelista Espectral", Id = "duelist", CellW = 208, CellH = 120, AnchorX = 128, AnchorY = 116, Boss = true, Elite = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("flurry", 10, false), ("fleche", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["flurry"] = new[] { 3, 6 }, ["fleche"] = new[] { 6 } },
+                Moves = new Dictionary<string, string> { ["lunge"] = "attack", ["feint"] = "flurry", ["fleche"] = "fleche", ["en_garde"] = "cast", ["second_wind"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "El Gran Inquisidor", Id = "inquisitor", CellW = 224, CellH = 124, AnchorX = 132, AnchorY = 120, Boss = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 12, false), ("judgment", 12, false), ("pyre", 14, false), ("confiscate", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3, 5, 7 }, ["judgment"] = new[] { 7 }, ["pyre"] = new[] { 8 } },
+                Moves = new Dictionary<string, string> { ["sentence"] = "attack", ["verdict"] = "attack", ["judgment"] = "judgment", ["pyre"] = "pyre", ["confiscate"] = "confiscate", ["edict"] = "cast", ["penance"] = "cast", ["expiation"] = "cast", ["auto_de_fe"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "La Sierpe Mudapiel", Id = "serpent", CellW = 224, CellH = 124, AnchorX = 132, AnchorY = 120, Boss = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("tail", 12, false), ("constrict", 12, false), ("molt", 14, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["tail"] = new[] { 4, 6, 8 }, ["constrict"] = new[] { 6 } },
+                Moves = new Dictionary<string, string> { ["fangs"] = "attack", ["death_bite"] = "attack", ["tail"] = "tail", ["constrict"] = "constrict", ["molt"] = "molt", ["new_skin"] = "molt", ["brood"] = "cast", ["brood_frenzy"] = "cast", ["hiss"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "El Sepulturero", Id = "gravedigger", CellW = 192, CellH = 124, AnchorX = 116, AnchorY = 120, Boss = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("requiem", 10, false), ("dig", 12, false), ("cast", 12, false), ("stun", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["requiem"] = new[] { 3, 6 } },
+                Moves = new Dictionary<string, string> { ["shovel"] = "attack", ["shovel_heavy"] = "attack", ["slab"] = "attack", ["requiem"] = "requiem", ["dig_in"] = "dig", ["dig_grave"] = "dig", ["exhume"] = "dig", ["grief"] = "cast", ["stunned"] = "stun", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "La Plañidera", Id = "mourner", CellW = 192, CellH = 124, AnchorX = 116, AnchorY = 120, Boss = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("wail", 12, false), ("last", 13, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false), ("spawn", 12, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3, 6 }, ["wail"] = new[] { 4, 7 }, ["last"] = new[] { 7 } },
+                Moves = new Dictionary<string, string> { ["requiem"] = "attack", ["banshee"] = "attack", ["wail"] = "wail", ["last_wail"] = "last", ["lament"] = "cast", ["curse"] = "cast", ["soul_drain"] = "cast", ["vengeance"] = "cast" },
+            };
         }
 
         private sealed class Recorder : IRenderBackend

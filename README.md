@@ -260,7 +260,9 @@ Gólem de Musgo** (`golem.html`), **el Acólito de Ceniza** (`acolyte.html`, má
 (`weaver.html`) y **el Caballero Hueco** (`knight.html`; sus espadas flotantes `knight_blade.png` las sigue moviendo el
 juego). De la ampliación del piso 1: **la Rata de Cripta**, **la Larva**, **la Víbora** y **el Cieno Menor** (los
 esbirros salen del suelo con su clip `spawn`), **el Cieno Mayor** (se divide en dos y acaba vacío), **el Escarabajo
-Acorazado**, **el Erizo de Hueso**, **la Madre Larva**, **el Cuervo Carroñero** y **el Sapo Glotón**. Los demás enemigos
+Acorazado**, **el Erizo de Hueso**, **la Madre Larva**, **el Cuervo Carroñero** y **el Sapo Glotón**, y sus élites y jefes:
+**el Rey Rata**, **el Coloso de la Forja**, **el Duelista Espectral**, **el Gran Inquisidor**, **la Sierpe Mudapiel**, **el
+Sepulturero** y **la Plañidera** (sale de la tumba cuando la desentierra su hermano). Los enemigos de los pisos 2 y 3
 siguen con sus hojas anteriores hasta
 rehacerlos; una página que solo tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe.
 

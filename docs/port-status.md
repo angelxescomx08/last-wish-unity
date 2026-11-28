@@ -233,9 +233,17 @@ Small domain additions for presentation (rules unchanged, tests green):
   strikes 4/6, gouge 10/5, cast 12) and `toad` (160x108; attack 10/4, tongue 10/4, swallow 12, cast 12). Move maps
   kept; Styles points from `--styles` and `ShadowW` about 7 times the page's shadow radius. kit.js adds `arcs`, `bite`,
   `drops` and `hole`.
+* Floor-1 elites and bosses on the kit (27-11-2026): `ratking` (208x120, anchor (124, 116); attack 10/4, tail 12 strikes
+  4/6/8 with the tail knot written per frame (`whip`), call 12/6, cast 12), `colossus` (208x120, (120, 116); attack 10/4,
+  hammer 14/8, stoke 12, stun 12, cast 12), `duelist` (208x120, (128, 116); attack 10/4, flurry 10 strikes 3/6, fleche 12/6,
+  cast 12), `inquisitor` (224x124, (132, 120); attack 12 strikes 3/5/7, judgment 12/7, pyre 14/8 with the fire column at the
+  hero, confiscate 12, cast 12), `serpent` (224x124, (132, 120); attack 10/4, tail 12 strikes 4/6/8 and constrict 12/6 with
+  the tail curve written per frame (`lash`), molt 14, cast 12), `gravedigger` (192x124, (116, 120); attack 10/4, requiem 10
+  strikes 3/6, dig 12, cast 12, stun 12) and `mourner` (192x124, (116, 120); attack 10 strikes 3/6, wail 12 strikes 4/7, last
+  13/7, cast 12, spawn 12: she rises out of the grave). All with hurt 7 and death 17; `boss`/`elite` keys and move maps kept.
 * Tests: `WraithArtTests` (EditMode, 7) and `HtmlEnemyArtTests` (EditMode, one case per redrawn enemy: sheet, clips,
-  timing, strikes, moves, cells, halo, actions, boss/elite keys and the knight's blades; 28 enemies, 168 cases). `SheetsWithoutAHaloDrawNoLight` now picks any sheet
-  not redrawn yet. EditMode 658/658 and PlayMode 36/36 in batch mode (27-11-2026, after the floor-1 normals and minions; the portrait check now accepts 16 px tall minions).
+  timing, strikes, moves, cells, halo, actions, boss/elite keys and the knight's blades; 35 enemies, 210 cases). `SheetsWithoutAHaloDrawNoLight` now picks any sheet
+  not redrawn yet. EditMode 700/700 and PlayMode 36/36 in batch mode (27-11-2026, after the whole floor-1 expansion; the portrait check accepts 16 px tall minions).
 * Fix found by the PlayMode run: `CardWidget`'s static card-face cache and `HeroSheet`'s fade layer kept render targets
   made by an earlier backend; in a new boot their ids named other textures (`InvalidCastException` in
   `UnityRenderBackend.EndFrame`). Both now forget their surfaces when the canvas has a different backend.

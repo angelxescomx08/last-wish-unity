@@ -428,6 +428,13 @@ Nunca toca las hojas originales ni las de héroes.
 | Madre Larva | `Tools/VfxLab/enemies/broodmother.html` | `broodmother_sheet.png` + `broodmother_halo.png`, celda 160×108 | 27-11-2026 |
 | Cuervo Carroñero | `Tools/VfxLab/enemies/crow.html` | `crow_sheet.png` + `crow_halo.png`, celda 144×108 | 27-11-2026 |
 | Sapo Glotón | `Tools/VfxLab/enemies/toad.html` | `toad_sheet.png` + `toad_halo.png`, celda 160×108 | 27-11-2026 |
+| Rey Rata | `Tools/VfxLab/enemies/ratking.html` | `ratking_sheet.png` + `ratking_halo.png`, celda 208×120 | 27-11-2026 |
+| Coloso de la Forja | `Tools/VfxLab/enemies/colossus.html` | `colossus_sheet.png` + `colossus_halo.png`, celda 208×120 | 27-11-2026 |
+| Duelista Espectral | `Tools/VfxLab/enemies/duelist.html` | `duelist_sheet.png` + `duelist_halo.png`, celda 208×120 | 27-11-2026 |
+| El Gran Inquisidor | `Tools/VfxLab/enemies/inquisitor.html` | `inquisitor_sheet.png` + `inquisitor_halo.png`, celda 224×124 | 27-11-2026 |
+| La Sierpe Mudapiel | `Tools/VfxLab/enemies/serpent.html` | `serpent_sheet.png` + `serpent_halo.png`, celda 224×124 | 27-11-2026 |
+| El Sepulturero | `Tools/VfxLab/enemies/gravedigger.html` | `gravedigger_sheet.png` + `gravedigger_halo.png`, celda 192×124 | 27-11-2026 |
+| La Plañidera | `Tools/VfxLab/enemies/mourner.html` | `mourner_sheet.png` + `mourner_halo.png`, celda 192×124 | 27-11-2026 |
 
 Cada página es a la vez el visor (ábrela en el navegador) y la fuente de la hoja. Los brazos, mangas y dedos se escriben
 fotograma a fotograma (regla del usuario del 12-11-2026); en los que no tienen brazos, la forma de todo el cuerpo (la Babosa:
@@ -453,7 +460,12 @@ del piso 1, todos con daño 7 y muerte 17: Rata, Larva, Víbora y Cieno Menor co
 y `spawn` 10 (salen del suelo al invocarlos); Cieno Mayor: ataque 10 (4), habilidad 12 y `split` 14 terminal (revienta
 en el 7 y acaba vacío); Escarabajo: ataque 10 (4), `ram` 12 (6), habilidad 12; Erizo: ataque 10 (4), `quills` 10 (3, 5 y
 7), habilidad 12; Madre Larva: ataque 10 (4), `lay` 12 (6), habilidad 12; Cuervo: ataque 11 (4 y 6), `gouge` 10 (5),
-habilidad 12; Sapo: ataque 10 (4), `tongue` 10 (4), `swallow` 12, habilidad 12.
+habilidad 12; Sapo: ataque 10 (4), `tongue` 10 (4), `swallow` 12, habilidad 12. Élites y jefes del piso 1, también con daño
+7 y muerte 17: Rey Rata: ataque 10 (4), `tail` 12 (4, 6 y 8), `call` 12 (6), habilidad 12; Coloso: ataque 10 (4), `hammer`
+14 (8), `stoke` 12, `stun` 12, habilidad 12; Duelista: ataque 10 (4), `flurry` 10 (3 y 6), `fleche` 12 (6), habilidad 12;
+Inquisidor: ataque 12 (3, 5 y 7), `judgment` 12 (7), `pyre` 14 (8), `confiscate` 12, habilidad 12; Sierpe: ataque 10 (4),
+`tail` 12 (4, 6 y 8), `constrict` 12 (6), `molt` 14, habilidad 12; Sepulturero: ataque 10 (4), `requiem` 10 (3 y 6), `dig`
+12, habilidad 12, `stun` 12; Plañidera: ataque 10 (3 y 6), `wail` 12 (4 y 7), `last` 13 (7), habilidad 12 y `spawn` 12.
 Las páginas del 27-11-2026 usan el kit compartido `Tools/VfxLab/enemies/kit.js` (`page.js` y `page.css` para el visor);
 los élites y jefes conservan sus claves `boss` y `elite`, y el Caballero Hueco su `blade` (`knight_blade.png`). Pruebas:
 `WraithArtTests` y `HtmlEnemyArtTests` (una entrada por enemigo).

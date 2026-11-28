@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Gran Inquisidor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -152,26 +151,192 @@
     const a = 2 * Math.PI * t, s = Math.sin(a), sw = Math.sin(a);
     return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), sway: 0.3 * Math.sin(a - 1), chain: [2 + 7 * sw, 15.5 - 1.2 * Math.abs(sw)], bend: -3 * Math.cos(a), hd: [0, 0.3 * s] });
   }
+  // Every action frame below is its own drawing: the sink and tip of the body, the head, the hem's swing, both sleeves
+  // (elbow and hand), where the censer hangs on its chain and how far the chain bows behind the swing, and how far the
+  // book is open are written for that frame.
   const POSES = {
-    // test pose: Veredicto, it swings the censer out at the hero on its chain, the book raised
-    attack: [{ x: -4, lean: 8, sway: 1, hd: [-0.5, 0.5], fa: A([9, 3], [17, 2]), ba: A([4, 3], [10, 0]), chain: [20, 4], bend: 4, book: 1, eyes: 1.6 }]
+    // Veredicto: three blows of the censer: it whirls it back over its shoulder and brings it round at the hero (frame 4),
+    // backhands it up from below (frame 6) and smashes it down from overhead (frame 8); the chain trails every swing
+    attack: [
+      { lean: -2, sway: -0.3, fa: A([2, 4], [-2, -6]), chain: [-8, 13], bend: 3, eyes: 1.2 },
+      { lean: -4, sway: -0.5, fa: A([3, 0], [2, -10]), chain: [-14, -4], bend: -3, eyes: 1.3 },
+      { x: -2, lean: 2, sway: 0.2, fa: A([7, 1], [14, -4]), chain: [8, -14], bend: -5, eyes: 1.4 },
+      { x: -4, lean: 8, sway: 1, hd: [-0.5, 0.5], fa: A([9, 3], [17, 2]), ba: A([4, 3], [10, 0]), chain: [20, 4], bend: 4, book: 0.6, eyes: 1.6 },
+      { x: -4, lean: 6, sway: 0.8, fa: A([8, 6], [15, 8]), ba: A([4, 4], [10, 1]), chain: [10, 14], bend: -4, book: 0.6, eyes: 1.5 },
+      { x: -5, lean: 9, sway: 1, fa: A([9, 2], [17, 0]), ba: A([4, 4], [10, 1]), chain: [20, 2], bend: -4, book: 0.6, eyes: 1.6 },
+      { x: -4, lean: 4, sway: 0.6, fa: A([7, 0], [12, -8]), chain: [2, -16], bend: 5, book: 0.4, eyes: 1.5 },
+      { x: -6, y: 2, lean: 12, sway: 1.2, hd: [-1, 1], fa: A([9, 4], [18, 4]), ba: A([4, 4], [10, 2]), chain: [16, 12], bend: 5, book: 0.3, eyes: 1.7 },
+      { x: -5, y: 2, lean: 10, sway: 0.9, fa: A([8, 7], [15, 9]), chain: [6, 16], bend: -3, eyes: 1.5 },
+      { x: -3, y: 1, lean: 5, sway: 0.4, fa: A([6, 9], [13, 11]), chain: [0, 16], bend: 2, eyes: 1.25 },
+      { x: -1, lean: 1, sway: 0.1, fa: A([5, 10], [12, 12]), chain: [1, 16], bend: 0, eyes: 1.1 }
+    ],
+    // Juicio: it raises the open book, a seal of judgment burns in front of the hero and tears its shield into shards that
+    // fly to the book (frames 3-5); then the censer comes up behind it and down on the hero on frame 8
+    judgment: [
+      { lean: 0, ba: A([4, 4], [10, -2]), book: 0.5, eyes: 1.1 },
+      { lean: -2, hd: [0.5, -0.5], ba: A([5, 0], [12, -8]), book: 1, eyes: 1.3 },
+      { lean: -3, hd: [0.5, -0.5], ba: A([5, 0], [12, -8]), book: 1, eyes: 1.5 },
+      { lean: -3, hd: [0.5, -0.5], ba: A([5, 0], [12, -8]), book: 1, eyes: 1.6 },
+      { lean: -2, ba: A([5, 0], [12, -8]), book: 1, fa: A([3, 2], [2, -8]), chain: [-10, -8], bend: 2, eyes: 1.6 },
+      { lean: -4, ba: A([4, 2], [10, -4]), book: 0.8, fa: A([3, -2], [4, -12]), chain: [-12, -6], bend: 3, eyes: 1.6 },
+      { x: -3, lean: 6, sway: 0.5, ba: A([4, 3], [10, 0]), book: 0.6, fa: A([8, 1], [15, -4]), chain: [12, -10], bend: -5, eyes: 1.7 },
+      { x: -6, y: 2, lean: 12, sway: 1.2, hd: [-1, 1], ba: A([4, 4], [10, 2]), book: 0.3, fa: A([9, 4], [18, 4]), chain: [16, 12], bend: 5, eyes: 1.8 },
+      { x: -5, y: 2, lean: 10, sway: 0.9, fa: A([8, 7], [15, 9]), chain: [6, 16], bend: -3, book: 0.2, eyes: 1.5 },
+      { x: -3, y: 1, lean: 5, sway: 0.4, fa: A([6, 9], [13, 11]), chain: [0, 16], bend: 2, eyes: 1.25 },
+      { x: -1, lean: 1, sway: 0.1, fa: A([5, 10], [12, 12]), chain: [1, 16], bend: 0, eyes: 1.1 }
+    ],
+    // Hoguera: it lifts the censer and whirls it round its head on the chain (frames 2-6), brings it over and down at the
+    // hero on frame 9 and a column of fire bursts up out of the floor under the hero, roars and dies down
+    pyre: [
+      { lean: -2, fa: A([4, 6], [8, 4]), chain: [0, 16], bend: 0, eyes: 1.1 },
+      { lean: -3, fa: A([3, -2], [3, -12]), chain: [1, 16], bend: 0, eyes: 1.2 },
+      { lean: -3, fa: A([3, -3], [3, -13]), chain: [12, 10], bend: -4, eyes: 1.3, sway: 0.3 },
+      { lean: -3, fa: A([3, -3], [3, -13]), chain: [14, -6], bend: -5, eyes: 1.4, sway: 0.5 },
+      { lean: -4, fa: A([3, -3], [3, -14]), chain: [0, -16], bend: 5, eyes: 1.5, sway: 0.2 },
+      { lean: -4, fa: A([3, -3], [3, -13]), chain: [-14, -6], bend: 5, eyes: 1.6, sway: -0.3 },
+      { lean: -3, fa: A([3, -3], [3, -13]), chain: [-12, 10], bend: -3, eyes: 1.6, sway: -0.5 },
+      { x: -2, lean: 6, sway: 0.5, fa: A([8, 0], [16, -4]), chain: [10, -12], bend: -5, eyes: 1.7 },
+      { x: -5, y: 3, lean: 16, sway: 1.3, hd: [-1, 1], fa: A([9, 6], [18, 8]), chain: [14, 14], bend: 4, ba: A([3, 6], [8, 6]), eyes: 1.9 },
+      { x: -5, y: 3, lean: 14, sway: 1.1, hd: [-1, 1], fa: A([9, 6], [18, 8]), chain: [13, 14], bend: 0, ba: A([3, 6], [8, 6]), eyes: 1.8 },
+      { x: -4, y: 2, lean: 10, sway: 0.7, fa: A([8, 8], [16, 10]), chain: [6, 16], bend: -3, eyes: 1.6 },
+      { x: -2, y: 1, lean: 5, sway: 0.3, fa: A([6, 9], [13, 11]), chain: [1, 16], bend: 2, eyes: 1.35 },
+      { x: -1, lean: 1, sway: 0.1, fa: A([5, 10], [12, 12]), chain: [1, 16], bend: 0, eyes: 1.15 }
+    ],
+    // Confiscación: it holds the open book out at the hero and the hero's strength is drawn into it as red motes (frames
+    // 2-6), it snaps the book shut on frame 8 and the seal on its mitre flares
+    confiscate: [
+      { lean: 0, ba: A([4, 4], [10, -2]), book: 0.4, eyes: 1.1 },
+      { lean: 4, ba: A([6, 2], [14, -4]), book: 1, eyes: 1.3 },
+      { lean: 6, sway: 0.3, ba: A([7, 2], [16, -4]), book: 1, eyes: 1.5 },
+      { lean: 6, sway: 0.3, ba: A([7, 2], [16, -4]), book: 1, eyes: 1.6 },
+      { lean: 6, sway: 0.3, ba: A([7, 2], [16, -4]), book: 1, eyes: 1.7 },
+      { lean: 5, sway: 0.2, ba: A([7, 2], [15, -3]), book: 1, eyes: 1.8 },
+      { lean: 4, sway: 0.1, ba: A([6, 3], [13, -2]), book: 1, eyes: 1.8 },
+      { lean: -2, sway: -0.3, hd: [0.5, -0.5], ba: A([4, 6], [8, 4]), book: 0, eyes: 1.9 },
+      { lean: -2, sway: -0.2, hd: [0.5, -0.5], ba: A([3, 8], [7, 9]), book: 0, eyes: 1.7 },
+      { lean: 0, ba: A([2, 10], [7, 12]), book: 0, eyes: 1.4 },
+      { lean: 0, ba: A([2, 10], [7, 13]), eyes: 1.15 }
+    ],
+    // Edicto / Expiación / Auto de Fe: it raises the book and reads the edict aloud with the censer held up; a ring of
+    // burning runes spreads over the floor and the seal glows
+    cast: [
+      { lean: 0, ba: A([3, 6], [8, 4]), book: 0.3, eyes: 1.1 },
+      { lean: -1, ba: A([4, 2], [10, -3]), book: 0.8, eyes: 1.2 },
+      { lean: -2, hd: [0.5, -0.5], ba: A([4, 1], [10, -5]), book: 1, fa: A([4, 2], [6, -6]), chain: [1, 16], eyes: 1.35 },
+      { lean: -2, hd: [0.5, -0.5], ba: A([4, 1], [10, -5]), book: 1, fa: A([4, 1], [6, -7]), chain: [2, 16], bend: 1, eyes: 1.5 },
+      { lean: -2, hd: [0.5, -0.5], ba: A([4, 1], [10, -5]), book: 1, fa: A([4, 1], [6, -7]), chain: [0, 16], bend: -1, eyes: 1.6 },
+      { lean: -2, hd: [0.5, -0.5], ba: A([4, 1], [10, -5]), book: 1, fa: A([4, 1], [6, -7]), chain: [2, 16], bend: 1, eyes: 1.7 },
+      { lean: -2, hd: [0.5, -0.5], ba: A([4, 1], [10, -5]), book: 1, fa: A([4, 1], [6, -7]), chain: [0, 16], bend: -1, eyes: 1.6 },
+      { lean: -1, ba: A([4, 3], [9, -2]), book: 0.8, fa: A([4, 5], [8, 2]), chain: [1, 16], eyes: 1.45 },
+      { lean: 0, ba: A([3, 6], [8, 4]), book: 0.4, fa: A([5, 8], [11, 8]), chain: [1, 16], eyes: 1.3 },
+      { lean: 0, ba: A([2, 9], [7, 11]), book: 0.1, fa: A([5, 10], [12, 11]), chain: [1, 16], eyes: 1.15 },
+      { lean: 0, fa: A([5, 10], [12, 12]), chain: [2, 16], eyes: 1.05 }
+    ],
+    // struck: the head is thrown back, the censer swings away behind it, it rocks back on its heels and settles
+    hurt: [
+      { x: 3, y: 1, lean: -8, hd: [1, -1], sway: -1, fa: A([4, 8], [9, 9]), chain: [-8, 13], bend: 3, flash: 0.85, eyes: 1.3 },
+      { x: 5, y: 1, lean: -6, hd: [1, -0.5], sway: -0.8, fa: A([4, 9], [10, 10]), chain: [-4, 15], bend: 2, flash: 0.4, eyes: 1.2 },
+      { x: 4, y: 1, lean: -2, sway: -0.3, chain: [4, 15], bend: -2, flash: 0.12 },
+      { x: 2, lean: 0, sway: 0.2, chain: [2, 16], bend: -1 },
+      { x: 1, lean: 0, sway: 0.1, chain: [0, 16], bend: 1 },
+      { x: 0.5, lean: 0, chain: [1, 16], bend: 0 }
+    ],
+    // the death: struck, it reels with the book falling open, sinks to its knees inside the habit, the censer drops to the
+    // floor and its embers spill; it bows forward, the eyes go out and it burns away from the floor up
+    death: [
+      { x: 3, y: 1, lean: -8, hd: [1, -1], sway: -1, fa: A([4, 8], [9, 9]), chain: [-8, 13], bend: 3, flash: 0.9, eyes: 1.4 },
+      { x: 5, y: 2, lean: -12, hd: [1, -1], sway: -1.2, fa: A([3, 6], [6, 6]), ba: A([3, 6], [8, 2]), book: 1, chain: [-6, 14], bend: 3, flash: 0.35, eyes: 1.1 },
+      { x: 6, y: 5, lean: -6, hd: [0.5, -1], sway: -0.6, fa: A([3, 10], [6, 14]), ba: A([3, 9], [8, 8]), book: 1, chain: [2, 16], bend: -2, eyes: 0.9 },
+      { x: 6, y: 12, lean: 4, hd: [0, 1], sway: 0, fa: A([4, 11], [8, 18]), ba: A([3, 10], [7, 12]), book: 0.6, chain: [4, 12], bend: 3, eyes: 0.7 },
+      { x: 6, y: 18, lean: 12, hd: [0, 2], sway: 0.3, fa: A([5, 12], [10, 21]), ba: A([3, 11], [7, 15]), book: 0.4, chain: [6, 8], bend: 4, eyes: 0.5 },
+      { x: 6, y: 22, lean: 18, hd: [0, 2.5], sway: 0.4, fa: A([5, 12], [11, 22]), ba: A([3, 11], [7, 16]), book: 0.3, chain: [8, 5], bend: 4, eyes: 0.35 },
+      { x: 6, y: 24, lean: 24, hd: [0, 3], sway: 0.5, fa: A([6, 12], [12, 22]), ba: A([3, 11], [7, 16]), book: 0.3, chain: [10, 3], bend: 4, eyes: 0.2 },
+      { x: 6, y: 25, lean: 28, hd: [0, 3], sway: 0.5, fa: A([6, 12], [12, 22]), ba: A([3, 11], [7, 16]), book: 0.3, chain: [10, 2], bend: 4, eyes: 0.1 },
+      { x: 6, y: 25, lean: 30, hd: [0, 3], sway: 0.5, fa: A([6, 12], [12, 22]), ba: A([3, 11], [7, 16]), book: 0.3, chain: [10, 2], bend: 4, eyes: 0 },
+      { x: 6, y: 25, lean: 30, hd: [0, 3], sway: 0.5, fa: A([6, 12], [12, 22]), ba: A([3, 11], [7, 16]), book: 0.3, chain: [10, 2], bend: 4, eyes: 0 },
+      { x: 6, y: 25, lean: 30, hd: [0, 3], sway: 0.5, fa: A([6, 12], [12, 22]), ba: A([3, 11], [7, 16]), book: 0.3, chain: [10, 2], bend: 4, eyes: 0 }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  [0.08, 0.16, 0.25, 0.35, 0.46].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 12, false], ['judgment', 12, false], ['pyre', 14, false], ['confiscate', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const BLOWS = [3, 5, 7], JUDGE = 7, PYRE = 8, SNAP = 7, HERO_X = 34;
+  const EMBERS = { hot: FIRE[5], col: FIRE[4], dark: FIRE[2], light: LIGHT.ember };
+  const GOLDX = { core: K.white, col: RAMPS.gold[4], edge: RAMPS.gold[3], light: LIGHT.warm };
+  /** The column of fire of the Hoguera, under the hero: `h` 0..1 how far it has risen, `k` its heat. */
+  function column(c, g, cx, h, k, f) {
+    if (h <= 0.02) return;
+    const top = GROUND - 2 - 96 * h;
+    for (let y = Math.max(3, Math.floor(top)); y < GROUND - 1; y++) {
+      const v = (y - top) / Math.max(1, GROUND - 2 - top), w = (4 + 6 * Math.sqrt(v)) * (0.7 + 0.3 * k) + 1.5 * Math.sin(y * 0.35 + f * 1.7);
+      for (let x = Math.floor(cx - w); x <= cx + w; x++) {
+        const e = Math.abs(x + 0.5 - cx) / Math.max(1, w), n = KIT.vnoise(x * 0.3, y * 0.18 + f * 1.3);
+        if (e > 1 || (v < 0.15 && n < 0.45)) continue;
+        R.firePx(c, g, x + 0.5, y + 0.5, clamp01((1 - e) * 0.9 + 0.35 * v - 0.15 + 0.3 * n) * k, 0.8);
+      }
+    }
+  }
 
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
     const [x, y] = F.censer;
     R.puffs(c, g, x, y - 4, 1.5 + 2 * frac(t * 4), 0.7, 17, 3, { rise: 1.8, spread: 2, light: LIGHT.ember, gain: 0.05 });
-    if (name === 'attack') { R.star4(c, g, x - 5, y, 5, FX); R.sparks(c, g, x, y, 1.4, 9, 9, 2.0, Math.PI, 0.9, { hot: FIRE[5], col: FIRE[4], dark: FIRE[2], light: LIGHT.ember }); }
+    const blow = (sf, j, size) => {
+      const S = figure(withP(IDLE, POSES[name][sf])).censer;
+      if (f === sf) { R.star4(c, g, S[0] - 5, S[1], size, FX); R.crescent(c, g, F.hand[0], F.hand[1], Math.hypot(S[0] - F.hand[0], S[1] - F.hand[1]), Math.atan2(S[1] - F.hand[1], S[0] - F.hand[0]) + (j % 2 ? -0.8 : 0.8), Math.atan2(S[1] - F.hand[1], S[0] - F.hand[0]), 0, 1, 1, { cols: [FIRE[2], FIRE[3], FIRE[4]], light: LIGHT.ember }); }
+      if (f === sf + 1) R.star4(c, g, S[0] - 5, S[1], 3, FX);
+      R.sparks(c, g, S[0], S[1], f - sf + 0.6, 9 + j, 9, 2.0, Math.PI, 0.9, EMBERS);
+    };
+    if (name === 'attack') BLOWS.forEach((sf, j) => blow(sf, j, j === 2 ? 6 : 5));
+    else if (name === 'judgment') {
+      if (f >= 2 && f <= 5) { R.ring(c, g, HERO_X, GROUND - 40, 12 + (f - 2) * 2, 1 - (f - 2) / 5, 16 + (f - 2) * 2, { col: RAMPS.gold[4], light: LIGHT.warm, gain: 0.7 }); R.star4(c, g, HERO_X, GROUND - 40, f === 2 ? 5 : 3, GOLDX); }
+      if (f >= 3 && f <= 6) for (let k = 0; k < 6; k++) { const u = clamp01((f - 3) / 3 + k * 0.06), sx = lerp(HERO_X + 6, F.book[0] - 6, u), sy = lerp(GROUND - 44 + (k - 3) * 4, F.book[1], u) - 10 * Math.sin(Math.PI * u); putPx(c, sx, sy, RAMPS.cyan[3]); putPx(c, sx + 1, sy, RAMPS.cyan[2]); addPx(g, sx, sy, LIGHT.cyan, 0.7); }
+      if (f === 6) R.star4(c, g, F.book[0] - 4, F.book[1], 4, ST);
+      blow(JUDGE, 2, 6);
+    } else if (name === 'pyre') {
+      if (f >= 2 && f <= 6) R.crescent(c, g, F.hand[0], F.hand[1], 18, Math.atan2(F.censer[1] - F.hand[1], F.censer[0] - F.hand[0]) - 1.2, Math.atan2(F.censer[1] - F.hand[1], F.censer[0] - F.hand[0]), 0, 1, 0.8, { cols: [FIRE[2], FIRE[3], FIRE[4]], light: LIGHT.ember });
+      if (f >= 2 && f <= 7) R.sparks(c, g, x, y, 1.2, 21 + f, 5, 1.4, Math.PI / 2, 2.5, EMBERS);
+      const h = [0, 0, 0, 0, 0, 0, 0, 0, 0.45, 1, 0.9, 0.6, 0.3, 0][f] || 0;
+      column(c, g, HERO_X, h, f >= 11 ? 0.7 : 1, f);
+      if (f === PYRE) { R.star4(c, g, HERO_X, GROUND - 6, 6, FX); R.ring(c, g, HERO_X, GROUND - 2, 16, 1, 3.5, { col: FIRE[4], light: LIGHT.ember, gain: 0.8, above: true }); }
+      if (f >= PYRE) R.sparks(c, g, HERO_X, GROUND - 4, f - PYRE + 0.6, 31, 14, 2.4, -Math.PI / 2, 0.6, EMBERS);
+      if (f >= PYRE + 2) R.puffs(c, g, HERO_X, GROUND - 40 - (f - PYRE) * 6, 2 + (f - PYRE), 0.8, 37 + f, 5, { rise: 2, spread: 8, lo: K.smoke0, hi: K.smoke1 });
+    } else if (name === 'confiscate') {
+      if (f >= 2 && f <= 6) for (let k = 0; k < 9; k++) { const u = frac((f - 2) / 5 + k / 9), sx = lerp(HERO_X, F.book[0] - 6, u), sy = lerp(GROUND - 46 + (k % 3 - 1) * 8, F.book[1], u) - 12 * Math.sin(Math.PI * u); putPx(c, sx, sy, FIRE[4]); addPx(g, sx, sy, LIGHT.fire, 0.7); if (k % 3 === 0) putPx(c, sx + 1, sy, FIRE[3]); }
+      if (f >= 2 && f <= 6) R.star4(c, g, HERO_X, GROUND - 46, f % 2 ? 3 : 2, FX);
+      if (f === SNAP) { R.star4(c, g, F.book[0] - 2, F.book[1], 5, FX); R.ring(c, g, F.book[0] - 2, F.book[1], 9, 1, 9, { col: FIRE[4], light: LIGHT.ember, gain: 0.6 }); }
+      if (f === SNAP + 1) R.star4(c, g, F.seal[0], F.seal[1], 4, FX);
+    } else if (name === 'cast') {
+      if (f >= 3 && f <= 8) R.ring(c, g, F.gx, GROUND - 2, 18 + (f - 3) * 10, 1 - (f - 3) / 6, (18 + (f - 3) * 10) * 0.2, { col: FIRE[4], light: LIGHT.ember, gain: 0.65, above: true });
+      if (f >= 4 && f <= 8) for (let k = 0; k < 6; k++) { const a = k / 6 * 2 * Math.PI + f * 0.2, r = 18 + (f - 3) * 10; R.star4(c, g, F.gx + Math.cos(a) * r, GROUND - 2 + Math.sin(a) * r * 0.2 - 1, 1, FX); }
+      if (f === 3 || f === 6) R.star4(c, g, F.seal[0], F.seal[1], f === 3 ? 4 : 3, FX);
+      if (f >= 3) R.motes(c, g, frac((f - 3) / 9), 71, 10, [F.gx - 40, F.gy - 90, F.gx + 40, GROUND - 2], { cols: [FIRE[4], RAMPS.gold[4]], lights: [LIGHT.ember, LIGHT.warm], gain: 0.5 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.3, 0.9, EMBERS);
+      if (f === 0) R.star4(c, g, h0[0] - 8, h0[1], 5, FX);
+      if (name === 'death') {
+        if (f >= 5 && f <= 9) R.sparks(c, g, x, y + 4, f - 4.4, 41, 10, 1.8, -Math.PI / 2, 1.3, EMBERS);
+        if (f >= 4 && f <= 8) R.puffs(c, g, F.gx - 6, GROUND - 2, (f - 3.5) * 1.0, [1, 0.85, 0.65, 0.45, 0.25][f - 4], 61 + f, 8, { lo: K.dust0, hi: K.dust1, rise: 0.8, spread: 30 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 97, 12, [F.gx - 40, GROUND - 50, F.gx + 40, GROUND - 2], { cols: [FIRE[4], FIRE[3]], lights: [LIGHT.ember, LIGHT.fire], gain: 0.45 });
+      }
+    }
   }
+  const ST = { core: K.white, col: RAMPS.cyan[3], edge: RAMPS.cyan[2], light: LIGHT.cyan };
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { sentence: 'attack', verdict: 'attack', judgment: 'judgment', pyre: 'pyre', confiscate: 'confiscate', edict: 'cast', penance: 'cast', expiation: 'cast', auto_de_fe: 'cast', vengeance: 'cast' }, boss: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.censer }; },
+    EVENTS: { attack: { strikes: BLOWS }, judgment: { strikes: [JUDGE] }, pyre: { strikes: [PYRE] } },
+    META: { moves: { sentence: 'attack', verdict: 'attack', judgment: 'judgment', pyre: 'pyre', confiscate: 'confiscate', edict: 'cast', penance: 'cast', expiation: 'cast', auto_de_fe: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[BLOWS[0]])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: [S.censer[0] - 5, S.censer[1]] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: erguido, respira; el incensario se balancea en su cadena dejando humo, el hábito se mece y el libro de sentencias espera contra el pecho.'],
-      attack: ['Veredicto (pose de prueba)', 'Lanza el incensario contra el héroe con la cadena tensa y alza el libro abierto.'] },
-    extra: { TESTS: [['veredicto', 'attack', 0]], SHADOW_RX: 28 }
+      attack: ['Veredicto', 'Tres golpes de incensario: lo voltea por encima del hombro y lo descarga contra el héroe (fotograma 4), lo sube de revés desde abajo (6) y lo estrella desde arriba (8); la cadena va detrás de cada vuelta.'],
+      judgment: ['Juicio', 'Alza el libro abierto, un sello de juicio arde delante del héroe y le arranca el escudo en esquirlas que vuelan al libro; luego el incensario sube por detrás y cae sobre el héroe en el fotograma 8.'],
+      pyre: ['Hoguera', 'Levanta el incensario y lo voltea sobre la cabeza con la cadena, lo pasa por encima y lo descarga hacia el héroe en el fotograma 9: una columna de fuego brota del suelo bajo el héroe, ruge y se apaga.'],
+      confiscate: ['Confiscación', 'Tiende el libro abierto hacia el héroe y su fuerza se le escapa al libro en motas rojas; lo cierra de golpe en el fotograma 8 y le brilla el sello de la mitra.'],
+      cast: ['Edicto', 'Alza el libro y lee el edicto con el incensario en alto; un anillo de runas encendidas se extiende por el suelo y brilla el sello.'],
+      hurt: ['Daño', 'El golpe le echa la cabeza atrás, el incensario se balancea hacia atrás, se tambalea sobre los talones y se asienta.'],
+      death: ['Muerte', 'El golpe lo hace tambalearse con el libro abierto, se hunde de rodillas dentro del hábito, el incensario cae al suelo y se le desparraman las brasas; se inclina, se le apagan los ojos y arde desde el suelo hasta desaparecer. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 28 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Coloso de la Forja</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -142,26 +141,177 @@
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), heat: 1 + 0.25 * Math.sin(a * 2), fa: A([3, 10], [6, 20 - 0.5 * s]), hammer: [100 + Math.round(s), 0.85] });
   }
+  // Every action frame below is its own drawing: the sink and tip of the body, the furnace's heat, the head, both arms
+  // (elbow and fist), the hammer's angle and grip and both legs (step, knee, lift) are written for that frame.
   const POSES = {
-    // test pose: Martillo Pilón, the hammer raised high over its head with both arms, the furnace roaring
-    hammer: [{ y: 1, lean: -8, heat: 2, hd: [0, -1], fa: A([3, -6], [2, -13]), ba: A([-1, -6], [-2, -12]), hammer: [-28, 0.9], legs: [[9, 2, 0], [-8, 0, 0]] }]
+    // Pisada de Hierro: it lifts the near foot with the knee high, takes one heavy step at the hero and stamps it down on
+    // frame 5 (a ring runs over the floor, dust and sparks), sinks into the step and draws the back foot up after it
+    attack: [
+      { y: 1, lean: -3, heat: 1.2, fa: A([3, 9], [6, 19]), hammer: [104, 0.85], legs: [[6, 1, 4], [-7, 0, 0]] },
+      { y: 0, lean: -6, heat: 1.4, hd: [0, -1], fa: A([4, 8], [8, 17]), hammer: [110, 0.85], legs: [[8, 3, 12], [-7, 1, 0]] },
+      { x: -4, lean: -4, heat: 1.5, hd: [0, -1], fa: A([5, 8], [10, 16]), hammer: [112, 0.85], legs: [[14, 4, 16], [-6, 1, 0]] },
+      { x: -8, y: 2, lean: 4, heat: 1.6, fa: A([5, 8], [10, 17]), hammer: [108, 0.85], legs: [[18, 2, 6], [-5, 2, 0]] },
+      { x: -10, y: 4, lean: 8, heat: 1.8, hd: [1, 1], fa: A([4, 9], [8, 18]), hammer: [104, 0.85], legs: [[20, 1, 0], [-4, 3, 0]] },
+      { x: -10, y: 5, lean: 7, heat: 1.6, hd: [1, 1], fa: A([4, 9], [7, 19]), hammer: [102, 0.85], legs: [[20, 1, 0], [-4, 3, 0]] },
+      { x: -8, y: 3, lean: 4, heat: 1.4, fa: A([3, 10], [6, 19]), hammer: [101, 0.85], legs: [[16, 1, 0], [-5, 2, 2]] },
+      { x: -5, y: 2, lean: 2, heat: 1.2, fa: A([3, 10], [6, 19.5]), hammer: [100, 0.85], legs: [[12, 1, 0], [-6, 1, 4]] },
+      { x: -2, y: 1, lean: 0, heat: 1.1, fa: A([3, 10], [6, 20]), hammer: [100, 0.85], legs: [[8, 1, 0], [-7, 0, 1]] }
+    ],
+    // Martillo Pilón: it grips the haft with both fists, heaves the hammer back and up over its shoulder (the furnace
+    // roaring white), holds it there trembling, swings it over in a smear and drives it into the floor on frame 9
+    hammer: [
+      { y: 1, lean: 2, heat: 1.3, fa: A([4, 8], [8, 14]), ba: A([0, 8], [4, 14]), hammer: [112, 0.75], legs: [[7, 1, 0], [-7, 0, 0]] },
+      { y: 2, lean: 0, heat: 1.5, fa: A([2, 6], [-2, 6]), ba: A([-2, 6], [-6, 6]), hammer: [70, 0.8], legs: [[8, 2, 0], [-7, 0, 0]] },
+      { y: 1, lean: -4, heat: 1.7, fa: A([2, 0], [-2, -4]), ba: A([-2, 0], [-6, -4]), hammer: [30, 0.85], legs: [[9, 2, 0], [-8, 0, 0]] },
+      { y: 0, lean: -7, heat: 1.85, hd: [0, -1], fa: A([3, -4], [0, -10]), ba: A([-1, -4], [-4, -10]), hammer: [-5, 0.9], legs: [[9, 2, 0], [-8, 0, 0]] },
+      { y: 3, lean: -8, heat: 2, hd: [0, -1], fa: A([3, -6], [2, -13]), ba: A([-1, -6], [-2, -12]), hammer: [-28, 0.88], legs: [[9, 3, 0], [-8, 1, 0]] },
+      { y: 3, lean: -9, heat: 2, hd: [0, -1.5], fa: A([3, -6], [2, -12.5]), ba: A([-1, -6], [-2, -11.5]), hammer: [-24, 0.88], legs: [[9, 3, 0], [-8, 1, 0]] },
+      { y: 3, lean: -6, heat: 2, hd: [0, -1], fa: A([3, -5], [2, -12]), ba: A([-1, -5], [-2, -11]), hammer: [-32, 0.88], legs: [[10, 3, 0], [-8, 0, 0]] },
+      { x: -4, y: 3, lean: 10, heat: 2, fa: A([5, -2], [10, -2]), ba: A([1, -2], [6, -2]), hammer: [210, 0.9], legs: [[11, 3, 0], [-7, 1, 0]] },
+      { x: -6, y: 6, lean: 20, heat: 2, hd: [1, 1], fa: A([7, 8], [16, 12]), ba: A([3, 8], [11, 12]), hammer: [125, 0.85], legs: [[12, 4, 0], [-7, 2, 0]] },
+      { x: -6, y: 6, lean: 20, heat: 1.8, hd: [1, 1], fa: A([7, 8], [16, 12]), ba: A([3, 8], [11, 12]), hammer: [125, 0.85], legs: [[12, 4, 0], [-7, 2, 0]] },
+      { x: -5, y: 5, lean: 16, heat: 1.5, fa: A([6, 9], [14, 14]), ba: A([2, 9], [9, 14]), hammer: [118, 0.85], legs: [[11, 3, 0], [-7, 2, 0]] },
+      { x: -3, y: 3, lean: 8, heat: 1.3, fa: A([4, 9], [7, 18]), ba: A([-1, 9], [0, 18]), hammer: [108, 0.85], legs: [[9, 2, 0], [-7, 1, 0]] },
+      { x: -1, y: 2, lean: 2, heat: 1.1, fa: A([3, 10], [6, 19.5]), hammer: [102, 0.85], legs: [[7, 1, 0], [-7, 0, 0]] }
+    ],
+    // Avivar la Caldera: it hunches with both fists at its chest, the furnace flares through red to white, smoke and
+    // sparks burst out of the stacks, it throws its chest out with the arms spread and the glow settles high
+    stoke: [
+      { lean: 2, heat: 1.2, fa: A([4, 9], [8, 16]), hammer: [104, 0.85] },
+      { y: 2, lean: 6, heat: 1.5, hd: [0, 1], fa: A([5, 6], [10, 10]), ba: A([1, 6], [6, 10]), hammer: [112, 0.8] },
+      { y: 3, lean: 8, heat: 1.9, hd: [0, 1], fa: A([5, 4], [11, 6]), ba: A([1, 4], [7, 6]), hammer: [118, 0.8] },
+      { y: 3, lean: 8, heat: 2.3, hd: [0, 1], fa: A([5, 4], [11, 5]), ba: A([1, 4], [7, 5]), hammer: [118, 0.8] },
+      { y: 2, lean: 2, heat: 2.6, hd: [0, -1], fa: A([5, 2], [12, 2]), ba: A([-2, 2], [-6, 2]), hammer: [126, 0.8] },
+      { y: 1, lean: -4, heat: 2.8, hd: [0, -2], fa: A([5, 2], [12, 1]), ba: A([-2, 2], [-7, 1]), hammer: [128, 0.8] },
+      { y: 1, lean: -5, heat: 2.8, hd: [0, -2], fa: A([5, 2], [12, 1]), ba: A([-2, 2], [-7, 1]), hammer: [128, 0.8] },
+      { y: 1, lean: -3, heat: 2.6, hd: [0, -1], fa: A([5, 3], [11, 4]), ba: A([-2, 3], [-6, 4]), hammer: [122, 0.8] },
+      { y: 2, lean: 0, heat: 2.3, fa: A([4, 6], [8, 12]), ba: A([-1, 6], [-3, 12]), hammer: [112, 0.85] },
+      { y: 2, lean: 2, heat: 2.0, fa: A([3, 9], [6, 18]), hammer: [104, 0.85] },
+      { y: 1, lean: 1, heat: 1.6, fa: A([3, 10], [6, 19.5]), hammer: [101, 0.85] }
+    ],
+    // Aturdido: knocked out of its charge, it reels back, the furnace gutters and goes nearly dark, it sags with the head
+    // lolling while stars circle it, and slowly straightens as the fire comes back
+    stun: [
+      { x: 3, y: 2, lean: -10, heat: 0.8, hd: [-1, -1], flash: 0.6, fa: A([1, 10], [0, 20]), hammer: [84, 0.85], legs: [[4, 1, 0], [-8, 0, 2]] },
+      { x: 4, y: 4, lean: -6, heat: 0.5, hd: [1, 0], fa: A([1, 10], [1, 20]), hammer: [86, 0.85], legs: [[4, 2, 0], [-8, 1, 0]] },
+      { x: 3, y: 6, lean: 4, heat: 0.3, hd: [0, 1], fa: A([2, 10], [3, 20]), hammer: [92, 0.85], legs: [[5, 3, 0], [-7, 2, 0]] },
+      { x: 2, y: 7, lean: 8, heat: 0.2, hd: [-1, 1.5], fa: A([3, 10], [5, 20]), hammer: [96, 0.85], legs: [[6, 4, 0], [-7, 3, 0]] },
+      { x: 2, y: 7, lean: 6, heat: 0.2, hd: [1, 1.5], fa: A([3, 10], [4, 20]), hammer: [95, 0.85], legs: [[6, 4, 0], [-7, 3, 0]] },
+      { x: 2, y: 7, lean: 9, heat: 0.2, hd: [-1, 1.5], fa: A([3, 10], [5, 20]), hammer: [97, 0.85], legs: [[6, 4, 0], [-7, 3, 0]] },
+      { x: 2, y: 7, lean: 6, heat: 0.25, hd: [1, 1], fa: A([3, 10], [4, 20]), hammer: [95, 0.85], legs: [[6, 4, 0], [-7, 3, 0]] },
+      { x: 2, y: 6, lean: 8, heat: 0.3, hd: [-0.5, 1], fa: A([3, 10], [5, 20]), hammer: [97, 0.85], legs: [[6, 3, 0], [-7, 2, 0]] },
+      { x: 1, y: 5, lean: 5, heat: 0.5, hd: [0, 0.5], fa: A([3, 10], [5, 20]), hammer: [98, 0.85], legs: [[6, 2, 0], [-7, 1, 0]] },
+      { x: 1, y: 3, lean: 3, heat: 0.7, fa: A([3, 10], [6, 20]), hammer: [99, 0.85], legs: [[6, 1, 0], [-7, 1, 0]] },
+      { y: 2, lean: 1, heat: 0.9, fa: A([3, 10], [6, 20]), hammer: [100, 0.85] }
+    ],
+    // vengeance and the like: it throws its arms out and its chest forward and the furnace blazes; a ring of heat runs out
+    cast: [
+      { lean: 2, heat: 1.2, fa: A([3, 9], [6, 18]), hammer: [102, 0.85] },
+      { y: 1, lean: -2, heat: 1.6, hd: [0, -1], fa: A([5, 6], [12, 8]), ba: A([-3, 6], [-8, 8]), hammer: [116, 0.85] },
+      { lean: -6, heat: 2.0, hd: [0, -2], fa: A([6, 2], [14, -2]), ba: A([-4, 2], [-10, -2]), hammer: [130, 0.85] },
+      { lean: -6, heat: 2.4, hd: [0, -2], fa: A([6, 1], [14, -3]), ba: A([-4, 1], [-10, -3]), hammer: [132, 0.85] },
+      { lean: -7, heat: 2.5, hd: [0, -2.5], fa: A([6, 1], [14, -3]), ba: A([-4, 1], [-10, -3]), hammer: [132, 0.85] },
+      { lean: -6, heat: 2.4, hd: [0, -2], fa: A([6, 1], [14, -2.5]), ba: A([-4, 1], [-10, -2.5]), hammer: [131, 0.85] },
+      { lean: -6, heat: 2.3, hd: [0, -2], fa: A([6, 2], [14, -2]), ba: A([-4, 2], [-10, -2]), hammer: [130, 0.85] },
+      { y: 1, lean: -3, heat: 2.0, hd: [0, -1], fa: A([5, 4], [12, 4]), ba: A([-3, 4], [-8, 4]), hammer: [120, 0.85] },
+      { y: 1, lean: 0, heat: 1.6, fa: A([4, 8], [8, 14]), ba: A([-2, 8], [-2, 14]), hammer: [108, 0.85] },
+      { y: 1, lean: 1, heat: 1.3, fa: A([3, 10], [6, 19]), hammer: [102, 0.85] },
+      { y: 1, lean: 0, heat: 1.1, fa: A([3, 10], [6, 19.5]), hammer: [100, 0.85] }
+    ],
+    // struck: it rocks back on its heels with sparks off the plates and settles
+    hurt: [
+      { x: 3, y: 1, lean: -8, heat: 1.4, hd: [-1, -1], flash: 0.85, fa: A([2, 10], [4, 20]), hammer: [96, 0.85], legs: [[5, 1, 0], [-8, 0, 2]] },
+      { x: 5, y: 2, lean: -6, heat: 1.2, hd: [-1, -0.5], flash: 0.4, fa: A([2, 10], [4, 20]), hammer: [97, 0.85], legs: [[5, 1, 0], [-8, 0, 0]] },
+      { x: 4, y: 2, lean: -2, heat: 1.1, flash: 0.12, fa: A([3, 10], [5, 20]), hammer: [99, 0.85] },
+      { x: 2, y: 1, lean: 0, fa: A([3, 10], [6, 20]), hammer: [100, 0.85] },
+      { x: 1, y: 1, lean: 0.5, hammer: [100, 0.85] },
+      { x: 0.5, y: 1, lean: 0.2, hammer: [100, 0.85] }
+    ],
+    // the death: struck, the furnace flares once and gutters out, the knees give way, it drops onto them with the hammer
+    // falling from its fist and topples forward onto its face; the last smoke rises and it comes apart from the floor up
+    death: [
+      { x: 3, y: 1, lean: -8, heat: 1.4, hd: [-1, -1], flash: 0.9, fa: A([2, 10], [4, 20]), hammer: [96, 0.85], legs: [[5, 1, 0], [-8, 0, 2]] },
+      { x: 5, y: 2, lean: -12, heat: 1.6, hd: [-1, -1.5], flash: 0.35, fa: A([2, 10], [3, 20]), hammer: [90, 0.85], legs: [[5, 1, 0], [-8, 0, 0]] },
+      { x: 6, y: 4, lean: -8, heat: 1.0, hd: [0, 1], fa: A([3, 10], [2, 20]), hammer: [88, 0.85], legs: [[6, 2, 0], [-7, 1, 0]] },
+      { x: 6, y: 10, lean: 0, heat: 0.6, hd: [0, 1.5], fa: A([4, 10], [6, 20]), hammer: [80, 0.9], legs: [[8, 6, 0], [-6, 5, 0]] },
+      { x: 6, y: 18, lean: 10, heat: 0.4, hd: [0, 2], fa: A([5, 10], [8, 20]), hammer: [74, 0.9], legs: [[10, 10, 0], [-4, 9, 0]] },
+      { x: 6, y: 22, lean: 16, heat: 0.3, hd: [0, 2], fa: A([6, 10], [10, 19]), hammer: [70, 0.9], legs: [[10, 11, 0], [-4, 10, 0]] },
+      { x: 6, y: 24, lean: 24, heat: 0.2, hd: [0, 2.5], fa: A([7, 9], [13, 17]), hammer: [66, 0.9], legs: [[10, 11, 0], [-4, 10, 0]] },
+      { x: 6, y: 28, lean: 34, heat: 0.15, hd: [0, 3], fa: A([8, 8], [16, 14]), hammer: [60, 0.9], legs: [[10, 12, 0], [-4, 11, 0]] },
+      { x: 6, y: 32, lean: 46, heat: 0.1, hd: [0, 3], fa: A([9, 7], [18, 11]), hammer: [56, 0.9], legs: [[10, 12, 0], [-4, 11, 0]] },
+      { x: 6, y: 34, lean: 52, heat: 0.05, hd: [0, 3], fa: A([9, 7], [18, 10]), hammer: [54, 0.9], legs: [[10, 12, 0], [-4, 11, 0]] },
+      { x: 6, y: 34, lean: 52, heat: 0, hd: [0, 3], fa: A([9, 7], [18, 10]), hammer: [54, 0.9], legs: [[10, 12, 0], [-4, 11, 0]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['hammer', 2, false]];
+  [0.08, 0.16, 0.26, 0.36, 0.48].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['hammer', 14, false], ['stoke', 12, false], ['stun', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, SLAM = 8;
+  const EMBERS = { hot: FIRE[5], col: FIRE[4], dark: FIRE[2], light: LIGHT.ember, grav: 0.12 };
+  const IRON = { hot: K.steel4, col: K.steel3, dark: K.steel2, light: LIGHT.ember, gain: 0.3, solid: [RAMP.iron[3], RAMP.iron[5]] };
 
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    // smoke out of the stacks, embers in it
-    F.stacks.forEach(([x, y], k) => R.puffs(c, g, x, y, 2 + 2 * frac(t * 3 + k * 0.5), 0.9, 11 + k, 3, { rise: 2.2, spread: 2, lo: K.smoke0, hi: K.smoke1 }));
-    if (name === 'hammer') { R.star4(c, g, F.slit[0] - 2, F.slit[1], 4, FX); R.sparks(c, g, F.grate[0], F.grate[1] - 6, 1.5, 7, 8, 1.6, -Math.PI / 2, 1.0, { hot: FIRE[5], col: FIRE[4], dark: FIRE[2], light: LIGHT.ember, grav: 0.05 }); }
+    // smoke out of the stacks, embers in it; more of it the hotter the furnace burns
+    const puff = clamp01(0.5 + 0.35 * p.heat);
+    F.stacks.forEach(([x, y], k) => R.puffs(c, g, x, y, 2 + 2 * frac(t * 3 + k * 0.5), 0.9 * puff, 11 + k, 3, { rise: 2.2, spread: 2, lo: K.smoke0, hi: K.smoke1 }));
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])), foot = [S.gx - 20 * Z, GROUND - 3];
+      if (f >= STRIKE && f <= STRIKE + 4) R.ring(c, g, foot[0], GROUND - 2, 12 + (f - STRIKE) * 13, 1 - (f - STRIKE) / 5, (12 + (f - STRIKE) * 13) * 0.2, { col: FIRE[4], light: LIGHT.ember, gain: 0.6, above: true });
+      if (f === STRIKE) R.star4(c, g, foot[0] - 8, foot[1] - 2, 5, FX);
+      if (f >= STRIKE && f <= STRIKE + 2) R.puffs(c, g, foot[0], GROUND - 2, (f - STRIKE + 0.6) * 1.1, [1, 0.8, 0.5][f - STRIKE], 37, 8, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 22 });
+      R.sparks(c, g, foot[0] - 6, foot[1], f - STRIKE + 0.6, 41, 12, 2.4, -Math.PI * 0.75, 0.7, IRON);
+    } else if (name === 'hammer') {
+      const S = figure(withP(IDLE, POSES.hammer[SLAM])), hit = [S.head[0], GROUND - 3];
+      if (f >= 3 && f <= 6) R.sparks(c, g, F.grate[0], F.grate[1] - 4, 1.2 + (f % 2) * 0.6, 7 + f, 8, 1.6, -Math.PI / 2, 1.0, EMBERS);
+      if (f >= 4 && f <= 6) R.star4(c, g, F.slit[0] - 2, F.slit[1], f === 4 ? 4 : 2, FX);
+      if (f === 7) R.speedLines(c, g, F.head[0], F.head[1], -0.6, 0.8, 1, 23, { cols: [FIRE[4], K.steel3], light: LIGHT.ember, count: 6, spread: 10, start: 6, len: [8, 14] });
+      if (f === 7) R.crescent(c, g, F.fist[0], F.fist[1], 40, Math.PI * 1.45, Math.PI * 0.85, 0, 1, 1, { cols: [FIRE[2], FIRE[3], FIRE[4]], light: LIGHT.ember, w: 2.4 });
+      if (f >= SLAM && f <= SLAM + 4) R.ring(c, g, hit[0], GROUND - 2, 14 + (f - SLAM) * 15, 1 - (f - SLAM) / 5, (14 + (f - SLAM) * 15) * 0.2, { col: FIRE[4], light: LIGHT.ember, gain: 0.7, above: true });
+      if (f === SLAM) R.star4(c, g, hit[0] - 10, hit[1] - 4, 7, FX);
+      if (f === SLAM + 1) R.star4(c, g, hit[0] - 10, hit[1] - 4, 4, FX);
+      if (f >= SLAM && f <= SLAM + 3) R.puffs(c, g, hit[0], GROUND - 2, (f - SLAM + 0.6) * 1.2, [1, 0.85, 0.6, 0.35][f - SLAM], 51, 9, { lo: K.dust0, hi: K.dust1, rise: 0.8, spread: 30 });
+      R.sparks(c, g, hit[0] - 4, hit[1], f - SLAM + 0.6, 53, 16, 2.8, -Math.PI / 2, 1.3, IRON);
+      R.sparks(c, g, hit[0] - 4, hit[1], f - SLAM + 0.6, 57, 10, 2.2, -Math.PI / 2, 1.1, EMBERS);
+    } else if (name === 'stoke') {
+      if (f >= 3) F.stacks.forEach(([x, y], k) => R.sparks(c, g, x, y - 2, 0.8 + frac(t * 4 + k * 0.4) * 3, 61 + f * 3 + k, 6, 1.6, -Math.PI / 2, 0.5, EMBERS));
+      if (f === 3 || f === 5) R.star4(c, g, F.grate[0], F.grate[1], f === 3 ? 5 : 3, FX);
+      if (f >= 4) R.motes(c, g, frac((f - 4) / 8), 71, 12, [F.gx - 40, F.gy - 90, F.gx + 30, GROUND - 2], { cols: [FIRE[4], FIRE[3]], lights: [LIGHT.ember, LIGHT.fire], gain: 0.55 });
+    } else if (name === 'stun') {
+      const hc = F.slit, a0 = f * 0.9;
+      if (f >= 1 && f <= 9) for (let k = 0; k < 3; k++) { const a = a0 + k * 2.1; R.star4(c, g, hc[0] + 2 + Math.cos(a) * 13, hc[1] - 9 + Math.sin(a) * 3.5, (f + k) % 3 === 0 ? 3 : 2, { core: K.white, col: RAMPS.gold[4], edge: RAMPS.gold[3], light: LIGHT.warm, gain: 0.8 }); }
+      if (f <= 6) R.puffs(c, g, F.grate[0], F.grate[1] - 4, 1 + f * 0.8, 0.8, 81, 4, { rise: 1.6, spread: 4, lo: K.smoke0, hi: K.smoke1 });
+      if (f === 0) R.star4(c, g, F.chest[0] - 10, F.chest[1], 4, FX);
+      R.sparks(c, g, F.grate[0], F.grate[1], f + 0.8, 83, 8, 1.8, -0.4, 1.0, EMBERS);
+    } else if (name === 'cast') {
+      if (f === 3) R.star4(c, g, F.slit[0] - 2, F.slit[1], 5, FX);
+      if (f >= 3 && f <= 7) R.ring(c, g, F.gx, GROUND - 2, 20 + (f - 3) * 12, 1 - (f - 3) / 5, (20 + (f - 3) * 12) * 0.2, { col: FIRE[4], light: LIGHT.ember, gain: 0.6, above: true });
+      if (f >= 3) R.motes(c, g, frac((f - 3) / 9), 91, 12, [F.gx - 40, F.gy - 90, F.gx + 30, GROUND - 2], { cols: [FIRE[4], FIRE[5]], lights: [LIGHT.ember, LIGHT.fire], gain: 0.5 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 14, 2.6, -0.3, 0.9, IRON);
+      if (f === 0) R.star4(c, g, h0[0] - 10, h0[1], 5, FX);
+      if (name === 'death') {
+        if (f >= 2 && f <= 9) R.puffs(c, g, F.grate[0], F.grate[1] - 3, 1 + (f - 2) * 0.7, 0.9, 93 + f, 4, { rise: 1.8, spread: 4, lo: K.smoke0, hi: K.smoke1 });
+        if (f >= 7 && f <= 10) R.puffs(c, g, F.gx - 20, GROUND - 2, (f - 6.5) * 1.0, [1, 0.8, 0.55, 0.3][f - 7], 61 + f, 8, { lo: K.dust0, hi: K.dust1, rise: 0.8, spread: 30 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 97, 12, [F.gx - 50, GROUND - 40, F.gx + 40, GROUND - 2], { cols: [FIRE[4], FIRE[3]], lights: [LIGHT.ember, LIGHT.fire], gain: 0.45 });
+      }
+    }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { iron_step: 'attack', pile_driver: 'hammer', stoke: 'stoke', overheat: 'stoke', stunned: 'stun', vengeance: 'cast' }, boss: true, elite: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.slit, body: F.body, claw: F.head }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, hammer: { strikes: [SLAM] } },
+    META: { moves: { iron_step: 'attack', pile_driver: 'hammer', stoke: 'stoke', overheat: 'stoke', stunned: 'stun', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.hammer[SLAM])); return { chest: F.chest, eyes: F.slit, body: F.body, claw: [S.head[0] - 10, GROUND - 7] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: respira con un vaivén de pistón, la caldera del pecho late, sale humo de las chimeneas y el martillo descansa en su puño.'],
-      hammer: ['Martillo Pilón (pose de prueba)', 'Alza el martillo con los dos brazos por encima de la cabeza y la caldera ruge.'] },
-    extra: { TESTS: [['martillo', 'hammer', 0]], SHADOW_RX: 26 }
+      attack: ['Pisada de Hierro', 'Levanta el pie con la rodilla alta, da un paso enorme hacia el héroe y lo planta en el fotograma 5 (un anillo corre por el suelo, polvo y chispas), se hunde en el paso y recoge el otro pie.'],
+      hammer: ['Martillo Pilón', 'Agarra el mango con los dos puños, se echa el martillo atrás y arriba por encima del hombro con la caldera rugiendo al blanco, lo sostiene temblando, lo voltea en un barrido y lo clava en el suelo en el fotograma 9.'],
+      stoke: ['Avivar la Caldera', 'Se encorva con los puños en el pecho, la caldera pasa del rojo al blanco, las chimeneas escupen humo y chispas, saca el pecho con los brazos abiertos y el fuego se queda alto.'],
+      stun: ['Aturdido', 'Le rompen la carga: se tambalea hacia atrás, la caldera chisporrotea y casi se apaga, se queda caído con la cabeza colgando y estrellas alrededor, y se endereza despacio mientras vuelve el fuego.'],
+      cast: ['Rugido de la Forja', 'Abre los brazos y saca el pecho, la caldera llamea y un anillo de calor sale por el suelo.'],
+      hurt: ['Daño', 'Se balancea atrás sobre los talones con chispas saltando de las placas y se asienta.'],
+      death: ['Muerte', 'El golpe hace llamear la caldera una última vez y se apaga, se le doblan las rodillas, cae sobre ellas soltando el martillo y se desploma de cara; sube el último humo y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 26 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

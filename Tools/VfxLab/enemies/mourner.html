@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Plañidera</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -40,7 +39,7 @@
   const L_ = {}; ['EMPTY', 'ARM_B', 'GOWN', 'VEIL', 'FACE', 'ARM', 'HAND'].forEach((k, i) => { L_[k] = i; });
 
   // ---------------------------------------------------------------------------------------------- the pose
-  // x, float: how high it floats (px); lean (deg, + forward); hd [dx, dy]; drift: the hem trails back (+); hem: the strips'
+  // x, float: how high it floats (px; below 0 it is still rising out of the grave); lean (deg, + forward); hd [dx, dy]; drift: the hem trails back (+); hem: the strips'
   // phase; wail: the mouth opens (0..1); fa / ba: the arms, elbow and hand [u, d] from the shoulder; fingers: [spread,
   // curl]; glow, tears; flash, fade.
   const IDLE = { x: 0, float: 6, lean: 8, hd: [0, 0], drift: 0, hem: 0, wail: 0, fa: { e: [4, 8], f: [6, 2] }, ba: { e: [2, 8], f: [4, 3] }, fingers: [0.2, 0.6], glow: 1, tears: 1, flash: 0, fade: 0 };
@@ -80,8 +79,17 @@
       if ((fa / 3.2) ** 2 + (fb / 4.6) ** 2 <= 1) L = L_.FACE;
       lab[i] = L;
     }
+    // the frayed hem: strip tips that the wave of the hem cut off from the gown are trimmed here (they are part of the
+    // fraying, not a lost piece of the figure)
+    const ws = toPx(0, WAIST), wi = idx(ws[0], ws[1]);
+    if (wi >= 0 && lab[wi] === L_.GOWN) {
+      const gl = new Int8Array(N); for (let i = 0; i < N; i++) gl[i] = lab[i] === L_.GOWN || lab[i] === L_.VEIL ? 1 : 0;
+      R.keep(gl, wi); for (let i = 0; i < N; i++) if (lab[i] === L_.GOWN && !gl[i]) lab[i] = 0;
+    }
     const hand = arm(p.fa, true);
-    const lost = R.keep(lab, toPx(0, WAIST + 4));
+    // the seed of the one-mass pass: the waist, or the veil while she is still rising out of the grave
+    const seed = [toPx(0, WAIST + 4), toPx(0, SH - 4), toPx(1.5 + p.hd[0], HC + 5 - p.hd[1])].find(s => s[1] < GROUND - 0.5 && lab[idx(s[0], s[1])]) || toPx(0, WAIST + 4);
+    const lost = R.keep(lab, seed);
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 96 - 4 : -99);
     return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, mouth: toPx(4.6 + p.hd[0], HC - 2.6 - p.hd[1]), eyes: [toPx(5.2 + p.hd[0], HC + 1.2 - p.hd[1]), toPx(2.9 + p.hd[0], HC + 1.4 - p.hd[1])], chest: toPx(2, SH - 8), body: toPx(0, WAIST + 6) };
   }
@@ -128,25 +136,176 @@
     return withP(IDLE, { float: Math.round(6 + 2.5 * s), hd: [0, 0.4 * Math.sin(a - 0.6)], drift: 0.4 + 0.25 * Math.sin(a - 1), hem: t, glow: 1 + 0.2 * Math.sin(a * 2),
       fa: A([4, 8], [6 + 0.6 * s, 2]), fingers: [0.2, 0.6 + 0.1 * s] });
   }
+  // Every action frame below is its own drawing: how high it floats, the tip of the body, the head, the gown's drift and
+  // the phase of its strips, the wail, both arms (elbow and hand), the spread and curl of the fingers, the glow and the
+  // tears are written for that frame.
   const POSES = {
-    // test pose: Alarido, it throws its head back and wails, the arms flung open, the gown streaming back
-    wail: [{ float: 10, lean: -6, hd: [1, -1], drift: 1.2, hem: 0.3, wail: 1, fa: A([8, -4], [16, -8]), ba: A([5, -4], [10, -9]), fingers: [1, 0.1], glow: 1.6, tears: 1.4 }]
+    // Réquiem / Grito de Ultratumba: it raises its hand and rakes the hero with its long fingers, then rakes again with
+    // the other hand (frames 4 and 7), wailing with each one; the gown streams back
+    attack: [
+      { x: -2, float: 8, lean: 4, drift: 0.5, hem: 0.1, fa: A([2, -2], [-2, -8]), fingers: [0.8, 0.2], glow: 1.2 },
+      { x: -2, float: 9, lean: 2, drift: 0.6, hem: 0.2, wail: 0.4, fa: A([3, -4], [2, -10]), fingers: [1, 0.1], glow: 1.3 },
+      { x: -6, float: 8, lean: 16, drift: 1, hem: 0.3, wail: 0.6, fa: A([8, 0], [16, 0]), fingers: [0.6, 0.4], glow: 1.4 },
+      { x: -10, float: 7, lean: 22, hd: [-1, 0.5], drift: 1.2, hem: 0.4, wail: 1, fa: A([10, 6], [18, 10]), fingers: [0.3, 1], glow: 1.6 },
+      { x: -9, float: 8, lean: 16, drift: 1, hem: 0.5, wail: 0.5, fa: A([6, 2], [8, -6]), ba: A([6, -2], [12, -6]), fingers: [1, 0.2], glow: 1.5 },
+      { x: -10, float: 8, lean: 18, drift: 1.1, hem: 0.6, wail: 0.6, fa: A([5, 4], [7, 0]), ba: A([9, 0], [18, 0]), fingers: [0.6, 0.4], glow: 1.5 },
+      { x: -12, float: 7, lean: 24, hd: [-1, 0.5], drift: 1.3, hem: 0.7, wail: 1, fa: A([4, 6], [6, 2]), ba: A([10, 6], [18, 10]), fingers: [0.3, 1], glow: 1.7 },
+      { x: -8, float: 7, lean: 14, drift: 0.9, hem: 0.8, wail: 0.5, ba: A([4, 6], [8, 6]), fingers: [0.4, 0.6], glow: 1.4 },
+      { x: -4, float: 7, lean: 10, drift: 0.6, hem: 0.9, wail: 0.2, glow: 1.2 }
+    ],
+    // Alarido: it throws its head back with the arms flung open and wails, then throws the wail at the hero, twice
+    // (frames 5 and 8); the rings of the wail tear through the air
+    wail: [
+      { float: 7, lean: 6, hd: [0, 0.5], fa: A([4, 6], [6, 0]), glow: 1.1 },
+      { float: 8, lean: 2, hd: [0.5, -0.5], wail: 0.3, fa: A([5, 2], [7, -4]), ba: A([3, 2], [5, -4]), glow: 1.3 },
+      { float: 9, lean: -2, hd: [1, -1], wail: 0.6, drift: 0.8, fa: A([7, -2], [12, -6]), ba: A([5, -2], [9, -7]), fingers: [0.8, 0.2], glow: 1.5 },
+      { float: 10, lean: -6, hd: [1, -1], drift: 1.2, hem: 0.3, wail: 1, fa: A([8, -4], [16, -8]), ba: A([5, -4], [10, -9]), fingers: [1, 0.1], glow: 1.6, tears: 1.4 },
+      { x: -4, float: 9, lean: 10, hd: [-1, 1], drift: 1.4, hem: 0.4, wail: 1, fa: A([9, 0], [18, -2]), ba: A([6, 0], [13, -2]), fingers: [1, 0.1], glow: 1.8, tears: 1.5 },
+      { x: -2, float: 9, lean: 4, drift: 1, hem: 0.5, wail: 0.6, fa: A([7, 0], [12, -4]), ba: A([5, 0], [9, -5]), fingers: [0.8, 0.3], glow: 1.6 },
+      { float: 10, lean: -6, hd: [1, -1], drift: 1.2, hem: 0.6, wail: 1, fa: A([8, -4], [16, -8]), ba: A([5, -4], [10, -9]), fingers: [1, 0.1], glow: 1.7, tears: 1.5 },
+      { x: -5, float: 9, lean: 12, hd: [-1, 1], drift: 1.5, hem: 0.7, wail: 1, fa: A([9, 0], [18, -2]), ba: A([6, 0], [13, -2]), fingers: [1, 0.1], glow: 1.9, tears: 1.6 },
+      { x: -3, float: 8, lean: 8, drift: 1, hem: 0.8, wail: 0.6, fa: A([6, 4], [10, 0]), ba: A([4, 4], [7, 0]), glow: 1.5 },
+      { x: -1, float: 7, lean: 6, drift: 0.7, hem: 0.9, wail: 0.3, glow: 1.3 },
+      { float: 6, lean: 8, drift: 0.5, hem: 0.95, wail: 0.1, glow: 1.1 }
+    ],
+    // Llanto Final: it rises high with the arms spread, gathering every tear into a blaze of light, holds it trembling and
+    // throws one vast wail at the hero on frame 8; the gown streams out behind it and it sinks back
+    last: [
+      { float: 8, lean: 6, glow: 1.1 },
+      { float: 10, lean: 0, fa: A([6, 6], [12, 10]), ba: A([4, 6], [8, 10]), fingers: [1, 0.2], glow: 1.3, tears: 1.3 },
+      { float: 13, lean: -4, fa: A([7, 2], [14, 2]), ba: A([5, 2], [10, 2]), fingers: [1, 0.2], glow: 1.6, tears: 1.5 },
+      { float: 15, lean: -6, hd: [1, -1], wail: 0.4, fa: A([7, -3], [13, -8]), ba: A([5, -3], [9, -8]), fingers: [1, 0.1], glow: 1.9, tears: 1.7 },
+      { float: 16, lean: -8, hd: [1, -1], wail: 0.6, drift: 0.2, fa: A([7, -3], [13, -8]), ba: A([5, -3], [9, -8]), fingers: [1, 0.3], glow: 2.2, tears: 1.8 },
+      { float: 16, lean: -8, hd: [1, -1], wail: 0.7, drift: 0.2, fa: A([7, -3], [13, -7.5]), ba: A([5, -3], [9, -7.5]), fingers: [0.9, 0.4], glow: 2.4, tears: 1.9 },
+      { float: 15, lean: -4, hd: [0.5, -0.5], wail: 0.9, drift: 0.6, fa: A([8, -1], [15, -3]), ba: A([6, -1], [11, -3]), fingers: [1, 0.2], glow: 2.6, tears: 2 },
+      { x: -6, float: 13, lean: 16, hd: [-1, 1], wail: 1, drift: 1.6, hem: 0.3, fa: A([10, 0], [20, 0]), ba: A([7, 0], [15, -1]), fingers: [1, 0], glow: 2.6, tears: 2 },
+      { x: -6, float: 12, lean: 16, hd: [-1, 1], wail: 1, drift: 1.7, hem: 0.45, fa: A([10, 0], [20, 0.5]), ba: A([7, 0], [15, -0.5]), fingers: [1, 0], glow: 2.4, tears: 2 },
+      { x: -4, float: 10, lean: 10, wail: 0.6, drift: 1.2, hem: 0.6, fa: A([7, 4], [12, 4]), ba: A([5, 4], [8, 4]), glow: 2, tears: 1.6 },
+      { x: -2, float: 8, lean: 8, wail: 0.3, drift: 0.8, hem: 0.75, glow: 1.6, tears: 1.3 },
+      { float: 7, lean: 8, drift: 0.5, hem: 0.9, glow: 1.2 }
+    ],
+    // Lamento / Maldición / Alma en Pena: it bows with its hands over its face and sobs, the tears of light running
+    // down, then lifts its head and opens its arms and the curse breaks out of it in a ring of violet light
+    cast: [
+      { lean: 12, hd: [0, 1], fa: A([4, 4], [7, -2]), ba: A([3, 4], [5, -2]), tears: 1.2 },
+      { float: 6, lean: 16, hd: [0, 1.5], fa: A([4, 3], [7, -3]), ba: A([3, 3], [5, -3]), tears: 1.6 },
+      { float: 5, lean: 18, hd: [0, 1.5], fa: A([4, 3], [7, -3]), ba: A([3, 3], [5, -3]), tears: 2 },
+      { float: 7, lean: 16, hd: [0, 1.5], fa: A([4, 3], [7, -3]), ba: A([3, 3], [5, -3]), tears: 2 },
+      { float: 5, lean: 18, hd: [0, 1.5], fa: A([4, 3], [7, -3]), ba: A([3, 3], [5, -3]), tears: 2 },
+      { float: 7, lean: 14, hd: [0, 1], fa: A([5, 3], [8, -2]), ba: A([3, 3], [6, -2]), tears: 1.8, glow: 1.3 },
+      { float: 9, lean: 0, hd: [1, -1], wail: 0.6, drift: 0.8, fa: A([6, 2], [12, 0]), ba: A([4, 2], [8, 0]), fingers: [1, 0.1], tears: 1.8, glow: 1.8 },
+      { float: 9, lean: -2, hd: [1, -1], wail: 0.8, drift: 1, fa: A([7, 1], [13, -1]), ba: A([5, 1], [9, -1]), fingers: [1, 0.1], tears: 1.6, glow: 2 },
+      { float: 8, lean: 4, wail: 0.4, drift: 0.8, fa: A([5, 5], [9, 3]), ba: A([3, 5], [6, 3]), glow: 1.6 },
+      { float: 7, lean: 6, drift: 0.6, glow: 1.3 },
+      { float: 6, lean: 8, drift: 0.45, glow: 1.1 }
+    ],
+    // struck: it is thrown back with the gown blown forward and the hands up, and drifts back to its place
+    hurt: [
+      { x: 4, float: 8, lean: -8, hd: [1, -1], drift: -0.6, hem: 0.2, wail: 0.5, fa: A([4, 2], [4, -4]), flash: 0.85, glow: 1.4 },
+      { x: 6, float: 9, lean: -6, hd: [1, -0.5], drift: -0.3, hem: 0.3, wail: 0.3, fa: A([4, 4], [5, -2]), flash: 0.4, glow: 1.3 },
+      { x: 4, float: 8, lean: 0, drift: 0.2, hem: 0.4, flash: 0.12, glow: 1.2 },
+      { x: 2, float: 7, lean: 5, drift: 0.5, hem: 0.5 },
+      { x: 1, float: 6, lean: 7, drift: 0.55, hem: 0.6 },
+      { float: 6, lean: 8, drift: 0.5, hem: 0.7 }
+    ],
+    // the death: struck, it wails without a sound, rises a little with its arms hanging and its head bowed, the light of
+    // its eyes and tears going out, and it comes apart from the hem up into motes of violet light
+    death: [
+      { x: 4, float: 8, lean: -8, hd: [1, -1], drift: -0.6, hem: 0.2, wail: 0.5, fa: A([4, 2], [4, -4]), flash: 0.9, glow: 1.5 },
+      { x: 6, float: 10, lean: -10, hd: [1, -1], drift: -0.4, hem: 0.3, wail: 1, fa: A([6, 0], [10, -6]), ba: A([4, 0], [7, -6]), fingers: [1, 0.1], flash: 0.35, glow: 1.6 },
+      { x: 6, float: 11, lean: -4, hd: [1, -1], drift: 0, hem: 0.4, wail: 1, fa: A([6, 2], [10, -2]), ba: A([4, 2], [7, -2]), fingers: [1, 0.1], glow: 1.4 },
+      { x: 6, float: 12, lean: 4, hd: [0, 1], drift: 0.3, hem: 0.5, wail: 0.6, fa: A([3, 9], [5, 16]), ba: A([2, 9], [3, 16]), fingers: [0.2, 0.9], glow: 1.1, tears: 0.8 },
+      { x: 6, float: 13, lean: 10, hd: [0, 2], drift: 0.4, hem: 0.6, wail: 0.3, fa: A([2, 10], [3, 18]), ba: A([1, 10], [2, 18]), fingers: [0.1, 1], glow: 0.9, tears: 0.6 },
+      { x: 6, float: 14, lean: 14, hd: [0, 2.5], drift: 0.4, hem: 0.7, fa: A([2, 10], [3, 18]), ba: A([1, 10], [2, 18]), fingers: [0.1, 1], glow: 0.7, tears: 0.4 },
+      { x: 6, float: 14, lean: 16, hd: [0, 3], drift: 0.4, hem: 0.8, fa: A([2, 10], [3, 18]), ba: A([1, 10], [2, 18]), fingers: [0.1, 1], glow: 0.5, tears: 0.2 },
+      { x: 6, float: 15, lean: 17, hd: [0, 3], drift: 0.4, hem: 0.9, fa: A([2, 10], [3, 18]), ba: A([1, 10], [2, 18]), fingers: [0.1, 1], glow: 0.4, tears: 0 },
+      { x: 6, float: 15, lean: 18, hd: [0, 3], drift: 0.4, hem: 1.0, fa: A([2, 10], [3, 18]), ba: A([1, 10], [2, 18]), fingers: [0.1, 1], glow: 0.3, tears: 0 },
+      { x: 6, float: 15, lean: 18, hd: [0, 3], drift: 0.4, hem: 1.1, fa: A([2, 10], [3, 18]), ba: A([1, 10], [2, 18]), fingers: [0.1, 1], glow: 0.3, tears: 0 },
+      { x: 6, float: 15, lean: 18, hd: [0, 3], drift: 0.4, hem: 1.2, fa: A([2, 10], [3, 18]), ba: A([1, 10], [2, 18]), fingers: [0.1, 1], glow: 0.3, tears: 0 }
+    ],
+    // exhumed: the Sepulturero digs her up and she rises out of the grave veil first, hands reaching up, overshoots, and
+    // settles into her float
+    spawn: [
+      { float: -66, lean: 4, hd: [0, -0.5], fa: A([4, -4], [6, -12]), ba: A([3, -4], [4, -12]), fingers: [0.8, 0.3], glow: 1.4 },
+      { float: -56, lean: 4, hd: [0, -0.5], fa: A([4, -4], [6, -12]), ba: A([3, -4], [4, -12]), fingers: [0.9, 0.3], glow: 1.5 },
+      { float: -45, lean: 3, hd: [0.5, -0.5], fa: A([4, -4], [6, -13]), ba: A([3, -4], [4, -13]), fingers: [1, 0.2], glow: 1.6 },
+      { float: -34, lean: 2, hd: [0.5, -0.5], wail: 0.3, fa: A([5, -3], [8, -11]), ba: A([3, -3], [5, -11]), fingers: [1, 0.2], glow: 1.7 },
+      { float: -23, lean: 2, drift: -0.3, wail: 0.5, fa: A([6, -1], [10, -8]), ba: A([4, -1], [7, -8]), fingers: [1, 0.2], glow: 1.7 },
+      { float: -13, lean: 3, drift: -0.5, wail: 0.6, fa: A([6, 1], [10, -4]), ba: A([4, 1], [7, -4]), fingers: [0.8, 0.3], glow: 1.6 },
+      { float: -4, lean: 4, drift: -0.5, wail: 0.4, fa: A([5, 4], [8, 0]), ba: A([3, 4], [6, 0]), glow: 1.5 },
+      { float: 4, lean: 5, drift: -0.2, hem: 0.2, wail: 0.2, fa: A([4, 6], [7, 1]), glow: 1.4 },
+      { float: 10, lean: 6, drift: 0.2, hem: 0.4, glow: 1.3 },
+      { float: 8, lean: 8, drift: 0.5, hem: 0.6, glow: 1.2 },
+      { float: 6, lean: 8, drift: 0.45, hem: 0.8, glow: 1.1 }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['wail', 2, false]];
+  [0.1, 0.2, 0.32, 0.45, 0.6].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['wail', 12, false], ['last', 13, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false], ['spawn', 12, false]];
+  const RAKES = [3, 6], WAILS = [4, 7], LAST = 7, VIO = [K.violet1, K.violet2, K.violet3];
+  const TEARS = { cols: [K.violet4, K.violet3, RAMPS.cyan[3]], lights: [GL, LIGHT.cyan] };
+  const DIRT = { hot: K.dust1, col: K.dust1, dark: K.dust0, light: GL, gain: 0, grav: 0.2, life: 8, solid: [K.dust0, K.dust1] };
 
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'spawn') R.hole(c, ROOT_X, 22, [1, 1, 1, 1, 1, 1, 0.9, 0.7, 0.45, 0.2, 0, 0][f] || 0, { lip: K.dust1 });
     paint(c, g, F, t);
     R.motes(c, g, t, 61, 6, [F.gx - 24, F.gy - 70, F.gx + 26, GROUND - 2], { cols: [K.violet3, K.violet4], lights: [GL, GL], gain: 0.4, under: solid(F.lab) });
-    if (name === 'wail') { const [mx, my] = F.mouth; for (let k = 1; k <= 3; k++) R.ring(c, g, mx - 2, my + 1, 6 + 7 * k, 1 - 0.25 * k, 6 + 7 * k, { from: 0.3, to: 0.7, col: K.violet3, light: GL }); }
+    const [mx, my] = F.mouth;
+    if (name === 'attack') {
+      RAKES.forEach((sf, j) => {
+        const S = figure(withP(IDLE, POSES.attack[sf])), h = j ? S.toPx(-4, SH - 3) : S.hand, tip = [S.hand[0] - 8, S.hand[1] + 6];
+        if (f === sf) { for (let k = 0; k < 3; k++) R.crescent(c, g, tip[0] + 14, tip[1] - 14 + k * 4, 16, Math.PI * 0.62, Math.PI * 0.98, 0, 1, 1 - 0.2 * k, { cols: VIO, light: GL, w: 1.2 }); R.star4(c, g, tip[0], tip[1], 4, TX); }
+        if (f === sf + 1) R.star4(c, g, tip[0], tip[1], 2, TX);
+        if (f === sf || f === sf + 1) R.arcs(c, g, mx - 2, my + 1, f - sf + 0.6, { count: 1, ...TEARS, speed: 6, life: 3 });
+      });
+      if (f === 2 || f === 5) R.speedLines(c, g, F.hand[0] + 8, F.hand[1], -1, 0.3, 0.8, 11 + f, { cols: [K.violet3, RAMP.gown[6]], light: GL, count: 4, spread: 5, start: 6 });
+    } else if (name === 'wail') {
+      WAILS.forEach((sf, j) => {
+        if (f >= sf - 1) R.arcs(c, g, mx - 2, my + 1, f - sf + 1.4, { count: 3, ...TEARS, speed: 8, life: 5, span: 1.0 });
+        if (f === sf) R.star4(c, g, mx - 3, my + 1, 4, TX);
+      });
+      if (f === 3 || f === 6) for (let k = 1; k <= 2; k++) R.ring(c, g, mx - 2, my + 1, 4 + 6 * k, 1 - 0.3 * k, 4 + 6 * k, { from: 0.3, to: 0.7, col: K.violet3, light: GL });
+    } else if (name === 'last') {
+      if (f >= 2 && f <= 6) for (let k = 0; k < 10; k++) { const u = frac(k / 10 + f * 0.13), a = k * 0.628 + f * 0.3, r = 44 * (1 - u); const x = F.chest[0] + Math.cos(a) * r, y = F.chest[1] + Math.sin(a) * r * 0.8; putPx(c, x, y, K.violet4); addPx(g, x, y, GL, 0.7 * u); }
+      if (f >= 4 && f <= 6) R.star4(c, g, F.chest[0], F.chest[1] - 2, [3, 4, 5][f - 4], TX);
+      if (f >= LAST) R.arcs(c, g, mx - 2, my + 1, f - LAST + 0.6, { count: 5, ...TEARS, speed: 10, life: 5, span: 1.15, gain: 1 });
+      if (f === LAST) { R.star4(c, g, mx - 4, my + 1, 7, TX); R.ring(c, g, F.gx, GROUND - 2, 30, 1, 6, { col: K.violet3, light: GL, gain: 0.7, above: true }); }
+      if (f === LAST + 1) R.ring(c, g, F.gx, GROUND - 2, 50, 0.6, 9, { col: K.violet3, light: GL, gain: 0.5, above: true });
+    } else if (name === 'cast') {
+      if (f >= 1 && f <= 5) F.eyes.forEach(([ex, ey], k) => R.drops(c, g, ex, ey + 5, (f + k) % 3 + 0.4, 21 + k + f, 2, { cols: VIO, light: GL, vx: [-0.3, 0.3], vy: [0, 0.4] }));
+      if (f === 6) R.star4(c, g, F.chest[0], F.chest[1], 6, TX);
+      if (f >= 6 && f <= 10) R.ring(c, g, F.gx, GROUND - 2, 18 + (f - 6) * 11, 1 - (f - 6) / 5, (18 + (f - 6) * 11) * 0.2, { col: K.violet3, light: GL, gain: 0.65, above: true });
+      if (f >= 6 && f <= 8) R.arcs(c, g, mx - 2, my + 1, f - 5.6, { count: 2, ...TEARS, speed: 6, life: 4 });
+      if (f >= 6) R.motes(c, g, frac((f - 6) / 6), 71, 12, [F.gx - 40, F.gy - 90, F.gx + 30, GROUND - 2], { cols: [K.violet3, K.violet4], lights: [GL, GL], gain: 0.55 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.3, 0.9, { hot: K.violet4, col: K.violet3, dark: K.violet1, light: GL, grav: 0.1, life: 6 });
+      if (f === 0) R.star4(c, g, h0[0] - 8, h0[1], 5, TX);
+      if (name === 'death') {
+        if (f >= 1 && f <= 3) R.arcs(c, g, mx - 2, my + 1, f - 0.4, { count: 2, cols: [K.violet3, K.violet2, K.violet1], lights: [GL, GL], speed: 5, life: 4, gain: 0.4 });
+        if (f >= 8) R.motes(c, g, frac(f / 8), 97, 16, [F.gx - 40, GROUND - 90, F.gx + 30, GROUND - 2], { cols: [K.violet3, K.violet4], lights: [GL, GL], gain: 0.55 });
+      }
+    } else if (name === 'spawn') {
+      if (f <= 6) R.sparks(c, g, ROOT_X - 4, GROUND - 2, f + 0.6, 23, 12, 2.4, -Math.PI / 2, 1.1, DIRT);
+      if (f <= 6) R.puffs(c, g, ROOT_X, GROUND - 2, f + 0.6, [1, 0.95, 0.85, 0.7, 0.55, 0.4, 0.25][f], 31, 8, { lo: K.dust0, hi: K.dust1, rise: 0.8, spread: 18 });
+      if (f >= 6) R.motes(c, g, frac((f - 6) / 6), 41, 10, [F.gx - 30, F.gy - 80, F.gx + 30, GROUND - 2], { cols: [K.violet3, K.violet4], lights: [GL, GL], gain: 0.5 });
+      if (f === 3) R.star4(c, g, F.eyes[0][0], F.eyes[0][1], 3, TX);
+    }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { requiem: 'attack', banshee: 'attack', wail: 'wail', last_wail: 'last', lament: 'cast', curse: 'cast', soul_drain: 'cast', vengeance: 'cast' }, boss: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.hand }; },
+    EVENTS: { attack: { strikes: RAKES }, wail: { strikes: WAILS }, last: { strikes: [LAST] } },
+    META: { moves: { requiem: 'attack', banshee: 'attack', wail: 'wail', last_wail: 'last', lament: 'cast', curse: 'cast', soul_drain: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[RAKES[0]])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: [S.hand[0] - 8, S.hand[1] + 6] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: flota sin pies y sube y baja; el vestido se deshace en jirones que ondean, llora lágrimas de luz bajo el velo y las manos tiemblan.'],
-      wail: ['Alarido (pose de prueba)', 'Echa la cabeza atrás y grita con los brazos abiertos y el vestido arrastrado hacia atrás.'] },
-    extra: { TESTS: [['alarido', 'wail', 0]], SHADOW_RX: 18 }
+      attack: ['Réquiem', 'Alza la mano y araña al héroe con sus dedos largos, luego con la otra mano (fotogramas 4 y 7), gimiendo en cada zarpazo; el vestido se arrastra hacia atrás.'],
+      wail: ['Alarido', 'Echa la cabeza atrás con los brazos abiertos y grita, y lanza el grito contra el héroe, dos veces (fotogramas 5 y 8); los anillos del alarido desgarran el aire.'],
+      last: ['Llanto Final', 'Se eleva con los brazos abiertos, reúne todas sus lágrimas en un resplandor, lo sostiene temblando y lanza un único alarido enorme contra el héroe en el fotograma 8; el vestido sale despedido detrás y vuelve a bajar.'],
+      cast: ['Lamento', 'Se inclina con las manos sobre la cara y solloza mientras le corren las lágrimas de luz; luego alza la cabeza, abre los brazos y la maldición sale de ella en un anillo de luz violeta.'],
+      hurt: ['Daño', 'El golpe la echa atrás con el vestido hacia delante y las manos en alto; vuelve flotando a su sitio.'],
+      death: ['Muerte', 'El golpe la hace gritar sin voz, sube un poco con los brazos colgando y la cabeza inclinada, se le apagan los ojos y las lágrimas, y se deshace desde el bajo en motas de luz violeta. Termina en un fotograma vacío.'],
+      spawn: ['Aparición', 'El Sepulturero la desentierra: sale de la tumba con el velo por delante y las manos hacia arriba, sube de más y se asienta en su vuelo.'] },
+    extra: { SHADOW_RX: 18 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Sepulturero</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -84,7 +83,7 @@
       }
       if (b > SH - 3 && b < SH + 2.6 && Math.abs(a - 1) < 6.2) L = L_.SCARF;
       const ha = a - 2 - p.hd[0], hb = b - HC + p.hd[1];
-      if ((ha / 4.4) ** 2 + (hb / 5.4) ** 2 <= 1 && hb > -5) L = L_.HEAD;
+      if (((ha / 4.4) ** 2 + (hb / 5.4) ** 2 <= 1 && hb > -5) || (Math.abs(ha + 0.5) < 2.4 && b > SH && hb < 0)) L = L_.HEAD;   // the scrawny neck keeps a lifted head on
       lab[i] = L;
     }
     // the hat: a drooping wide brim and a low battered crown
@@ -161,24 +160,173 @@
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 14 + 1.5 * s, hd: [0, 0.4 * s], skirt: 0.2 * Math.sin(a - 1), eyes: 1 + 0.2 * Math.sin(a * 3), fa: A([5, 9], [11, 13 - 0.5 * s]), shovel: [96 + Math.round(s), 0.55] });
   }
+  // Every action frame below is its own drawing: the sink and hunch of the body, the head, the coat's skirt, both arms
+  // (elbow and hand), the shovel's angle and grip and both legs (step, knee) are written for that frame.
   const POSES = {
-    // test pose: Palazo, the shovel swung up over its shoulder before it comes down on the hero
-    attack: [{ y: 1, lean: 4, hd: [0, -0.5], skirt: -0.4, fa: A([3, -5], [5, -12]), ba: A([0, -3], [1, -8]), shovel: [-35, 0.4], legs: [[9, 2], [-7, 0]], eyes: 1.6 }]
+    // Palazo / Palazo Brutal / Losa: it swings the shovel up over its shoulder, brings it round over its head in a smear
+    // and down on the hero on frame 5, holds, and drags it back to lean on it again
+    attack: [
+      { lean: 8, skirt: -0.2, fa: A([4, 2], [6, -4]), ba: A([1, 0], [3, -2]), shovel: [20, 0.45], eyes: 1.2 },
+      { y: 1, lean: 4, hd: [0, -0.5], skirt: -0.4, fa: A([3, -5], [5, -12]), ba: A([0, -3], [1, -8]), shovel: [-35, 0.4], legs: [[9, 2], [-7, 0]], eyes: 1.4 },
+      { y: 1, lean: 8, hd: [0, -0.5], skirt: -0.2, fa: A([5, -5], [10, -9]), ba: A([2, -3], [6, -6]), shovel: [-100, 0.35], legs: [[10, 2], [-7, 0]], eyes: 1.5 },
+      { x: -4, y: 1, lean: 18, skirt: 0.4, fa: A([8, -2], [16, -4]), ba: A([4, -2], [10, -4]), shovel: [-160, 0.45], legs: [[13, 3], [-7, 0]], eyes: 1.6 },
+      { x: -6, y: 2, lean: 26, hd: [-0.5, 1], skirt: 0.8, fa: A([9, 4], [18, 6]), ba: A([5, 4], [12, 6]), shovel: [150, 0.45], legs: [[15, 4], [-7, 0]], eyes: 1.8 },
+      { x: -6, y: 2, lean: 26, hd: [-0.5, 1], skirt: 1, fa: A([9, 4], [18, 6.5]), ba: A([5, 4], [12, 6.5]), shovel: [148, 0.45], legs: [[15, 4], [-7, 0]], eyes: 1.7 },
+      { x: -4, y: 2, lean: 22, skirt: 0.6, fa: A([8, 6], [15, 9]), ba: A([4, 6], [10, 8]), shovel: [130, 0.5], legs: [[12, 3], [-7, 0]], eyes: 1.5 },
+      { x: -2, y: 1, lean: 18, skirt: 0.2, fa: A([6, 8], [13, 12]), ba: A([3, 7], [8, 4]), shovel: [110, 0.55], legs: [[9, 2], [-6, 0]], eyes: 1.3 },
+      { x: -1, lean: 15, skirt: 0, fa: A([5, 9], [11, 13]), shovel: [98, 0.55], eyes: 1.1 }
+    ],
+    // Réquiem: two blows at once with his sister: a swing from overhead (frame 4) and, without stopping, a thrust of the
+    // blade straight at the hero (frame 7); the wisp-light flares in its eyes
+    requiem: [
+      { lean: 8, fa: A([3, 4], [4, 0]), ba: A([1, 2], [3, 0]), shovel: [10, 0.45], eyes: 1.4 },
+      { y: 1, lean: 4, skirt: -0.3, fa: A([3, -4], [5, -10]), ba: A([0, -2], [1, -6]), shovel: [-40, 0.4], legs: [[9, 2], [-7, 0]], eyes: 1.6 },
+      { x: -3, y: 1, lean: 18, skirt: 0.4, fa: A([8, -2], [16, -4]), ba: A([4, -2], [10, -4]), shovel: [-150, 0.45], legs: [[12, 3], [-7, 0]], eyes: 1.8 },
+      { x: -6, y: 2, lean: 26, hd: [-0.5, 1], skirt: 0.8, fa: A([9, 4], [18, 6]), ba: A([5, 4], [12, 6]), shovel: [150, 0.45], legs: [[15, 4], [-7, 0]], eyes: 2 },
+      { x: -5, y: 2, lean: 20, skirt: 0.6, fa: A([7, 2], [14, 0]), ba: A([4, 2], [9, 0]), shovel: [200, 0.45], legs: [[13, 3], [-7, 0]], eyes: 1.9 },
+      { x: -4, y: 1, lean: 16, skirt: 0.2, fa: A([6, 4], [10, 4]), ba: A([3, 4], [6, 4]), shovel: [176, 0.6], legs: [[11, 3], [-8, 1]], eyes: 1.9 },
+      { x: -9, y: 2, lean: 22, hd: [-0.5, 0.5], skirt: 0.9, fa: A([9, 1], [20, 0]), ba: A([5, 1], [14, 0]), shovel: [178, 0.35], legs: [[16, 4], [-9, 0]], eyes: 2 },
+      { x: -6, y: 2, lean: 18, skirt: 0.6, fa: A([8, 3], [16, 3]), ba: A([4, 3], [11, 3]), shovel: [172, 0.45], legs: [[13, 3], [-8, 0]], eyes: 1.6 },
+      { x: -2, y: 1, lean: 15, skirt: 0.2, fa: A([6, 7], [12, 10]), ba: A([3, 6], [7, 4]), shovel: [120, 0.5], legs: [[9, 2], [-6, 0]], eyes: 1.3 }
+    ],
+    // Cavar: it drives the shovel into the floor in front of it, levers it and flings the dirt back over its shoulder,
+    // twice (frames 3 and 7); a grave opens there
+    dig: [
+      { lean: 18, fa: A([5, 6], [10, 6]), ba: A([2, 6], [5, 2]), shovel: [100, 0.5], eyes: 1.1 },
+      { lean: 16, fa: A([4, 0], [6, -4]), ba: A([2, 0], [4, -6]), shovel: [95, 0.6], eyes: 1.2 },
+      { y: 3, lean: 28, hd: [0, 1], fa: A([7, 8], [13, 14]), ba: A([4, 8], [9, 12]), shovel: [100, 0.6], legs: [[9, 3], [-6, 1]], eyes: 1.3 },
+      { y: 3, lean: 22, fa: A([6, 10], [10, 16]), ba: A([3, 8], [7, 10]), shovel: [120, 0.6], legs: [[9, 3], [-6, 1]], eyes: 1.3 },
+      { lean: 4, hd: [0, -0.5], skirt: -0.3, fa: A([3, 0], [3, -8]), ba: A([1, -2], [2, -8]), shovel: [-20, 0.5], eyes: 1.3 },
+      { lean: 4, skirt: -0.4, fa: A([3, -1], [3, -8]), ba: A([1, -2], [2, -8]), shovel: [-40, 0.45], eyes: 1.2 },
+      { y: 3, lean: 28, hd: [0, 1], skirt: 0.2, fa: A([7, 8], [13, 14]), ba: A([4, 8], [9, 12]), shovel: [100, 0.6], legs: [[9, 3], [-6, 1]], eyes: 1.3 },
+      { y: 3, lean: 22, fa: A([6, 10], [10, 16]), ba: A([3, 8], [7, 10]), shovel: [120, 0.6], legs: [[9, 3], [-6, 1]], eyes: 1.35 },
+      { lean: 4, hd: [0, -0.5], skirt: -0.3, fa: A([3, 0], [3, -8]), ba: A([1, -2], [2, -8]), shovel: [-20, 0.5], eyes: 1.4 },
+      { lean: 10, skirt: -0.1, fa: A([4, 4], [8, 2]), ba: A([2, 4], [5, 0]), shovel: [40, 0.5], eyes: 1.25 },
+      { lean: 14, fa: A([5, 8], [11, 12]), ba: A([2, 7], [6, 2]), shovel: [90, 0.55], eyes: 1.1 }
+    ],
+    // Duelo: it bows over its shovel and weeps with a hand to its face, the wisp-light dimming; then it straightens with a
+    // howl, the light blazing in its eyes, and raises the shovel across its body as green wisps rise round it
+    cast: [
+      { lean: 18, hd: [0, 1], eyes: 1 },
+      { lean: 22, hd: [0, 2], ba: A([3, 0], [5, -6]), eyes: 0.8 },
+      { y: 1, lean: 24, hd: [0, 2.5], ba: A([3, 0], [5, -6]), eyes: 0.7 },
+      { lean: 24, hd: [0, 2.5], ba: A([3, 0], [5, -6.5]), eyes: 0.7 },
+      { y: 1, lean: 25, hd: [0, 2.5], ba: A([3, 0], [5, -6]), eyes: 0.7 },
+      { lean: 24, hd: [0, 2], ba: A([3, 0], [5, -6]), eyes: 0.9 },
+      { lean: 6, hd: [0, -1.5], ba: A([2, 4], [6, 0]), eyes: 1.8, fa: A([5, 4], [10, 2]), shovel: [-100, 0.6] },
+      { lean: 2, hd: [0, -2], ba: A([2, 2], [7, -2]), eyes: 2, fa: A([6, 0], [12, -4]), shovel: [-130, 0.5] },
+      { lean: 2, hd: [0, -2], ba: A([2, 2], [7, -2]), eyes: 2, fa: A([6, 0], [12, -4]), shovel: [-132, 0.5] },
+      { lean: 8, hd: [0, -1], eyes: 1.7, fa: A([5, 6], [11, 8]), shovel: [120, 0.5] },
+      { lean: 13, eyes: 1.3, fa: A([5, 9], [11, 12]), shovel: [100, 0.55] }
+    ],
+    // Aturdido: knocked out of its digging, it reels back, sags onto its shovel with the head lolling while stars circle
+    // its hat, and slowly pulls itself up
+    stun: [
+      { x: 3, y: 1, lean: 0, hd: [1, -1], skirt: -0.6, fa: A([4, 8], [9, 10]), shovel: [80, 0.55], flash: 0.6, eyes: 1.3, legs: [[5, 2], [-8, 0]] },
+      { x: 4, y: 3, lean: 6, hd: [0.5, 1], skirt: -0.2, fa: A([5, 9], [10, 12]), shovel: [88, 0.55], eyes: 0.8, legs: [[6, 3], [-7, 1]] },
+      { x: 3, y: 5, lean: 20, hd: [-1, 2], fa: A([5, 9], [11, 13]), shovel: [96, 0.55], eyes: 0.6, legs: [[7, 4], [-6, 2]] },
+      { x: 3, y: 6, lean: 24, hd: [1, 2.5], fa: A([5, 9], [11, 13]), shovel: [96, 0.55], eyes: 0.5, legs: [[7, 5], [-6, 3]] },
+      { x: 3, y: 6, lean: 22, hd: [-1, 2.5], fa: A([5, 9], [11, 13]), shovel: [95, 0.55], eyes: 0.5, legs: [[7, 5], [-6, 3]] },
+      { x: 3, y: 6, lean: 25, hd: [1, 2.5], fa: A([5, 9], [11, 13]), shovel: [96, 0.55], eyes: 0.5, legs: [[7, 5], [-6, 3]] },
+      { x: 3, y: 6, lean: 22, hd: [-1, 2.5], fa: A([5, 9], [11, 13]), shovel: [95, 0.55], eyes: 0.55, legs: [[7, 5], [-6, 3]] },
+      { x: 3, y: 5, lean: 24, hd: [0.5, 2], fa: A([5, 9], [11, 13]), shovel: [96, 0.55], eyes: 0.6, legs: [[7, 4], [-6, 2]] },
+      { x: 2, y: 4, lean: 20, hd: [0, 1.5], fa: A([5, 9], [11, 13]), shovel: [96, 0.55], eyes: 0.8, legs: [[7, 3], [-6, 1]] },
+      { x: 1, y: 2, lean: 17, hd: [0, 1], fa: A([5, 9], [11, 13]), shovel: [96, 0.55], eyes: 0.9, legs: [[7, 2], [-6, 0]] },
+      { y: 1, lean: 15, hd: [0, 0.5], fa: A([5, 9], [11, 13]), shovel: [96, 0.55], eyes: 1 }
+    ],
+    // struck: it rocks back with the hat knocked up, the coat swinging forward, and hunches over the shovel again
+    hurt: [
+      { x: 3, y: 1, lean: 2, hd: [1, -1], skirt: -0.8, fa: A([4, 8], [9, 11]), shovel: [86, 0.55], flash: 0.85, eyes: 1.3, legs: [[5, 2], [-8, 0]] },
+      { x: 5, y: 1, lean: 4, hd: [1, -0.5], skirt: -0.6, fa: A([4, 9], [10, 12]), shovel: [88, 0.55], flash: 0.4, eyes: 1.2, legs: [[5, 2], [-8, 0]] },
+      { x: 4, y: 1, lean: 9, skirt: -0.2, shovel: [92, 0.55], flash: 0.12 },
+      { x: 2, lean: 13, skirt: 0.1, shovel: [95, 0.55] },
+      { x: 1, lean: 14, skirt: 0.05, shovel: [96, 0.55] },
+      { x: 0.5, lean: 14, shovel: [96, 0.55] }
+    ],
+    // the death: struck, it reels back, the shovel slips out of its hands and falls, it drops to its knees and slumps
+    // forward with its hat over its face; the wisp-light goes out and it crumbles into grave dirt from the floor up
+    death: [
+      { x: 3, y: 1, lean: 2, hd: [1, -1], skirt: -0.8, fa: A([4, 8], [9, 11]), shovel: [86, 0.55], flash: 0.9, eyes: 1.4, legs: [[5, 2], [-8, 0]] },
+      { x: 5, y: 2, lean: -4, hd: [1, -1.5], skirt: -1, fa: A([3, 9], [7, 12]), shovel: [70, 0.55], flash: 0.35, eyes: 1.1, legs: [[5, 2], [-8, 0]] },
+      { x: 6, y: 5, lean: 4, hd: [0.5, 0], skirt: -0.4, fa: A([4, 10], [8, 16]), shovel: [60, 0.6], eyes: 0.9, legs: [[7, 4], [-6, 3]] },
+      { x: 6, y: 12, lean: 14, hd: [0, 1.5], skirt: 0, fa: A([5, 11], [9, 20]), shovel: [40, 0.65], eyes: 0.7, legs: [[9, 9], [-5, 8]] },
+      { x: 6, y: 18, lean: 24, hd: [0, 2.5], skirt: 0.2, fa: A([6, 11], [11, 21]), shovel: [20, 0.7], eyes: 0.5, legs: [[10, 12], [-4, 11]] },
+      { x: 6, y: 21, lean: 32, hd: [0, 3], skirt: 0.3, fa: A([7, 11], [13, 21]), shovel: [8, 0.72], eyes: 0.3, legs: [[10, 13], [-4, 12]] },
+      { x: 6, y: 23, lean: 40, hd: [0, 3], skirt: 0.3, fa: A([8, 10], [15, 20]), shovel: [2, 0.74], eyes: 0.2, legs: [[10, 13], [-4, 12]] },
+      { x: 6, y: 24, lean: 44, hd: [0, 3], skirt: 0.3, fa: A([8, 10], [16, 19]), shovel: [0, 0.75], eyes: 0.1, legs: [[10, 13], [-4, 12]] },
+      { x: 6, y: 24, lean: 46, hd: [0, 3], skirt: 0.3, fa: A([8, 10], [16, 19]), shovel: [0, 0.75], eyes: 0, legs: [[10, 13], [-4, 12]] },
+      { x: 6, y: 24, lean: 46, hd: [0, 3], skirt: 0.3, fa: A([8, 10], [16, 19]), shovel: [0, 0.75], eyes: 0, legs: [[10, 13], [-4, 12]] },
+      { x: 6, y: 24, lean: 46, hd: [0, 3], skirt: 0.3, fa: A([8, 10], [16, 19]), shovel: [0, 0.75], eyes: 0, legs: [[10, 13], [-4, 12]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  [0.08, 0.16, 0.26, 0.36, 0.48].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['requiem', 10, false], ['dig', 12, false], ['cast', 12, false], ['stun', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, REQ = [3, 6], DIGS = [2, 6];
+  const DIRT = { hot: RAMP.dirt[2], col: RAMP.dirt[2], dark: RAMP.dirt[1], light: LW, gain: 0, grav: 0.22, life: 9, solid: [RAMP.dirt[1], RAMP.dirt[2]] };
+  const SPARK = { hot: K.steel4, col: K.steel3, dark: K.steel2, light: LW, gain: 0.3 };
+  const GHOST = { core: K.white, col: WISP[3], edge: WISP[2], light: LW };
 
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'dig') R.hole(c, F.gx - 34, 16, [0, 0, 0.4, 0.5, 0.55, 0.6, 0.75, 0.85, 0.9, 0.95, 1, 1][f] || 0, { lip: RAMP.dirt[2] });
     paint(c, g, F, t);
-    if (name === 'attack') R.star4(c, g, F.tip[0], F.tip[1], 4, WX);
+    const blow = (clip, sf, j) => {
+      const S = figure(withP(IDLE, POSES[clip][sf])).tip;
+      if (f === sf) { R.star4(c, g, S[0] - 2, S[1], 5 + j, WX); R.crescent(c, g, F.hand[0], F.hand[1], Math.hypot(S[0] - F.hand[0], S[1] - F.hand[1]), Math.atan2(S[1] - F.hand[1], S[0] - F.hand[0]) + 0.9, Math.atan2(S[1] - F.hand[1], S[0] - F.hand[0]), 0, 1, 1, { cols: [WISP[1], WISP[2], WISP[3]], light: LW, w: 2 }); }
+      if (f === sf + 1) R.star4(c, g, S[0] - 2, S[1], 3, WX);
+      R.sparks(c, g, S[0], S[1], f - sf + 0.6, 9 + j, 9, 2.2, Math.PI, 0.9, SPARK);
+    };
+    if (name === 'attack') {
+      if (f === 3) R.speedLines(c, g, F.tip[0] + 6, F.tip[1] - 6, -0.6, 0.8, 1, 11, { cols: [WISP[3], K.steel3], light: LW, count: 5, spread: 8, start: 6, len: [8, 12] });
+      blow('attack', STRIKE, 0);
+      if (f >= STRIKE && f <= STRIKE + 2) R.puffs(c, g, figure(withP(IDLE, POSES.attack[STRIKE])).tip[0], GROUND - 2, (f - STRIKE + 0.6) * 1.1, [0.9, 0.7, 0.4][f - STRIKE], 37, 6, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 14 });
+    } else if (name === 'requiem') {
+      REQ.forEach((sf, j) => blow('requiem', sf, j));
+      if (f === 2 || f === 5) R.speedLines(c, g, F.tip[0] + 6, F.tip[1], -1, f === 2 ? 0.6 : 0, 1, 13 + f, { cols: [WISP[3], K.steel3], light: LW, count: 5, spread: 6, start: 6, len: [8, 12] });
+      if (f >= 1) R.motes(c, g, frac((f - 1) / 8), 41, 6, [F.gx - 20, F.gy - 80, F.gx + 20, F.gy - 50], { cols: [WISP[3], WISP[4]], lights: [LW, LW], gain: 0.5 });
+    } else if (name === 'dig') {
+      DIGS.forEach((sf, j) => {
+        const hx = F.gx - 34;
+        if (f === sf) { R.star4(c, g, hx, GROUND - 4, 3, WX); R.puffs(c, g, hx, GROUND - 2, 1, 1, 51 + j, 6, { lo: RAMP.dirt[1], hi: RAMP.dirt[2], rise: 0.6, spread: 10 }); }
+        R.sparks(c, g, F.gx - 20, F.gy - 80, f - sf - 1.6, 53 + j, 14, 2.6, -Math.PI * 0.2, 0.6, DIRT);
+        R.sparks(c, g, hx, GROUND - 3, f - sf + 0.5, 57 + j, 8, 1.8, -Math.PI / 2, 0.8, DIRT);
+      });
+      if (f >= 9) R.motes(c, g, frac((f - 9) / 4), 61, 6, [F.gx - 50, GROUND - 30, F.gx - 18, GROUND - 2], { cols: [WISP[3], WISP[4]], lights: [LW, LW], gain: 0.6 });
+    } else if (name === 'cast') {
+      if (f >= 1 && f <= 5) R.drops(c, g, F.eyes[0][0], F.eyes[0][1] + 2, (f - 1) % 3 + 0.5, 21 + f, 2, { cols: [WISP[1], WISP[2], WISP[3]], light: LW, vx: [-0.3, 0.3], vy: [0, 0.4] });
+      if (f === 6) R.star4(c, g, F.eyes[0][0], F.eyes[0][1], 4, GHOST);
+      if (f >= 6) R.arcs(c, g, F.eyes[0][0] - 4, F.eyes[0][1] + 4, f - 5.6, { count: 2, cols: [WISP[4], WISP[3], WISP[2]], lights: [LW, LW], speed: 6, life: 5 });
+      if (f >= 6) R.motes(c, g, frac((f - 6) / 6), 71, 12, [F.gx - 40, F.gy - 90, F.gx + 30, GROUND - 2], { cols: [WISP[3], WISP[4]], lights: [LW, LW], gain: 0.6 });
+      if (f >= 6 && f <= 10) R.ring(c, g, F.gx, GROUND - 2, 16 + (f - 6) * 10, 1 - (f - 6) / 5, (16 + (f - 6) * 10) * 0.2, { col: WISP[3], light: LW, gain: 0.6, above: true });
+    } else if (name === 'stun') {
+      const hc = F.eyes[0], a0 = f * 0.9;
+      if (f >= 1 && f <= 9) for (let k = 0; k < 3; k++) { const a = a0 + k * 2.1; R.star4(c, g, hc[0] + 2 + Math.cos(a) * 13, hc[1] - 12 + Math.sin(a) * 3.5, (f + k) % 3 === 0 ? 3 : 2, { core: K.white, col: RAMPS.gold[4], edge: RAMPS.gold[3], light: LIGHT.warm, gain: 0.8 }); }
+      if (f === 0) R.star4(c, g, F.chest[0] - 8, F.chest[1], 4, WX);
+      R.sparks(c, g, F.chest[0], F.chest[1], f + 0.8, 83, 8, 1.8, -0.4, 1.0, DIRT);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.3, 0.9, DIRT);
+      if (f === 0) R.star4(c, g, h0[0] - 8, h0[1], 5, WX);
+      if (name === 'death') {
+        if (f >= 4 && f <= 8) R.puffs(c, g, F.gx - 10, GROUND - 2, (f - 3.5) * 1.0, [1, 0.85, 0.65, 0.45, 0.25][f - 4], 61 + f, 8, { lo: RAMP.dirt[1], hi: RAMP.dirt[2], rise: 0.8, spread: 28 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 97, 12, [F.gx - 40, GROUND - 50, F.gx + 40, GROUND - 2], { cols: [WISP[3], WISP[2]], lights: [LW, LW], gain: 0.45 });
+      }
+    }
   }
 
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { shovel: 'attack', shovel_heavy: 'attack', slab: 'attack', requiem: 'requiem', dig_in: 'dig', dig_grave: 'dig', exhume: 'dig', grief: 'cast', stunned: 'stun', vengeance: 'cast' }, boss: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tip }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, requiem: { strikes: REQ } },
+    META: { moves: { shovel: 'attack', shovel_heavy: 'attack', slab: 'attack', requiem: 'requiem', dig_in: 'dig', dig_grave: 'dig', exhume: 'dig', grief: 'cast', stunned: 'stun', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: [S.tip[0] - 2, S.tip[1]] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: encorvado sobre la pala clavada delante, respira, el gabán se mece y le laten los ojos de fuego fatuo bajo el sombrero.'],
-      attack: ['Palazo (pose de prueba)', 'Se echa la pala al hombro antes de descargarla sobre el héroe.'] },
-    extra: { TESTS: [['palazo', 'attack', 0]], SHADOW_RX: 22 }
+      attack: ['Palazo', 'Se echa la pala al hombro, la voltea por encima de la cabeza en un barrido y la descarga sobre el héroe en el fotograma 5; aguanta y la arrastra para apoyarse otra vez.'],
+      requiem: ['Réquiem', 'Dos golpes a la vez que su hermana: un palazo desde arriba (fotograma 4) y, sin parar, una estocada con la hoja de la pala contra el héroe (7); el fuego fatuo le arde en los ojos.'],
+      dig: ['Cavar', 'Clava la pala en el suelo delante de él, hace palanca y echa la tierra por encima del hombro, dos veces (fotogramas 3 y 7); ahí se abre una tumba.'],
+      cast: ['Duelo', 'Se inclina sobre la pala y llora con una mano en la cara mientras el fuego fatuo se apaga; luego se yergue con un aullido, los ojos encendidos, y alza la pala cruzada mientras suben fuegos verdes a su alrededor.'],
+      stun: ['Aturdido', 'Le cortan la excavación: se tambalea, se derrumba sobre la pala con la cabeza colgando y estrellas alrededor del sombrero, y se levanta despacio.'],
+      hurt: ['Daño', 'El golpe lo echa atrás con el sombrero levantado y el gabán hacia delante; vuelve a encorvarse sobre la pala.'],
+      death: ['Muerte', 'El golpe lo hace tambalearse, la pala se le escurre de las manos, cae de rodillas y se desploma hacia delante con el sombrero sobre la cara; se apaga el fuego fatuo y se deshace en tierra de tumba desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 22 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
