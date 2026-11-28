@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Ilusionista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #3ab4a0; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Ilusionista</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la túnica de rombos de arlequín que cae hasta el suelo, la gorguera turquesa, la máscara de porcelana con su sonrisa pintada, el sombrero de pico con su borla, las dos mangas y el prisma que sostiene— es una sola silueta con un único contorno. Las mangas son lomos curvos con sus anchos escritos en cada fotograma y el pico del sombrero se dobla según la pose. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 144×108 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="illusionist-art">
+/* El Ilusionista drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   far sleeve raised behind with its hand, the harlequin robe that bells to the floor, the turquoise ruff, the porcelain
+   mask, the pointed hat (its point bends back by the pose) with a tassel, the near sleeve (a curved spine with its
+   widths, sag and drag written for the frame), the hand and the prism it holds. One outline; nothing is tweened or rotated
+   at play time. Two layers: paint and light (the eyes, the prism, the tassel). 144x108 cells, it stands on the shadow
+   line (row 104) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 144, CH = 108, GROUND = 104, ROOT_X = 94, Z = 1.1;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    robe: ramp(['#240820', '#42103a', '#681a56', '#942878', '#bc4498', '#e070b8']),
+    teal: ramp(['#06222a', '#0c3a42', '#145a5c', '#1e8076', '#34a894', '#68d4bc']),
+    mask: ramp(['#4e4860', '#7e7892', '#b0aac2', '#dcd8ea', '#f8f6ff']),
+    hand: ramp(['#5a5268', '#8a8298', '#b8b0c6', '#e0daea']),
+    gold: RAMPS.gold
+  };
+  const GLOW = ramp(['#0a3a34', '#148a78', '#3ad8b8', '#a0fff0', '#f0fffc']), LT = [0.3, 1.0, 0.85];
+  const PRISM = ramp(['#2a3a5a', '#5a7aa8', '#9ac0e8', '#d8f0ff', '#ffffff']);
+  const BOW = [hex('#ff5a6a'), hex('#ffc44a'), hex('#7af07a'), hex('#5ab4ff'), hex('#b07aff')];
+  const TX = { core: K.white, col: GLOW[3], edge: GLOW[2], light: LT };
+  const L_ = {}; ['EMPTY', 'SLEEVE_B', 'HAND_B', 'ROBE', 'RUFF', 'FACE', 'HAT', 'TASSEL', 'SLEEVE', 'CUFF', 'HAND', 'PRISM'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x; bow: it leans towards the hero (px at the head); sway: the hem swings back (+); hat: the point bends back (+);
+  // eyes; fa / ba: the near and far sleeves OF THIS FRAME (p: four spine points [u, d] in body units, w: half widths
+  // [shoulder, middle, cuff], sag, drag [du, dd]); prism: how brightly it shines (0..1); flash, fade.
+  const IDLE = { x: 0, bow: 0, sway: 0, hat: 0, eyes: 1, prism: 0.3, flash: 0, fade: 0, fa: null, ba: null };
+  const SH = 34, HC = 42, HH = 24;
+  function figure(p) {
+    const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const fwd = d => p.bow * Math.pow(clamp01(d / (HC + 8)), 1.5);
+    const cxAt = d => gx - fwd(d) * Z;
+    const yAt = d => base - d * Z;
+    const world = (u, d) => [cxAt(d) - u * Z, yAt(d)];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, d = (base - y - 0.5) / Z, u = (cxAt(d) - x - 0.5) / Z;
+      D[i] = d; U[i] = u;
+      if (d < -0.5) continue;
+      let L = 0;
+      // the robe: narrow at the chest, a wide bell at the floor, the hem in shallow scallops
+      if (d < SH + 1) {
+        const k = Math.pow(clamp01((SH - d) / SH), 1.3);
+        const fe = 4.6 + 7.6 * k - p.sway * 1.4 * k * k, be = 5.2 + 8.4 * k + p.sway * 2.2 * k * k;
+        const hem = 0.9 * Math.abs(Math.sin(u * 0.55 + p.sway * 0.6));
+        if (u <= fe && u >= -be && d >= hem) L = L_.ROBE;
+      }
+      // the ruff: a pleated turquoise collar, its lower edge zigzagging
+      if (d >= SH - 4 && d < SH + 3) {
+        const w = 8.6 - 1.4 * Math.max(0, d - SH);
+        if (Math.abs(u - 0.4) <= w && d >= SH - 4 + 1.6 * Math.abs(Math.sin(u * 1.3))) L = L_.RUFF;
+      }
+      // the porcelain mask
+      if (((u - 1.4) / 5.4) ** 2 + ((d - HC) / 6.0) ** 2 <= 1) L = L_.FACE;
+      // the hat: a brim over the brow, then the cone, its point bending back
+      if (d >= HC + 3.2 && d < HC + 5.4 && Math.abs(u - 0.8) <= 7.6 - 0.6 * (d - HC - 3.2)) L = L_.HAT;
+      if (d >= HC + 5 && d <= HC + 5 + HH) {
+        const q = (d - HC - 5) / HH, tc = 0.8 - (5.5 + 3 * p.hat) * q * q;
+        if (Math.abs(u - tc) <= 5.6 * Math.pow(1 - q, 1.1) + 0.55) L = L_.HAT;
+      }
+      lab[i] = L;
+    }
+    const tipU = 0.8 - (5.5 + 3 * p.hat), tassel = world(tipU - 0.3, HC + 5 + HH - 0.2);
+    for (let yy = Math.floor(tassel[1] - 3); yy <= tassel[1] + 3; yy++) for (let xx = Math.floor(tassel[0] - 3); xx <= tassel[0] + 3; xx++) {
+      const i = idx(xx, yy); if (i >= 0 && Math.hypot(xx + 0.5 - tassel[0], yy + 0.5 - tassel[1]) <= 1.9) lab[i] = L_.TASSEL;
+    }
+    const sleeve = (a, far) => {
+      const P = a.p.map(([u, d]) => world(u, d)), [w0, w1, w2] = a.w;
+      const S = R.spine(P, t => (w0 * (1 - t) * (1 - t) + 2 * w1 * t * (1 - t) + w2 * t * t) * Z, 40);
+      const dw = [-a.drag[0] * Z, -a.drag[1] * Z];
+      S.forEach(s => { const k = s.t ** 3; s.x += dw[0] * k + s.nx * a.sag * s.t * s.t * 0.5 * Z; s.y += dw[1] * k + s.ny * a.sag * s.t * s.t * 0.5 * Z; s.r += a.sag * s.t * s.t * 0.4 * Z; });
+      const e = S[S.length - 1], q = S[S.length - 4], ex = e.x - q.x, ey = e.y - q.y, el = Math.hypot(ex, ey) || 1;
+      R.fillSpine(lab, far ? L_.SLEEVE_B : L_.SLEEVE, S, far ? (i => lab[i] === 0) : (i => lab[i] !== L_.FACE), { T, V });
+      if (!far) for (let i = 0; i < N; i++) if (lab[i] === L_.SLEEVE && T[i] > 0.82) lab[i] = L_.CUFF;
+      const h = [e.x + ex / el * 2.0 * Z, e.y + ey / el * 2.0 * Z];
+      for (let yy = Math.floor(h[1] - 4); yy <= h[1] + 4; yy++) for (let xx = Math.floor(h[0] - 4); xx <= h[0] + 4; xx++) {
+        const i = idx(xx, yy); if (i < 0) continue;
+        if (Math.hypot((xx + 0.5 - h[0]) / 1.8, (yy + 0.5 - h[1]) / 1.7) <= Z && (far ? lab[i] === 0 : lab[i] !== L_.FACE)) lab[i] = far ? L_.HAND_B : L_.HAND;
+      }
+      return { hand: h, dir: [ex / el, ey / el] };
+    };
+    const bs = sleeve(p.ba, true);
+    const fs = sleeve(p.fa, false);
+    // the prism: a little triangle of crystal held up between the fingers
+    const pc = [fs.hand[0] - 0.5, fs.hand[1] - 3.2 * Z];
+    for (let yy = Math.floor(pc[1] - 4); yy <= pc[1] + 4; yy++) for (let xx = Math.floor(pc[0] - 4); xx <= pc[0] + 4; xx++) {
+      const i = idx(xx, yy); if (i < 0) continue;
+      const qx = xx + 0.5 - pc[0], qy = yy + 0.5 - pc[1];
+      if (qy <= 2.2 && qy >= -2.6 && Math.abs(qx) <= (qy + 2.6) * 0.62 && lab[i] !== L_.HAND) lab[i] = L_.PRISM;
+    }
+    const lost = R.keep(lab, world(0, 16));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 80 - 4 : -99);
+    const fcx = cxAt(HC);
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand: fs.hand, prism: pc, backHand: bs.hand, tassel,
+      eyes: [[fcx - 4.6 * Z, yAt(HC + 0.6)], [fcx - 1.4 * Z, yAt(HC + 0.6)]], chest: world(1, 28), body: world(0, 20) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, D, U, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const light = i => 0.6 - 0.03 * ((i % CW) + 0.5 - F.gx) / Z - 0.004 * (HC - D[i]) + 0.06 * Math.cos(U[i] * 0.8 + 0.5);
+    const slB = z(L_.SLEEVE_B), hB = z(L_.HAND_B), robe = z(L_.ROBE), ruff = z(L_.RUFF), face = z(L_.FACE), hat = z(L_.HAT), tas = z(L_.TASSEL);
+    const sl = z(L_.SLEEVE), cuff = z(L_.CUFF), hand = z(L_.HAND), prism = z(L_.PRISM);
+    paintZone(c, slB, RAMP.teal, i => 0.3 - 0.15 * V[i], 0.5);
+    paintZone(c, hB, RAMP.hand, () => 0.35, 0.4);
+    // the harlequin robe: diamonds of two tones, a darker fold line between them
+    const diamond = i => (Math.floor((U[i] + D[i] * 0.8) / 4.6) + Math.floor((U[i] - D[i] * 0.8) / 4.6)) & 1;
+    paintZone(c, robe, RAMP.robe, i => light(i) + (diamond(i) ? 0.16 : -0.2) - (D[i] < 2.5 ? 0.1 : 0), 0.35);
+    put(c, and(robe, R.mask((x, y, i) => D[i] > 1 && D[i] < 2.4)), RAMP.teal[3]);   // a turquoise band at the hem
+    paintZone(c, ruff, RAMP.teal, i => light(i) + 0.15 + 0.12 * Math.sin(U[i] * 2.6), 0.5);
+    put(c, and(ruff, not(down(ruff))), RAMP.teal[1]);
+    paintZone(c, face, RAMP.mask, i => 0.72 + 0.07 * (U[i] - 1.4) + 0.05 * (D[i] - HC), 0.45);
+    put(c, and(face, not(up(face))), RAMP.mask[2]);
+    put(c, and(face, R.mask((x, y, i) => Math.abs(D[i] - (HC - 3.0) - 0.08 * (U[i] - 3.2) ** 2) < 0.5 && U[i] > 1 && U[i] < 5.4)), RAMP.robe[2]);   // the painted smile
+    paintZone(c, hat, RAMP.teal, i => light(i) + 0.08 + (D[i] < HC + 5.4 ? -0.12 : 0), 0.55);
+    put(c, and(hat, R.mask((x, y, i) => Math.abs(D[i] - (HC + 8)) < 0.6)), RAMP.gold[3]);   // a gold band
+    const stars = and(hat, R.mask((x, y, i) => D[i] > HC + 10 && ((Math.floor(D[i] / 3.4) * 7 + Math.floor((U[i] + 9) / 2.6) * 3) % 5 === 0) && B[i] < 0.3));
+    put(c, stars, GLOW[3]); add(g, stars, LT, 0.25);
+    paintZone(c, tas, RAMP.gold, () => 0.8, 0.4); add(g, tas, LT, 0.15);
+    const arm = or(sl, cuff);
+    paintZone(c, arm, RAMP.teal, i => 0.72 - 0.12 * T[i] - 0.25 * V[i], 0.55);
+    put(c, and(cuff, not(up(cuff))), RAMP.gold[3]);
+    put(c, and(or(robe, ruff), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, hand, RAMP.hand, () => 0.6, 0.45); put(c, and(hand, not(up(hand))), RAMP.hand[3]);
+    // the prism: pale crystal, a rainbow inside it, a glint at the top
+    paintZone(c, prism, PRISM, i => 0.55 + 0.25 * ((i % CW) - F.prism[0] < 0 ? 1 : 0), 0.4);
+    const bow = and(prism, R.mask((x, y, i) => Math.abs(((i / CW) | 0) + 0.5 - F.prism[1] - 0.8) < 0.6));
+    put(c, bow, i => BOW[Math.max(0, Math.min(4, Math.floor((i % CW) + 0.5 - F.prism[0] + 2.5)))]);
+    add(g, prism, LIGHT.white, 0.2 + 0.6 * p.prism);
+    const fig = and(m, not(face), not(hand), not(slB), not(hB), not(prism), not(tas));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    const ek = p.eyes * (1 - p.fade);
+    F.eyes.forEach(([ex, ey], k) => {
+      [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.FACE) return;
+        const lit = j === 0 && ek > 0.05;
+        putPx(c, ex + dx, ey + dy, lit ? GLOW[3] : j === 1 ? RAMP.robe[1] : K.ink);
+        if (lit) addPx(g, ex + dx, ey + dy, LT, 0.9 * ek * (k ? 0.7 : 1));
+      });
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, GLOW[1], GLOW[2], LT, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
+  IDLE.fa = SL([[3, SH - 1], [5, SH - 7], [8, SH - 9], [10, SH - 8]], [2.8, 2.6, 3.4]);
+  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 4], [-9, SH - 1], [-10, SH + 3]], [2.6, 2.4, 3.0]);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), c2 = Math.sin(a * 2);
+    return withP(IDLE, { bow: 0.8 * s, sway: 0.3 * Math.sin(a - 1), hat: 0.4 * Math.sin(a - 0.7), eyes: 1 + 0.2 * Math.sin(a * 3), prism: 0.4 + 0.3 * c2,
+      fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 9 + 0.5 * s], [10, SH - 8 + 0.8 * s]], [2.8, 2.6, 3.4], 1, [0, -0.5 * Math.sin(a - 0.8)]),
+      ba: SL([[-3, SH - 1], [-7, SH - 4], [-9, SH - 1 - 0.5 * s], [-10, SH + 3 - 0.8 * s]], [2.6, 2.4, 3.0], 1, [0.4 * Math.sin(a - 0.8), 0]) });
+  }
+  const POSES = {
+    // test pose: Rayo Prismático, it thrusts the prism at the hero and a rainbow beam bursts out of it
+    attack: [{ x: -1, bow: 3, sway: -0.5, hat: 1.2, eyes: 1.6, prism: 1, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH + 0], [17, SH + 1]], [2.7, 2.3, 3.2], 0.4, [-2, 0.8]),
+      ba: SL([[-3, SH - 1], [-8, SH - 2], [-11, SH + 1], [-12, SH + 5]], [2.6, 2.4, 3.0], 0.8, [0, 0]) }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function beam(c, g, F, k) {
+    const [x0, y0] = F.prism;
+    for (let j = 0; j < 5; j++) for (let x = Math.floor(x0 - 3); x > 3; x--) {
+      const y = y0 - 2 + j + (x0 - x) * 0.02 * (j - 2), a = k * (1 - (x0 - x) / (x0 + 6));
+      putPx(c, x + 0.5, y, BOW[j], a * 1.5); addPx(g, x + 0.5, y, LIGHT.white, 0.35 * a);
+    }
+    R.star4(c, g, x0, y0, 6, TX);
+  }
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') beam(c, g, F, 1);
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { prism_ray: 'attack', blinding_flash: 'flash', mirror_split: 'split', hypnotic_glow: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.prism }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: se mece con las manos en alto; el prisma destella, el pico del sombrero se dobla y le brillan los ojos tras la máscara.'],
+      attack: ['Rayo Prismático (pose de prueba)', 'Adelanta el prisma hacia el héroe y de él sale un rayo con los colores del arcoíris.'] },
+    extra: { TESTS: [['rayo', 'attack', 0]], SHADOW_RX: 12 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

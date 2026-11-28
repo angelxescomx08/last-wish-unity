@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite de la Hidra de la Cisterna</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #a6f04a; }</style>
+<div class="page">
+  <header>
+    <h1>La <span>Hidra de la Cisterna</span></h1>
+    <p class="lede">Jefe de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el cuerpo de escamas que asoma del agua de la cisterna, las cuatro cabezas con sus cuellos, mandíbulas y crestas, y el agua que la rodea— es una sola silueta con un único contorno. Cada cuello es un lomo curvo con sus anchos escritos en cada fotograma y cada mandíbula se abre lo que dice su pose. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 240×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="hydra-art">
+/* La Hidra de la Cisterna drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the pool of cistern water round it, the scaly body rising out of it, and four necks (back to front: each a curved
+   spine from the body to its head, its widths written for the frame) with their heads (the skull, the upper jaw, the
+   lower jaw opened by its own amount, the crest). One outline; nothing is tweened or rotated at play time. Two layers:
+   paint and light (the acid-green eyes and throats). 240x124 cells, it sits on the shadow line (row 120) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 240, CH = 124, GROUND = 120, ROOT_X = 160;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const SCALE = ramp(['#06120f', '#0b1e19', '#123028', '#1a4436', '#245a46', '#327258', '#468c6c']);
+  const BELLY = ramp(['#4a4220', '#6e6430', '#948844', '#bab060']);
+  const WATER = ramp(['#06141c', '#0c2430', '#143846', '#1e5060', '#3a7c88']);
+  const ACID = ramp(['#1e3a06', '#3e6e0c', '#76b81a', '#b8f04a', '#eeffc0']), LA = [0.6, 1.0, 0.2];
+  const AX = { core: K.white, col: ACID[3], edge: ACID[2], light: LA };
+  const L_ = {}; ['EMPTY', 'NECK3', 'NECK2', 'BODY', 'NECK1', 'NECK0', 'HEAD', 'JAW', 'CREST', 'WATER'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x; rise: the body lifts out of the water (px); heads: four [hx, hy, dir (deg, the snout's direction; 180 = at the
+  // hero), jaw (0..1), sway] OF THIS FRAME, back to front, positions in px from the root; ripple: the water's phase;
+  // eyes; flash, fade.
+  const IDLE = { x: 0, rise: 0, ripple: 0, eyes: 1, flash: 0, fade: 0,
+    heads: [[-8, -78, 195, 0.1], [-48, -60, 185, 0.2], [-30, -86, 200, 0.1], [-68, -40, 175, 0.3]] };
+  const BASES = [[18, -30], [8, -28], [12, -36], [0, -26]];   // where each neck leaves the body (px from the root)
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), HU = new Float32Array(N), HV = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1;
+    const order = [2, 0, 1, 3];                                    // back to front
+    const neckL = [L_.NECK3, L_.NECK2, L_.NECK1, L_.NECK0];
+    const heads = [];
+    order.forEach((h, k) => {
+      const [hx, hy, dir] = p.heads[h], [bx, by] = BASES[h], b = [gx + bx, gy + by - p.rise], e = [gx + hx, gy + hy - p.rise * 0.6];
+      const S = R.spine([b, [b[0] - 4, lerp(b[1], e[1], 0.75)], [e[0] + 18, e[1] + 4], e], t => lerp(8.5, 4.6, Math.pow(t, 0.8)), 56);
+      R.fillSpine(lab, neckL[k], S, k < 2 ? (i => lab[i] === 0 || neckL.indexOf(lab[i]) < k) : null, { T, V });
+      heads.push({ h, e, dir, k });
+    });
+    // the body: a scaly hump out of the water, the tail curling off to the right
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, dx = x + 0.5 - gx - 14, dy = y + 0.5 - gy + 10 + p.rise;
+      if ((dx / 34) ** 2 + (dy / 22) ** 2 <= 1 && y < gy - 2) lab[i] = L_.BODY;
+      const tx = x + 0.5 - gx - 46, ty = y + 0.5 - gy + 6 + 5 * Math.sin(tx * 0.12 + p.ripple * 6.28);
+      if (tx > 0 && tx < 26 && Math.abs(ty) < 6 * (1 - tx / 26) + 0.6 && y < gy - 1) lab[i] = L_.BODY;
+    }
+    // the heads, front ones last: the skull, the snout (upper jaw) and the lower jaw opened by `jaw`, a crest of spines
+    const headPts = [];
+    heads.sort((a, b) => a.k - b.k).forEach(({ h, e, dir, k }) => {
+      const jaw = p.heads[h][3], a = rad(dir), ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux, front = k >= 2;
+      const ja = rad(dir) - 0.5 * jaw * (ux < 0 ? -1 : 1), jx = Math.cos(ja), jy = Math.sin(ja);
+      for (let y = Math.floor(e[1] - 16); y <= e[1] + 16; y++) for (let x = Math.floor(e[0] - 22); x <= e[0] + 22; x++) {
+        const i = idx(x, y); if (i < 0 || y >= GROUND - 2) continue;
+        if (!front && lab[i] && lab[i] !== neckL[k] && lab[i] !== L_.BODY) continue;
+        const qx = x + 0.5 - e[0], qy = y + 0.5 - e[1], u = qx * ux + qy * uy, v = qx * nx + qy * ny, ju = qx * jx + qy * jy, jv = qx * -jy + qy * jx;
+        const skull = (u / 7.4) ** 2 + (v / 6.0) ** 2 <= 1;
+        const snout = u > 0 && u < 15.5 && v > -4.6 + u * 0.14 && v < 1.0 - u * 0.02;
+        const lower = ju > 0 && ju < 13.5 && jv > 0.8 && jv < 4.2 - ju * 0.18;
+        if (skull || snout) { lab[i] = L_.HEAD; HU[i] = u; HV[i] = v; }
+        else if (lower) { lab[i] = L_.JAW; HU[i] = ju; HV[i] = jv; }
+      }
+      [-0.9, -0.3, 0.3].forEach((o, j) => {
+        const s = [e[0] - ux * (2 + j * 3) + nx * -4.2, e[1] - uy * (2 + j * 3) + ny * -4.2];
+        R.stroke(lab, L_.CREST, s[0], s[1], a + Math.PI + 0.9 + o * 0.3, 0.4, 5 - j, 1.5, 0.4, i => !lab[i] || lab[i] === L_.BODY || neckL.includes(lab[i]));
+      });
+      headPts.push({ e, ux, uy, nx, ny, jaw, k, eye: [e[0] + ux * 2.2 - nx * 2.6, e[1] + uy * 2.2 - ny * 2.6], mouth: [e[0] + ux * 15, e[1] + uy * 15 + ny * 1.5] });
+    });
+    // the water of the cistern round its body
+    for (let y = GROUND - 7; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, dx = (x + 0.5 - gx - 6) / 58, dy = (y + 0.5 - GROUND + 1) / 5.2;
+      if (dx * dx + dy * dy <= 1 && y >= GROUND - 7 + 1.2 * Math.abs(Math.sin(x * 0.18 + p.ripple * 6.28 * 2))) lab[i] = L_.WATER;
+    }
+    const lost = R.keep(lab, [gx + 14, gy - 10 - p.rise]);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 110 - 4 : -99);
+    return { p, lab, lab0, T, V, HU, HV, gx, gy, lost, heads: headPts, chest: [gx, gy - 30], body: [gx + 14, gy - 14] };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, HU, HV } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const necks = [z(L_.NECK3), z(L_.NECK2), z(L_.NECK1), z(L_.NECK0)], body = z(L_.BODY), head = z(L_.HEAD), jaw = z(L_.JAW), crest = z(L_.CREST), water = z(L_.WATER);
+    const scales = i => { const x = i % CW, y = (i / CW) | 0; return frac((x + (Math.floor(y / 3) % 2) * 1.5) / 3) < 0.34 && frac(y / 3) < 0.34; };
+    paintZone(c, body, SCALE, i => 0.45 + 0.012 * (F.gy - ((i / CW) | 0)) - (scales(i) ? 0.12 : 0), 0.55);
+    necks.forEach((nm, k) => {
+      paintZone(c, nm, SCALE, i => 0.3 + 0.1 * k - 0.3 * V[i] - (scales(i) ? 0.1 : 0), 0.55);
+      const belly = and(nm, R.mask((x, y, i) => V[i] > 0.35));
+      paintZone(c, belly, BELLY, i => 0.3 + 0.08 * k + (frac(T[i] * 14) < 0.2 ? -0.2 : 0.1), 0.45);
+    });
+    paintZone(c, head, SCALE, i => 0.62 - 0.05 * HV[i] + 0.01 * HU[i], 0.5);
+    put(c, and(head, R.mask((x, y, i) => HV[i] > -0.2 && HV[i] < 1.1 && HU[i] > 2)), SCALE[1]);   // the mouth line
+    paintZone(c, jaw, BELLY, i => 0.45 - 0.05 * HU[i], 0.45);
+    paintZone(c, crest, BELLY, () => 0.65, 0.4);
+    paintZone(c, water, WATER, i => 0.4 + 0.3 * Math.sin((i % CW) * 0.3 + p.ripple * 12.6) * ((((i / CW) | 0) + 1) % 2), 0.5);
+    put(c, and(water, not(up(water))), WATER[4]);
+    // the open mouths glow with acid; each throat lit as far as the jaw opens
+    const ek = p.eyes * (1 - p.fade);
+    F.heads.forEach(({ e, ux, uy, nx, ny, jaw: jo, eye }) => {
+      if (jo > 0.25) {
+        const th = R.mask((x, y) => { const qx = x - e[0], qy = y - e[1], u = qx * ux + qy * uy, v = qx * nx + qy * ny; return u > 2 && u < 9 + 3 * jo && v > 0.6 && v < 0.6 + 4 * jo - u * 0.2; });
+        const tm = and(th, not(head), not(jaw));
+        put(c, tm, ACID[1]); add(g, tm, LA, 0.4 * jo * ek);
+      }
+      const i = idx(eye[0], eye[1]);
+      if (i >= 0 && lab[i] === L_.HEAD) { putPx(c, eye[0], eye[1], ek > 1.4 ? ACID[4] : ACID[3]); putPx(c, eye[0] + 1, eye[1], ACID[1]); addPx(g, eye[0], eye[1], LA, 0.9 * ek); }
+    });
+    const fig = and(m, not(crest), not(water), not(jaw));
+    R.rims(c, g, m, fig, { topTo: F.gx + 30 });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, ACID[0], ACID[1], LA, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t;
+    const H = IDLE.heads.map(([hx, hy, dir, jaw], k) => {
+      const ph = a + k * 1.6;
+      return [hx + Math.round(2 * Math.sin(ph)), hy + Math.round(2 * Math.sin(ph * (k % 2 ? 1 : 2) + 1)), dir + 4 * Math.sin(ph - 0.5), jaw + 0.25 * Math.max(0, Math.sin(ph * 2))];
+    });
+    return withP(IDLE, { rise: Math.round(1 + Math.sin(a)), ripple: t * 2, heads: H, eyes: 1 + 0.2 * Math.sin(a * 3) });
+  }
+  const POSES = {
+    // test pose: Mil Mordiscos, three heads lunge at the hero with their jaws wide, the fourth rears back to follow
+    attack: [{ rise: 3, ripple: 0.25, eyes: 1.6, heads: [[-30, -62, 178, 0.9], [-78, -54, 170, 1], [-20, -94, 215, 0.4], [-92, -30, 165, 1]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') F.heads.filter(h => h.jaw > 0.8).forEach(h => R.star4(c, g, h.mouth[0] - 2, h.mouth[1], 4, AX));
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { many_bites: 'attack', acid_breath: 'breath', submerge: 'submerge', new_heads: 'grow', hydra_fury: 'grow', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)); const h = F.heads[F.heads.length - 1]; return { chest: F.chest, eyes: h.eye, body: F.body, claw: h.mouth }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: medio hundida en la cisterna; cada cuello se mece a su ritmo, las mandíbulas se entreabren y el agua ondula a su alrededor.'],
+      attack: ['Mil Mordiscos (pose de prueba)', 'Tres cabezas se lanzan hacia el héroe con las fauces abiertas; la cuarta se echa atrás para seguirlas.'] },
+    extra: { TESTS: [['mordiscos', 'attack', 0]], SHADOW_RX: 52 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Paladín Caído</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #ff7a3a; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Paladín Caído</span></h1>
+    <p class="lede">Élite de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la armadura de placas ennegrecida, la sobrevesta sucia con su sol de oro roto, el yelmo cerrado con cuernos y la rendija encendida, el escudo a la espalda y el martillo de guerra en la mano— es una sola silueta con un único contorno. Brazos y piernas son lomos con su grosor escrito en cada fotograma; el martillo y el escudo se calculan con la pose. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 208×120 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="paladin-art">
+/* El Paladín Caído drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map:
+   the heater shield on the far arm (behind), the far arm and leg in plate, the near leg, the plate skirt, the tabard
+   (a tattered front panel that swings, its broken gold sun), the breastplate, the near pauldron, the closed helm with its
+   two horns and its T slit, the near arm and gauntlet, and the war hammer (a haft spine and a head computed with the
+   pose). One outline; nothing is tweened or rotated at play time. Two layers: paint and light (the corrupted ember in the
+   slit and the cracks of the plate). 208x120 cells, it stands on the shadow line (row 116) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 208, CH = 120, GROUND = 116, ROOT_X = 142, Z = 1.3;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const PLATE = ramp(['#0c0c14', '#17171f', '#24242f', '#343442', '#4a4a5a', '#666678', '#8a8a9c']);
+  const RAMP = { cloth: ramp(['#28221e', '#443c32', '#6a604e', '#948870', '#b8ac90']), gold: RAMPS.gold, wood: ramp(['#1c120a', '#30200f', '#4a3218', '#664624']), horn: ramp(['#2a2418', '#4a4030', '#76684c', '#a6987a']) };
+  const EMBER = ramp(['#3a0a04', '#8a2008', '#e0501a', '#ff9a4a', '#ffe0b0']), LF = [1.0, 0.4, 0.1];
+  const FX = { core: K.white, col: EMBER[3], edge: EMBER[2], light: LF };
+  const L_ = {}; ['EMPTY', 'SHIELD', 'ARM_B', 'LEG_B', 'LEG', 'SKIRT', 'TORSO', 'TABARD', 'PAUL', 'HELM', 'HORN', 'ARM', 'HAND', 'HAFT', 'HEAD'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y; lean (deg); hd [da, db]; tab: the tabard swings back (+); fa / ba: elbow e and hand f [u, d] from the shoulder;
+  // ham: the hammer's angle (deg, screen, from the hand to its head); legs [near, far]: [step, knee]; eyes; flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 4, hd: [0, 0], tab: 0, fa: { e: [4, 11], f: [9, 20] }, ba: { e: [-4, 10], f: [-6, 18] }, ham: [112], legs: [[7, 2], [-6, 0]], eyes: 1, flash: 0, fade: 0 };
+  const HIP = 26, SH = 48, HC = 56;
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0;
+    const blob = (L, c0, rx, ry, free) => { for (let y = Math.floor(c0[1] - ry - 1); y <= c0[1] + ry + 1; y++) for (let x = Math.floor(c0[0] - rx - 1); x <= c0[0] + rx + 1; x++) { const i = idx(x, y); if (i >= 0 && y < GROUND && ((x + 0.5 - c0[0]) / rx) ** 2 + ((y + 0.5 - c0[1]) / ry) ** 2 <= 1 && (!free || free(i))) lab[i] = L; } };
+    const arm = (a, near) => {
+      const sh = toPx(near ? 6 : -6, SH - 3), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], fi[0], 0.3), lerp(el[1], fi[1], 0.3)], fi], t => lerp(3.4, 2.9, t) * Z, 36), near ? null : empty, { T, V });
+      blob(near ? L_.HAND : L_.ARM_B, fi, 2.8 * Z, 2.6 * Z, near ? null : empty);
+      return fi;
+    };
+    // the heater shield on the far arm, behind everything: a pointed shield seen at an angle
+    const bsh = toPx(-6, SH - 3), bh = [bsh[0] - p.ba.f[0] * Z, bsh[1] + p.ba.f[1] * Z];
+    for (let y = Math.floor(bh[1] - 22); y <= bh[1] + 22; y++) for (let x = Math.floor(bh[0] - 16); x <= bh[0] + 16; x++) {
+      const i = idx(x, y); if (i < 0 || y >= GROUND || lab[i]) continue;
+      const u = (x + 0.5 - bh[0] - 2 * Z) / Z, v = (y + 0.5 - bh[1] + 4 * Z) / Z, w = v < 0 ? 7.5 : 7.5 * (1 - Math.pow(v / 16, 1.6));
+      if (v > -9 && v < 16 && Math.abs(u) <= w * 0.75) lab[i] = L_.SHIELD;
+    }
+    arm(p.ba, false);
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 3.5 : -3.5, HIP - 2), foot = [gx - step * Z, GROUND - 2.4 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([hip, kn, kn, foot], t => (t < 0.5 ? 3.8 : 3.3) * Z, 36), near ? null : empty, { T, V });
+      blob(near ? L_.LEG : L_.LEG_B, kn, 3.2 * Z, 2.6 * Z, near ? null : empty);
+      R.stroke(lab, near ? L_.LEG : L_.LEG_B, foot[0] + 2, foot[1] + 0.5, Math.PI, 0, 7 * Z, 2.6, 1.8, near ? null : empty, T);
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      if (b > HIP - 8 && b <= HIP + 2) { const w = 8.4 + 0.25 * (HIP + 2 - b); if (Math.abs(a + 0.4) <= w) L = L_.SKIRT; }
+      if (b > HIP + 1 && b <= SH + 1) { const k = (b - HIP) / (SH - HIP), hw = 7.2 + 3.4 * Math.sin(Math.PI * Math.min(1, 0.35 + k * 0.7)); if (Math.abs(a - 0.4) <= hw) L = L_.TORSO; }
+      // the tabard: a front panel from the chest to the knees, its hem torn, swinging back with `tab`
+      if (b > HIP - 17 && b < SH - 2) {
+        const sw = b < HIP ? (HIP - b) * 0.12 * p.tab : 0, ca = 2.2 - sw, hw = 4.8 + (b < HIP ? 0.6 : 0);
+        const rag = HIP - 17 + 2.2 * Math.abs(Math.sin(a * 1.3 + 0.5)) + 1.2 * Math.abs(Math.sin(a * 3.1));
+        if (Math.abs(a - ca) <= hw && b > rag && (L !== 0 || b < HIP)) L = L_.TABARD;
+      }
+      const qa = (a - 7) / 5.2, qb = (b - SH + 1) / 4.4;
+      if (qa * qa + qb * qb <= 1 && b > SH - 5) L = L_.PAUL;
+      const ha = a - 1 - p.hd[0], hb = b - HC + p.hd[1];
+      if (Math.abs(ha) <= 5.2 && hb > -5.5 && hb < 4.5 - 0.15 * ha * ha * 0) L = L_.HELM;
+      if ((ha / 5.2) ** 2 + ((hb - 4.3) / 3.4) ** 2 <= 1 && hb >= 4.3) L = L_.HELM;
+      lab[i] = L;
+    }
+    // the horns: from the helm's sides, sweeping up and back
+    const hp = toPx(-3.2 + p.hd[0], HC + 4 - p.hd[1]);
+    R.stroke(lab, L_.HORN, hp[0], hp[1], -Math.PI / 2 + 0.5 + rad(p.lean), -1.1, 11 * Z, 2.2, 0.5, empty);
+    const hn = toPx(4.6 + p.hd[0], HC + 4 - p.hd[1]);
+    R.stroke(lab, L_.HORN, hn[0], hn[1], -Math.PI / 2 - 0.25 + rad(p.lean), 1.0, 10 * Z, 2.2, 0.5, null);
+    const hand = arm(p.fa, true);
+    // the war hammer: the haft through the gauntlet, a heavy square head with a back spike at its end
+    const ha_ = rad(p.ham[0]), ux = Math.cos(ha_), uy = Math.sin(ha_), nx = -uy, ny = ux, HL = 24 * Z;
+    const hpnt = s => [hand[0] + ux * s, hand[1] + uy * s];
+    R.fillSpine(lab, L_.HAFT, R.spine([hpnt(-6), hpnt(HL * 0.3), hpnt(HL * 0.7), hpnt(HL)], 1.3 * Z, 48), i => lab[i] !== L_.HAND, { T, V });
+    const hc = hpnt(HL);
+    for (let y = Math.floor(hc[1] - 14); y <= hc[1] + 14; y++) for (let x = Math.floor(hc[0] - 14); x <= hc[0] + 14; x++) {
+      const i = idx(x, y); if (i < 0 || y >= GROUND) continue;
+      const qx = (x + 0.5 - hc[0]) / Z, qy = (y + 0.5 - hc[1]) / Z, u = qx * ux + qy * uy, v = qx * nx + qy * ny;
+      if ((Math.abs(u) <= 3.6 && Math.abs(v) <= 6.2) || (Math.abs(u) <= 1.4 - (v - 6) * 0.25 && v > 6 && v < 11)) { lab[i] = L_.HEAD; T[i] = u; V[i] = v; }
+    }
+    const lost = R.keep(lab, toPx(0, HIP + 10));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const face = toPx(4.2 + p.hd[0], HC + 0.5 - p.hd[1]);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, hammer: hc, hdir: [nx, ny], face, chest: toPx(2, SH - 8), body: toPx(0, HIP + 8) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const shield = z(L_.SHIELD), back = z(L_.ARM_B, L_.LEG_B), leg = z(L_.LEG), skirt = z(L_.SKIRT), torso = z(L_.TORSO), tab = z(L_.TABARD), paul = z(L_.PAUL), helm = z(L_.HELM), horn = z(L_.HORN), arm = z(L_.ARM), hand = z(L_.HAND), haft = z(L_.HAFT), head = z(L_.HEAD);
+    const lit = i => 0.55 + 0.035 * DA[i] + 0.006 * (DB[i] - 40);
+    paintZone(c, shield, PLATE, i => 0.32 + 0.08 * Math.sin((i % CW) * 0.4), 0.5);
+    put(c, and(shield, dilate(not(shield))), RAMP.gold[2]);
+    paintZone(c, back, PLATE, () => 0.2, 0.5);
+    paintZone(c, leg, PLATE, i => 0.6 - 0.3 * V[i], 0.55); put(c, and(leg, not(up(leg))), PLATE[6]);
+    paintZone(c, skirt, PLATE, i => lit(i) - (frac((DB[i] - HIP + 8) / 3.4) < 0.25 ? 0.3 : 0), 0.5);
+    paintZone(c, torso, PLATE, i => lit(i) + 0.06 + 0.1 * Math.cos(DA[i] * 0.45), 0.5);
+    put(c, and(torso, R.mask((x, y, i) => Math.abs(DA[i] - 0.4) < 0.5 && DB[i] > HIP + 4)), PLATE[1]);   // the ridge
+    // the tabard: dirty linen, torn, a broken sun of tarnished gold on it
+    paintZone(c, tab, RAMP.cloth, i => 0.5 + 0.03 * DA[i] + 0.15 * (vnoise(DA[i] * 0.5, DB[i] * 0.35) - 0.5) - (DB[i] < HIP - 12 ? 0.15 : 0), 0.55);
+    const sun = and(tab, R.mask((x, y, i) => { const da = DA[i] - 2.2, db = DB[i] - (SH - 12), r = Math.hypot(da, db), an = Math.atan2(db, da); return (r < 2.4 || (r < 4.2 && Math.abs(frac(an * 8 / (2 * Math.PI)) - 0.5) < 0.18)) && !(da > 0.3 && db < -0.3); }));
+    put(c, sun, RAMP.gold[3]); put(c, and(sun, R.mask((x, y, i) => B[i] < 0.3)), RAMP.gold[1]);
+    paintZone(c, paul, PLATE, i => lit(i) + 0.15, 0.5); put(c, and(paul, not(up(paul))), PLATE[6]);
+    put(c, and(paul, R.mask((x, y, i) => Math.abs(DB[i] - SH + 2.5) < 0.5)), RAMP.gold[2]);
+    paintZone(c, helm, PLATE, i => lit(i) + 0.1 + 0.05 * (DA[i] - 1), 0.5); put(c, and(helm, not(up(helm))), PLATE[6]);
+    paintZone(c, horn, RAMP.horn, i => 0.55, 0.4);
+    paintZone(c, arm, PLATE, i => 0.66 - 0.3 * V[i], 0.55);
+    paintZone(c, hand, PLATE, () => 0.5, 0.5);
+    put(c, and(or(torso, skirt, tab), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, haft, RAMP.wood, i => 0.55 - 0.3 * V[i], 0.5);
+    paintZone(c, head, PLATE, i => 0.55 - 0.05 * T[i] * F.hdir[0], 0.5); put(c, and(head, not(up(head))), PLATE[6]);
+    // the corruption: an ember glow in the T slit and in a few cracks of the plate
+    const ek = p.eyes * (1 - p.fade);
+    const cracks = and(or(torso, paul), R.mask((x, y, i) => Math.abs(vnoise(DA[i] * 0.6, DB[i] * 0.6) - 0.5) < 0.03));
+    put(c, cracks, EMBER[2]); add(g, cracks, LF, 0.35 * ek);
+    const fig = and(m, not(back), not(shield), not(horn), not(haft));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    const [fx, fy] = F.face;
+    const slit = R.mask((x, y) => (Math.abs(y - fy) < 0.6 && x > fx - 3.5 && x < fx + 3.5) || (Math.abs(x - fx + 0.5) < 0.6 && y > fy && y < fy + 4));
+    const sl = and(slit, helm);
+    put(c, sl, ek > 0.05 ? EMBER[3] : K.ink); put(c, and(sl, R.mask((x, y) => Math.abs(x - fx + 1) < 1.2 && Math.abs(y - fy) < 0.6)), ek > 1.3 ? EMBER[4] : EMBER[3]); add(g, sl, LF, 0.9 * ek);
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, EMBER[1], EMBER[2], LF, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 4 + s, hd: [0, 0.4 * s], tab: 0.4 * Math.sin(a - 1), eyes: 1 + 0.25 * Math.sin(a * 3), fa: A([4, 11], [9 + 0.5 * s, 20 - 0.5 * s]), ham: [116 + 2 * s] });
+  }
+  const POSES = {
+    // test pose: Martillo del Juicio, the hammer raised high over its helm before it comes down on the hero
+    attack: [{ lean: -5, hd: [0, -0.5], tab: -0.8, fa: A([2, -8], [-1, -15]), ba: A([-5, 8], [-8, 14]), ham: [-140], legs: [[10, 2], [-7, 0]], eyes: 1.7 }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') R.star4(c, g, F.hammer[0], F.hammer[1], 5, FX);
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { judgment_hammer: 'attack', condemn: 'condemn', unholy_fury: 'fury', oath_broken: 'oath', shield_of_faith: 'cast', profane_roar: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.face, body: F.body, claw: F.hammer }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: en pie con el martillo colgando y el escudo a la espalda; la sobrevesta se mece y la brasa de la rendija late.'],
+      attack: ['Martillo del Juicio (pose de prueba)', 'Alza el martillo por encima del yelmo antes de descargarlo sobre el héroe.'] },
+    extra: { TESTS: [['martillo', 'attack', 0]], SHADOW_RX: 18 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

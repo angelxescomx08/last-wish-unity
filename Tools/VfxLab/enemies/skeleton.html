@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Esqueleto Alzado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #7af07a; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Esqueleto Alzado</span></h1>
+    <p class="lede">Esbirro de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el cráneo con la mandíbula y las cuencas encendidas, la columna, las costillas, la pelvis, los huesos de brazos y piernas, la espada oxidada y la rodela de madera— es una sola silueta con un único contorno. Cada hueso es un lomo con su grosor escrito en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 128×100 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="skeleton-art">
+/* El Esqueleto Alzado drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the round shield on the far arm (behind), the far arm and leg bones, the near leg, the pelvis, the spine, the
+   ribs, the collar bone, the skull and its jaw (how far it drops is written per frame), the near arm and the rusty sword
+   in its hand. One outline; nothing is tweened or rotated at play time. Two layers: paint and light (the green fire in
+   the eye sockets and between the ribs). 128x100 cells, it stands on the shadow line (row 96) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 128, CH = 100, GROUND = 96, ROOT_X = 84, Z = 1.05;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const BONE = ramp(['#3a3428', '#625a46', '#8e8466', '#bab08e', '#ded6b6', '#f4eed8']);
+  const RAMP = { wood: ramp(['#1e140c', '#33231a', '#4c3624', '#664a30']), rust: ramp(['#2a1a14', '#4a2c1c', '#6e4024', '#8c5a34', '#a8805a']), iron: RAMPS.iron };
+  const SOUL = ramp(['#0c2a10', '#1a5a1e', '#3aa83a', '#8af08a', '#e0ffe0']), LG = [0.35, 1.0, 0.4];
+  const GX = { core: K.white, col: SOUL[3], edge: SOUL[2], light: LG };
+  const L_ = {}; ['EMPTY', 'SHIELD', 'ARM_B', 'LEG_B', 'LEG', 'PELVIS', 'SPINE', 'RIBS', 'SKULL', 'JAW', 'ARM', 'SWORD'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y; lean (deg); hd [da, db]; jaw (0..1); fa / ba: elbow e and hand f [u, d] from the shoulder; sword: the blade's
+  // angle (deg, screen); legs [near, far]: [step, knee]; eyes; flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 6, hd: [0, 0], jaw: 0.2, fa: { e: [3, 8], f: [8, 12] }, ba: { e: [-3, 8], f: [-4, 14] }, sword: [200], legs: [[5, 2], [-5, 0]], eyes: 1, flash: 0, fade: 0 };
+  const HIP = 22, SH = 40, HC = 47;
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0;
+    const bone = (L, a, b, c2, w, free) => R.fillSpine(lab, L, R.spine([a, [lerp(a[0], b[0], 0.7), lerp(a[1], b[1], 0.7)], [lerp(b[0], c2[0], 0.3), lerp(b[1], c2[1], 0.3)], c2], w, 36), free, { T, V });
+    const knob = (L, q, r, free) => { for (let y = Math.floor(q[1] - r - 1); y <= q[1] + r + 1; y++) for (let x = Math.floor(q[0] - r - 1); x <= q[0] + r + 1; x++) { const i = idx(x, y); if (i >= 0 && y < GROUND && Math.hypot(x + 0.5 - q[0], y + 0.5 - q[1]) <= r && (!free || free(i))) lab[i] = L; } };
+    const arm = (a, near) => {
+      const sh = toPx(near ? 4 : -4, SH - 1), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      const L = near ? L_.ARM : L_.ARM_B, free = near ? null : empty;
+      bone(L, sh, el, el, 1.15 * Z, free); bone(L, el, fi, fi, 1.0 * Z, free);
+      knob(L, el, 1.5 * Z, free); knob(L, fi, 1.7 * Z, free);
+      return { hand: fi, elbow: el };
+    };
+    // the shield first, behind everything, on the far hand
+    const bsh = toPx(-4, SH - 1), bhand = [bsh[0] - p.ba.f[0] * Z, bsh[1] + p.ba.f[1] * Z];
+    knob(L_.SHIELD, [bhand[0] + 1, bhand[1]], 6.4 * Z, empty);
+    arm(p.ba, false);
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 2.5 : -2.5, HIP - 1), foot = [gx - step * Z, GROUND - 1.6 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
+      const L = near ? L_.LEG : L_.LEG_B, free = near ? null : empty;
+      bone(L, hip, kn, kn, 1.35 * Z, free); bone(L, kn, foot, foot, 1.15 * Z, free); knob(L, kn, 1.7 * Z, free);
+      R.stroke(lab, L, foot[0] + 1, foot[1], Math.PI, 0, 4.5 * Z, 1.4, 1.0, free, T);
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      if ((a / 4.6) ** 2 + ((b - HIP) / 2.6) ** 2 <= 1 && !((a / 1.6) ** 2 + ((b - HIP + 0.4) / 1.2) ** 2 <= 1)) L = L_.PELVIS;
+      if (b > HIP && b < HC - 3 && Math.abs(a + 1.2) <= (frac(b / 1.6) < 0.7 ? 1.0 : 0.6)) L = L_.SPINE;
+      if (b > SH - 13 && b < SH - 1) {
+        const w = 5.4 * Math.sin(Math.PI * clamp01((b - SH + 14) / 14)) + 0.6;
+        if (frac((b - SH + 13) / 2.4) < 0.42 && a < w - 0.4 && a > -w + 1.2) L = L_.RIBS;
+      }
+      if (Math.abs(b - SH + 0.4) < 0.8 && Math.abs(a) <= 5.2) L = L_.RIBS;   // the collar bone
+      const ha = a - 1.2 - p.hd[0], hb = b - HC + p.hd[1];
+      if ((ha / 4.4) ** 2 + (hb / 4.8) ** 2 <= 1 && hb > -2.4) L = L_.SKULL;
+      if (ha > -2.4 && ha < 4.2 && hb <= -2.4 && hb > -4.6 - 1.8 * p.jaw) L = L_.JAW;
+      if (ha > -2.6 && ha < -0.8 && hb <= -1.6 && hb > -4.6 - 1.8 * p.jaw) L = L_.JAW;   // the hinge
+      lab[i] = L;
+    }
+    const fa = arm(p.fa, true);
+    // the rusty sword: a short grip in the fist, a crossguard and a notched blade
+    const sa = rad(p.sword[0]), ux = Math.cos(sa), uy = Math.sin(sa), nx = -uy, ny = ux, h = fa.hand;
+    R.stroke(lab, L_.SWORD, h[0], h[1], sa + Math.PI, 0, 3.2 * Z, 0.8, 0.9, i => lab[i] !== L_.ARM);
+    const g0 = [h[0] + ux * 1.8 * Z, h[1] + uy * 1.8 * Z];
+    for (let s = -2.8; s <= 2.8; s += 0.4) { const i = idx(g0[0] + nx * s * Z, g0[1] + ny * s * Z); if (i >= 0) lab[i] = L_.SWORD; }
+    const tip = R.stroke(lab, L_.SWORD, g0[0], g0[1], sa, 0, 17 * Z, 1.35, 0.55, null, T);
+    const lost = R.keep(lab, toPx(-1.2, HIP + 6));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 60 - 4 : -99);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand: fa.hand, tip,
+      eyes: [toPx(4.0 + p.hd[0], HC + 0.8 - p.hd[1]), toPx(1.0 + p.hd[0], HC + 0.8 - p.hd[1])], chest: toPx(1, SH - 6), body: toPx(0, HIP + 6) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const shield = z(L_.SHIELD), back = z(L_.ARM_B, L_.LEG_B), leg = z(L_.LEG), pel = z(L_.PELVIS), spine = z(L_.SPINE), ribs = z(L_.RIBS), skull = z(L_.SKULL), jaw = z(L_.JAW), arm = z(L_.ARM), sword = z(L_.SWORD);
+    paintZone(c, shield, RAMP.wood, i => 0.45 + 0.12 * Math.sin(DA[i] * 1.6), 0.5);
+    put(c, and(shield, not(dilate(not(shield)))), RAMP.wood[1]);
+    put(c, and(shield, dilate(not(shield))), RAMP.iron[3]);
+    paintZone(c, back, BONE, () => 0.25, 0.4);
+    const bones = or(leg, arm);
+    paintZone(c, bones, BONE, i => 0.7 - 0.35 * V[i], 0.4);
+    put(c, and(bones, not(up(bones))), BONE[5]);
+    paintZone(c, or(pel, ribs), BONE, i => 0.62 + 0.04 * DA[i], 0.45);
+    paintZone(c, spine, BONE, i => 0.5 + (frac(DB[i] / 1.6) < 0.7 ? 0.1 : -0.2), 0.4);
+    paintZone(c, or(skull, jaw), BONE, i => 0.72 + 0.05 * (DA[i] - 1.2) + 0.03 * (DB[i] - HC), 0.45);
+    put(c, and(skull, not(up(skull))), BONE[5]);
+    put(c, and(jaw, R.mask((x, y, i) => Math.abs(DB[i] - HC + 2.6 + p.hd[1]) < 0.5 && frac(DA[i] / 1.4) < 0.5)), BONE[1]);   // the teeth
+    paintZone(c, sword, RAMP.rust, i => 0.55 + 0.25 * (vnoise(i % CW, (i / CW) | 0) - 0.5), 0.6);
+    // green soul-fire behind the ribs
+    const core = and(not(m), dilate(ribs), R.mask((x, y, i) => DB[i] > SH - 12 && DB[i] < SH - 2 && Math.abs(DA[i]) < 3.6));
+    const ek = p.eyes * (1 - p.fade);
+    add(g, core, LG, 0.25 * ek);
+    const fig = and(m, or(skull, pel));
+    put(c, and(ribs, not(up(ribs))), BONE[5]);
+    R.rims(c, g, m, fig, { topTo: F.gx + 3 });
+    F.eyes.forEach(([ex, ey], k) => {
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = idx(ex + dx, ey + dy); if (i >= 0 && lab[i] === L_.SKULL) putPx(c, ex + dx, ey + dy, K.void1); }
+      if (ek > 0.02 && lab[idx(ex, ey)] === L_.SKULL) { putPx(c, ex, ey, ek > 1.4 ? SOUL[4] : SOUL[3]); addPx(g, ex, ey, LG, (k ? 0.6 : 1.0) * ek); }
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, SOUL[1], SOUL[2], LG, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 6 + s, hd: [0, 0.4 * s], jaw: 0.2 + 0.3 * Math.max(0, Math.sin(a * 2 + 0.5)), eyes: 1 + 0.3 * Math.sin(a * 3),
+      fa: A([3, 8], [8, 12 - 0.6 * s]), sword: [200 + 3 * s] });
+  }
+  const POSES = {
+    // test pose: Tajo Oxidado, the sword raised high over its skull before it cuts down at the hero
+    attack: [{ lean: -2, hd: [-0.5, 0.5], jaw: 0.8, fa: A([2, -8], [0, -16]), ba: A([-2, 7], [-6, 10]), sword: [-100], legs: [[8, 2], [-6, 0]], eyes: 1.7 }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') R.star4(c, g, F.tip[0], F.tip[1], 4, { core: K.white, col: K.steel3, edge: K.steel2, light: LIGHT.white });
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { rusty_slash: 'attack', shield_bash: 'bash', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tip }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: en guardia con la espada oxidada por delante y la rodela atrás; la mandíbula castañetea y el fuego verde de las cuencas parpadea.'],
+      attack: ['Tajo Oxidado (pose de prueba)', 'Alza la espada por encima del cráneo, con la mandíbula abierta, antes de cortar hacia el héroe.'] },
+    extra: { TESTS: [['tajo', 'attack', 0]], SHADOW_RX: 12 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

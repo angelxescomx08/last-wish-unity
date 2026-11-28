@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Nigromante</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #7af07a; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Nigromante</span></h1>
+    <p class="lede">Jefe de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el hábito verde podrido con el bajo hecho jirones, las costillas de hueso cosidas al pecho, la capucha con la calavera dentro y su corona de púas de hueso, las mangas, la mano descarnada y el báculo coronado por un cráneo— es una sola silueta con un único contorno. Las mangas son lomos curvos con sus anchos escritos en cada fotograma y cada dedo de hueso tiene su ángulo. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 224×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="necromancer-art">
+/* El Nigromante drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   bone staff with a skull on top, the far sleeve that holds it, the rotten green habit with its tattered hem and the
+   ribs sewn to its chest, the mantle and the hood with the skull inside and the crown of bone spikes, the near sleeve (a
+   curved spine with its widths, sag and drag written for the frame) and the bony hand (each finger's angle and hook per
+   frame). One outline; nothing is tweened or rotated at play time. Two layers: paint and light (the green fire of the
+   eyes, the staff's skull, the soul-fire in the palm). 224x124 cells, it stands on the shadow line (row 120) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 224, CH = 124, GROUND = 120, ROOT_X = 150, Z = 1.32;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = { robe: ramp(['#060c08', '#0c1810', '#132418', '#1c3322', '#26442c', '#335838']), bone: ramp(['#3a3428', '#625a46', '#8e8466', '#bab08e', '#ded6b6']) };
+  const SOUL = ramp(['#0c2a10', '#1a5a1e', '#3aa83a', '#8af08a', '#e0ffe0']), LG = [0.35, 1.0, 0.4];
+  const GX = { core: K.white, col: SOUL[3], edge: SOUL[2], light: LG };
+  const L_ = {}; ['EMPTY', 'STAFF', 'TOPSKULL', 'SLEEVE_B', 'HAND_B', 'ROBE', 'HOOD', 'FACE', 'SKULL', 'CROWN', 'SLEEVE', 'CUFF', 'HAND'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x; bow (px at the hood); sway: the hem swings back (+); eyes; fire: the soul-fire (0..1); fa / ba: the sleeves OF THIS
+  // FRAME (p: four spine points [u, d], w: half widths, sag, drag); staff: [u, d] of the grip, lean (deg, + the top
+  // towards the hero); fingers: four [angle offset, hook]; flash, fade.
+  const IDLE = { x: 0, bow: 4, sway: 0, eyes: 1, fire: 0.3, flash: 0, fade: 0, fa: null, ba: null, staff: [-12, 30, -3], fingers: [[-0.6, 0.9], [-0.2, 1.0], [0.2, 1.1], [0.6, 1.2]] };
+  const SH = 42, HC = 50, HR = 7.6;
+  function figure(p) {
+    const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const fwd = d => p.bow * Math.pow(clamp01(d / (HC + HR)), 1.5);
+    const cxAt = d => gx - fwd(d) * Z;
+    const yAt = d => base - d * Z;
+    const world = (u, d) => [cxAt(d) - u * Z, yAt(d)];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, d = (base - y - 0.5) / Z, u = (cxAt(d) - x - 0.5) / Z;
+      D[i] = d; U[i] = u;
+      if (d < -0.5) continue;
+      let L = 0;
+      if (d < SH + 1) {
+        const k = Math.pow(clamp01((SH - d) / SH), 1.1), fe = 6.8 + 7.6 * k - p.sway * 1.4 * k * k, be = 7.4 + 9.6 * k + p.sway * 2.4 * k * k;
+        const hem = 2.6 * Math.pow(Math.abs(Math.sin(u * 0.5 + p.sway * 0.8)), 3) + 1.0 * Math.abs(Math.sin(u * 1.4 + 0.4));
+        if (u <= fe && u >= -be && d >= hem) L = L_.ROBE;
+      }
+      if (d >= SH - 6 && d < HC) { const s = smooth(SH - 6, HC, d), w = 10.6 - 3.6 * s; if (Math.abs(u - 0.6) <= w && d >= SH - 6 + 1.6 * Math.abs(Math.sin(u * 0.7))) L = L_.HOOD; }
+      if (((u - 1.0) / HR) ** 2 + ((d - HC) / (HR * 1.05)) ** 2 <= 1) L = L_.HOOD;
+      if (d >= HC + 2 && d <= HC + 11) { const q = smooth(HC + 2, HC + 11, d), tc = 0.6 - 4 * q * q; if (Math.abs(u - tc) <= 6.6 * Math.pow(1 - q, 1.05) + 0.6) L = L_.HOOD; }
+      if (L === L_.HOOD && ((u - 4.6) / 4.4) ** 2 + ((d - (HC - 1.2)) / 5.4) ** 2 <= 1) L = L_.FACE;
+      if (L === L_.FACE && ((u - 4.8) / 3.4) ** 2 + ((d - (HC - 0.6)) / 4.2) ** 2 <= 1) L = L_.SKULL;
+      lab[i] = L;
+    }
+    // the crown of bone spikes round the hood
+    [[-4.5, 0.5], [-1.5, 0.2], [1.5, -0.1], [4.0, -0.4]].forEach(([u0, lean], k) => {
+      const s = world(u0, HC + 6.6 - Math.abs(u0) * 0.35), len = (k === 1 || k === 2 ? 7.5 : 5.5) * Z;
+      R.stroke(lab, L_.CROWN, s[0], s[1], -Math.PI / 2 + lean * 0.4 - rad(p.bow * 2), 0, len, 1.6, 0.4, null);
+    });
+    const sleeve = (a, far) => {
+      const P = a.p.map(([u, d]) => world(u, d)), [w0, w1, w2] = a.w;
+      const S = R.spine(P, t => (w0 * (1 - t) * (1 - t) + 2 * w1 * t * (1 - t) + w2 * t * t) * Z, 40);
+      const dw = [-a.drag[0] * Z, -a.drag[1] * Z];
+      S.forEach(s => { const k = s.t ** 3; s.x += dw[0] * k + s.nx * a.sag * s.t * s.t * 0.5 * Z; s.y += dw[1] * k + s.ny * a.sag * s.t * s.t * 0.5 * Z; s.r += a.sag * s.t * s.t * 0.4 * Z; });
+      const e = S[S.length - 1], q = S[S.length - 4], ex = e.x - q.x, ey = e.y - q.y, el = Math.hypot(ex, ey) || 1;
+      R.fillSpine(lab, far ? L_.SLEEVE_B : L_.SLEEVE, S, far ? (i => lab[i] === 0) : (i => lab[i] !== L_.FACE && lab[i] !== L_.SKULL), { T, V });
+      if (!far) for (let i = 0; i < N; i++) if (lab[i] === L_.SLEEVE && T[i] > 0.84) lab[i] = L_.CUFF;
+      return { end: [e.x, e.y], dir: [ex / el, ey / el] };
+    };
+    // the staff: a long bone shaft from the floor, a skull on top
+    const sg = world(p.staff[0], p.staff[1]), sa = rad(90 + p.staff[2]), sux = Math.cos(sa), suy = -Math.sin(sa);
+    const foot = [sg[0] + sux * (GROUND - 2 - sg[1]) / suy, GROUND - 2], top = [sg[0] + sux * 38 * Z, sg[1] + suy * 38 * Z];
+    R.fillSpine(lab, L_.STAFF, R.spine([foot, [lerp(foot[0], top[0], 0.33), lerp(foot[1], top[1], 0.33)], [lerp(foot[0], top[0], 0.66), lerp(foot[1], top[1], 0.66)], top], 1.15 * Z, 56), i => lab[i] === 0, { T });
+    const sk = [top[0] + sux * 4 * Z, top[1] + suy * 4 * Z];
+    for (let yy = Math.floor(sk[1] - 8); yy <= sk[1] + 8; yy++) for (let xx = Math.floor(sk[0] - 8); xx <= sk[0] + 8; xx++) {
+      const i = idx(xx, yy); if (i < 0 || lab[i]) continue;
+      const qx = (xx + 0.5 - sk[0]) / Z, qy = (yy + 0.5 - sk[1]) / Z;
+      if ((qx / 3.6) ** 2 + (qy / 3.8) ** 2 <= 1 || (qy > 1.5 && qy < 4.4 && qx > -3.2 && qx < 1.6)) lab[i] = L_.TOPSKULL;
+    }
+    sleeve(p.ba, true);
+    for (let yy = Math.floor(sg[1] - 4); yy <= sg[1] + 4; yy++) for (let xx = Math.floor(sg[0] - 4); xx <= sg[0] + 4; xx++) {
+      const i = idx(xx, yy); if (i >= 0 && Math.hypot((xx + 0.5 - sg[0]) / 1.8, (yy + 0.5 - sg[1]) / 2.0) <= Z && (lab[i] === 0 || lab[i] === L_.STAFF || lab[i] === L_.SLEEVE_B)) lab[i] = L_.HAND_B;
+    }
+    const fs = sleeve(p.fa, false);
+    const hand = [fs.end[0] + fs.dir[0] * 1.6 * Z, fs.end[1] + fs.dir[1] * 1.6 * Z];
+    for (let yy = Math.floor(hand[1] - 4); yy <= hand[1] + 4; yy++) for (let xx = Math.floor(hand[0] - 4); xx <= hand[0] + 4; xx++) {
+      const i = idx(xx, yy); if (i >= 0 && Math.hypot((xx + 0.5 - hand[0]) / 1.6, (yy + 0.5 - hand[1]) / 1.5) <= Z && lab[i] !== L_.SKULL) lab[i] = L_.HAND;
+    }
+    const fAng = Math.atan2(fs.dir[1], fs.dir[0]);
+    const tips = p.fingers.map(([o, hook], j) => R.stroke(lab, L_.HAND, hand[0] + Math.cos(fAng + 1.57) * (j - 1.5) * 0.9, hand[1] + Math.sin(fAng + 1.57) * (j - 1.5) * 0.9, fAng + o, hook, 4.4 * Z, 0.75, 0.45, i => lab[i] !== L_.SKULL));
+    const lost = R.keep(lab, world(0, 16));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const fcx = cxAt(HC);
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand, tips, staffSkull: sk, palm: [hand[0] + fs.dir[0] * 3, hand[1] - 4],
+      eyes: [[fcx - 6.4 * Z, yAt(HC - 0.4)], [fcx - 3.8 * Z, yAt(HC - 0.4)]], chest: world(2, 32), body: world(0, 22) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, D, U, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const light = i => 0.6 - 0.03 * ((i % CW) + 0.5 - F.gx) / Z - 0.004 * (HC - D[i]) + 0.07 * Math.cos(U[i] * 0.8 + 0.5);
+    const staff = z(L_.STAFF), tsk = z(L_.TOPSKULL), slB = z(L_.SLEEVE_B), hB = z(L_.HAND_B), robe = z(L_.ROBE), hood = z(L_.HOOD), face = z(L_.FACE), skull = z(L_.SKULL), crown = z(L_.CROWN), sl = z(L_.SLEEVE), cuff = z(L_.CUFF), hand = z(L_.HAND);
+    const ek = p.eyes * (1 - p.fade);
+    paintZone(c, staff, RAMP.bone, i => 0.5, 0.5);
+    put(c, and(staff, R.mask((x, y, i) => frac(T[i] * 12) < 0.12)), RAMP.bone[1]);
+    paintZone(c, tsk, RAMP.bone, i => 0.65 + 0.15 * (((i % CW) < F.staffSkull[0]) ? 1 : 0), 0.45);
+    for (const dx of [-1.6, 0.8]) { const ex = F.staffSkull[0] + dx * Z, ey = F.staffSkull[1] + 0.4 * Z; if (lab[idx(ex, ey)] === L_.TOPSKULL) { putPx(c, ex, ey, SOUL[3]); addPx(g, ex, ey, LG, 0.9 * ek); } }
+    paintZone(c, slB, RAMP.robe, i => 0.3 - 0.15 * V[i], 0.5);
+    paintZone(c, hB, RAMP.bone, () => 0.35, 0.4);
+    paintZone(c, robe, RAMP.robe, i => light(i) + (Math.abs(Math.sin(U[i] * 0.8 + 0.6)) < 0.24 ? 0.1 : 0) - (Math.abs(Math.sin(U[i] * 0.8 + 2.1)) < 0.2 ? 0.16 : 0) - (D[i] < 5 ? 0.12 : 0), 0.6);
+    // ribs of bone sewn across the chest
+    const ribs = and(robe, R.mask((x, y, i) => D[i] > SH - 14 && D[i] < SH - 2 && frac((D[i] - SH + 14) / 3) < 0.36 && Math.abs(U[i] - 1.5) < 4.6 * Math.sin(Math.PI * clamp01((D[i] - SH + 15) / 14)) && Math.abs(U[i] - 1.5) > 0.9));
+    paintZone(c, ribs, RAMP.bone, () => 0.6, 0.4);
+    paintZone(c, hood, RAMP.robe, i => light(i) + 0.12, 0.55);
+    put(c, and(hood, dilate(face, true)), RAMP.robe[5]);
+    put(c, face, K.void1);
+    paintZone(c, skull, RAMP.bone, i => 0.7 + 0.08 * (U[i] - 4.8) + 0.05 * (D[i] - HC), 0.45);
+    put(c, and(skull, R.mask((x, y, i) => D[i] < HC - 3.4 && frac(U[i] / 1.3) < 0.4)), RAMP.bone[1]);   // the teeth
+    paintZone(c, crown, RAMP.bone, () => 0.65, 0.4);
+    const arm = or(sl, cuff);
+    paintZone(c, arm, RAMP.robe, i => 0.7 - 0.12 * T[i] - 0.25 * V[i], 0.55);
+    put(c, and(cuff, R.mask((x, y, i) => V[i] > 0.15)), RAMPS.inner[1]);
+    put(c, and(or(robe, hood), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, hand, RAMP.bone, () => 0.62, 0.4);
+    const fig = and(m, not(face), not(skull), not(hand), not(slB), not(hB), not(staff), not(crown), not(tsk));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    F.eyes.forEach(([ex, ey], k) => {
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = idx(ex + dx, ey + dy); if (i >= 0 && lab[i] === L_.SKULL) putPx(c, ex + dx, ey + dy, K.void1); }
+      if (ek > 0.02 && lab[idx(ex, ey)] === L_.SKULL) { putPx(c, ex, ey, ek > 1.4 ? SOUL[4] : SOUL[3]); addPx(g, ex, ey, LG, (k ? 0.7 : 1.0) * ek); }
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, SOUL[1], SOUL[2], LG, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- effects
+  function soulFire(c, g, x, y, t, k, h = 12) {
+    if (k <= 0.02) return;
+    for (let yy = Math.floor(y - h - 2); yy <= y + 2; yy++) for (let xx = Math.floor(x - 6); xx <= x + 6; xx++) {
+      const v = (y - yy) / h, sway = 1.5 * Math.sin(v * 5 - t * 25), w = 4 * Math.pow(1 - clamp01(v), 0.7) * (0.8 + 0.4 * vnoise(xx * 0.5, yy * 0.4 + t * 30));
+      if (v < -0.15 || v > 1 || Math.abs(xx + 0.5 - x - sway * v) > w) continue;
+      const heat = clamp01(1 - Math.abs(xx + 0.5 - x - sway * v) / Math.max(0.5, w)) * (1 - v * 0.6), j = idx(xx, yy);
+      if (j < 0) continue;
+      putPx(c, xx + 0.5, yy + 0.5, SOUL[Math.min(4, 1 + Math.floor(heat * 3.6 + (B[j] - 0.5)))]); addPx(g, xx + 0.5, yy + 0.5, LG, k * (0.3 + 0.6 * heat));
+    }
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
+  IDLE.fa = SL([[3, SH - 1], [6, SH - 8], [9, SH - 12], [12, SH - 13]], [3.2, 3.0, 4.0]);
+  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 5], [-10, SH - 9], [-12, SH - 12]], [3.0, 2.8, 3.6]);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { bow: 4 + 0.8 * s, sway: 0.3 * Math.sin(a - 1), eyes: 1 + 0.25 * Math.sin(a * 3), fire: 0.3 + 0.2 * Math.sin(a * 2), staff: [-12, 30, -3 + 0.6 * s],
+      fa: SL([[3, SH - 1], [6, SH - 8], [9, SH - 12 + 0.5 * s], [12, SH - 13 + 0.7 * s]], [3.2, 3.0, 4.0], 1, [0, -0.4 * Math.sin(a - 0.8)]),
+      fingers: [[-0.6, 0.9 + 0.15 * s], [-0.2, 1.0], [0.2, 1.1 - 0.15 * s], [0.6, 1.2]] });
+  }
+  const POSES = {
+    // test pose: Alzar Huesos, it raises its bony palm with the soul-fire burning in it, the staff tipped at the hero
+    attack: [{ x: -1, bow: 1, sway: -0.5, eyes: 1.8, fire: 1, staff: [-11, 33, 7], fa: SL([[3, SH - 1], [8, SH - 2], [11, SH + 1], [13, SH + 5]], [3.1, 2.7, 3.6], 0.5, [-1, 1]),
+      ba: SL([[-3, SH - 1], [-7, SH - 2], [-9, SH - 3], [-11, SH - 6]], [3.0, 2.8, 3.6]), fingers: [[-0.9, -0.3], [-0.35, -0.2], [0.2, -0.1], [0.75, 0]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { soulFire(c, g, F.hand[0] - 2, F.hand[1] - 5, t, 1, 14); R.star4(c, g, F.staffSkull[0], F.staffSkull[1] - 5, 5, GX); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { necrotic_touch: 'attack', soul_harvest: 'harvest', raise_bones: 'raise', danse_macabre: 'dance', bone_wall: 'cast', bone_order: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tips[1] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: encorvado junto al báculo, con la mano de hueso por delante; los jirones se mecen y el fuego verde de las cuencas parpadea.'],
+      attack: ['Alzar Huesos (pose de prueba)', 'Alza la palma descarnada con el fuego de almas ardiendo en ella e inclina el báculo hacia el héroe.'] },
+    extra: { TESTS: [['alzar', 'attack', 0]], SHADOW_RX: 18 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

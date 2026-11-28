@@ -797,7 +797,11 @@ cabeza que se alza con el pose (`hd` hacia arriba) se despega del cuello si la f
 cuello flaco en el mapa y el Inquisidor no alza la cabeza más de un píxel. Los jirones del bajo de la Plañidera que la onda
 deja sueltos se recortan al dibujar el vestido (son parte del deshilachado, no una pieza perdida). Una página que solo
 tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe. Pendientes de rehacer con el método: la
-Pícara (su hoja actual es por piezas) y los 30 enemigos de los pisos 2 y 3.
+Pícara (su hoja actual es por piezas) y los 30 enemigos de los pisos 2 y 3. Los 15 del piso 2 tienen ya su página con
+la pose de prueba (27-11-2026, `<meta name="draft">`, pendiente del visto bueno del usuario): Centinela Rúnico,
+Fanático del Abismo, Sombra Rencorosa, Sanguijuela Gigante, Trol de Cloaca, Ilusionista, Ilusión, Esqueleto Alzado,
+Esquirla de Espejo, Paladín Caído, Condesa Carmesí, Sumo Sacerdote del Abismo, Nigromante, Hidra de la Cisterna y Reina
+de los Espejos.
 
 **Lecciones de la Babosa (12-11-2026), para cuerpos sin brazos:** el gel es un lomo con anchos unido al pie con una unión
 suave (sin juntas); una ola demasiado estrecha parecía un gusano: la masa se conserva (los anchos crecen cuando se estira).

@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Sumo Sacerdote del Abismo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #b070ff; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Sumo Sacerdote del Abismo</span></h1>
+    <p class="lede">Élite de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la casulla morada hasta el suelo con su estola y el ribete de oro, la máscara dorada sin rasgos con dos rendijas de luz, la mitra alta con su banda, las dos mangas y el báculo de oro con el orbe del abismo— es una sola silueta con un único contorno. Las mangas son lomos curvos con sus anchos escritos en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 208×120 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="highpriest-art">
+/* El Sumo Sacerdote del Abismo drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one
+   label map: the gold staff standing at its back with the abyss orb in a crescent at the top, the far sleeve that holds
+   it, the purple chasuble down to the floor with its violet stole and gold hem, the mantle, the featureless gold mask
+   with two slits of light, the tall mitre with its band, the near sleeve (a curved spine with its widths, sag and drag
+   written for the frame) and the open hand. One outline; nothing is tweened or rotated at play time. Two layers: paint
+   and light (the orb, the eye slits, the stole's runes, the abyss flame). 208x120 cells, it stands on the shadow line
+   (row 116) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 208, CH = 120, GROUND = 116, ROOT_X = 142, Z = 1.25;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    robe: ramp(['#0c0816', '#160e28', '#22163c', '#2e1e52', '#3c286a', '#4e3684']),
+    stole: ramp(['#1c0a32', '#30125a', '#4a1e86', '#6a30b0', '#9050d8']),
+    gold: ramp(['#2e1f0e', '#4f3818', '#7a5a2c', '#a8823e', '#d4b060', '#f4e0a0']),
+    hand: ramp(['#3a3044', '#5c5068', '#82768e', '#a89cb4'])
+  };
+  const ABYSS = ramp(['#1e0a30', '#3c1466', '#6a2aa8', '#a868ff', '#ecdcff']), LA = [0.6, 0.28, 1.0];
+  const AX = { core: K.white, col: ABYSS[3], edge: ABYSS[2], light: LA };
+  const L_ = {}; ['EMPTY', 'STAFF', 'ORB', 'SLEEVE_B', 'HAND_B', 'ROBE', 'STOLE', 'MANTLE', 'MASK', 'MITRE', 'SLEEVE', 'CUFF', 'HAND'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x; bow: it leans towards the hero (px at the head); sway: the hem swings back (+); eyes; orb: the orb's fire (0..1);
+  // fa / ba: the near and far sleeves OF THIS FRAME (p: four spine points [u, d] in body units, w: half widths
+  // [shoulder, middle, cuff], sag, drag [du, dd]); staff: [u, d] of the grip (the far hand) and the staff's lean (deg,
+  // + tips the top towards the hero); open: the near hand's fingers spread (0..1); flash, fade.
+  const IDLE = { x: 0, bow: 0, sway: 0, eyes: 1, orb: 0.4, flash: 0, fade: 0, fa: null, ba: null, staff: [-11, 30, -2], open: 0.3 };
+  const SH = 40, HC = 47, MH = 24;
+  function figure(p) {
+    const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const fwd = d => p.bow * Math.pow(clamp01(d / (HC + 8)), 1.5);
+    const cxAt = d => gx - fwd(d) * Z;
+    const yAt = d => base - d * Z;
+    const world = (u, d) => [cxAt(d) - u * Z, yAt(d)];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, d = (base - y - 0.5) / Z, u = (cxAt(d) - x - 0.5) / Z;
+      D[i] = d; U[i] = u;
+      if (d < -0.5) continue;
+      let L = 0;
+      // the chasuble: straight and heavy, widening to the floor
+      if (d < SH + 1) {
+        const k = Math.pow(clamp01((SH - d) / SH), 1.2);
+        const fe = 6.2 + 6.4 * k - p.sway * 1.2 * k * k, be = 6.8 + 8.2 * k + p.sway * 2.0 * k * k;
+        const hem = 0.5 * Math.abs(Math.sin(u * 0.5 + p.sway * 0.6));
+        if (u <= fe && u >= -be && d >= hem) L = L_.ROBE;
+        if (L && u > 1.4 && u < 4.6 + 0.08 * (SH - d) * 0.3 && d > 2.5) L = L_.STOLE;
+      }
+      // the mantle over the shoulders
+      if (d >= SH - 7 && d < SH + 3) {
+        const s = smooth(SH - 7, SH + 3, d), w = 10.4 - 4.2 * s * s;
+        if (Math.abs(u - 0.2) <= w && d >= SH - 7 + 1.0 * Math.abs(Math.sin(u * 0.6))) L = L_.MANTLE;
+      }
+      // the gold mask
+      if (((u - 1.6) / 5.0) ** 2 + ((d - HC) / 6.0) ** 2 <= 1) L = L_.MASK;
+      // the mitre: tall, its two faces meeting in a point
+      if (d >= HC + 3 && d <= HC + 3 + MH) {
+        const q = (d - HC - 3) / MH, w = 5.6 + 0.6 * q - 5.8 * Math.pow(clamp01((q - 0.55) / 0.45), 1.4);
+        if (Math.abs(u - 1.0 + 0.8 * q) <= w) L = L_.MITRE;
+      }
+      lab[i] = L;
+    }
+    const sleeve = (a, far) => {
+      const P = a.p.map(([u, d]) => world(u, d)), [w0, w1, w2] = a.w;
+      const S = R.spine(P, t => (w0 * (1 - t) * (1 - t) + 2 * w1 * t * (1 - t) + w2 * t * t) * Z, 40);
+      const dw = [-a.drag[0] * Z, -a.drag[1] * Z];
+      S.forEach(s => { const k = s.t ** 3; s.x += dw[0] * k + s.nx * a.sag * s.t * s.t * 0.5 * Z; s.y += dw[1] * k + s.ny * a.sag * s.t * s.t * 0.5 * Z; s.r += a.sag * s.t * s.t * 0.4 * Z; });
+      const e = S[S.length - 1], q = S[S.length - 4], ex = e.x - q.x, ey = e.y - q.y, el = Math.hypot(ex, ey) || 1;
+      R.fillSpine(lab, far ? L_.SLEEVE_B : L_.SLEEVE, S, far ? (i => lab[i] === 0 || lab[i] === L_.STAFF) : (i => lab[i] !== L_.MASK), { T, V });
+      if (!far) for (let i = 0; i < N; i++) if (lab[i] === L_.SLEEVE && T[i] > 0.82) lab[i] = L_.CUFF;
+      return { end: [e.x, e.y], dir: [ex / el, ey / el] };
+    };
+    // the staff at its back: a gold shaft from the floor, a crescent and the orb at the top; the far hand holds it
+    const sg = world(p.staff[0], p.staff[1]), sa = rad(90 + p.staff[2]), sux = Math.cos(sa), suy = -Math.sin(sa);   // up the staff
+    const foot = [sg[0] + sux * (GROUND - 2 - sg[1]) / suy, GROUND - 2], top = [sg[0] + sux * 34 * Z, sg[1] + suy * 34 * Z];
+    R.fillSpine(lab, L_.STAFF, R.spine([foot, [lerp(foot[0], top[0], 0.33), lerp(foot[1], top[1], 0.33)], [lerp(foot[0], top[0], 0.66), lerp(foot[1], top[1], 0.66)], top], 1.1 * Z, 50), i => lab[i] === 0, { T });
+    const orb = [top[0] + sux * 4.6 * Z, top[1] + suy * 4.6 * Z];
+    for (let yy = Math.floor(orb[1] - 9); yy <= orb[1] + 9; yy++) for (let xx = Math.floor(orb[0] - 9); xx <= orb[0] + 9; xx++) {
+      const i = idx(xx, yy); if (i < 0 || lab[i]) continue;
+      const r = Math.hypot(xx + 0.5 - orb[0], yy + 0.5 - orb[1]) / Z;
+      if (r <= 3.3) lab[i] = L_.ORB;
+      else if (r <= 4.8 && (yy + 0.5 - orb[1]) > -1.2 * Z) lab[i] = L_.STAFF;   // the crescent cradling it
+    }
+    const bs = sleeve(p.ba, true);
+    for (let yy = Math.floor(sg[1] - 4); yy <= sg[1] + 4; yy++) for (let xx = Math.floor(sg[0] - 4); xx <= sg[0] + 4; xx++) {
+      const i = idx(xx, yy); if (i < 0) continue;
+      if (Math.hypot((xx + 0.5 - sg[0]) / 1.9, (yy + 0.5 - sg[1]) / 2.0) <= Z && (lab[i] === 0 || lab[i] === L_.STAFF || lab[i] === L_.SLEEVE_B)) lab[i] = L_.HAND_B;
+    }
+    const fs = sleeve(p.fa, false);
+    // the near hand, open: a palm and four fingers that spread by `open`
+    const hand = [fs.end[0] + fs.dir[0] * 2.0 * Z, fs.end[1] + fs.dir[1] * 2.0 * Z];
+    for (let yy = Math.floor(hand[1] - 4); yy <= hand[1] + 4; yy++) for (let xx = Math.floor(hand[0] - 4); xx <= hand[0] + 4; xx++) {
+      const i = idx(xx, yy); if (i < 0) continue;
+      if (Math.hypot((xx + 0.5 - hand[0]) / 1.9, (yy + 0.5 - hand[1]) / 1.8) <= Z && lab[i] !== L_.MASK) lab[i] = L_.HAND;
+    }
+    const fAng = Math.atan2(fs.dir[1], fs.dir[0]);
+    [-1.5, -0.5, 0.5, 1.5].forEach((o, j) => R.stroke(lab, L_.HAND, hand[0] + Math.cos(fAng + 1.57) * o * 0.9, hand[1] + Math.sin(fAng + 1.57) * o * 0.9,
+      fAng + o * 0.28 * p.open, (1 - p.open) * 1.2, (3.2 - Math.abs(o) * 0.4) * Z, 0.75, 0.5, i => lab[i] !== L_.MASK, T));
+    const lost = R.keep(lab, world(0, 18));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const fcx = cxAt(HC);
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand, orb, fdir: fs.dir,
+      eyes: [[fcx - 5.2 * Z, yAt(HC + 0.6)], [fcx - 2.2 * Z, yAt(HC + 0.6)]], chest: world(1, 32), body: world(0, 22) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, D, U, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const light = i => 0.6 - 0.03 * ((i % CW) + 0.5 - F.gx) / Z - 0.004 * (HC - D[i]) + 0.07 * Math.cos(U[i] * 0.7 + 0.4);
+    const staff = z(L_.STAFF), orb = z(L_.ORB), slB = z(L_.SLEEVE_B), hB = z(L_.HAND_B), robe = z(L_.ROBE), stole = z(L_.STOLE), mant = z(L_.MANTLE);
+    const msk = z(L_.MASK), mitre = z(L_.MITRE), sl = z(L_.SLEEVE), cuff = z(L_.CUFF), hand = z(L_.HAND);
+    paintZone(c, staff, RAMP.gold, i => 0.55 + 0.25 * ((i % CW) < F.orb[0] ? 1 : 0), 0.5);
+    paintZone(c, orb, ABYSS, i => 0.55 + 0.3 * p.orb + 0.2 * Math.sin((i % CW) * 0.7 + t * 12.6), 0.6);
+    put(c, and(orb, not(up(orb)), not(right(orb))), K.white, 0.8); add(g, orb, LA, 0.6 + 1.0 * p.orb);
+    paintZone(c, slB, RAMP.robe, i => 0.3 - 0.15 * V[i], 0.5);
+    paintZone(c, hB, RAMP.hand, () => 0.35, 0.4);
+    paintZone(c, robe, RAMP.robe, i => light(i) + (Math.abs(Math.sin(U[i] * 0.7 + 0.6)) < 0.22 ? 0.1 : 0) - (Math.abs(Math.sin(U[i] * 0.7 + 2.0)) < 0.2 ? 0.14 : 0), 0.6);
+    const hem = and(robe, R.mask((x, y, i) => D[i] < 3.2));
+    paintZone(c, hem, RAMP.gold, i => 0.5 + 0.2 * Math.sin(U[i] * 1.6), 0.5);
+    paintZone(c, stole, RAMP.stole, i => light(i) + 0.05, 0.5);
+    const runes = and(stole, R.mask((x, y, i) => Math.abs(U[i] - 3.0) < 0.6 && Math.abs(frac(D[i] / 5.2) - 0.5) < 0.16));
+    put(c, runes, ABYSS[3]); add(g, runes, LA, 0.3 + 0.5 * p.orb);
+    put(c, and(or(stole, hem), not(left(or(stole, robe, hem)))), RAMP.gold[3]);
+    paintZone(c, mant, RAMP.robe, i => light(i) + 0.1, 0.55);
+    put(c, and(mant, not(down(mant))), RAMP.gold[3]);
+    paintZone(c, msk, RAMP.gold, i => 0.66 + 0.08 * (U[i] - 1.6) + 0.04 * (D[i] - HC), 0.45);
+    put(c, and(msk, not(down(msk))), RAMP.gold[1]);
+    paintZone(c, mitre, RAMP.robe, i => light(i) + 0.12, 0.55);
+    const band = and(mitre, R.mask((x, y, i) => D[i] < HC + 6 || Math.abs(U[i] - 1.0 + 0.8 * (D[i] - HC - 3) / MH) < 0.7));
+    paintZone(c, band, RAMP.gold, () => 0.6, 0.5);
+    const gem = and(mitre, R.mask((x, y, i) => Math.abs(D[i] - HC - 12) < 1.4 && Math.abs(U[i] - 1.0 + 0.8 * 9 / MH) < 1.4));
+    put(c, gem, ABYSS[3]); add(g, gem, LA, 0.4 + 0.4 * p.orb);
+    const arm = or(sl, cuff);
+    paintZone(c, arm, RAMP.robe, i => 0.74 - 0.12 * T[i] - 0.25 * V[i], 0.55);
+    paintZone(c, cuff, RAMP.gold, i => 0.5 - 0.2 * V[i], 0.5);
+    put(c, and(or(robe, stole, mant), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, hand, RAMP.hand, () => 0.55, 0.45); put(c, and(hand, not(up(hand))), RAMP.hand[3]);
+    const fig = and(m, not(msk), not(hand), not(slB), not(hB), not(staff), not(orb));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    // the eye slits: thin horizontal lines of abyss light in the gold
+    const ek = p.eyes * (1 - p.fade);
+    F.eyes.forEach(([ex, ey], k) => {
+      for (const dx of [-1, 0, 1]) {
+        const i = idx(ex + dx, ey); if (i < 0 || lab[i] !== L_.MASK) continue;
+        putPx(c, ex + dx, ey, ek > 0.05 ? (dx === 0 ? ABYSS[4] : ABYSS[3]) : K.ink);
+        if (ek > 0.02) addPx(g, ex + dx, ey, LA, (dx === 0 ? 1 : 0.5) * ek * (k ? 0.7 : 1));
+      }
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, ABYSS[1], ABYSS[2], LA, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- effects
+  /** Abyss flame: violet tongues licking up out of (x, y). */
+  function abyssFlame(c, g, x, y, t, k, h = 12) {
+    if (k <= 0.02) return;
+    for (let yy = Math.floor(y - h - 2); yy <= y + 2; yy++) for (let xx = Math.floor(x - 6); xx <= x + 6; xx++) {
+      const v = (y - yy) / h, sway = 1.6 * Math.sin(v * 5 - t * 25), w = 4.2 * Math.pow(1 - clamp01(v), 0.7) * (0.8 + 0.4 * vnoise(xx * 0.5, yy * 0.4 + t * 30));
+      if (v < -0.15 || v > 1 || Math.abs(xx + 0.5 - x - sway * v) > w) continue;
+      const heat = clamp01(1 - Math.abs(xx + 0.5 - x - sway * v) / Math.max(0.5, w)) * (1 - v * 0.6);
+      putPx(c, xx + 0.5, yy + 0.5, ABYSS[Math.min(4, 1 + Math.floor(heat * 3.6 + (B[idx(xx, yy)] - 0.5)))]); addPx(g, xx + 0.5, yy + 0.5, LA, k * (0.3 + 0.6 * heat));
+    }
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
+  IDLE.fa = SL([[3, SH - 1], [6, SH - 8], [9, SH - 13], [12, SH - 15]], [3.2, 3.0, 4.0]);
+  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 5], [-9, SH - 8], [-11, SH - 10]], [3.0, 2.8, 3.6]);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { bow: 0.6 * s, sway: 0.25 * Math.sin(a - 1), eyes: 1 + 0.2 * Math.sin(a * 3), orb: 0.45 + 0.25 * Math.sin(a * 2), open: 0.3 + 0.2 * Math.max(0, Math.sin(a * 2 - 1)),
+      fa: SL([[3, SH - 1], [6, SH - 8], [9, SH - 13 + 0.4 * s], [12, SH - 15 + 0.6 * s]], [3.2, 3.0, 4.0], 1, [0, -0.5 * Math.sin(a - 0.8)]),
+      ba: SL([[-3, SH - 1], [-7, SH - 5], [-9, SH - 8], [-11, SH - 10]], [3.0, 2.8, 3.6]), staff: [-11, 30, -2 + 0.6 * s] });
+  }
+  const POSES = {
+    // test pose: Llamas del Abismo, it raises the staff and holds out its palm, and abyss fire flares in it and in the orb
+    attack: [{ x: -1, bow: 2.5, sway: -0.5, eyes: 1.8, orb: 1, open: 1, staff: [-10, 34, 6], fa: SL([[3, SH - 1], [8, SH - 2], [12, SH - 1], [15, SH + 2]], [3.1, 2.7, 3.6], 0.5, [-1.5, 1]),
+      ba: SL([[-3, SH - 1], [-7, SH - 2], [-9, SH - 4], [-10, SH - 6]], [3.0, 2.8, 3.6]) }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { abyssFlame(c, g, F.hand[0] - 2, F.hand[1] - 2, t, 1, 14); R.star4(c, g, F.orb[0], F.orb[1], 6, AX); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { ceremonial_dagger: 'attack', abyss_punish: 'attack', abyss_flames: 'flames', abyss_call: 'call', dark_offering: 'offering', abyss_blessing: 'cast', ascension: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.hand }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: erguido junto a su báculo, con la palma tendida; el orbe del abismo late, las runas de la estola se encienden y se apagan.'],
+      attack: ['Llamas del Abismo (pose de prueba)', 'Alza el báculo y tiende la palma: el fuego del abismo prende en ella y en el orbe.'] },
+    extra: { TESTS: [['llamas', 'attack', 0]], SHADOW_RX: 16 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

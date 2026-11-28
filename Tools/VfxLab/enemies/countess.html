@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite de la Condesa Carmesí</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #ff3c5a; }</style>
+<div class="page">
+  <header>
+    <h1>La <span>Condesa Carmesí</span></h1>
+    <p class="lede">Élite de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la capa negra de cuello alto que se abre detrás, el vestido carmesí de falda ancha, el corpiño, el rostro pálido con los ojos rojos, el moño negro, las mangas y las manos de uñas largas— es una sola silueta con un único contorno. Las mangas son lomos curvos con sus anchos escritos en cada fotograma y cada uña tiene su ángulo. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 208×120 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="countess-art">
+/* La Condesa Carmesí drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the black cape that opens behind her (its spread and swing written for the frame) with its tall collar behind
+   the head, the far sleeve, the crimson gown that bells to the floor, the bodice, the pale face and neck, the black
+   hair up in a bun, the near sleeve (a curved spine with its widths, sag and drag) and the hand with its long nails (each
+   nail's angle and hook per frame). One outline; nothing is tweened or rotated at play time. Two layers: paint and light
+   (the red eyes, the blood-red sheen of the gown). 208x120 cells, she stands on the shadow line (row 116) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 208, CH = 120, GROUND = 116, ROOT_X = 142, Z = 1.3;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    gown: ramp(['#1e0408', '#3a0810', '#5a0e1a', '#7e1624', '#a42232', '#c83444']),
+    cape: ramp(['#06040a', '#0e0a14', '#18121f', '#241c2c', '#32283c']),
+    lining: ramp(['#3a0610', '#5e0c1a', '#861828']),
+    skin: ramp(['#6e6478', '#9a90a6', '#c4bccc', '#e6e0ec', '#f8f4fa']),
+    hair: ramp(['#050308', '#0e0a14', '#1a1424', '#2a2236'])
+  };
+  const BLOOD = ramp(['#3a0408', '#8a0a18', '#e0142a', '#ff5a6a', '#ffd0d4']), LB = [1.0, 0.12, 0.2];
+  const BX = { core: K.white, col: BLOOD[3], edge: BLOOD[2], light: LB };
+  const L_ = {}; ['EMPTY', 'CAPE', 'LINING', 'COLLAR', 'SLEEVE_B', 'GOWN', 'BODICE', 'SKIN', 'HAIR', 'SLEEVE', 'CUFF', 'HAND', 'NAIL'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x; bow (px at the head); sway: the skirt and cape swing back (+); spread: the cape opens behind (0..1); hd [du, dd];
+  // fa / ba: the sleeves OF THIS FRAME (p: four spine points [u, d] in body units, w: half widths, sag, drag); nails:
+  // four [angle offset, hook]; eyes; flash, fade.
+  const IDLE = { x: 0, bow: 0, sway: 0, spread: 0.3, hd: [0, 0], eyes: 1, flash: 0, fade: 0, fa: null, ba: null, nails: [[-0.6, 0.6], [-0.2, 0.7], [0.2, 0.8], [0.6, 0.9]] };
+  const WAIST = 30, SH = 45, HC = 54;
+  function figure(p) {
+    const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const fwd = d => p.bow * Math.pow(clamp01(d / (HC + 6)), 1.5);
+    const cxAt = d => gx - fwd(d) * Z;
+    const yAt = d => base - d * Z;
+    const world = (u, d) => [cxAt(d) - u * Z, yAt(d)];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, d = (base - y - 0.5) / Z, u = (cxAt(d) - x - 0.5) / Z;
+      D[i] = d; U[i] = u;
+      if (d < -0.5) continue;
+      let L = 0;
+      // the cape: from the shoulders, opening behind her to the floor; its inside shows crimson where it turns
+      if (d < SH + 1) {
+        const k = clamp01((SH - d) / SH), back = 6 + (13 + 11 * p.spread) * Math.pow(k, 0.85) + p.sway * 3 * k * k, hem = 0.6 * Math.abs(Math.sin(u * 0.4 + p.sway));
+        if (u <= 3 && u >= -back && d >= hem + 1.5 * k * Math.max(0, -u - back + 4)) L = u < -back + 2.2 && k > 0.3 ? L_.LINING : L_.CAPE;
+      }
+      // the tall collar behind the head, flaring out
+      if (d >= SH - 1 && d < HC + 12) { const q = (d - SH + 1) / (HC + 13 - SH), w = 3 + 6.5 * q, cu = -2.8 - 1.5 * q; if (Math.abs(u - cu) <= w && u <= 1.6 && d < HC + 12 - 3.2 * Math.abs(Math.sin((u - cu) * 0.85))) L = L_.COLLAR; }
+      // the gown: a wide bell under a narrow waist
+      if (d < WAIST + 1) {
+        const k = Math.pow(clamp01((WAIST - d) / WAIST), 0.9), fe = 4 + 9.6 * k - p.sway * 1.6 * k * k, be = 4.6 + 10 * k + p.sway * 2.4 * k * k;
+        if (u <= fe && u >= -be && d >= 0.4 * Math.abs(Math.sin(u * 0.6))) L = L_.GOWN;
+      }
+      if (d >= WAIST && d < SH + 1) { const q = (d - WAIST) / (SH - WAIST), hw = 3.8 + 2.4 * q; if (Math.abs(u - 0.6) <= hw) L = q > 0.75 && Math.abs(u - 0.8) < 3.4 - (q - 0.75) * 6 ? L_.SKIN : L_.BODICE; }
+      // the neck, the face, the hair and its bun
+      if (d >= SH && d < HC - 3 && Math.abs(u - 0.8) <= 1.7) L = L_.SKIN;
+      const fu = u - 1.4 - p.hd[0], fd = d - HC + p.hd[1];
+      if ((fu / 4.0) ** 2 + (fd / 5.0) ** 2 <= 1) L = L_.SKIN;
+      if ((((u - 0.2 - p.hd[0]) / 4.8) ** 2 + ((fd - 1.6) / 5.0) ** 2 <= 1) && (u < 1.2 + p.hd[0] || fd > 2.2)) L = L_.HAIR;
+      if (((u + 3.2 - p.hd[0]) / 3.2) ** 2 + ((fd - 6.4) / 3.0) ** 2 <= 1) L = L_.HAIR;
+      lab[i] = L;
+    }
+    const sleeve = (a, far) => {
+      const P = a.p.map(([u, d]) => world(u, d)), [w0, w1, w2] = a.w;
+      const S = R.spine(P, t => (w0 * (1 - t) * (1 - t) + 2 * w1 * t * (1 - t) + w2 * t * t) * Z, 40);
+      const dw = [-a.drag[0] * Z, -a.drag[1] * Z];
+      S.forEach(s => { const k = s.t ** 3; s.x += dw[0] * k + s.nx * a.sag * s.t * s.t * 0.5 * Z; s.y += dw[1] * k + s.ny * a.sag * s.t * s.t * 0.5 * Z; s.r += a.sag * s.t * s.t * 0.4 * Z; });
+      const e = S[S.length - 1], q = S[S.length - 4], ex = e.x - q.x, ey = e.y - q.y, el = Math.hypot(ex, ey) || 1;
+      R.fillSpine(lab, far ? L_.SLEEVE_B : L_.SLEEVE, S, far ? (i => lab[i] === 0 || lab[i] === L_.CAPE || lab[i] === L_.LINING) : (i => lab[i] !== L_.SKIN && lab[i] !== L_.HAIR), { T, V });
+      if (!far) for (let i = 0; i < N; i++) if (lab[i] === L_.SLEEVE && T[i] > 0.84) lab[i] = L_.CUFF;
+      return { end: [e.x, e.y], dir: [ex / el, ey / el] };
+    };
+    sleeve(p.ba, true);
+    const fs = sleeve(p.fa, false);
+    const hand = [fs.end[0] + fs.dir[0] * 1.8 * Z, fs.end[1] + fs.dir[1] * 1.8 * Z];
+    for (let yy = Math.floor(hand[1] - 4); yy <= hand[1] + 4; yy++) for (let xx = Math.floor(hand[0] - 4); xx <= hand[0] + 4; xx++) {
+      const i = idx(xx, yy); if (i >= 0 && Math.hypot((xx + 0.5 - hand[0]) / 1.8, (yy + 0.5 - hand[1]) / 1.6) <= Z) lab[i] = L_.HAND;
+    }
+    const fAng = Math.atan2(fs.dir[1], fs.dir[0]);
+    const tips = p.nails.map(([o, hook], j) => {
+      const s = [hand[0] + Math.cos(fAng + 1.57) * (j - 1.5) * 0.9, hand[1] + Math.sin(fAng + 1.57) * (j - 1.5) * 0.9];
+      const m0 = R.stroke(lab, L_.HAND, s[0], s[1], fAng + o, hook * 0.3, 2.4 * Z, 0.8, 0.7, null);
+      return R.stroke(lab, L_.NAIL, m0[0], m0[1], fAng + o + hook * 0.3, hook, 3.4 * Z, 0.6, 0.3, null);
+    });
+    const lost = R.keep(lab, world(0, 14));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 90 - 4 : -99);
+    const fcx = cxAt(HC);
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand, tips,
+      eyes: [[fcx - (4.2 + p.hd[0]) * Z, yAt(HC + 0.4 - p.hd[1])], [fcx - (1.6 + p.hd[0]) * Z, yAt(HC + 0.4 - p.hd[1])]], mouth: [fcx - (4.0 + p.hd[0]) * Z, yAt(HC - 3 - p.hd[1])], chest: world(1, 38), body: world(0, 24) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, D, U, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const light = i => 0.6 - 0.03 * ((i % CW) + 0.5 - F.gx) / Z - 0.004 * (HC - D[i]) + 0.08 * Math.cos(U[i] * 0.8 + 0.5);
+    const cape = z(L_.CAPE), lin = z(L_.LINING), col = z(L_.COLLAR), slB = z(L_.SLEEVE_B), gown = z(L_.GOWN), bod = z(L_.BODICE), skin = z(L_.SKIN), hair = z(L_.HAIR), sl = z(L_.SLEEVE), cuff = z(L_.CUFF), hand = z(L_.HAND), nail = z(L_.NAIL);
+    paintZone(c, cape, RAMP.cape, i => light(i) - 0.05 + (Math.abs(Math.sin(U[i] * 0.7)) < 0.2 ? 0.12 : 0), 0.55);
+    paintZone(c, lin, RAMP.lining, i => 0.5, 0.5);
+    paintZone(c, col, RAMP.lining, i => 0.35 + 0.05 * U[i], 0.5); put(c, and(col, dilate(not(col)), not(down(col))), RAMP.cape[2]);
+    paintZone(c, slB, RAMP.gown, i => 0.25 - 0.1 * V[i], 0.5);
+    // the gown: deep folds of crimson silk, a sheen along the folds, a black lace hem
+    paintZone(c, gown, RAMP.gown, i => light(i) + (Math.abs(Math.sin(U[i] * 0.9 + 0.4)) < 0.22 ? 0.14 : 0) - (Math.abs(Math.sin(U[i] * 0.9 + 1.9)) < 0.18 ? 0.18 : 0), 0.55);
+    const sheen = and(gown, R.mask((x, y, i) => Math.abs(Math.sin(U[i] * 0.9 + 0.4)) < 0.08 && D[i] > 4));
+    put(c, sheen, RAMP.gown[5]); add(g, sheen, LB, 0.08);
+    put(c, and(gown, R.mask((x, y, i) => D[i] < 2.2 && (Math.floor(U[i] * 1.2) % 2 === 0 || D[i] < 1))), RAMP.cape[1]);
+    paintZone(c, bod, RAMP.cape, i => light(i) + 0.1, 0.5);
+    put(c, and(bod, R.mask((x, y, i) => Math.abs(U[i] - 1.2) < 0.45 && frac(D[i] / 1.8) < 0.5)), BLOOD[2]);   // the lacing
+    paintZone(c, skin, RAMP.skin, i => 0.62 + 0.05 * (U[i] - 1.4) + 0.02 * (D[i] - HC), 0.45);
+    paintZone(c, hair, RAMP.hair, i => 0.55 + 0.1 * Math.sin(U[i] * 2 + D[i]), 0.5);
+    put(c, and(hair, not(up(hair))), RAMP.hair[3]);
+    const arm = or(sl, cuff);
+    paintZone(c, arm, RAMP.gown, i => 0.66 - 0.12 * T[i] - 0.3 * V[i], 0.55);
+    paintZone(c, cuff, RAMP.cape, i => 0.6, 0.5);
+    put(c, and(or(gown, bod, cape), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, hand, RAMP.skin, () => 0.6, 0.45);
+    put(c, nail, BLOOD[1]); put(c, and(nail, R.mask((x, y, i) => B[i] < 0.4)), BLOOD[2]);
+    const fig = and(m, not(slB), not(hand), not(nail), not(lin));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    const ek = p.eyes * (1 - p.fade);
+    F.eyes.forEach(([ex, ey], k) => {
+      [[0, 0], [-1, 0]].forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.SKIN) return;
+        putPx(c, ex + dx, ey + dy, j === 0 ? (ek > 1.4 ? BLOOD[4] : BLOOD[3]) : RAMP.hair[1]); if (j === 0 && ek > 0.02) addPx(g, ex + dx, ey + dy, LB, 0.9 * ek * (k ? 0.7 : 1));
+      });
+    });
+    const [mx, my] = F.mouth;
+    if (lab[idx(mx, my)] === L_.SKIN) { putPx(c, mx, my, BLOOD[1]); putPx(c, mx + 1, my, BLOOD[1]); }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, BLOOD[0], BLOOD[1], LB, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
+  IDLE.fa = SL([[3, SH - 1], [5, SH - 8], [7, SH - 13], [9, SH - 16]], [2.6, 2.2, 3.0]);
+  IDLE.ba = SL([[-2, SH - 1], [-4, SH - 8], [-4, SH - 13], [-3, SH - 17]], [2.4, 2.2, 2.8]);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { bow: 0.6 * s, sway: 0.25 * Math.sin(a - 1), spread: 0.3 + 0.1 * Math.sin(a - 0.6), hd: [0, Math.round(0.6 * s * 2) / 2], eyes: 1 + 0.25 * Math.sin(a * 3),
+      fa: SL([[3, SH - 1], [5, SH - 8], [7, SH - 13 + 0.5 * s], [9, SH - 16 + 0.7 * s]], [2.6, 2.2, 3.0], 1, [0, -0.4 * Math.sin(a - 0.8)]),
+      nails: [[-0.6, 0.6 + 0.1 * s], [-0.2, 0.7], [0.2, 0.8 - 0.1 * s], [0.6, 0.9]] });
+  }
+  const POSES = {
+    // test pose: Beso Carmesí, she sweeps at the hero with the cape flying open, the hand reaching with the nails spread
+    attack: [{ x: -4, bow: 7, sway: -0.9, spread: 1, hd: [0.5, 0.5], eyes: 1.8, fa: SL([[3, SH - 1], [8, SH - 2], [13, SH - 2], [18, SH - 1]], [2.5, 2.1, 2.8], 0.4, [-1.5, 1]),
+      ba: SL([[-2, SH - 1], [-5, SH - 4], [-8, SH - 6], [-10, SH - 5]], [2.4, 2.2, 2.8]), nails: [[-0.7, 0.3], [-0.25, 0.35], [0.2, 0.4], [0.65, 0.5]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { R.puffs(c, g, F.hand[0] - 6, F.hand[1] + 2, 3, 0.8, 11, 5, { lo: BLOOD[0], hi: BLOOD[1], light: LB, gain: 0.25, rise: 0.4, spread: 6 }); R.star4(c, g, F.tips[1][0], F.tips[1][1], 4, BX); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { crimson_kiss: 'attack', bleeding_cut: 'cuts', crimson_bite: 'bite', eternal_hunger: 'hunger', call_colony: 'hunger', mist_veil: 'cast', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tips[1] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: erguida, la capa entreabierta detrás; la seda del vestido brilla al mecerse, las uñas se curvan y le laten los ojos rojos.'],
+      attack: ['Beso Carmesí (pose de prueba)', 'Se lanza hacia el héroe con la capa abierta y la mano tendida, las uñas abiertas en abanico.'] },
+    extra: { TESTS: [['beso', 'attack', 0]], SHADOW_RX: 16 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

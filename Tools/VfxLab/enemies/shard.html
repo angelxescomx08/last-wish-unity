@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite de la Esquirla de Espejo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #c8b4ff; }</style>
+<div class="page">
+  <header>
+    <h1>La <span>Esquirla de Espejo</span></h1>
+    <p class="lede">Esbirro de Last Wish dibujado con código, con el método de los héroes. Un trozo de espejo roto que flota: en cada fotograma su contorno dentado, sus caras, el reflejo que lo cruza y el ojo violeta que se asoma dentro se calculan enteros como una sola silueta con un único contorno; su inclinación está escrita en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 128×100 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="shard-art">
+/* La Esquirla de Espejo drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: a jagged splinter of mirror (its outline written in its own frame of reference, then laid at the frame's tilt and
+   hover), the silvered back showing along one edge, and the eye that looks out of the glass. One outline; nothing is
+   tweened or rotated at play time. Two layers: paint and light (the reflection, the eye). 128x100 cells, it floats over
+   the shadow line (row 96). */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 128, CH = 100, GROUND = 96, ROOT_X = 84;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const GLASS = ramp(['#1a1e34', '#2c3454', '#465478', '#6a7ca2', '#98aacc', '#cad6ee', '#f2f6ff']);
+  const SILVER = ramp(['#2a2838', '#4a4862', '#76748e']);
+  const EYE = ramp(['#2a1050', '#5a2aa0', '#9a62ff', '#e0d0ff']), LV = [0.6, 0.4, 1.0];
+  const VX = { core: K.white, col: GLASS[5], edge: GLASS[4], light: LIGHT.white };
+  const L_ = {}; ['EMPTY', 'BACK', 'GLASS'].forEach((k, i) => { L_[k] = i; });
+  // the splinter in its own units: u along its length (+ towards the tip), v across
+  const OUT = [[-15, 2], [-11, -4], [-6, -3.5], [-2, -6.5], [4, -5], [9, -3.8], [16, 0.5], [9, 3.6], [5, 6.2], [-1, 4.2], [-5, 6.5], [-10, 4.4]];
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, hover (px of its centre above the floor); tilt (deg, screen: the tip's direction; 180 = at the hero); squash
+  // (it turns edge-on: 1 full face .. 0.3 an edge); eye (0..1 open); look (the pupil towards the hero, px); glint: where
+  // the reflection crosses it (-1..1); flash, fade.
+  const IDLE = { x: 0, hover: 34, tilt: 200, squash: 1, eye: 0.8, look: 0.5, glint: 0, flash: 0, fade: 0 };
+  function figure(p) {
+    const lab = new Int8Array(N), U = new Float32Array(N), Vv = new Float32Array(N);
+    const cx = ROOT_X + p.x, cy = GROUND - p.hover, a = rad(p.tilt), ux = Math.cos(a), uy = Math.sin(a), nx = -uy, ny = ux, S = 1.75;
+    const poly = OUT.map(([u, v]) => [cx + (ux * u + nx * v * p.squash) * S, cy + (uy * u + ny * v * p.squash) * S]);
+    R.fillRegion(lab, L_.GLASS, poly, null, (i, x, y) => { const qx = (x - cx) / S, qy = (y - cy) / S; U[i] = qx * ux + qy * uy; Vv[i] = (qx * nx + qy * ny) / Math.max(0.3, p.squash); });
+    // the silvered back shows along the lower edge as it turns
+    for (let i = 0; i < N; i++) if (lab[i] && Vv[i] > 4.2 - 2.2 * (1 - p.squash) - 0.25 * Math.abs(U[i]) * 0) lab[i] = L_.BACK;
+    const lost = R.keep(lab, [cx, cy]);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 70 - p.hover + 10 : -99);
+    const tip = [cx + ux * 16 * S, cy + uy * 16 * S];
+    return { p, lab, lab0, U, V: Vv, cx, cy, lost, tip, ux, uy, eyeAt: [cx - 2 * ux * S, cy - 2 * uy * S], chest: [cx, cy], body: [cx, cy + 2] };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, U, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const glass = z(L_.GLASS), back = z(L_.BACK);
+    // facets: the glass broken into planes by a few crack lines; each plane catches a different light
+    const facet = i => { const u = U[i], v = V[i]; return (u + v * 0.8 > 2 ? 1 : 0) + (u - v * 1.4 < -5 ? 2 : 0) + (u > 8 ? 1 : 0); };
+    paintZone(c, glass, GLASS, i => 0.42 + 0.12 * facet(i) - 0.04 * V[i], 0.4);
+    put(c, and(glass, R.mask((x, y, i) => Math.abs(U[i] + V[i] * 0.8 - 2) < 0.45 || Math.abs(U[i] - V[i] * 1.4 + 5) < 0.45)), GLASS[1]);
+    // the reflection: a white streak sweeping across the glass
+    const streak = and(glass, R.mask((x, y, i) => Math.abs(U[i] * 0.5 + V[i] - p.glint * 14) < 1.3));
+    put(c, streak, GLASS[6]); add(g, streak, LIGHT.white, 0.5);
+    put(c, and(glass, R.mask((x, y, i) => Math.abs(U[i] * 0.5 + V[i] - p.glint * 14 - 2.6) < 0.5)), GLASS[5]);
+    paintZone(c, back, SILVER, () => 0.5, 0.5);
+    add(g, glass, [0.5, 0.6, 1.0], 0.08);
+    // the eye that looks out of the glass: violet almond, a pupil that follows the hero
+    const [ex, ey] = F.eyeAt, open = p.eye * (1 - p.fade);
+    if (open > 0.05) {
+      const eye = and(glass, R.mask((x, y) => { const qx = x - ex, qy = y - ey; return Math.abs(qx) <= 4 && Math.abs(qy) <= 2.4 * open * (1 - (qx / 4) ** 2); }));
+      put(c, eye, EYE[1]); add(g, eye, LV, 0.4 * open);
+      const pup = and(eye, R.mask((x, y) => Math.hypot(x - ex + p.look * 1.6, y - ey) < 1.3));
+      put(c, pup, EYE[3]); add(g, pup, LV, 0.9 * open);
+      put(c, and(dilate(eye), glass, not(eye)), GLASS[0]);
+    }
+    R.rims(c, g, m, and(m, not(back)), { topTo: F.cx + 6 });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, GLASS[3], GLASS[5], LIGHT.white, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { hover: Math.round(34 + 3 * s), tilt: 200 + 8 * Math.sin(a - 0.6), squash: 0.82 + 0.18 * Math.cos(a), glint: frac(t * 2) * 2.4 - 1.2, eye: 0.8 + 0.2 * Math.sin(a * 3), look: 0.5 + 0.3 * s });
+  }
+  const POSES = {
+    // test pose: Destello Cortante, it turns its edge to the hero, tips down at it and a cutting glint runs off its point
+    attack: [{ x: -6, hover: 30, tilt: 172, squash: 0.45, eye: 1, look: 1, glint: 0.8 }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { R.star4(c, g, F.tip[0], F.tip[1], 6, VX); R.speedLines(c, g, F.tip[0] - 8, F.tip[1], -1, 0.05, 1, 9, { cols: [GLASS[6], GLASS[4]], light: LIGHT.white, count: 4, spread: 3, len: [8, 14] }); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { cutting_glint: 'attack', refract: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyeAt, body: F.body, claw: F.tip }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: flota y gira despacio, de cara a canto; un reflejo blanco la cruza y el ojo violeta de dentro sigue al héroe.'],
+      attack: ['Destello Cortante (pose de prueba)', 'Se pone de canto, apunta al héroe y un destello cortante sale de su punta.'] },
+    extra: { TESTS: [['destello', 'attack', 0]], SHADOW_RX: 9 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

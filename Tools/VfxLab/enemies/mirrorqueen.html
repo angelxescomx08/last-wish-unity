@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite de la Reina de los Espejos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #b48cff; }</style>
+<div class="page">
+  <header>
+    <h1>La <span>Reina de los Espejos</span></h1>
+    <p class="lede">Jefe de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el vestido de miriñaque de cristal facetado, el corpiño, el abanico de esquirlas que se alza detrás de la cabeza, el rostro pálido, la corona de cristal, las mangas y el espejo de mano— es una sola silueta con un único contorno. Las mangas son lomos curvos con sus anchos escritos en cada fotograma y las esquirlas del cuello se abren según la pose. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 224×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="mirrorqueen-art">
+/* La Reina de los Espejos drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the fan of mirror shards that rises behind her head (how far it opens is written per frame), the far sleeve and
+   its hand, the wide hooped gown of faceted glass, the bodice, the pale face and neck, the crown of crystal points, the
+   near sleeve (a curved spine with its widths, sag and drag) and the hand mirror she holds (a handle and an oval of
+   glass). One outline; nothing is tweened or rotated at play time. Two layers: paint and light (the violet eyes, the
+   glints in the glass, the mirror). 224x124 cells, she stands on the shadow line (row 120) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 224, CH = 124, GROUND = 120, ROOT_X = 150, Z = 1.28;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    gown: ramp(['#141a2e', '#222c48', '#36446a', '#52648e', '#7a8cb4', '#a8b8d8', '#dae4f6']),
+    skin: ramp(['#5e6680', '#8a92ae', '#b8c0d8', '#e0e6f4', '#f8faff']),
+    gold: ramp(['#3a3458', '#5e5890', '#9088c8', '#c8c0f0']),
+    frame: RAMPS.gold
+  };
+  const PRISM = ramp(['#2a1050', '#5a2aa0', '#9a62ff', '#d8c8ff', '#ffffff']), LV = [0.6, 0.45, 1.0];
+  const VX = { core: K.white, col: PRISM[3], edge: PRISM[2], light: LV };
+  const L_ = {}; ['EMPTY', 'FAN', 'SLEEVE_B', 'HAND_B', 'GOWN', 'BODICE', 'SKIN', 'HAIR', 'CROWN', 'SLEEVE', 'HAND', 'FRAME', 'GLASS'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x; bow (px at the head); sway: the hoop swings back (+); fan: the shards behind her open (0..1); eyes; shine: the
+  // mirror's light (0..1); fa / ba: the sleeves OF THIS FRAME (p, w, sag, drag); mir: the mirror's angle (deg, screen,
+  // from the hand along the handle to the glass); flash, fade.
+  const IDLE = { x: 0, bow: 0, sway: 0, fan: 0.5, eyes: 1, shine: 0.3, flash: 0, fade: 0, fa: null, ba: null, mir: [-100] };
+  const WAIST = 28, SH = 42, HC = 50;
+  function figure(p) {
+    const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const fwd = d => p.bow * Math.pow(clamp01(d / (HC + 6)), 1.5);
+    const cxAt = d => gx - fwd(d) * Z;
+    const yAt = d => base - d * Z;
+    const world = (u, d) => [cxAt(d) - u * Z, yAt(d)];
+    // the fan of shards behind the head: long thin points radiating from the nape
+    const nape = world(-1.5, SH + 2), spread = 0.35 + 0.45 * p.fan;
+    [-2, -1, 0, 1, 2].forEach(k => {
+      const ang = -Math.PI / 2 + k * spread * 0.55 + 0.25 - rad(p.bow), len = (17 - Math.abs(k) * 2.5) * Z;
+      R.stroke(lab, L_.FAN, nape[0], nape[1], ang, 0, len, 2.4 - Math.abs(k) * 0.2, 0.4, null);
+    });
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, d = (base - y - 0.5) / Z, u = (cxAt(d) - x - 0.5) / Z;
+      D[i] = d; U[i] = u;
+      if (d < -0.5) continue;
+      let L = lab[i];
+      if (d < WAIST + 1) {
+        const k = Math.pow(clamp01((WAIST - d) / WAIST), 0.55), fe = 3.6 + 12 * k - p.sway * 1.6 * k * k, be = 4.2 + 13 * k + p.sway * 2.4 * k * k;
+        if (u <= fe && u >= -be && d >= 0.5 * Math.abs(Math.sin(u * 0.5))) L = L_.GOWN;
+      }
+      if (d >= WAIST && d < SH + 1) { const q = (d - WAIST) / (SH - WAIST), hw = 3.4 + 2.6 * q; if (Math.abs(u - 0.5) <= hw) L = q > 0.78 && Math.abs(u - 0.8) < 3.2 - (q - 0.78) * 6 ? L_.SKIN : L_.BODICE; }
+      if (d >= SH && d < HC - 3 && Math.abs(u - 0.8) <= 1.6) L = L_.SKIN;
+      const fu = u - 1.3, fd = d - HC;
+      if ((fu / 3.9) ** 2 + (fd / 4.8) ** 2 <= 1) L = L_.SKIN;
+      if ((((u - 0.1) / 4.4) ** 2 + ((fd - 1.4) / 4.8) ** 2 <= 1) && (u < 0.9 || fd > 2.6)) L = L_.HAIR;
+      lab[i] = L;
+    }
+    // the crown: five crystal points on the brow
+    [[-2.6, 3.2], [-0.8, 4.6], [1.0, 5.6], [2.8, 4.6], [4.2, 3.0]].forEach(([u0, h]) => {
+      const s = world(u0, HC + 3.6 - Math.abs(u0 - 1) * 0.2);
+      R.stroke(lab, L_.CROWN, s[0], s[1], -Math.PI / 2 - rad(p.bow) * 0.5, 0, h * Z, 1.3, 0.35, null);
+    });
+    const sleeve = (a, far) => {
+      const P = a.p.map(([u, d]) => world(u, d)), [w0, w1, w2] = a.w;
+      const S = R.spine(P, t => (w0 * (1 - t) * (1 - t) + 2 * w1 * t * (1 - t) + w2 * t * t) * Z, 40);
+      const dw = [-a.drag[0] * Z, -a.drag[1] * Z];
+      S.forEach(s => { const k = s.t ** 3; s.x += dw[0] * k + s.nx * a.sag * s.t * s.t * 0.5 * Z; s.y += dw[1] * k + s.ny * a.sag * s.t * s.t * 0.5 * Z; s.r += a.sag * s.t * s.t * 0.4 * Z; });
+      const e = S[S.length - 1], q = S[S.length - 4], ex = e.x - q.x, ey = e.y - q.y, el = Math.hypot(ex, ey) || 1;
+      R.fillSpine(lab, far ? L_.SLEEVE_B : L_.SLEEVE, S, far ? (i => lab[i] === 0 || lab[i] === L_.FAN) : (i => lab[i] !== L_.SKIN && lab[i] !== L_.HAIR), { T, V });
+      const h = [e.x + ex / el * 1.6 * Z, e.y + ey / el * 1.6 * Z];
+      for (let yy = Math.floor(h[1] - 4); yy <= h[1] + 4; yy++) for (let xx = Math.floor(h[0] - 4); xx <= h[0] + 4; xx++) {
+        const i = idx(xx, yy); if (i >= 0 && Math.hypot((xx + 0.5 - h[0]) / 1.6, (yy + 0.5 - h[1]) / 1.5) <= Z && (far ? (lab[i] === 0 || lab[i] === L_.FAN || lab[i] === L_.SLEEVE_B) : lab[i] !== L_.SKIN)) lab[i] = far ? L_.HAND_B : L_.HAND;
+      }
+      return { hand: h, dir: [ex / el, ey / el] };
+    };
+    const bs = sleeve(p.ba, true);
+    [-0.5, 0, 0.5].forEach(o => R.stroke(lab, L_.HAND_B, bs.hand[0], bs.hand[1], Math.atan2(bs.dir[1], bs.dir[0]) + o, 0.3, 3.2 * Z, 0.7, 0.45, i => lab[i] === 0 || lab[i] === L_.FAN));
+    const fs = sleeve(p.fa, false);
+    // the hand mirror: a short handle in her fist, an oval of glass in a gold frame at its end
+    const ma = rad(p.mir[0]), ux = Math.cos(ma), uy = Math.sin(ma), nx = -uy, ny = ux;
+    R.stroke(lab, L_.FRAME, fs.hand[0] - ux * 1.5, fs.hand[1] - uy * 1.5, ma, 0, 6 * Z, 1.0, 1.1, i => lab[i] !== L_.HAND);
+    const mc = [fs.hand[0] + ux * 10.5 * Z, fs.hand[1] + uy * 10.5 * Z];
+    for (let yy = Math.floor(mc[1] - 10); yy <= mc[1] + 10; yy++) for (let xx = Math.floor(mc[0] - 10); xx <= mc[0] + 10; xx++) {
+      const i = idx(xx, yy); if (i < 0) continue;
+      const qx = (xx + 0.5 - mc[0]) / Z, qy = (yy + 0.5 - mc[1]) / Z, a = qx * ux + qy * uy, b = qx * nx + qy * ny, r = (a / 5.4) ** 2 + (b / 4.2) ** 2;
+      if (r <= 1) { lab[i] = r <= 0.62 ? L_.GLASS : L_.FRAME; T[i] = a; V[i] = b; }
+    }
+    const lost = R.keep(lab, world(0, 14));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 90 - 4 : -99);
+    const fcx = cxAt(HC);
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand: fs.hand, mirror: mc, mdir: [ux, uy],
+      eyes: [[fcx - 4.1 * Z, yAt(HC + 0.4)], [fcx - 1.6 * Z, yAt(HC + 0.4)]], chest: world(1, 36), body: world(0, 20) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, D, U, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const light = i => 0.58 - 0.03 * ((i % CW) + 0.5 - F.gx) / Z - 0.004 * (HC - D[i]) + 0.06 * Math.cos(U[i] * 0.8 + 0.5);
+    const fan = z(L_.FAN), slB = z(L_.SLEEVE_B), hB = z(L_.HAND_B), gown = z(L_.GOWN), bod = z(L_.BODICE), skin = z(L_.SKIN), hair = z(L_.HAIR), crown = z(L_.CROWN), sl = z(L_.SLEEVE), hand = z(L_.HAND), frame = z(L_.FRAME), glass = z(L_.GLASS);
+    paintZone(c, fan, PRISM, i => 0.45 + 0.3 * ((i % CW) % 3 === 0 ? 1 : 0), 0.4); add(g, fan, LV, 0.25);
+    paintZone(c, slB, RAMP.gown, () => 0.3, 0.5);
+    paintZone(c, hB, RAMP.skin, () => 0.35, 0.4);
+    // the gown: big facets of glass, each plane its own light, glints that wander over them
+    const facet = i => Math.floor((U[i] + D[i] * 0.6) / 5) + 2 * Math.floor((U[i] - D[i] * 0.9) / 6);
+    paintZone(c, gown, RAMP.gown, i => light(i) + 0.1 * (((facet(i) % 3) + 3) % 3 - 1) - (D[i] < 2 ? 0.15 : 0), 0.35);
+    const edges = and(gown, R.mask((x, y, i) => frac((U[i] + D[i] * 0.6) / 5) < 0.1 || frac((U[i] - D[i] * 0.9) / 6) < 0.08));
+    put(c, edges, RAMP.gown[5]);
+    const glint = and(gown, R.mask((x, y, i) => Math.abs(frac((U[i] * 0.5 + D[i] * 0.3) / 9 - t * 2) - 0.5) < 0.03));
+    put(c, glint, RAMP.gown[6]); add(g, glint, LIGHT.white, 0.3);
+    paintZone(c, bod, RAMP.gown, i => light(i) + 0.15, 0.4);
+    put(c, and(bod, R.mask((x, y, i) => Math.abs(U[i] - 0.8) < 0.5)), PRISM[2]);
+    paintZone(c, skin, RAMP.skin, i => 0.62 + 0.05 * (U[i] - 1.3) + 0.02 * (D[i] - HC), 0.45);
+    paintZone(c, hair, RAMP.gold, i => 0.35 + 0.15 * Math.sin(U[i] * 2 + D[i]), 0.45);
+    paintZone(c, crown, PRISM, () => 0.7, 0.4); add(g, crown, LV, 0.4);
+    paintZone(c, sl, RAMP.gown, i => 0.7 - 0.12 * T[i] - 0.3 * V[i], 0.5);
+    put(c, and(or(gown, bod), or(nb(sl, 1, 0), nb(sl, -1, 0), nb(sl, 0, -1))), K.ink);
+    paintZone(c, hand, RAMP.skin, () => 0.6, 0.45);
+    paintZone(c, frame, RAMP.frame, () => 0.65, 0.5);
+    paintZone(c, glass, RAMP.gown, i => 0.7 + 0.2 * Math.sin(T[i] * 0.6 - V[i] * 0.9), 0.4);
+    const sweep = and(glass, R.mask((x, y, i) => Math.abs(T[i] * 0.6 + V[i] - (frac(t * 2) * 12 - 6)) < 1.0));
+    put(c, sweep, K.white); add(g, glass, LV, 0.25 + 0.7 * p.shine); add(g, sweep, LIGHT.white, 0.5);
+    const fig = and(m, not(skin), not(hand), not(slB), not(hB), not(fan), not(crown), not(frame), not(glass));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4, col: PRISM[3] });
+    const ek = p.eyes * (1 - p.fade);
+    F.eyes.forEach(([ex, ey], k) => {
+      const i = idx(ex, ey); if (i < 0 || lab[i] !== L_.SKIN) return;
+      putPx(c, ex, ey, ek > 0.05 ? (ek > 1.4 ? PRISM[4] : PRISM[3]) : K.ink); putPx(c, ex - 1, ey, PRISM[1]); if (ek > 0.02) addPx(g, ex, ey, LV, 0.9 * ek * (k ? 0.7 : 1));
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, PRISM[1], PRISM[2], LV, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
+  IDLE.fa = SL([[3, SH - 1], [5, SH - 8], [8, SH - 11], [10, SH - 10]], [2.6, 2.2, 3.0]);
+  IDLE.ba = SL([[-2, SH - 1], [-6, SH - 4], [-8, SH - 1], [-8, SH + 3]], [2.4, 2.2, 2.8]);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { bow: 0.5 * s, sway: 0.25 * Math.sin(a - 1), fan: 0.5 + 0.15 * Math.sin(a - 0.5), eyes: 1 + 0.2 * Math.sin(a * 3), shine: 0.35 + 0.25 * Math.sin(a * 2),
+      fa: SL([[3, SH - 1], [5, SH - 8], [8, SH - 11 + 0.5 * s], [10, SH - 10 + 0.7 * s]], [2.6, 2.2, 3.0], 1, [0, -0.4 * Math.sin(a - 0.8)]), mir: [-100 + 4 * s] });
+  }
+  const POSES = {
+    // test pose: Rayo Especular, she holds the mirror out at the hero, the shards behind her flare open, and it fires
+    attack: [{ x: -2, bow: 3, sway: -0.6, fan: 1, eyes: 1.8, shine: 1, fa: SL([[3, SH - 1], [8, SH - 1], [12, SH], [16, SH + 1]], [2.5, 2.1, 2.8], 0.4, [-1.5, 0.6]),
+      ba: SL([[-2, SH - 1], [-6, SH - 2], [-9, SH + 2], [-10, SH + 6]], [2.4, 2.2, 2.8]), mir: [-160] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') {
+      const [mx, my] = F.mirror;
+      for (let x = Math.floor(mx - 5); x > 3; x--) for (let j = -1; j <= 1; j++) { const k = 1 - (mx - x) / (mx + 8); putPx(c, x + 0.5, my + j, j === 0 ? K.white : PRISM[3], k * 1.4); addPx(g, x + 0.5, my + j, LV, 0.5 * k); }
+      R.star4(c, g, mx - 4, my, 7, VX);
+    }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { prism_cut: 'attack', mirror_ray: 'ray', shatter: 'shatter', cursed_mirror: 'mirror', prism_glow: 'cast', thousand_reflections: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.mirror }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: erguida con el espejo en alto; los destellos corren por las facetas del vestido, el abanico de esquirlas respira y el espejo brilla.'],
+      attack: ['Rayo Especular (pose de prueba)', 'Tiende el espejo hacia el héroe, el abanico de esquirlas se abre y del cristal sale un rayo de luz violeta.'] },
+    extra: { TESTS: [['rayo', 'attack', 0]], SHADOW_RX: 22 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

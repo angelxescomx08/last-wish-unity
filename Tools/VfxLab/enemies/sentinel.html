@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Centinela Rúnico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #58dcff; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Centinela Rúnico</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —las piernas de pilar, el torso de sillares con la runa del pecho, las hombreras, la cabeza de bloque con su rendija de luz y los dos brazos de piedra con sus puños— es una sola silueta con un único contorno. Los brazos son lomos curvos con su grosor escrito en cada fotograma y las runas corren a lo largo de ellos. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 160×116 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="sentinel-art">
+/* El Centinela Rúnico drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the far arm and leg, the near leg, the stone belt, the torso of dressed blocks with its chest rune, the two
+   pauldrons, the block head with its slit, and the near arm (a curved spine with its widths written for the frame) with
+   its fist. One outline; nothing is tweened or rotated at play time. Two layers: paint and light (the runes, the slit).
+   160x116 cells, it stands on the shadow line (row 112) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 160, CH = 116, GROUND = 112, ROOT_X = 104, Z = 1.2;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const STONE = ramp(['#14161d', '#21242e', '#30343f', '#424754', '#575d6b', '#717888', '#959cab']);
+  const RUNE = RAMPS.cyan, LR = LIGHT.cyan;
+  const RX = { core: K.white, col: RUNE[3], edge: RUNE[2], light: LR };
+  const L_ = {}; ['EMPTY', 'ARM_B', 'FIST_B', 'LEG_B', 'LEG', 'BELT', 'TORSO', 'PAUL_B', 'HEAD', 'PAUL', 'ARM', 'FIST'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y; lean (deg, + forward); hd [da, db]; fa / ba: the arms OF THIS FRAME, elbow e and fist f [u, d] from the shoulder
+  // (u towards the hero, d down) and the swell of the forearm sw; legs [near, far]: [step, knee]; rune: how bright the
+  // runes burn (0..1); eyes; flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 3, hd: [0, 0], fa: { e: [3, 12], f: [5, 24], sw: 0 }, ba: { e: [-2, 12], f: [-1, 24], sw: 0 }, legs: [[7, 1], [-6, 0]], rune: 0.5, eyes: 1, flash: 0, fade: 0 };
+  const HIP = 26, SH = 50, HC = 59;
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0;
+    const arm = (a, near) => {
+      const sh = toPx(near ? 8 : -8, SH - 3), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      const S = R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], fi[0], 0.3), lerp(el[1], fi[1], 0.3)], fi], t => (t < 0.5 ? lerp(4.6, 3.6, t * 2) : lerp(3.6, 4.6 + a.sw, (t - 0.5) * 2)) * Z, 36);
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, S, near ? null : empty, { T, V });
+      const dir = [fi[0] - el[0], fi[1] - el[1]], dl = Math.hypot(dir[0], dir[1]) || 1, fc = [fi[0] + dir[0] / dl * 3 * Z, fi[1] + dir[1] / dl * 3 * Z];
+      for (let y = Math.floor(fc[1] - 8); y <= fc[1] + 8; y++) for (let x = Math.floor(fc[0] - 8); x <= fc[0] + 8; x++) {
+        const i = idx(x, y); if (i < 0 || y >= GROUND) continue;
+        const qx = Math.abs(x + 0.5 - fc[0]) / (5.2 * Z), qy = Math.abs(y + 0.5 - fc[1]) / (4.8 * Z);
+        if (qx ** 3 + qy ** 3 <= 1 && (near || empty(i))) lab[i] = near ? L_.FIST : L_.FIST_B;
+      }
+      return fc;
+    };
+    const bf = arm(p.ba, false);
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 4.5 : -4.5, HIP - 3), foot = [gx - step * Z, GROUND - 3 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([hip, kn, kn, foot], 4.6 * Z, 36), near ? null : empty, { T, V });
+      for (let y = Math.floor(foot[1] - 4); y < GROUND; y++) for (let x = Math.floor(foot[0] - 9 * Z); x <= foot[0] + 5 * Z; x++) {
+        const i = idx(x, y); if (i >= 0 && (near || empty(i))) lab[i] = near ? L_.LEG : L_.LEG_B;
+      }
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      if (b > HIP - 6 && b <= HIP + 1 && Math.abs(a) <= 8.5) L = L_.BELT;
+      if (b > HIP && b <= SH + 1) {
+        const k = (b - HIP) / (SH - HIP), hw = 7.6 + 5.6 * k - Math.max(0, b - (SH - 2)) * 1.4;
+        if (Math.abs(a) <= hw) L = L_.TORSO;
+      }
+      for (const [pa, near] of [[-10, false], [10, true]]) {
+        const qa = Math.abs(a - pa) / 5.6, qb = Math.abs(b - SH + 1) / 4.8;
+        if (qa ** 3 + qb ** 3 <= 1 && (near || L === 0 || L === L_.ARM_B || L === L_.FIST_B)) L = near ? L_.PAUL : (L === L_.TORSO ? L : L_.PAUL_B);
+      }
+      const ha = a - 1 - p.hd[0], hb = b - HC + p.hd[1];
+      if (Math.abs(ha) <= 5.4 - Math.max(0, hb - 4.5) * 1.3 && hb > -8 && hb < 6.5) L = L_.HEAD;
+      lab[i] = L;
+    }
+    const ff = arm(p.fa, true);
+    const lost = R.keep(lab, toPx(0, HIP + 10));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 90 - 4 : -99);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, fist: ff, backFist: bf,
+      slit: [toPx(1.5 + p.hd[0], HC + 1.2 - p.hd[1]), toPx(5.8 + p.hd[0], HC + 1.2 - p.hd[1])], chest: toPx(2, SH - 10), body: toPx(0, HIP + 10) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const back = z(L_.ARM_B, L_.FIST_B, L_.LEG_B, L_.PAUL_B), leg = z(L_.LEG), belt = z(L_.BELT), torso = z(L_.TORSO), head = z(L_.HEAD), paul = z(L_.PAUL), arm = z(L_.ARM), fist = z(L_.FIST);
+    const ashlar = i => frac(DB[i] / 6.5) < 0.13 || frac((DA[i] + 4 * (Math.floor(DB[i] / 6.5) % 2)) / 8) < 0.09;
+    const lit = i => 0.56 + 0.03 * DA[i] + 0.006 * (DB[i] - 40) + 0.12 * (vnoise(DA[i] * 0.35, DB[i] * 0.35) - 0.5);
+    paintZone(c, back, STONE, i => 0.24 + 0.08 * (vnoise(i % CW * 0.3, (i / CW | 0) * 0.3) - 0.5), 0.5);
+    paintZone(c, leg, STONE, i => 0.5 - 0.25 * V[i], 0.55);
+    paintZone(c, belt, STONE, i => lit(i) - 0.12, 0.5);
+    put(c, and(belt, R.mask((x, y, i) => frac(DA[i] / 4) < 0.18)), STONE[1]);
+    paintZone(c, torso, STONE, i => lit(i) - (ashlar(i) ? 0.3 : 0), 0.5);
+    paintZone(c, paul, STONE, i => lit(i) + 0.1, 0.5);
+    put(c, and(paul, not(up(paul))), STONE[6]);
+    paintZone(c, head, STONE, i => lit(i) + 0.05, 0.5);
+    put(c, and(head, R.mask((x, y, i) => Math.abs(DB[i] - HC - 1.2 + p.hd[1]) < 0.7 && DA[i] - p.hd[0] > 1)), K.ink);   // the brow
+    paintZone(c, arm, STONE, i => 0.66 - 0.28 * V[i] - (frac(T[i] * 3.2) < 0.08 ? 0.3 : 0), 0.55);
+    paintZone(c, fist, STONE, i => lit(i) + 0.05, 0.5);
+    put(c, and(fist, R.mask((x, y, i) => frac(DB[i] / 2.6) < 0.18 && B[i] < 0.6)), STONE[2]);
+    put(c, and(or(torso, belt, paul), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    // the runes: a glyph on the chest, a line down each arm, the knuckles
+    const k = 0.4 + 0.6 * p.rune, pulse = 0.75 + 0.25 * Math.sin(t * 2 * Math.PI * 2);
+    const glyph = and(torso, R.mask((x, y, i) => { const da = DA[i] - 2, db = DB[i] - (SH - 11), r = Math.hypot(da, db); return Math.abs(r - 3.6) < 0.55 || (Math.abs(da) < 0.5 && Math.abs(db) < 5.5) || (Math.abs(db + 1.5) < 0.5 && Math.abs(da) < 2.2); }));
+    const armRune = and(arm, R.mask((x, y, i) => Math.abs(V[i] + 0.2) < 0.22 && T[i] > 0.15 && T[i] < 0.9 && frac(T[i] * 5) < 0.7));
+    const knuck = and(fist, R.mask((x, y, i) => Math.abs(DB[i] - Math.round(DB[i])) < 0.2 && B[i] < 0.25));
+    for (const rm of [glyph, armRune, knuck]) { put(c, rm, RUNE[3], k); add(g, rm, LR, 0.5 * k * pulse); }
+    const fig = and(m, not(back));
+    R.rims(c, g, m, fig, { topTo: F.gx + 6 });
+    const ek = p.eyes * (1 - p.fade);
+    const [s0, s1] = F.slit;
+    for (const [qx, qy] of R.line(s0[0], s0[1], s1[0], s1[1])) {
+      const i = idx(qx, qy); if (i < 0 || !m[i]) continue;
+      putPx(c, qx + 0.5, qy + 0.5, ek > 0.05 ? RUNE[4] : K.ink); if (ek > 0.02) addPx(g, qx + 0.5, qy + 0.5, LR, 1.0 * ek);
+    }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, RUNE[1], RUNE[2], LR, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f, sw = 0) => ({ e, f, sw });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 3 + s, hd: [0, 0.4 * s], rune: 0.5 + 0.3 * Math.sin(a * 2), fa: A([3, 12], [5 + 0.5 * s, 24 - 0.5 * s]), ba: A([-2, 12], [-1, 24 - 0.5 * s]) });
+  }
+  const POSES = {
+    // test pose: Mazo Rúnico, it heaves both fists up over its head, runes blazing, before slamming them down
+    attack: [{ y: 0, lean: -6, hd: [0, -1], fa: A([2, -13], [-1, -25], 0.6), ba: A([0, -13], [4, -24], 0.6), legs: [[10, 2], [-7, 0]], rune: 1, eyes: 1.6 }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { R.star4(c, g, F.fist[0], F.fist[1] - 5, 6, RX); R.ring(c, g, F.fist[0], F.fist[1], 10, 0.7, 6); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { rune_maul: 'attack', rune_burst: 'burst', ward_rune: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.slit[0], body: F.body, claw: F.fist }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: de guardia con los puños colgando; la piedra respira un píxel y las runas laten del pecho a los nudillos.'],
+      attack: ['Mazo Rúnico (pose de prueba)', 'Alza los dos puños por encima de la cabeza con las runas al rojo blanco antes de descargarlos.'] },
+    extra: { TESTS: [['mazo', 'attack', 0]], SHADOW_RX: 18 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>
