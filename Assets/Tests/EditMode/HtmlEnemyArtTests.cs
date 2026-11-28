@@ -276,6 +276,35 @@ namespace LastWish.Tests
                 Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3, 6 }, ["wail"] = new[] { 4, 7 }, ["last"] = new[] { 7 } },
                 Moves = new Dictionary<string, string> { ["requiem"] = "attack", ["banshee"] = "attack", ["wail"] = "wail", ["last_wail"] = "last", ["lament"] = "cast", ["curse"] = "cast", ["soul_drain"] = "cast", ["vengeance"] = "cast" },
             };
+            // the floor-2 enemies, redrawn on the kit (their spawn and boss/elite keys kept)
+            yield return new Spec
+            {
+                Name = "Esquirla de Espejo", Id = "shard", CellW = 128, CellH = 100, AnchorX = 84, AnchorY = 96,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false), ("spawn", 10, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 } },
+                Moves = new Dictionary<string, string> { ["cutting_glint"] = "attack", ["refract"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Ilusión", Id = "illusion", CellW = 128, CellH = 100, AnchorX = 84, AnchorY = 96,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false), ("spawn", 10, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 } },
+                Moves = new Dictionary<string, string> { ["phantom_strike"] = "attack", ["blink"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Esqueleto Alzado", Id = "skeleton", CellW = 128, CellH = 100, AnchorX = 84, AnchorY = 96,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("bash", 10, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false), ("spawn", 10, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["bash"] = new[] { 4 } },
+                Moves = new Dictionary<string, string> { ["rusty_slash"] = "attack", ["shield_bash"] = "bash", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Fanático del Abismo", Id = "zealot", CellW = 144, CellH = 108, AnchorX = 92, AnchorY = 104,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("slash", 11, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false), ("spawn", 10, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["slash"] = new[] { 3, 6 } },
+                Moves = new Dictionary<string, string> { ["ritual_dagger"] = "attack", ["blood_slash"] = "slash", ["dark_rite"] = "cast", ["vengeance"] = "cast" },
+            };
         }
 
         private sealed class Recorder : IRenderBackend

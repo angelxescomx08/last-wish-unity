@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Esquirla de Espejo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -48,7 +47,9 @@
     R.fillRegion(lab, L_.GLASS, poly, null, (i, x, y) => { const qx = (x - cx) / S, qy = (y - cy) / S; U[i] = qx * ux + qy * uy; Vv[i] = (qx * nx + qy * ny) / Math.max(0.3, p.squash); });
     // the silvered back shows along the lower edge as it turns
     for (let i = 0; i < N; i++) if (lab[i] && Vv[i] > 4.2 - 2.2 * (1 - p.squash) - 0.25 * Math.abs(U[i]) * 0) lab[i] = L_.BACK;
-    const lost = R.keep(lab, [cx, cy]);
+    let seed = [cx, cy];   // rising out of the floor its centre may still be under it: seed on the lowest pixel above the floor
+    if (cy >= GROUND - 1) for (let y = GROUND - 1, found = false; y > 0 && !found; y--) for (let x = 0; x < CW; x++) if (lab[y * CW + x]) { seed = [x + 0.5, y + 0.5]; found = true; break; }
+    const lost = R.keep(lab, seed);
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 70 - p.hover + 10 : -99);
     const tip = [cx + ux * 16 * S, cy + uy * 16 * S];
     return { p, lab, lab0, U, V: Vv, cx, cy, lost, tip, ux, uy, eyeAt: [cx - 2 * ux * S, cy - 2 * uy * S], chest: [cx, cy], body: [cx, cy + 2] };
@@ -91,22 +92,111 @@
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { hover: Math.round(34 + 3 * s), tilt: 200 + 8 * Math.sin(a - 0.6), squash: 0.82 + 0.18 * Math.cos(a), glint: frac(t * 2) * 2.4 - 1.2, eye: 0.8 + 0.2 * Math.sin(a * 3), look: 0.5 + 0.3 * s });
   }
+  // Every action frame is its own drawing: where it floats, its tilt, how far it has turned edge-on, the eye and the glint.
   const POSES = {
-    // test pose: Destello Cortante, it turns its edge to the hero, tips down at it and a cutting glint runs off its point
-    attack: [{ x: -6, hover: 30, tilt: 172, squash: 0.45, eye: 1, look: 1, glint: 0.8 }]
+    // Destello Cortante: it rises and turns its edge to the hero, draws back, darts in point first on frame 4 and drifts back
+    attack: [
+      { hover: 36, tilt: 206, squash: 0.7, eye: 0.9, look: 0.8, glint: -0.6 },
+      { x: 3, hover: 38, tilt: 222, squash: 0.5, eye: 1, look: 1, glint: -0.2 },
+      { x: 5, hover: 37, tilt: 226, squash: 0.4, eye: 1, look: 1, glint: 0.1 },
+      { x: -8, hover: 33, tilt: 182, squash: 0.35, eye: 1, look: 1, glint: 0.5 },
+      { x: -17, hover: 31, tilt: 172, squash: 0.32, eye: 1, look: 1, glint: 0.9 },
+      { x: -16, hover: 31, tilt: 174, squash: 0.38, eye: 0.9, look: 1, glint: 1.1 },
+      { x: -10, hover: 33, tilt: 186, squash: 0.55, eye: 0.85, look: 0.8, glint: 1.2 },
+      { x: -5, hover: 34, tilt: 194, squash: 0.7, eye: 0.8, look: 0.6, glint: -1.0 },
+      { x: -2, hover: 34, tilt: 198, squash: 0.85, eye: 0.8, look: 0.5, glint: -1.1 }
+    ],
+    // Refractar: it spins on its long axis twice (face, edge, face), its eye opening wide, and splits the light into colours
+    cast: [
+      { hover: 35, tilt: 204, squash: 0.8, eye: 1, glint: -0.8 },
+      { hover: 37, tilt: 214, squash: 0.45, eye: 1.1, glint: -0.4 },
+      { hover: 39, tilt: 226, squash: 0.22, eye: 1.1, glint: 0 },
+      { hover: 40, tilt: 238, squash: 0.5, eye: 1.2, glint: 0.4 },
+      { hover: 41, tilt: 250, squash: 0.95, eye: 1.3, glint: 0.8 },
+      { hover: 41, tilt: 262, squash: 0.55, eye: 1.3, glint: 1.1 },
+      { hover: 41, tilt: 274, squash: 0.22, eye: 1.4, glint: -1.1 },
+      { hover: 40, tilt: 262, squash: 0.6, eye: 1.4, glint: -0.7 },
+      { hover: 38, tilt: 240, squash: 1, eye: 1.3, glint: -0.2 },
+      { hover: 36, tilt: 220, squash: 0.95, eye: 1.1, glint: 0.3 },
+      { hover: 35, tilt: 206, squash: 0.85, eye: 0.9, glint: 0.8 }
+    ],
+    // struck: knocked up and back, tipping over, flashing; it rights itself
+    hurt: [
+      { x: 4, hover: 38, tilt: 232, squash: 0.7, eye: 0.3, flash: 0.85, glint: 0.6 },
+      { x: 6, hover: 39, tilt: 238, squash: 0.6, eye: 0.4, flash: 0.4, glint: 0.9 },
+      { x: 5, hover: 37, tilt: 226, squash: 0.7, eye: 0.6, flash: 0.12, glint: 1.2 },
+      { x: 3, hover: 36, tilt: 214, squash: 0.8, eye: 0.7 },
+      { x: 1, hover: 35, tilt: 206, squash: 0.9, eye: 0.8 },
+      { hover: 34, tilt: 202, squash: 0.95, eye: 0.8 }
+    ],
+    // the death: struck, its eye shuts, it tumbles end over end down to the floor and lies there, then the glass fogs
+    // and comes apart from the floor up
+    death: [
+      { x: 4, hover: 38, tilt: 232, squash: 0.7, eye: 0.2, flash: 0.9 },
+      { x: 7, hover: 36, tilt: 262, squash: 0.5, eye: 0, flash: 0.3 },
+      { x: 9, hover: 30, tilt: 300, squash: 0.35, eye: 0 },
+      { x: 10, hover: 22, tilt: 340, squash: 0.5, eye: 0 },
+      { x: 10, hover: 14, tilt: 372, squash: 0.65, eye: 0 },
+      { x: 10, hover: 8, tilt: 358, squash: 0.45, eye: 0 },
+      { x: 10, hover: 7, tilt: 362, squash: 0.4, eye: 0 },
+      { x: 10, hover: 7, tilt: 360, squash: 0.4, eye: 0 }
+    ],
+    // Aparición: it rises out of a crack in the floor point first, turning, and settles into its hover
+    spawn: [
+      { hover: -16, tilt: 270, squash: 0.4, eye: 0 },
+      { hover: -8, tilt: 266, squash: 0.45, eye: 0 },
+      { hover: 2, tilt: 258, squash: 0.55, eye: 0 },
+      { hover: 12, tilt: 246, squash: 0.7, eye: 0.2 },
+      { hover: 22, tilt: 232, squash: 0.85, eye: 0.5 },
+      { hover: 30, tilt: 218, squash: 1, eye: 0.8 },
+      { hover: 35, tilt: 208, squash: 0.95, eye: 1 },
+      { hover: 36, tilt: 204, squash: 0.9, eye: 0.9 },
+      { hover: 35, tilt: 201, squash: 0.85, eye: 0.85 }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false], ['spawn', 10, false]];
+  const STRIKE = 4;
+  const GLASS_SPARK = { hot: GLASS[6], col: GLASS[4], dark: GLASS[2], light: LIGHT.white, gain: 0.7, grav: 0.2 };
+  const BOW = [hex('#ff5a6a'), hex('#ffc44a'), hex('#7af07a'), hex('#5ab4ff'), hex('#b07aff')];
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'spawn') R.hole(c, F.cx, 9, [0.5, 0.9, 1, 1, 0.9, 0.7, 0.5, 0.3, 0.15, 0][f] || 0, { lip: GLASS[2] });
     paint(c, g, F, t);
-    if (name === 'attack') { R.star4(c, g, F.tip[0], F.tip[1], 6, VX); R.speedLines(c, g, F.tip[0] - 8, F.tip[1], -1, 0.05, 1, 9, { cols: [GLASS[6], GLASS[4]], light: LIGHT.white, count: 4, spread: 3, len: [8, 14] }); }
+    if (name === 'attack') {
+      if (f === 3 || f === 4) R.speedLines(c, g, F.cx + 14, F.cy, -1, 0.05, 1, 9 + f, { cols: [GLASS[6], GLASS[4]], light: LIGHT.white, count: 5, spread: 4, len: [8, 14] });
+      if (f === STRIKE) { R.star4(c, g, F.tip[0] - 2, F.tip[1], 7, VX); R.crescent(c, g, F.tip[0] + 6, F.tip[1], 10, Math.PI * 0.75, Math.PI * 1.25, 0, 1, 1, { cols: [GLASS[3], GLASS[5], GLASS[6]], light: LIGHT.white, w: 1.6 }); }
+      if (f === STRIKE + 1) R.star4(c, g, F.tip[0] - 4, F.tip[1], 4, VX);
+      R.sparks(c, g, F.tip[0] - 2, F.tip[1], f - STRIKE + 0.6, 21, 9, 2.2, Math.PI, 0.9, GLASS_SPARK);
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 9) for (let k = 0; k < 5; k++) {
+        const a = (f - 2) * 0.7 + k * 1.26, r = 10 + (f - 2) * 1.6;
+        const x = F.cx + Math.cos(a) * r, y = F.cy + Math.sin(a) * r * 0.7;
+        putPx(c, x, y, BOW[k]); addPx(g, x, y, LIGHT.white, 0.5 * (1 - (f - 2) / 9));
+      }
+      if (f === 4 || f === 8) R.star4(c, g, F.eyeAt[0], F.eyeAt[1], 6, { core: K.white, col: EYE[3], edge: EYE[2], light: LV });
+      if (f >= 5 && f <= 10) R.ring(c, g, F.cx, F.cy, 8 + (f - 5) * 4, 1 - (f - 5) / 6, (8 + (f - 5) * 4) * 0.7, { col: EYE[2], light: LV, gain: 0.6 });
+    } else if (name === 'hurt' || name === 'death') {
+      if (f === 0) R.star4(c, g, F.cx - 6, F.cy, 5, VX);
+      R.sparks(c, g, F.cx, F.cy, f + 0.8, 31, 10, 2.0, -0.4, 1.1, GLASS_SPARK);
+      if (name === 'death' && f >= 5 && f <= 7) R.sparks(c, g, F.cx, GROUND - 3, f - 4.4, 33, 8, 1.6, -Math.PI / 2, 0.9, GLASS_SPARK);
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 35, 8, [F.cx - 20, GROUND - 30, F.cx + 20, GROUND - 2], { cols: [GLASS[5], EYE[3]], lights: [LIGHT.white, LV], gain: 0.4 });
+    } else if (name === 'spawn') {
+      if (f <= 4) R.sparks(c, g, F.cx, GROUND - 2, f + 0.6, 41, 8, 1.8, -Math.PI / 2, 0.8, GLASS_SPARK);
+      if (f === 6) R.star4(c, g, F.eyeAt[0], F.eyeAt[1], 4, { core: K.white, col: EYE[3], edge: EYE[2], light: LV });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { cutting_glint: 'attack', refract: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyeAt, body: F.body, claw: F.tip }; },
+    EVENTS: { attack: { strikes: [STRIKE] } }, META: { moves: { cutting_glint: 'attack', refract: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyeAt, body: F.body, claw: S.tip }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: flota y gira despacio, de cara a canto; un reflejo blanco la cruza y el ojo violeta de dentro sigue al héroe.'],
-      attack: ['Destello Cortante (pose de prueba)', 'Se pone de canto, apunta al héroe y un destello cortante sale de su punta.'] },
-    extra: { TESTS: [['destello', 'attack', 0]], SHADOW_RX: 9 }
+      attack: ['Destello Cortante', 'Sube y se pone de canto, toma impulso hacia atrás y se lanza de punta contra el héroe en el fotograma 5; vuelve flotando.'],
+      cast: ['Refractar', 'Gira dos veces sobre su eje (de cara, de canto, de cara), abre el ojo y separa la luz en colores que giran a su alrededor.'],
+      hurt: ['Daño', 'El golpe la levanta y la inclina hacia atrás con un destello; se endereza.'],
+      death: ['Muerte', 'Se le cierra el ojo, cae dando vueltas hasta el suelo y se queda tendida; el cristal se empaña y se deshace desde el suelo. Termina en un fotograma vacío.'],
+      spawn: ['Aparición', 'Sale de punta por una grieta del suelo, girando, y se queda flotando.'] },
+    extra: { SHADOW_RX: 9 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -982,6 +982,10 @@ def main(argv=None):
     failed = False
     for cls in chosen:
         recipe = cls()
+        if kit.drawn_by_code(recipe.id):
+            if not args.styles:
+                print("%s: drawn by code in Tools/VfxLab/enemies/%s.html (export_enemy_art.py), skipped" % (recipe.id, recipe.id))
+            continue
         sheet, meta, rows = kit.build(recipe)
         problems = kit.validate(recipe, sheet, meta, rows)
         if problems:

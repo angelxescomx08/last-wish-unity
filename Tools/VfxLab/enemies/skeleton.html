@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Esqueleto Alzado</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -36,7 +35,8 @@
   const L_ = {}; ['EMPTY', 'SHIELD', 'ARM_B', 'LEG_B', 'LEG', 'PELVIS', 'SPINE', 'RIBS', 'SKULL', 'JAW', 'ARM', 'SWORD'].forEach((k, i) => { L_[k] = i; });
   // ---------------------------------------------------------------------------------------------- the pose
   // x, y; lean (deg); hd [da, db]; jaw (0..1); fa / ba: elbow e and hand f [u, d] from the shoulder; sword: the blade's
-  // angle (deg, screen); legs [near, far]: [step, knee]; eyes; flash, fade.
+  // angle (deg, screen); shieldFront: the shield swung round in front of the body; legs [near, far]: [step, knee]; eyes;
+  // flash, fade.
   const IDLE = { x: 0, y: 0, lean: 6, hd: [0, 0], jaw: 0.2, fa: { e: [3, 8], f: [8, 12] }, ba: { e: [-3, 8], f: [-4, 14] }, sword: [200], legs: [[5, 2], [-5, 0]], eyes: 1, flash: 0, fade: 0 };
   const HIP = 22, SH = 40, HC = 47;
   function figure(p) {
@@ -57,10 +57,11 @@
     };
     // the shield first, behind everything, on the far hand
     const bsh = toPx(-4, SH - 1), bhand = [bsh[0] - p.ba.f[0] * Z, bsh[1] + p.ba.f[1] * Z];
-    knob(L_.SHIELD, [bhand[0] + 1, bhand[1]], 6.4 * Z, empty);
+    const shc = [bhand[0] + 1, bhand[1]];
+    if (!p.shieldFront) knob(L_.SHIELD, shc, 6.4 * Z, empty);
     arm(p.ba, false);
     const leg = ([step, knee], near) => {
-      const hip = toPx(near ? 2.5 : -2.5, HIP - 1), foot = [gx - step * Z, GROUND - 1.6 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
+      const hip = toPx(near ? 2.5 : -2.5, HIP - 1), foot = [gx - step * Z, GROUND - 1.6 * Z + (p.buried || 0)], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
       const L = near ? L_.LEG : L_.LEG_B, free = near ? null : empty;
       bone(L, hip, kn, kn, 1.35 * Z, free); bone(L, kn, foot, foot, 1.15 * Z, free); knob(L, kn, 1.7 * Z, free);
       R.stroke(lab, L, foot[0] + 1, foot[1], Math.PI, 0, 4.5 * Z, 1.4, 1.0, free, T);
@@ -74,7 +75,7 @@
       if (b > HIP && b < HC - 3 && Math.abs(a + 1.2) <= (frac(b / 1.6) < 0.7 ? 1.0 : 0.6)) L = L_.SPINE;
       if (b > SH - 13 && b < SH - 1) {
         const w = 5.4 * Math.sin(Math.PI * clamp01((b - SH + 14) / 14)) + 0.6;
-        if (frac((b - SH + 13) / 2.4) < 0.42 && a < w - 0.4 && a > -w + 1.2) L = L_.RIBS;
+        if (w > 2.8 && frac((b - SH + 13) / 2.6) < 0.62 && a < w - 0.4 && a > -w + 1.2) L = L_.RIBS;   // every rib reaches the spine
       }
       if (Math.abs(b - SH + 0.4) < 0.8 && Math.abs(a) <= 5.2) L = L_.RIBS;   // the collar bone
       const ha = a - 1.2 - p.hd[0], hb = b - HC + p.hd[1];
@@ -83,16 +84,17 @@
       if (ha > -2.6 && ha < -0.8 && hb <= -1.6 && hb > -4.6 - 1.8 * p.jaw) L = L_.JAW;   // the hinge
       lab[i] = L;
     }
+    if (p.shieldFront) knob(L_.SHIELD, shc, 6.4 * Z, i => lab[i] !== L_.SKULL && lab[i] !== L_.JAW);   // swung round in front of the ribs
     const fa = arm(p.fa, true);
     // the rusty sword: a short grip in the fist, a crossguard and a notched blade
     const sa = rad(p.sword[0]), ux = Math.cos(sa), uy = Math.sin(sa), nx = -uy, ny = ux, h = fa.hand;
     R.stroke(lab, L_.SWORD, h[0], h[1], sa + Math.PI, 0, 3.2 * Z, 0.8, 0.9, i => lab[i] !== L_.ARM);
     const g0 = [h[0] + ux * 1.8 * Z, h[1] + uy * 1.8 * Z];
     for (let s = -2.8; s <= 2.8; s += 0.4) { const i = idx(g0[0] + nx * s * Z, g0[1] + ny * s * Z); if (i >= 0) lab[i] = L_.SWORD; }
-    const tip = R.stroke(lab, L_.SWORD, g0[0], g0[1], sa, 0, 17 * Z, 1.35, 0.55, null, T);
+    const tip = R.stroke(lab, L_.SWORD, g0[0], g0[1], sa, 0, 17 * Z, 1.35, 0.75, null, T);
     const lost = R.keep(lab, toPx(-1.2, HIP + 6));
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 60 - 4 : -99);
-    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand: fa.hand, tip,
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand: fa.hand, tip, shield: shc,
       eyes: [toPx(4.0 + p.hd[0], HC + 0.8 - p.hd[1]), toPx(1.0 + p.hd[0], HC + 0.8 - p.hd[1])], chest: toPx(1, SH - 6), body: toPx(0, HIP + 6) };
   }
   // ---------------------------------------------------------------------------------------------- painting
@@ -139,22 +141,132 @@
     return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 6 + s, hd: [0, 0.4 * s], jaw: 0.2 + 0.3 * Math.max(0, Math.sin(a * 2 + 0.5)), eyes: 1 + 0.3 * Math.sin(a * 3),
       fa: A([3, 8], [8, 12 - 0.6 * s]), sword: [200 + 3 * s] });
   }
+  // Every action frame is its own drawing: the sink and lean of the body, the skull and jaw, both arms (elbow and hand),
+  // the sword's angle, the shield in front or behind, and both legs (step, knee) are written for that frame.
   const POSES = {
-    // test pose: Tajo Oxidado, the sword raised high over its skull before it cuts down at the hero
-    attack: [{ lean: -2, hd: [-0.5, 0.5], jaw: 0.8, fa: A([2, -8], [0, -16]), ba: A([-2, 7], [-6, 10]), sword: [-100], legs: [[8, 2], [-6, 0]], eyes: 1.7 }]
+    // Tajo Oxidado: it winds the sword back over its skull, steps in and cuts down at the hero on frame 4, follows
+    // through and comes back to guard
+    attack: [
+      { lean: 2, jaw: 0.4, fa: A([2, -2], [3, -8]), sword: [-60], eyes: 1.2 },
+      { lean: -2, jaw: 0.8, fa: A([2, -8], [0, -16]), sword: [-100], legs: [[8, 2], [-6, 0]], eyes: 1.4 },
+      { lean: -4, hd: [0, -0.5], jaw: 0.9, fa: A([1, -9], [-3, -15]), sword: [-150], legs: [[8, 2], [-6, 0]], eyes: 1.6 },
+      { x: -3, lean: 8, jaw: 1, fa: A([4, -6], [9, -10]), sword: [-40], legs: [[10, 3], [-7, 0]], eyes: 1.8 },
+      { x: -5, lean: 14, hd: [-0.5, 1], jaw: 1, fa: A([6, 2], [13, 6]), sword: [160], legs: [[12, 3], [-7, 0]], eyes: 1.9 },
+      { x: -5, lean: 15, hd: [-0.5, 1], jaw: 0.8, fa: A([6, 4], [12, 9]), sword: [135], legs: [[12, 3], [-7, 0]], eyes: 1.7 },
+      { x: -3, lean: 11, jaw: 0.6, fa: A([5, 6], [10, 11]), sword: [125], legs: [[10, 3], [-6, 0]], eyes: 1.4 },
+      { x: -2, lean: 8, jaw: 0.4, fa: A([4, 7], [9, 12]), sword: [155], legs: [[8, 2], [-6, 0]], eyes: 1.2 },
+      { x: -1, lean: 7, jaw: 0.3, fa: A([3, 8], [8, 12]), sword: [188], eyes: 1.1 }
+    ],
+    // Golpe de Escudo: it draws the round shield back, swings it round in front of its ribs and slams it into the hero on
+    // frame 4, then lets it drop back behind
+    bash: [
+      { lean: 4, ba: A([-4, 6], [-7, 9]), jaw: 0.4, eyes: 1.2 },
+      { lean: -2, ba: A([-5, 4], [-9, 6]), jaw: 0.6, legs: [[6, 2], [-6, 0]], eyes: 1.4 },
+      { x: -2, lean: 6, ba: A([-1, 5], [3, 8]), shieldFront: true, jaw: 0.8, legs: [[8, 2], [-6, 0]], eyes: 1.6 },
+      { x: -5, lean: 12, ba: A([3, 4], [9, 6]), shieldFront: true, jaw: 1, fa: A([2, 8], [4, 12]), legs: [[11, 3], [-7, 0]], eyes: 1.8 },
+      { x: -7, lean: 15, ba: A([5, 3], [13, 4]), shieldFront: true, jaw: 1, fa: A([1, 8], [2, 12]), legs: [[12, 3], [-7, 0]], eyes: 1.9 },
+      { x: -7, lean: 14, ba: A([5, 4], [12, 5]), shieldFront: true, jaw: 0.8, fa: A([1, 8], [2, 12]), legs: [[12, 3], [-7, 0]], eyes: 1.7 },
+      { x: -4, lean: 10, ba: A([2, 6], [6, 9]), shieldFront: true, jaw: 0.6, fa: A([2, 8], [5, 12]), legs: [[9, 2], [-6, 0]], eyes: 1.4 },
+      { x: -2, lean: 8, ba: A([-1, 7], [-1, 12]), jaw: 0.4, legs: [[7, 2], [-5, 0]], eyes: 1.2 },
+      { x: -1, lean: 7, ba: A([-2, 8], [-3, 13]), jaw: 0.3, eyes: 1.1 }
+    ],
+    // Venganza: its bones rattle, the jaw clacking, then it throws its arms up with the sword aloft and the green fire
+    // blazes in its sockets and ribs
+    cast: [
+      { jaw: 0.5, eyes: 1.2 },
+      { x: 1, hd: [0.5, 0], jaw: 1, eyes: 1.5, lean: 5 },
+      { x: -1, hd: [-0.5, 0.5], jaw: 0.1, eyes: 1.6, lean: 7 },
+      { x: 1, hd: [0.5, 0], jaw: 1, eyes: 1.7, lean: 5 },
+      { y: -1, lean: -2, hd: [0, -1], jaw: 0.9, fa: A([2, -6], [1, -13]), ba: A([-3, -2], [-5, -6]), sword: [-95], eyes: 2 },
+      { y: -1, lean: -4, hd: [0, -1.5], jaw: 1, fa: A([2, -7], [0, -14]), ba: A([-3, -3], [-6, -7]), sword: [-92], eyes: 2.2 },
+      { y: -1, lean: -4, hd: [0, -1.5], jaw: 0.6, fa: A([2, -7], [0, -14]), ba: A([-3, -3], [-6, -7]), sword: [-94], eyes: 2.2 },
+      { y: -1, lean: -3, hd: [0, -1], jaw: 1, fa: A([2, -6], [1, -13]), ba: A([-3, -2], [-5, -6]), sword: [-96], eyes: 2 },
+      { lean: 2, jaw: 0.6, fa: A([3, 0], [6, -2]), ba: A([-3, 4], [-4, 8]), sword: [-30], eyes: 1.6 },
+      { lean: 5, jaw: 0.4, fa: A([3, 6], [8, 9]), sword: [150], eyes: 1.3 },
+      { lean: 6, jaw: 0.3, fa: A([3, 8], [8, 12]), sword: [192], eyes: 1.1 }
+    ],
+    // struck: the bones jolt back with a flash and the jaw drops; it settles back into guard
+    hurt: [
+      { x: 3, lean: -3, hd: [1, -1], jaw: 0.8, fa: A([3, 7], [7, 10]), sword: [210], flash: 0.85, eyes: 1.3, legs: [[4, 2], [-7, 0]] },
+      { x: 4, lean: -2, hd: [1, -0.5], jaw: 0.7, fa: A([3, 7], [7, 10]), sword: [208], flash: 0.4, eyes: 1.2, legs: [[4, 2], [-7, 0]] },
+      { x: 3, lean: 2, jaw: 0.5, sword: [204], flash: 0.12 },
+      { x: 2, lean: 4, jaw: 0.4 },
+      { x: 1, lean: 5, jaw: 0.3 },
+      { x: 0.5, lean: 6, jaw: 0.2 }
+    ],
+    // the death: struck, it reels, the sword drops from its hand, its knees fold and the bones collapse in a heap; the
+    // green fire goes out and the heap crumbles from the floor up
+    death: [
+      { x: 3, lean: -3, hd: [1, -1], jaw: 0.8, flash: 0.9, eyes: 1.4, legs: [[4, 2], [-7, 0]] },
+      { x: 4, lean: -6, hd: [1, -1.5], jaw: 1, flash: 0.3, eyes: 0.9, fa: A([3, 9], [5, 14]), sword: [110], legs: [[4, 2], [-7, 0]] },
+      { x: 4, y: 4, lean: 0, hd: [0.5, 0], jaw: 1, eyes: 0.7, fa: A([3, 10], [4, 16]), sword: [95], legs: [[6, 6], [-4, 5]] },
+      { x: 4, y: 10, lean: 10, hd: [0, 1], jaw: 0.9, eyes: 0.5, fa: A([4, 10], [5, 16]), ba: A([-3, 9], [-3, 15]), sword: [92], legs: [[8, 10], [-3, 9]] },
+      { x: 4, y: 16, lean: 20, hd: [0, 1.5], jaw: 0.8, eyes: 0.3, fa: A([5, 10], [7, 15]), ba: A([-3, 9], [-2, 14]), sword: [90], legs: [[9, 13], [-2, 12]] },
+      { x: 4, y: 20, lean: 30, hd: [0, 2], jaw: 0.7, eyes: 0.2, fa: A([6, 8], [10, 12]), ba: A([-3, 8], [-1, 12]), sword: [90], legs: [[10, 14], [-2, 13]] },
+      { x: 4, y: 22, lean: 38, hd: [0, 2], jaw: 0.6, eyes: 0.1, fa: A([7, 6], [12, 9]), ba: A([-3, 7], [0, 10]), sword: [90], legs: [[10, 14], [-2, 13]] },
+      { x: 4, y: 22, lean: 40, hd: [0, 2], jaw: 0.6, eyes: 0, fa: A([7, 6], [12, 9]), ba: A([-3, 7], [0, 10]), sword: [90], legs: [[10, 14], [-2, 13]] }
+    ],
+    // Aparición: it claws its way up out of the floor, skull and the sword arm first, and stands into its guard
+    spawn: [
+      { y: 54, buried: 54, lean: 4, hd: [0, -1], jaw: 0.8, fa: A([2, -8], [1, -16]), sword: [-80], eyes: 0.6 },
+      { y: 45, buried: 45, lean: 6, hd: [0, -1], jaw: 0.6, fa: A([3, -7], [3, -14]), sword: [-70], eyes: 0.8 },
+      { y: 36, buried: 36, lean: 10, jaw: 0.8, fa: A([4, -4], [7, -9]), sword: [-50], eyes: 1 },
+      { y: 27, buried: 27, lean: 14, jaw: 0.6, fa: A([5, 0], [10, -2]), sword: [-20], eyes: 1.2 },
+      { y: 19, buried: 19, lean: 16, jaw: 0.8, fa: A([5, 4], [10, 5]), sword: [200], legs: [[6, 6], [-5, 5]], eyes: 1.4 },
+      { y: 12, buried: 12, lean: 14, jaw: 0.5, fa: A([4, 6], [9, 9]), sword: [200], legs: [[6, 5], [-5, 4]], eyes: 1.5 },
+      { y: 6, buried: 6, lean: 10, jaw: 0.6, fa: A([3, 7], [8, 11]), sword: [200], legs: [[5, 4], [-5, 2]], eyes: 1.4 },
+      { y: 2, buried: 2, lean: 7, jaw: 0.3, fa: A([3, 8], [8, 12]), sword: [200], eyes: 1.2 },
+      { y: 1, buried: 1, lean: 6, jaw: 0.2, eyes: 1.1 }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['bash', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false], ['spawn', 10, false]];
+  const STRIKE = 4;
+  const SPARK = { hot: K.steel4, col: K.steel3, dark: K.steel2, light: LIGHT.white, gain: 0.5 };
+  const BONE_BITS = { hot: BONE[4], col: BONE[3], dark: BONE[1], light: LG, gain: 0, grav: 0.25, life: 8, solid: [BONE[2], BONE[4]] };
+  const DUST = { lo: K.dust0, hi: K.dust1, rise: 0.5, spread: 12 };
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'spawn') R.hole(c, F.gx - 2, 14, [1, 1, 1, 1, 0.9, 0.7, 0.5, 0.3, 0.15, 0][f] || 0, { lip: K.dust1 });
     paint(c, g, F, t);
-    if (name === 'attack') R.star4(c, g, F.tip[0], F.tip[1], 4, { core: K.white, col: K.steel3, edge: K.steel2, light: LIGHT.white });
+    if (name === 'attack') {
+      if (f === 3) R.speedLines(c, g, F.tip[0], F.tip[1], -0.7, 0.7, 1, 11, { cols: [K.steel3, K.steel2], light: LIGHT.white, count: 4, spread: 5, len: [6, 10] });
+      const S = figure(withP(IDLE, POSES.attack[STRIKE]));
+      if (f === STRIKE) { R.crescent(c, g, S.hand[0], S.hand[1], 15, -Math.PI * 0.35, Math.PI * 0.85, 0, 1, 1, { cols: [K.steel2, K.steel3, K.steel4], light: LIGHT.white, w: 1.8 }); R.star4(c, g, S.tip[0], S.tip[1], 5, { core: K.white, col: K.steel3, edge: K.steel2, light: LIGHT.white }); }
+      R.sparks(c, g, S.tip[0], S.tip[1], f - STRIKE + 0.6, 21, 8, 2.0, Math.PI * 0.8, 0.9, SPARK);
+    } else if (name === 'bash') {
+      const S = figure(withP(IDLE, POSES.bash[STRIKE]));
+      if (f === STRIKE) { R.star4(c, g, S.shield[0] - 8, S.shield[1], 6, { core: K.white, col: RAMP.wood[3], edge: RAMP.wood[2], light: LIGHT.warm }); R.arcs(c, g, S.shield[0] - 8, S.shield[1], 1, { count: 2, cols: [K.steel4, K.steel3, K.steel2], lights: [LIGHT.white, LIGHT.white], speed: 5, life: 4 }); }
+      if (f === STRIKE + 1) R.arcs(c, g, S.shield[0] - 8, S.shield[1], 2, { count: 2, cols: [K.steel4, K.steel3, K.steel2], lights: [LIGHT.white, LIGHT.white], speed: 5, life: 4 });
+      R.sparks(c, g, S.shield[0] - 8, S.shield[1], f - STRIKE + 0.6, 23, 8, 1.8, Math.PI, 1.0, BONE_BITS);
+    } else if (name === 'cast') {
+      if (f >= 1 && f <= 3) R.sparks(c, g, F.chest[0], F.chest[1], 1.2, 31 + f, 4, 1.2, -Math.PI / 2, 1.4, BONE_BITS);
+      if (f === 4) R.star4(c, g, F.eyes[0][0], F.eyes[0][1], 5, GX);
+      if (f >= 4 && f <= 9) R.motes(c, g, frac((f - 4) / 6), 33, 10, [F.gx - 20, F.gy - 60, F.gx + 16, F.gy - 10], { cols: [SOUL[3], SOUL[4]], lights: [LG, LG], gain: 0.6 });
+      if (f >= 5 && f <= 9) R.ring(c, g, F.gx, GROUND - 2, 10 + (f - 5) * 6, 1 - (f - 5) / 5, (10 + (f - 5) * 6) * 0.2, { col: SOUL[3], light: LG, gain: 0.6, above: true });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, GX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2.0, -0.3, 0.9, BONE_BITS);
+      if (name === 'death' && f >= 3 && f <= 7) R.puffs(c, g, F.gx, GROUND - 2, (f - 2.5), [1, 0.85, 0.65, 0.45, 0.25][f - 3], 61 + f, 6, DUST);
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 71, 8, [F.gx - 20, GROUND - 30, F.gx + 20, GROUND - 2], { cols: [SOUL[3], SOUL[2]], lights: [LG, LG], gain: 0.45 });
+    } else if (name === 'spawn') {
+      if (f <= 5) R.sparks(c, g, F.gx - 2, GROUND - 3, f + 0.6, 81, 8, 1.8, -Math.PI / 2, 0.9, { hot: K.dust1, col: K.dust1, dark: K.dust0, light: LG, gain: 0, grav: 0.22, solid: [K.dust0, K.dust1] });
+      if (f === 6) R.star4(c, g, F.eyes[0][0], F.eyes[0][1], 4, GX);
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { rusty_slash: 'attack', shield_bash: 'bash', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tip }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, bash: { strikes: [STRIKE] } }, META: { moves: { rusty_slash: 'attack', shield_bash: 'bash', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.tip }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: en guardia con la espada oxidada por delante y la rodela atrás; la mandíbula castañetea y el fuego verde de las cuencas parpadea.'],
-      attack: ['Tajo Oxidado (pose de prueba)', 'Alza la espada por encima del cráneo, con la mandíbula abierta, antes de cortar hacia el héroe.'] },
-    extra: { TESTS: [['tajo', 'attack', 0]], SHADOW_RX: 12 }
+      attack: ['Tajo Oxidado', 'Echa la espada atrás por encima del cráneo, da un paso y corta hacia el héroe en el fotograma 5; acompaña el golpe y vuelve a la guardia.'],
+      bash: ['Golpe de Escudo', 'Echa la rodela atrás, la trae por delante de las costillas y la estampa contra el héroe en el fotograma 5; la deja caer otra vez detrás.'],
+      cast: ['Venganza', 'Le castañetean los huesos y la mandíbula; luego alza los brazos con la espada en alto y el fuego verde le arde en las cuencas y entre las costillas.'],
+      hurt: ['Daño', 'Los huesos dan una sacudida hacia atrás con un destello y se le cae la mandíbula; vuelve a la guardia.'],
+      death: ['Muerte', 'Se tambalea, se le cae la espada, se le doblan las rodillas y los huesos se desploman en un montón; se apaga el fuego verde y el montón se deshace desde el suelo. Termina en un fotograma vacío.'],
+      spawn: ['Aparición', 'Sale arañando del suelo, el cráneo y el brazo de la espada primero, y se pone en guardia.'] },
+    extra: { SHADOW_RX: 12 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

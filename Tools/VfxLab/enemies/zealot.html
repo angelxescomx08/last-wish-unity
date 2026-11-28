@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Fanático del Abismo</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -50,7 +49,7 @@
   const HC = 44, HR = 7.4, SH = 34;
   function figure(p) {
     const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
-    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const gx = ROOT_X + p.x, base = GROUND - 1 + Math.round((p.sink || 0) * Z);   // sink: rising out of the floor, or sinking into it
     const fwd = d => p.bow * Math.pow(clamp01(d / (HC + HR)), 1.5);
     const cxAt = d => gx - fwd(d) * Z;
     const yAt = d => base - d * Z;
@@ -168,29 +167,136 @@
   // ---------------------------------------------------------------------------------------------- the frames
   const withP = (p, o) => Object.assign({}, p, o);
   const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
-  const REST = SL([[3, SH - 1], [5, SH - 7], [8, SH - 11], [11, SH - 12]], [3.2, 3.0, 3.8]);
+  const W = [3.2, 3.0, 3.8];
+  const REST = SL([[3, SH - 1], [5, SH - 7], [8, SH - 11], [11, SH - 12]], W);
   IDLE.fa = REST;
   function idlePose(t, f) {
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { bow: 3 + 0.8 * s, sway: 0.3 * Math.sin(a - 1), hood: 0.2 * Math.sin(a - 0.6), eyes: 1 + 0.25 * Math.sin(a * 3), glow: 0.3 + 0.2 * Math.sin(a * 2),
-      fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 11 + 0.4 * s], [11, SH - 12 + 0.6 * s]], [3.2, 3.0, 3.8], 1, [0, -0.4 * Math.sin(a - 0.8)]), dag: [205 + 3 * Math.sin(a - 0.5), 0.3] });
+      fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 11 + 0.4 * s], [11, SH - 12 + 0.6 * s]], W, 1, [0, -0.4 * Math.sin(a - 0.8)]), dag: [205 + 3 * Math.sin(a - 0.5), 0.3] });
   }
+  // Every action frame is its own drawing: the hunch, the hem, the hood's point, the sleeve (four spine points, its
+  // widths, sag and drag) and the dagger's angle and curve are written for that frame.
   const POSES = {
-    // test pose: Daga Ritual, it lunges and drives the curved dagger at the hero (the sleeve stretched in the thrust)
-    attack: [{ x: -3, bow: 8, sway: -0.7, hood: 0.8, eyes: 1.8, glow: 1, fa: SL([[3, SH - 1], [8, SH - 3], [13, SH - 4], [18, SH - 4]], [3.0, 2.5, 3.3], 0.4, [-2, 1.2]), dag: [182, 0.15] }]
+    // Daga Ritual: it draws the dagger back to its hip, lunges and drives it into the hero on frame 4 (the sleeve stretched
+    // in the thrust), holds, and pulls it back
+    attack: [
+      { bow: 4, eyes: 1.2, glow: 0.5, fa: SL([[3, SH - 1], [3, SH - 6], [4, SH - 10], [6, SH - 11]], W), dag: [200, 0.3] },
+      { x: 1, bow: 2, sway: 0.3, eyes: 1.4, glow: 0.7, fa: SL([[3, SH - 1], [1, SH - 5], [0, SH - 8], [1, SH - 10]], W, 1.2, [0.6, 0]), dag: [190, 0.3] },
+      { x: -1, bow: 5, sway: -0.2, eyes: 1.6, glow: 0.8, fa: SL([[3, SH - 1], [5, SH - 4], [8, SH - 6], [11, SH - 7]], [3.1, 2.8, 3.5], 0.7, [-1, 0.5]), dag: [184, 0.2] },
+      { x: -3, bow: 8, sway: -0.6, hood: 0.6, eyes: 1.8, glow: 1, fa: SL([[3, SH - 1], [8, SH - 3], [13, SH - 4], [18, SH - 4]], [3.0, 2.4, 3.2], 0.4, [-2, 1.2]), dag: [182, 0.15] },
+      { x: -4, bow: 9, sway: -0.8, hood: 0.8, eyes: 1.8, glow: 1, fa: SL([[3, SH - 1], [9, SH - 3], [15, SH - 4], [20, SH - 4]], [3.0, 2.5, 3.3], 0.5, [-1, 0.8]), dag: [180, 0.12] },
+      { x: -4, bow: 9, sway: -0.9, hood: 0.9, eyes: 1.7, glow: 0.9, fa: SL([[3, SH - 1], [9, SH - 3], [15, SH - 4], [20, SH - 4.5]], [3.0, 2.6, 3.5], 0.8, [1, -0.2]), dag: [181, 0.12] },
+      { x: -3, bow: 7, sway: -0.5, hood: 0.6, eyes: 1.5, glow: 0.7, fa: SL([[3, SH - 1], [7, SH - 4], [11, SH - 6], [15, SH - 7]], W, 0.9, [0.8, -0.4]), dag: [188, 0.2] },
+      { x: -2, bow: 5, sway: -0.2, hood: 0.3, eyes: 1.3, glow: 0.5, fa: SL([[3, SH - 1], [6, SH - 6], [9, SH - 9], [13, SH - 10]], W, 1, [0.5, -0.4]), dag: [196, 0.25] },
+      { x: -1, bow: 4, eyes: 1.1, glow: 0.4, fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 10], [11, SH - 11.5]], W), dag: [202, 0.3] }
+    ],
+    // Tajo de Sangre: a rising cut that whips the dagger up across the hero (frame 3), and a falling one straight back
+    // down (frame 6), the abyss light trailing the blade
+    slash: [
+      { bow: 3, eyes: 1.3, glow: 0.6, fa: SL([[3, SH - 1], [4, SH - 8], [6, SH - 13], [8, SH - 15]], W), dag: [150, 0.3] },
+      { x: -1, bow: 5, sway: -0.2, eyes: 1.5, glow: 0.8, fa: SL([[3, SH - 1], [5, SH - 9], [8, SH - 14], [11, SH - 16]], W, 1, [0.5, 0.5]), dag: [140, 0.3] },
+      { x: -3, bow: 7, sway: -0.5, hood: 0.4, eyes: 1.7, glow: 1, fa: SL([[3, SH - 1], [8, SH - 4], [12, SH - 3], [15, SH + 0]], [3.0, 2.4, 3.2], 0.4, [-1.5, -1]), dag: [230, 0.4] },
+      { x: -4, bow: 7, sway: -0.7, hood: 0.6, eyes: 1.8, glow: 1, fa: SL([[3, SH - 1], [7, SH + 1], [10, SH + 5], [11, SH + 9]], [3.0, 2.6, 3.4], 0.6, [-0.5, -1]), dag: [255, 0.35] },
+      { x: -4, bow: 6, sway: -0.6, hood: 0.5, eyes: 1.7, glow: 0.9, fa: SL([[3, SH - 1], [6, SH + 2], [8, SH + 7], [8, SH + 11]], [3.0, 2.7, 3.5], 0.9, [0.6, 0]), dag: [265, 0.3] },
+      { x: -5, bow: 9, sway: -0.8, hood: 0.8, eyes: 1.8, glow: 1, fa: SL([[3, SH - 1], [9, SH - 2], [14, SH - 6], [17, SH - 10]], [3.0, 2.4, 3.2], 0.4, [-1.5, 1.5]), dag: [160, 0.3] },
+      { x: -6, bow: 10, sway: -0.9, hood: 0.9, eyes: 1.9, glow: 1, fa: SL([[3, SH - 1], [8, SH - 6], [11, SH - 12], [12, SH - 17]], [3.0, 2.6, 3.4], 0.6, [-0.5, 1]), dag: [120, 0.25] },
+      { x: -5, bow: 9, sway: -0.7, hood: 0.7, eyes: 1.7, glow: 0.8, fa: SL([[3, SH - 1], [7, SH - 7], [9, SH - 12], [10, SH - 16]], W, 0.9, [0.8, -0.3]), dag: [125, 0.25] },
+      { x: -3, bow: 6, sway: -0.3, hood: 0.4, eyes: 1.4, glow: 0.6, fa: SL([[3, SH - 1], [6, SH - 7], [9, SH - 11], [11, SH - 13]], W, 1, [0.5, -0.4]), dag: [170, 0.3] },
+      { x: -1, bow: 4, eyes: 1.2, glow: 0.4, fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 11], [11, SH - 12]], W), dag: [200, 0.3] }
+    ],
+    // Rito Oscuro: it raises the dagger high over its hood and holds it there while the abyss light pours up the blade
+    // and wells out round it; then it lowers it again
+    cast: [
+      { bow: 2, eyes: 1.2, glow: 0.5, fa: SL([[3, SH - 1], [4, SH - 4], [5, SH - 6], [6, SH - 5]], W), dag: [230, 0.3] },
+      { bow: 0, hood: -0.3, eyes: 1.4, glow: 0.7, fa: SL([[3, SH - 1], [4, SH + 3], [4, SH + 8], [3, SH + 12]], W, 1.1, [0.5, -0.8]), dag: [268, 0.25] },
+      { bow: -2, hood: -0.5, eyes: 1.6, glow: 0.9, fa: SL([[3, SH - 1], [4, SH + 4], [4, SH + 10], [3, SH + 15]], W, 1.1, [0.3, -1]), dag: [272, 0.2] },
+      { bow: -2, hood: -0.6, eyes: 1.9, glow: 1, fa: SL([[3, SH - 1], [4, SH + 4], [4, SH + 10], [3, SH + 15.5]], W, 1.1), dag: [272, 0.2] },
+      { bow: -2.5, hood: -0.7, eyes: 2.1, glow: 1, sway: 0.3, fa: SL([[3, SH - 1], [4, SH + 4], [4, SH + 10], [3, SH + 16]], W, 1.2), dag: [271, 0.2] },
+      { bow: -2.5, hood: -0.8, eyes: 2.2, glow: 1, sway: 0.5, fa: SL([[3, SH - 1], [4, SH + 4], [4, SH + 10], [3, SH + 16]], W, 1.2), dag: [270, 0.2] },
+      { bow: -2.5, hood: -0.7, eyes: 2.2, glow: 1, sway: 0.4, fa: SL([[3, SH - 1], [4, SH + 4], [4, SH + 10], [3, SH + 16]], W, 1.2), dag: [271, 0.2] },
+      { bow: -2, hood: -0.6, eyes: 2, glow: 1, sway: 0.2, fa: SL([[3, SH - 1], [4, SH + 4], [4, SH + 10], [3, SH + 15.5]], W, 1.1), dag: [272, 0.2] },
+      { bow: 0, hood: -0.3, eyes: 1.7, glow: 0.8, fa: SL([[3, SH - 1], [5, SH + 1], [7, SH + 3], [9, SH + 4]], W, 1, [0, 0.8]), dag: [235, 0.25] },
+      { bow: 2, eyes: 1.4, glow: 0.6, fa: SL([[3, SH - 1], [5, SH - 5], [8, SH - 8], [11, SH - 9]], W, 1, [0, 0.5]), dag: [210, 0.3] },
+      { bow: 3, eyes: 1.2, glow: 0.4, fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 11], [11, SH - 12]], W), dag: [205, 0.3] }
+    ],
+    // struck: it doubles back with the hood thrown back and the hem flying forward; it hunches again
+    hurt: [
+      { x: 3, bow: -2, sway: -0.7, hood: -0.8, flash: 0.85, eyes: 1.4, fa: SL([[3, SH - 1], [4, SH - 6], [6, SH - 9], [8, SH - 9]], W, 1, [1, 0]), dag: [215, 0.3] },
+      { x: 4, bow: -1, sway: -0.5, hood: -0.6, flash: 0.4, eyes: 1.2, fa: SL([[3, SH - 1], [4, SH - 6], [6, SH - 9], [8, SH - 10]], W, 1, [0.8, 0]), dag: [212, 0.3] },
+      { x: 3, bow: 1, sway: -0.2, hood: -0.3, flash: 0.12, dag: [208, 0.3] },
+      { x: 2, bow: 2, sway: 0.1 },
+      { x: 1, bow: 2.6 },
+      { x: 0.5, bow: 2.9 }
+    ],
+    // the death: struck, it reels, the dagger slips out of its fingers, it sags and sinks down into the abyss it served,
+    // its red eyes going out; what is left comes undone from the floor up
+    death: [
+      { x: 3, bow: -2, sway: -0.7, hood: -0.8, flash: 0.9, eyes: 1.4 },
+      { x: 4, bow: -4, sway: -0.9, hood: -1, flash: 0.3, eyes: 1, fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 13], [5, SH - 17]], W, 1.2), dag: [110, 0.2] },
+      { x: 4, sink: 2, bow: 1, sway: -0.3, eyes: 0.8, fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 14], [4, SH - 18]], W, 1.2), dag: [100, 0.2] },
+      { x: 4, sink: 6, bow: 6, sway: 0.2, hood: 0.4, eyes: 0.6, fa: SL([[3, SH - 1], [5, SH - 8], [6, SH - 14], [6, SH - 18]], W, 1.2), dag: [96, 0.2] },
+      { x: 4, sink: 10, bow: 10, sway: 0.4, hood: 0.8, eyes: 0.4, fa: SL([[3, SH - 1], [6, SH - 8], [8, SH - 13], [9, SH - 16]], W, 1.2), dag: [94, 0.2] },
+      { x: 4, sink: 13, bow: 13, sway: 0.4, hood: 1, eyes: 0.25, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], W, 1.2), dag: [92, 0.2] },
+      { x: 4, sink: 14, bow: 15, sway: 0.3, hood: 1.1, eyes: 0.1, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], W, 1.2), dag: [92, 0.2] },
+      { x: 4, sink: 14, bow: 15, sway: 0.3, hood: 1.1, eyes: 0, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], W, 1.2), dag: [92, 0.2] }
+    ],
+    // Aparición: it rises out of a rift of the abyss in the floor, hood first, and hunches over its dagger
+    spawn: [
+      { sink: 50, eyes: 0.4, glow: 1 }, { sink: 40, eyes: 0.7, glow: 1 }, { sink: 31, eyes: 1, glow: 1 }, { sink: 23, eyes: 1.2, glow: 0.9, bow: 1 },
+      { sink: 16, eyes: 1.4, glow: 0.8, bow: 2 }, { sink: 10, eyes: 1.5, glow: 0.7, bow: 2.5 }, { sink: 5, eyes: 1.4, glow: 0.6, bow: 3 }, { sink: 2, eyes: 1.2, glow: 0.4, bow: 3 },
+      { sink: 0.5, eyes: 1.1, glow: 0.35, bow: 3 }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['slash', 11, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false], ['spawn', 10, false]];
+  const STRIKE = 4, SLASH = [3, 6];
+  const SPARK = { hot: ABYSS[4], col: ABYSS[3], dark: ABYSS[1], light: LA, gain: 0.7 };
+  const BLOOD = { hot: hex('#ff6a6a'), col: hex('#c0202e'), dark: hex('#6a0e18'), light: [1, 0.2, 0.2], gain: 0.3, grav: 0.3 };
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'spawn') R.hole(c, F.gx - 1, 15, [1, 1, 1, 1, 0.9, 0.75, 0.55, 0.35, 0.15, 0][f] || 0, { lip: ABYSS[2], dark: ABYSS[0] });
     paint(c, g, F, t);
-    if (name === 'attack') { R.star4(c, g, F.tip[0] - 1, F.tip[1], 5, AX); R.speedLines(c, g, F.tip[0] + 6, F.tip[1], -1, 0, 1, 7, { cols: [ABYSS[3], ABYSS[2]], light: LA, count: 4, spread: 4 }); }
+    const tipAt = (clip, sf) => figure(withP(IDLE, POSES[clip][sf])).tip;
+    if (name === 'attack') {
+      if (f === 3) R.speedLines(c, g, F.tip[0] + 8, F.tip[1], -1, 0, 1, 7, { cols: [ABYSS[3], ABYSS[2]], light: LA, count: 5, spread: 4 });
+      const S = tipAt('attack', STRIKE);
+      if (f === STRIKE) R.star4(c, g, S[0] - 1, S[1], 6, AX);
+      if (f === STRIKE + 1) R.star4(c, g, S[0] - 1, S[1], 3, AX);
+      R.sparks(c, g, S[0], S[1], f - STRIKE + 0.6, 21, 8, 2.0, Math.PI, 0.8, SPARK);
+      R.sparks(c, g, S[0], S[1], f - STRIKE + 0.6, 23, 5, 1.4, Math.PI * 0.9, 0.6, BLOOD);
+    } else if (name === 'slash') {
+      SLASH.forEach((sf, j) => {
+        const S = tipAt('slash', sf), H = figure(withP(IDLE, POSES.slash[sf])).hand;
+        if (f === sf) { R.crescent(c, g, H[0], H[1], Math.hypot(S[0] - H[0], S[1] - H[1]), Math.atan2(S[1] - H[1], S[0] - H[0]) + (j ? -1.2 : 1.2), Math.atan2(S[1] - H[1], S[0] - H[0]), 0, 1, 1, { cols: [ABYSS[1], ABYSS[2], ABYSS[3]], light: LA, w: 2 }); R.star4(c, g, S[0], S[1], 5, AX); }
+        R.sparks(c, g, S[0], S[1], f - sf + 0.6, 25 + j, 7, 1.8, Math.PI, 0.9, BLOOD);
+      });
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 8) { R.motes(c, g, frac((f - 2) / 7), 31, 12, [F.gx - 26, F.base - 70, F.gx + 20, F.base - 4], { cols: [ABYSS[3], ABYSS[4]], lights: [LA, LA], gain: 0.6 }); if (f % 2 === 0) R.star4(c, g, F.tip[0], F.tip[1], 4 + (f % 4 === 0 ? 2 : 0), AX); }
+      if (f >= 3 && f <= 8) R.ring(c, g, F.gx, GROUND - 2, 12 + (f - 3) * 6, 1 - (f - 3) / 6, (12 + (f - 3) * 6) * 0.2, { col: ABYSS[3], light: LA, gain: 0.6, above: true });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, AX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2.0, -0.3, 0.9, BLOOD);
+      if (name === 'death' && f >= 2 && f <= 10) R.ring(c, g, F.gx, GROUND - 2, 14 + f, 0.7, (14 + f) * 0.2, { col: ABYSS[2], light: LA, gain: 0.5, above: true });
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 71, 8, [F.gx - 20, GROUND - 30, F.gx + 20, GROUND - 2], { cols: [ABYSS[3], ABYSS[2]], lights: [LA, LA], gain: 0.45 });
+    } else if (name === 'spawn') {
+      if (f <= 6) R.motes(c, g, frac(f / 7), 81, 10, [F.gx - 18, GROUND - 40, F.gx + 18, GROUND - 2], { cols: [ABYSS[3], ABYSS[4]], lights: [LA, LA], gain: 0.6 });
+      if (f === 6) R.star4(c, g, F.eyes[0][0], F.eyes[0][1], 4, { core: K.white, col: EYE[2], edge: EYE[1], light: LE });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { ritual_dagger: 'attack', blood_slash: 'slash', dark_rite: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tip }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, slash: { strikes: SLASH } }, META: { moves: { ritual_dagger: 'attack', blood_slash: 'slash', dark_rite: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.tip }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: encorvado, con la daga ritual delante; respira, el bajo deshilachado se mece y le laten los ojos rojos dentro de la capucha.'],
-      attack: ['Daga Ritual (pose de prueba)', 'Se lanza hacia el héroe y le clava la daga curva; la manga se estira con la estocada.'] },
-    extra: { TESTS: [['daga', 'attack', 0]], SHADOW_RX: 13 }
+      attack: ['Daga Ritual', 'Echa la daga atrás hasta la cadera, se lanza y se la clava al héroe en el fotograma 5 con la manga estirada; aguanta y la retira.'],
+      slash: ['Tajo de Sangre', 'Un tajo de abajo arriba que cruza al héroe (fotograma 4) y otro de arriba abajo de vuelta (7); la luz del abismo sigue a la hoja.'],
+      cast: ['Rito Oscuro', 'Alza la daga por encima de la capucha y la sostiene mientras la luz del abismo sube por la hoja y brota a su alrededor; luego la baja.'],
+      hurt: ['Daño', 'Se dobla hacia atrás con la capucha echada atrás y el bajo hacia delante; vuelve a encorvarse.'],
+      death: ['Muerte', 'Se tambalea, la daga se le escurre de los dedos, se encoge y se hunde en el abismo al que servía mientras se le apagan los ojos; lo que queda se deshace desde el suelo. Termina en un fotograma vacío.'],
+      spawn: ['Aparición', 'Sale de una grieta del abismo en el suelo, la capucha primero, y se encorva sobre su daga.'] },
+    extra: { SHADOW_RX: 13 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Ilusión</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -50,7 +49,7 @@
   const SH = 34, HC = 42, HH = 24;
   function figure(p) {
     const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
-    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const gx = ROOT_X + p.x, base = GROUND - 1 + Math.round((p.sink || 0) * Z);   // sink: it is still coming up out of the floor
     const fwd = d => p.bow * Math.pow(clamp01(d / (HC + 8)), 1.5);
     const cxAt = d => gx - fwd(d) * Z;
     const yAt = d => base - d * Z;
@@ -180,38 +179,122 @@
   const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
   IDLE.fa = SL([[3, SH - 1], [5, SH - 7], [8, SH - 9], [10, SH - 8]], [2.8, 2.6, 3.4]);
   IDLE.ba = SL([[-3, SH - 1], [-7, SH - 4], [-9, SH - 1], [-10, SH + 3]], [2.6, 2.4, 3.0]);
+  const GL = { 5: [[22, 3, 1]], 6: [[22, 3, 2], [40, 2, -1]], 13: [[48, 2, -1]], 19: [[12, 4, 1]], 20: [[12, 4, -1]] };
   function idlePose(t, f) {
     const a = 2 * Math.PI * t, s = Math.sin(a), c2 = Math.sin(a * 2);
-    const GL = { 5: [[22, 3, 1]], 6: [[22, 3, 2], [40, 2, -1]], 13: [[48, 2, -1]], 19: [[12, 4, 1]], 20: [[12, 4, -1]] };
     return withP(IDLE, { bow: 0.8 * s, sway: 0.3 * Math.sin(a - 1), hat: 0.4 * Math.sin(a - 0.7), eyes: 1 + 0.2 * Math.sin(a * 3), prism: 0.4 + 0.3 * c2, glitch: GL[f] || [],
       fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 9 + 0.5 * s], [10, SH - 8 + 0.8 * s]], [2.8, 2.6, 3.4], 1, [0, -0.5 * Math.sin(a - 0.8)]),
       ba: SL([[-3, SH - 1], [-7, SH - 4], [-9, SH - 1 - 0.5 * s], [-10, SH + 3 - 0.8 * s]], [2.6, 2.4, 3.0], 1, [0.4 * Math.sin(a - 0.8), 0]) });
   }
+  const BA = IDLE.ba;
+  // Every action frame is its own drawing: the lean, the hem, the hat's point, both sleeves (spine, widths, sag, drag) and
+  // the bands of the image that slip are written for that frame.
   const POSES = {
-    // test pose: Golpe Fantasma, it lunges and slashes at the hero with the open hand; the image slips as it moves
-    attack: [{ x: -3, bow: 5, sway: -0.8, hat: 1.5, eyes: 1.6, prism: 0.6, glitch: [[26, 3, 2], [44, 2, -1]], fa: SL([[3, SH - 1], [8, SH - 3], [13, SH - 6], [16, SH - 10]], [2.7, 2.3, 3.2], 0.4, [-1.5, 1.5]),
-      ba: SL([[-3, SH - 1], [-8, SH - 2], [-11, SH + 1], [-12, SH + 5]], [2.6, 2.4, 3.0], 0.8, [0, 0]) }]
+    // Golpe Fantasma: it raises the open hand high, lunges and rakes it down across the hero on frame 4 (the sleeve
+    // stretched in a smear, the image slipping with the speed), follows through and drifts back
+    attack: [
+      { bow: 1, sway: 0.2, hat: -0.3, eyes: 1.3, fa: SL([[3, SH - 1], [4, SH + 3], [3, SH + 7], [1, SH + 10]], [2.8, 2.5, 3.3], 1.2, [0.5, -0.5]) },
+      { x: 1, bow: -1, sway: 0.4, hat: -0.6, eyes: 1.5, fa: SL([[3, SH - 1], [2, SH + 4], [0, SH + 8], [-2, SH + 11]], [2.8, 2.5, 3.3], 1.2, [0.8, -0.8]) },
+      { x: -2, bow: 3, sway: -0.2, hat: 0.6, eyes: 1.6, glitch: [[26, 3, 1]], fa: SL([[3, SH - 1], [6, SH + 3], [9, SH + 5], [12, SH + 5]], [2.7, 2.3, 3.1], 0.6, [-1, 0.8]) },
+      { x: -5, bow: 6, sway: -0.6, hat: 1.2, eyes: 1.8, glitch: [[26, 3, 2], [44, 2, -1]], fa: SL([[3, SH - 1], [8, SH - 1], [13, SH - 3], [17, SH - 6]], [2.6, 2.0, 2.8], 0.4, [-2, 1.5]) },
+      { x: -6, bow: 7, sway: -0.8, hat: 1.5, eyes: 1.8, glitch: [[20, 4, 2]], fa: SL([[3, SH - 1], [8, SH - 4], [12, SH - 9], [15, SH - 13]], [2.6, 2.2, 3.0], 0.6, [-1, 1]) },
+      { x: -6, bow: 7, sway: -0.9, hat: 1.4, eyes: 1.7, fa: SL([[3, SH - 1], [7, SH - 6], [10, SH - 11], [12, SH - 15]], [2.7, 2.4, 3.2], 1.0, [0.5, 0]) },
+      { x: -4, bow: 5, sway: -0.5, hat: 0.9, eyes: 1.5, glitch: [[38, 2, 1]], fa: SL([[3, SH - 1], [6, SH - 7], [8, SH - 11], [10, SH - 12]], [2.8, 2.5, 3.3], 1.1, [0.6, -0.3]) },
+      { x: -2, bow: 3, sway: -0.2, hat: 0.5, eyes: 1.3, fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 10], [10, SH - 10]], [2.8, 2.6, 3.4], 1, [0.3, -0.4]) },
+      { x: -1, bow: 1, hat: 0.2, eyes: 1.1, fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 9], [10, SH - 8.5]], [2.8, 2.6, 3.4]) }
+    ],
+    // Parpadeo: the image stutters harder and harder, skips sideways out of the way between two frames and stutters back
+    cast: [
+      { eyes: 1.4, glitch: [[30, 2, 1]] },
+      { eyes: 1.5, bow: -1, glitch: [[12, 3, -1], [36, 3, 1]] },
+      { eyes: 1.6, bow: -1, hat: -0.5, glitch: [[8, 4, 2], [26, 3, -2], [46, 3, 2]] },
+      { eyes: 1.7, glitch: [[4, 4, -2], [18, 4, 2], [34, 4, -2], [52, 2, 1]] },
+      { x: 9, eyes: 1.8, sway: -0.8, hat: -1, glitch: [[10, 4, 2], [28, 4, -2], [44, 3, 2]] },
+      { x: 13, eyes: 1.8, sway: -0.5, hat: -0.8, glitch: [[14, 3, -2], [32, 4, 2]] },
+      { x: 13, eyes: 1.6, sway: -0.2, glitch: [[22, 3, 1]] },
+      { x: 11, eyes: 1.5, glitch: [[40, 3, -2], [12, 3, 2]] },
+      { x: 7, eyes: 1.4, sway: 0.4, hat: 0.4, glitch: [[26, 4, -2]] },
+      { x: 3, eyes: 1.2, sway: 0.3, glitch: [[34, 2, 1]] },
+      { x: 1, eyes: 1.1, sway: 0.1 }
+    ],
+    // struck: the image jolts back with a flash and two bands slip; it settles
+    hurt: [
+      { x: 3, bow: -2, sway: -0.6, hat: -0.8, flash: 0.85, eyes: 1.3, glitch: [[30, 3, 2]], fa: SL([[3, SH - 1], [5, SH - 6], [7, SH - 7], [9, SH - 5]], [2.8, 2.6, 3.4]) },
+      { x: 4, bow: -2, sway: -0.4, hat: -0.6, flash: 0.4, eyes: 1.2, glitch: [[16, 2, -2]], fa: SL([[3, SH - 1], [5, SH - 6], [7, SH - 7], [9, SH - 6]], [2.8, 2.6, 3.4]) },
+      { x: 3, bow: -1, sway: -0.1, hat: -0.3, flash: 0.12, glitch: [[40, 2, 1]] },
+      { x: 2, bow: 0, sway: 0.1 },
+      { x: 1, bow: 0.3 },
+      { x: 0.5, bow: 0.2 }
+    ],
+    // the death: struck, the image stutters apart in bands that slip further and further, it sags, and the light it is
+    // made of comes undone from the floor up
+    death: [
+      { x: 3, bow: -2, sway: -0.6, hat: -0.8, flash: 0.9, eyes: 1.3, glitch: [[30, 3, 2]] },
+      { x: 4, bow: 0, sway: -0.3, eyes: 0.9, flash: 0.3, glitch: [[14, 3, -2], [38, 3, 2]] },
+      { x: 4, bow: 3, sway: 0, eyes: 0.7, glitch: [[22, 4, 2], [46, 2, -2]], fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 13], [5, SH - 17]], [2.8, 2.6, 3.4]) },
+      { x: 4, bow: 5, sway: 0.4, eyes: 0.5, glitch: [[8, 3, -2], [30, 4, 2]], fa: SL([[3, SH - 1], [4, SH - 8], [4, SH - 14], [3, SH - 18]], [2.8, 2.6, 3.4]), ba: SL([[-3, SH - 1], [-5, SH - 8], [-5, SH - 13], [-4, SH - 17]], [2.6, 2.4, 3.0]) },
+      { x: 4, bow: 6, sink: 2, sway: 0.5, hat: 1, eyes: 0.4, glitch: [[18, 3, 2], [40, 4, -2]], fa: SL([[3, SH - 1], [4, SH - 8], [4, SH - 14], [3, SH - 18]], [2.8, 2.6, 3.4]), ba: SL([[-3, SH - 1], [-5, SH - 8], [-5, SH - 13], [-4, SH - 17]], [2.6, 2.4, 3.0]) }
+    ],
+    // Aparición: the copy rises out of the floor as an image that stutters into place
+    spawn: [
+      { sink: 58, glitch: [[0, 4, 2]], eyes: 0 },
+      { sink: 46, glitch: [[0, 6, -2]], eyes: 0 },
+      { sink: 35, glitch: [[0, 5, 2], [-10, 3, -1]], eyes: 0.3 },
+      { sink: 25, glitch: [[0, 4, -2], [-8, 4, 2]], eyes: 0.6 },
+      { sink: 16, glitch: [[0, 6, 2], [-6, 3, -2]], eyes: 0.9 },
+      { sink: 9, glitch: [[12, 3, -2]], eyes: 1.2 },
+      { sink: 4, glitch: [[30, 3, 1]], eyes: 1.4 },
+      { sink: 1, eyes: 1.3 },
+      { eyes: 1.1 }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
-  function beam(c, g, F, k) {
-    const [x0, y0] = F.prism;
-    for (let j = 0; j < 5; j++) for (let x = Math.floor(x0 - 3); x > 3; x--) {
-      const y = y0 - 2 + j + (x0 - x) * 0.02 * (j - 2), a = k * (1 - (x0 - x) / (x0 + 6));
-      putPx(c, x + 0.5, y, BOW[j], a * 1.5); addPx(g, x + 0.5, y, LIGHT.white, 0.35 * a);
+  for (let k = 0; k < 11; k++) { const fade = 0.05 + k * 0.085, last = POSES.death[4]; POSES.death.push(withP(last, { fade, glitch: [[10 + (k * 7) % 30, 4, k % 2 ? 2 : -2], [36 - (k * 5) % 20, 3, k % 2 ? -2 : 2]] })); }
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false], ['spawn', 10, false]];
+  const STRIKE = 4;
+  const SPARK = { hot: GLOW[4], col: GLOW[3], dark: GLOW[1], light: LT, gain: 0.7 };
+  function staticLines(c, g, F, k, seed) {
+    if (k <= 0) return;
+    const r = rng(seed);
+    for (let j = 0; j < 4; j++) {
+      const y = F.base - uni(r, 4, 62) * Z, x0 = F.gx - uni(r, 4, 20), len = uni(r, 8, 22);
+      if (y >= GROUND - 2 || y < 3) continue;
+      for (let x = x0; x < x0 + len; x++) { putPx(c, x, y, j % 2 ? GLOW[3] : GLOW[2], k); addPx(g, x, y, LT, 0.4 * k); }
     }
-    R.star4(c, g, x0, y0, 6, TX);
   }
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'spawn') R.hole(c, F.gx, 14, [1, 1, 1, 0.9, 0.8, 0.6, 0.4, 0.2, 0.1, 0][f] || 0, { lip: GLOW[1] });
     paint(c, g, F, t);
-    if (name === 'attack') { R.crescent(c, g, F.hand[0] + 4, F.hand[1] - 2, 9, Math.PI * 0.5, Math.PI * 1.3, 0, 1, 1, { cols: [GLOW[1], GLOW[2], GLOW[3]], light: LT, w: 2 }); R.star4(c, g, F.hand[0] - 3, F.hand[1], 4, TX); }
+    if (name === 'attack') {
+      if (f === 3 || f === 4) R.crescent(c, g, F.hand[0] + 6, F.hand[1] + 6, 11, Math.PI * (f === 3 ? 1.55 : 1.4), Math.PI * (f === 3 ? 1.05 : 0.8), 0, 1, 1, { cols: [GLOW[1], GLOW[2], GLOW[3]], light: LT, w: 2 });
+      if (f === STRIKE) R.star4(c, g, F.hand[0] - 3, F.hand[1], 5, TX);
+      if (f === STRIKE + 1) R.star4(c, g, F.hand[0] - 3, F.hand[1], 3, TX);
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])).hand;
+      R.sparks(c, g, S[0] - 2, S[1], f - STRIKE + 0.6, 21, 9, 2.0, Math.PI * 0.85, 0.9, SPARK);
+    } else if (name === 'cast') {
+      staticLines(c, g, F, f >= 1 && f <= 9 ? 0.9 : 0, 31 + f);
+      if (f === 4) R.star4(c, g, F.gx - 9 * Z + 3, F.base - 30, 6, TX);
+      if (f >= 4 && f <= 8) R.motes(c, g, frac((f - 4) / 5), 33, 8, [F.gx - 30, F.base - 70, F.gx + 10, F.base - 4], { cols: [GLOW[3], GLOW[4]], lights: [LT, LT], gain: 0.5 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 5, TX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.0, -0.3, 0.9, SPARK);
+      if (name === 'death') staticLines(c, g, F, f >= 1 && f <= 14 ? 0.8 - f * 0.04 : 0, 41 + f);
+    } else if (name === 'spawn') {
+      staticLines(c, g, F, f <= 7 ? 0.8 : 0, 51 + f);
+      if (f === 6) R.star4(c, g, F.eyes[0][0], F.eyes[0][1], 4, TX);
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { phantom_strike: 'attack', blink: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.prism }; },
+    EVENTS: { attack: { strikes: [STRIKE] } }, META: { moves: { phantom_strike: 'attack', blink: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.hand }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: la copia lavanda del Ilusionista se mece; en algunos fotogramas una franja de la figura se desplaza como una imagen que falla.'],
-      attack: ['Golpe Fantasma (pose de prueba)', 'Se lanza y araña al héroe con la mano abierta; la imagen se desplaza con el golpe.'] },
-    extra: { TESTS: [['golpe', 'attack', 0]], SHADOW_RX: 11 }
+      attack: ['Golpe Fantasma', 'Alza la mano abierta, se lanza y la baja arañando al héroe en el fotograma 5 con la manga estirada; la imagen se desplaza con la velocidad y vuelve flotando.'],
+      cast: ['Parpadeo', 'La imagen falla cada vez más, salta de lado entre dos fotogramas y vuelve a su sitio fallando.'],
+      hurt: ['Daño', 'La imagen da una sacudida hacia atrás con un destello y dos franjas se desplazan; se asienta.'],
+      death: ['Muerte', 'El golpe la hace fallar en franjas que se desplazan cada vez más, se hunde, y la luz de la que está hecha se deshace desde el suelo. Termina en un fotograma vacío.'],
+      spawn: ['Aparición', 'La copia sale del suelo como una imagen que falla hasta quedarse quieta.'] },
+    extra: { SHADOW_RX: 11 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

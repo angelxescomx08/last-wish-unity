@@ -34,6 +34,15 @@ except ImportError:  # pragma: no cover
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT_DIR = os.path.join(ROOT, "Assets", "Resources", "Game", "Enemies")
+PAGES = os.path.join(ROOT, "Tools", "VfxLab", "enemies")
+
+
+def drawn_by_code(enemy_id):
+    """The enemy has a finished page in Tools/VfxLab/enemies (docs/art-style.md section 3.1): its sheet is written by
+    Tools/VfxLab/export_enemy_art.py, so these old generators leave it alone (pages with <meta name="draft"> only hold a
+    test pose and still use the old sheet)."""
+    page = os.path.join(PAGES, enemy_id + ".html")
+    return os.path.exists(page) and '<meta name="draft"' not in open(page, encoding="utf-8").read()
 EXISTING = {"acolyte", "bat", "bomb", "executioner", "eye", "gargoyle", "golem", "hag", "imp", "knight", "mimic", "minotaur",
             "mycelid", "scorpion", "skull", "slime", "weaver", "worm", "wraith"}
 
@@ -1385,6 +1394,10 @@ def main(argv=None):
     failed = False
     for cls in chosen:
         recipe = cls()
+        if drawn_by_code(recipe.id):
+            if not args.styles:
+                print("%s: drawn by code in Tools/VfxLab/enemies/%s.html (export_enemy_art.py), skipped" % (recipe.id, recipe.id))
+            continue
         sheet, meta, rows = build(recipe)
         problems = validate(recipe, sheet, meta, rows)
         if problems:

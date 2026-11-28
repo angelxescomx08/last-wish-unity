@@ -123,7 +123,13 @@
     /** One figure: anything not 4-connected to the seed pixel is dropped. Returns how many pixels were dropped. */
     function keep(lab, seed) {
       for (let i = GROUND * CW; i < N; i++) lab[i] = 0;   // nothing below the floor: what reaches it is cut flat by it
-      const reach = new Uint8Array(N), stack = [], s = Array.isArray(seed) ? idx(seed[0], seed[1]) : seed;
+      const reach = new Uint8Array(N), stack = [];
+      let s = Array.isArray(seed) ? idx(seed[0], seed[1]) : seed;
+      if (s < 0 || !lab[s]) {   // the seed fell on a gap or under the floor (a figure rising out of it): the nearest pixel
+        const sx = Array.isArray(seed) ? seed[0] : (seed % CW), sy = Array.isArray(seed) ? seed[1] : (seed / CW) | 0;
+        let best = 1e18; s = -1;
+        for (let i = 0; i < N; i++) if (lab[i]) { const d = (i % CW + 0.5 - sx) ** 2 + (((i / CW) | 0) + 0.5 - sy) ** 2; if (d < best) { best = d; s = i; } }
+      }
       if (s >= 0 && lab[s]) { reach[s] = 1; stack.push(s); }
       while (stack.length) {
         const i = stack.pop(), x = i % CW, y = (i / CW) | 0;
