@@ -467,6 +467,27 @@ namespace LastWish.Tests
                 Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 }, ["paradox"] = new[] { 3, 6, 9 }, ["future"] = new[] { 7 } },
                 Moves = new Dictionary<string, string> { ["slow_time"] = "attack", ["paradox"] = "paradox", ["future_strike"] = "future", ["rewind"] = "rewind", ["time_loop"] = "rewind", ["vengeance"] = "cast" },
             };
+            yield return new Spec
+            {
+                Name = "El Rey Liche", Id = "lichking", CellW = 224, CellH = 128, AnchorX = 150, AnchorY = 124, Boss = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 11, false), ("blizzard", 12, false), ("touch", 11, false), ("rite", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 6 }, ["blizzard"] = new[] { 4, 6, 8 }, ["touch"] = new[] { 5 } },
+                Moves = new Dictionary<string, string> { ["frost_lance"] = "attack", ["blizzard"] = "blizzard", ["void_touch"] = "touch", ["phylactery_rite"] = "rite", ["lich_fury"] = "rite", ["ice_shroud"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "El Relojero", Id = "clockmaker", CellW = 224, CellH = 128, AnchorX = 146, AnchorY = 124, Boss = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 12, false), ("chime", 14, false), ("stop", 12, false), ("build", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4, 7 }, ["chime"] = new[] { 3, 5, 7, 9, 11 }, ["build"] = new[] { 7 } },
+                Moves = new Dictionary<string, string> { ["clock_hands"] = "attack", ["chime"] = "chime", ["stop_time"] = "stop", ["build_automata"] = "build", ["zero_hour"] = "build", ["oil_gears"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "La Dragona de Escarcha", Id = "frostdragon", CellW = 240, CellH = 128, AnchorX = 146, AnchorY = 124, Boss = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 11, false), ("breath", 13, false), ("tail", 12, false), ("fury", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 5 }, ["breath"] = new[] { 4, 6, 8 }, ["tail"] = new[] { 6 } },
+                Moves = new Dictionary<string, string> { ["piercing_claw"] = "attack", ["frost_breath"] = "breath", ["glacier_tail"] = "tail", ["glacial_fury"] = "fury", ["fold_wings"] = "cast", ["vengeance"] = "cast" },
+            };
         }
 
         private sealed class Recorder : IRenderBackend

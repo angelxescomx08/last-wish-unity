@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Dragona de Escarcha</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -112,7 +111,7 @@
     const tips = claws(FL, p.claws, L_.CLAW, null);
     const wn = wing(p.wn, true);
     const lost = R.keep(lab, W(lerp(H[0], C[0], 0.5), lerp(H[1], C[1], 0.5) + 2));
-    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 110 - 4 : -99);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 60 - 4 : -99);
     return { p, lab, lab0, T, V, HA, HB, gx, gy, W, lost, tips, paw: [FL[FL.length - 1].x, FL[FL.length - 1].y], eye: toH(2.4, 1.6), mouth: toH(13, -1.8), wrist: wn.wrist, chest: W(C[0] - 2, C[1] - 2), body: W(0, 30) };
   }
   // ---------------------------------------------------------------------------------------------- painting
@@ -152,32 +151,205 @@
   }
   // ---------------------------------------------------------------------------------------------- the frames
   const withP = (p, o) => Object.assign({}, p, o);
-  function idlePose(t, f) {
-    const a = 2 * Math.PI * t, s = Math.sin(a), w = IDLE.wn, v = IDLE.wf;
-    return withP(IDLE, { C: [14, 34 + 0.8 * s], H: [-14, 30 + 0.3 * s], head: [38, 56 + 1.2 * Math.sin(a - 0.6)], ht: 14 + 3 * Math.sin(a - 0.9), tail: 0.4 * Math.sin(a - 1.2), eyes: 1 + 0.25 * Math.sin(a * 3),
-      wn: Object.assign({}, w, { e: [-2, 58 + s], w: [-12, 72 + 1.6 * s], f: w.f.map(([d, l, h]) => [d - 3 * s, l, h]) }), wf: Object.assign({}, v, { e: [1, 60 + s], w: [-7, 76 + 1.6 * s] }) });
+  const L2 = (a, b, t) => [lerp(a[0], b[0], t), lerp(a[1], b[1], t)];
+  // the near wing's three drawings (swept down, half open, raised); a frame's wing is written from its beat b (-1..1)
+  const WD = { s: [4, 39], e: [-4, 50], w: [-16, 56], f: [[30, 34, 0.04], [62, 30, 0.05], [92, 24, 0.02]], root: [-12, 36], bil: 0.3 };
+  const WM = { s: [4, 40], e: [-2, 58], w: [-12, 72], f: [[8, 34, 0.04], [40, 31, 0.05], [72, 25, 0.02]], root: [-12, 37], bil: 0.4 };
+  const WU = { s: [4, 41], e: [-1, 62], w: [-8, 80], f: [[-10, 34, 0.04], [20, 32, 0.05], [52, 26, 0.02]], root: [-12, 38], bil: 0.5 };
+  const WF = { s: [4, 40], e: [0, 48], w: [-8, 54], f: [[14, 22, 0.02], [34, 18, 0.02], [56, 14, 0.01]], root: [-10, 36], bil: 0.15 };
+  function wingOf(b, far, fold = 0) {
+    const A0 = WM, A1 = b < 0 ? WD : WU, k = Math.abs(b);
+    let w = { s: L2(A0.s, A1.s, k), e: L2(A0.e, A1.e, k), w: L2(A0.w, A1.w, k), f: A0.f.map((q, j) => [lerp(q[0], A1.f[j][0], k), lerp(q[1], A1.f[j][1], k), q[2]]), root: L2(A0.root, A1.root, k), bil: lerp(A0.bil, A1.bil, k) };
+    if (fold) w = { s: L2(w.s, WF.s, fold), e: L2(w.e, WF.e, fold), w: L2(w.w, WF.w, fold), f: w.f.map((q, j) => [lerp(q[0], WF.f[j][0], fold), lerp(q[1], WF.f[j][1], fold), q[2]]), root: L2(w.root, WF.root, fold), bil: lerp(w.bil, WF.bil, fold) };
+    if (far) w = { s: [w.s[0] + 2, w.s[1] + 1], e: [w.e[0] + 3, w.e[1] + 2], w: [w.w[0] + 5, w.w[1] + 3], f: w.f.map(([a, l, h]) => [a - 14, l - 3, h]), root: [w.root[0] + 4, w.root[1] + 3], bil: w.bil };
+    return w;
   }
-  const POSES = {
-    // test pose: Garra Perforante, it rears a little and strikes at the hero with its near forepaw, the claws spread
-    attack: [{ x: -6, C: [16, 40], H: [-12, 30], head: [40, 62], ht: 22, jaw: 0.5, tail: -0.4, eyes: 1.8,
-      fn: { e: [24, 38], w: [31, 30], f: [35, 28] }, claws: [[-14, 0.25, 4.6], [8, 0.3, 4.4], [30, 0.35, 4]],
-      ff: { e: [16, 17], w: [21, 5], f: [22, 1.8] }, hn: { k: [-2, 17], h: [-14, 6], f: [-9, 1.8] }, hf: { k: [2, 17], h: [-10, 6], f: [-5, 1.8] },
-      wn: { s: [5, 42], e: [-4, 62], w: [-14, 78], f: [[0, 34, 0.04], [32, 32, 0.05], [64, 26, 0.02]], root: [-11, 37], bil: 0.5 },
-      wf: { s: [7, 43], e: [0, 64], w: [-8, 82], f: [[-14, 30, 0.04], [16, 29, 0.05], [44, 24, 0.02]], root: [-7, 40], bil: 0.5 } }]
+  /** Legs for a body lowered by `drop` (0 standing .. 1 down on its belly), every joint written from it. */
+  function legsOf(drop, step = 0) {
+    const d = drop;
+    return { fn: { e: [8 - 3 * d + step, 16 - 9 * d], w: [14 + 4 * d + step, 5 - 2 * d], f: [15 + 6 * d + step, 1.8] }, ff: { e: [13 - 3 * d, 16 - 9 * d], w: [19 + 4 * d, 5 - 2 * d], f: [20 + 6 * d, 1.8] },
+      hn: { k: [-5 + 5 * d, 17 - 9 * d], h: [-16 - 3 * d, 6 - 3 * d], f: [-12 + 2 * d, 1.8] }, hf: { k: [-1 + 5 * d, 17 - 9 * d], h: [-12 - 3 * d, 6 - 3 * d], f: [-8 + 2 * d, 1.8] } };
+  }
+  /** A frame: the body (chest and hips), the head, the jaw, the tail, both wings' beat (and fold) and the legs' drop. */
+  const P = (o) => {
+    const q = Object.assign({ x: 0, C: [14, 34], H: [-14, 30], head: [38, 56], ht: 14, jaw: 0.05, tail: 0, beat: 0, fold: 0, drop: 0, step: 0 }, o);
+    // the wings ride on the shoulders: they move with the chest of this frame (their membrane root with the back)
+    const dc = [q.C[0] - 14, q.C[1] - 34], dr = [(dc[0] + q.H[0] + 14) / 2, (dc[1] + q.H[1] - 30) / 2];
+    const on = w => ({ s: [w.s[0] + dc[0], w.s[1] + dc[1]], e: [w.e[0] + dc[0], w.e[1] + dc[1]], w: [w.w[0] + dc[0], w.w[1] + dc[1]], f: w.f, root: [w.root[0] + dr[0], w.root[1] + dr[1]], bil: w.bil });
+    return Object.assign({ wn: on(wingOf(q.beat, false, q.fold)), wf: on(wingOf(q.beatF ?? q.beat * 0.8, true, q.fold)) }, legsOf(q.drop, q.step), q);
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, P({ C: [14, 34 + 0.8 * s], H: [-14, 30 + 0.3 * s], head: [38, 56 + 1.2 * Math.sin(a - 0.6)], ht: 14 + 3 * Math.sin(a - 0.9), tail: 0.4 * Math.sin(a - 1.2), eyes: 1 + 0.25 * Math.sin(a * 3), beat: 0.12 * s, beatF: 0.1 * s }));
+  }
+  // Every action frame is its own drawing: the chest and the hips, the neck and the head with its tilt and its jaw, the
+  // tail's curl, both wings (shoulder, elbow, wrist and every finger, the membrane between them), all four legs (every
+  // joint) and the near forepaw's claws are written for that frame.
+  const RAISE = (e, w, f, claws) => ({ fn: { e, w, f }, claws });
+  const POSES = {
+    // Garra Perforante: it rears a little and lifts its near forepaw, cocks it, and strikes the hero with its claws spread
+    // on frame 5; it holds and sets the paw down again
+    attack: [
+      P({ C: [14, 35], head: [38, 57], ht: 16, beat: 0.1, eyes: 1.2 }),
+      { ...P({ C: [15, 38], head: [39, 60], ht: 18, jaw: 0.2, beat: 0.3, eyes: 1.4 }), ...RAISE([16, 24], [18, 18], [20, 16], [[10, 0.5, 3.4], [30, 0.4, 3], [-8, 0.5, 3]]) },
+      { ...P({ C: [15, 41], H: [-13, 30], head: [38, 63], ht: 20, jaw: 0.4, beat: 0.15, eyes: 1.6, tail: 0.4 }), ...RAISE([18, 36], [15, 36], [13, 38], [[-40, 0.5, 3.6], [-20, 0.4, 3.4], [-60, 0.5, 3]]) },
+      { ...P({ x: -1, C: [16, 41], H: [-13, 30], head: [39, 63], ht: 20, jaw: 0.6, beat: 0.05, eyes: 1.8, tail: 0.5 }), ...RAISE([20, 38], [24, 38], [28, 39], [[-20, 0.3, 4], [0, 0.3, 4], [-40, 0.3, 3.6]]) },
+      { ...P({ x: -3, C: [17, 40], H: [-12, 30], head: [40, 62], ht: 22, jaw: 0.8, beat: 0.2, eyes: 1.9, tail: 0.2 }), ...RAISE([24, 38], [31, 33], [35, 30], [[-14, 0.2, 4.4], [8, 0.25, 4.4], [30, 0.3, 4]]) },
+      { ...P({ x: -6, C: [17, 38], H: [-12, 30], head: [40, 60], ht: 24, jaw: 0.6, beat: -0.3, eyes: 2, tail: -0.2 }), ...RAISE([25, 33], [33, 24], [37, 20], [[20, 0.35, 4.6], [44, 0.4, 4.4], [66, 0.45, 4]]) },
+      { ...P({ x: -6, C: [17, 37], H: [-12, 30], head: [40, 59], ht: 24, jaw: 0.5, beat: -0.4, eyes: 1.9, tail: -0.3 }), ...RAISE([25, 32], [33, 22], [37, 18], [[26, 0.6, 4.2], [50, 0.6, 4], [72, 0.6, 3.6]]) },
+      { ...P({ x: -5, C: [16, 36], head: [39, 58], ht: 20, jaw: 0.3, beat: -0.2, eyes: 1.6, tail: -0.1 }), ...RAISE([22, 24], [28, 12], [30, 8], [[30, 0.5, 3.6], [50, 0.5, 3.2], [10, 0.5, 3]]) },
+      P({ x: -3, C: [15, 35], head: [38, 57], ht: 17, jaw: 0.2, beat: 0, eyes: 1.4, step: 6 }),
+      P({ x: -1, C: [14, 34], head: [38, 56], ht: 15, beat: 0.05, eyes: 1.2, step: 2 })
+    ],
+    // Aliento de Escarcha: it rears its head back and draws a breath, swelling, then thrusts its jaws at the hero and
+    // breathes frost in three surges (frames 4, 6 and 8); it shuts its jaws on the last of the mist
+    breath: [
+      P({ C: [14, 35], head: [37, 58], ht: 8, jaw: 0.2, beat: 0.1, eyes: 1.3 }),
+      P({ C: [13, 37], H: [-14, 31], head: [32, 64], ht: -10, jaw: 0.4, beat: 0.2, eyes: 1.5, tail: 0.3 }),
+      P({ C: [13, 38], H: [-14, 31], head: [30, 66], ht: -18, jaw: 0.5, beat: 0.3, eyes: 1.7, tail: 0.4 }),
+      P({ x: -2, C: [15, 36], head: [40, 58], ht: 14, jaw: 0.9, beat: 0.2, eyes: 1.9 }),
+      P({ x: -3, C: [16, 35], head: [43, 55], ht: 18, jaw: 1, beat: -0.2, eyes: 2.1, tail: -0.2 }),
+      P({ x: -3, C: [16, 35], head: [43, 55], ht: 16, jaw: 1, beat: -0.1, eyes: 2.1, tail: -0.2 }),
+      P({ x: -3, C: [16, 35], head: [43, 56], ht: 18, jaw: 1, beat: -0.2, eyes: 2.2, tail: -0.3 }),
+      P({ x: -3, C: [16, 35], head: [43, 55], ht: 16, jaw: 1, beat: -0.1, eyes: 2.2, tail: -0.2 }),
+      P({ x: -3, C: [16, 35], head: [43, 55], ht: 18, jaw: 1, beat: -0.2, eyes: 2.2, tail: -0.3 }),
+      P({ x: -2, C: [15, 35], head: [41, 56], ht: 16, jaw: 0.6, beat: 0, eyes: 1.9, tail: -0.1 }),
+      P({ x: -1, C: [14, 34], head: [39, 56], ht: 15, jaw: 0.2, beat: 0.05, eyes: 1.5 }),
+      P({ C: [14, 34], head: [38, 56], ht: 14, jaw: 0.05, beat: 0.1, eyes: 1.2 })
+    ],
+    // Cola de Glaciar: it swings its tail up high over its back and slams it down on the floor on frame 5; a ridge of ice
+    // spikes runs along the floor and bursts under the hero on frame 6
+    tail: [
+      P({ C: [14, 35], head: [38, 56], ht: 14, tail: 0.6, beat: 0.1, eyes: 1.2 }),
+      P({ C: [15, 36], H: [-14, 32], head: [39, 55], ht: 18, tail: 1.2, beat: 0.3, eyes: 1.4 }),
+      P({ C: [15, 37], H: [-13, 34], head: [39, 54], ht: 22, tail: 1.8, beat: 0.3, eyes: 1.6, jaw: 0.3 }),
+      P({ C: [15, 37], H: [-13, 35], head: [39, 54], ht: 22, tail: 2.1, beat: 0.35, eyes: 1.8, jaw: 0.4 }),
+      P({ C: [15, 35], H: [-14, 32], head: [39, 55], ht: 18, tail: 0.6, beat: 0.1, eyes: 1.9, jaw: 0.6 }),
+      P({ C: [15, 33], H: [-14, 28], head: [39, 54], ht: 20, tail: -1.4, beat: -0.4, eyes: 2.1, jaw: 0.8, drop: 0.15 }),
+      P({ C: [15, 33], H: [-14, 28], head: [40, 54], ht: 20, tail: -1.4, beat: -0.3, eyes: 2.2, jaw: 0.9, drop: 0.15 }),
+      P({ C: [15, 34], H: [-14, 29], head: [39, 55], ht: 18, tail: -1, beat: -0.1, eyes: 2, jaw: 0.6, drop: 0.08 }),
+      P({ C: [14, 34], H: [-14, 30], head: [38, 56], ht: 16, tail: -0.5, beat: 0, eyes: 1.7, jaw: 0.3 }),
+      P({ C: [14, 34], head: [38, 56], ht: 15, tail: -0.2, beat: 0.05, eyes: 1.4 }),
+      P({ C: [14, 34], head: [38, 56], ht: 14, tail: 0, beat: 0.1, eyes: 1.2 })
+    ],
+    // Furia Glacial: it rears up on its hind legs with its wings flung wide and beating, its forepaws off the floor, and
+    // roars while shards of ice rain round it; it drops back onto all fours with a thud
+    fury: [
+      P({ C: [14, 35], head: [38, 57], ht: 12, beat: 0.3, eyes: 1.4, jaw: 0.3 }),
+      { ...P({ C: [13, 39], H: [-14, 31], head: [35, 61], ht: 4, beat: 0.2, eyes: 1.7, jaw: 0.6, tail: -0.3 }), ...RAISE([16, 28], [19, 22], [21, 19], [[30, 0.5, 3.4], [50, 0.5, 3], [10, 0.5, 3]]) },
+      { ...P({ C: [12, 42], H: [-14, 31], head: [32, 63], ht: -14, beat: 0.15, eyes: 2, jaw: 0.9, tail: -0.5 }), ...RAISE([16, 30], [19, 24], [21, 21], [[40, 0.6, 3.4], [60, 0.6, 3], [20, 0.6, 3]]) },
+      { ...P({ C: [12, 42], H: [-14, 31], head: [32, 64], ht: -20, beat: -0.8, eyes: 2.2, jaw: 1, tail: -0.5 }), ...RAISE([16, 30], [19, 24], [21, 21], [[40, 0.6, 3.4], [60, 0.6, 3], [20, 0.6, 3]]) },
+      { ...P({ C: [12, 42], H: [-14, 31], head: [32, 64], ht: -20, beat: 0.15, eyes: 2.3, jaw: 1, tail: -0.4 }), ...RAISE([16, 30], [19, 24], [21, 21], [[40, 0.6, 3.4], [60, 0.6, 3], [20, 0.6, 3]]) },
+      { ...P({ C: [12, 42], H: [-14, 31], head: [32, 64], ht: -22, beat: -0.8, eyes: 2.3, jaw: 1, tail: -0.5 }), ...RAISE([16, 30], [19, 24], [21, 21], [[40, 0.6, 3.4], [60, 0.6, 3], [20, 0.6, 3]]) },
+      { ...P({ C: [12, 42], H: [-14, 31], head: [32, 64], ht: -20, beat: 0.15, eyes: 2.3, jaw: 1, tail: -0.4 }), ...RAISE([16, 30], [19, 24], [21, 21], [[40, 0.6, 3.4], [60, 0.6, 3], [20, 0.6, 3]]) },
+      { ...P({ C: [12, 41], H: [-14, 31], head: [33, 63], ht: -16, beat: -0.4, eyes: 2.2, jaw: 0.9, tail: -0.4 }), ...RAISE([16, 29], [19, 23], [21, 20], [[40, 0.6, 3.4], [60, 0.6, 3], [20, 0.6, 3]]) },
+      { ...P({ C: [13, 40], H: [-14, 31], head: [35, 61], ht: 2, beat: 0.1, eyes: 2, jaw: 0.6, tail: -0.2 }), ...RAISE([15, 24], [18, 16], [19, 12], [[30, 0.5, 3.4], [50, 0.5, 3], [10, 0.5, 3]]) },
+      P({ C: [14, 33], H: [-14, 29], head: [39, 54], ht: 18, beat: -0.3, eyes: 1.8, jaw: 0.4, drop: 0.12 }),
+      P({ C: [14, 34], head: [38, 56], ht: 15, beat: 0, eyes: 1.5, jaw: 0.2 })
+    ],
+    // Plegar Alas: it folds its wings close over its back and crouches, and a skin of frost glazes over it, glinting; then
+    // it opens them again
+    cast: [
+      P({ beat: 0, eyes: 1.2 }),
+      P({ C: [14, 33], H: [-14, 29], head: [37, 54], ht: 18, fold: 0.4, drop: 0.08, eyes: 1.3 }),
+      P({ C: [14, 31], H: [-14, 28], head: [36, 51], ht: 22, fold: 0.8, drop: 0.16, eyes: 1.5 }),
+      P({ C: [14, 30], H: [-14, 27], head: [35, 50], ht: 24, fold: 1, drop: 0.2, eyes: 1.7 }),
+      P({ C: [14, 30], H: [-14, 27], head: [35, 50], ht: 24, fold: 1, drop: 0.2, eyes: 1.9 }),
+      P({ C: [14, 30], H: [-14, 27], head: [35, 50], ht: 24, fold: 1, drop: 0.2, eyes: 2 }),
+      P({ C: [14, 30], H: [-14, 27], head: [35, 50.5], ht: 24, fold: 1, drop: 0.2, eyes: 2 }),
+      P({ C: [14, 30], H: [-14, 27], head: [35, 50], ht: 24, fold: 1, drop: 0.2, eyes: 1.9 }),
+      P({ C: [14, 31], H: [-14, 28], head: [36, 52], ht: 20, fold: 0.7, drop: 0.14, eyes: 1.7 }),
+      P({ C: [14, 33], H: [-14, 29], head: [37, 54], ht: 17, fold: 0.3, drop: 0.06, beat: 0.3, eyes: 1.4 }),
+      P({ C: [14, 34], head: [38, 56], ht: 14, beat: 0.15, eyes: 1.2 })
+    ],
+    // struck: it is knocked back with a flash, its head jerking up and its wings flaring; it settles again
+    hurt: [
+      P({ x: 4, C: [13, 37], head: [34, 62], ht: -8, jaw: 0.7, beat: 0.4, flash: 0.85, eyes: 1.5, tail: 0.6 }),
+      P({ x: 5, C: [13, 36], head: [35, 60], ht: 0, jaw: 0.5, beat: 0.3, flash: 0.4, eyes: 1.4, tail: 0.4 }),
+      P({ x: 4, C: [14, 35], head: [37, 58], ht: 8, jaw: 0.3, beat: 0.2, flash: 0.12, tail: 0.2 }),
+      P({ x: 2, head: [38, 57], ht: 12, beat: 0.1 }),
+      P({ x: 1, ht: 13, beat: 0.05 }),
+      P({ x: 0.5, ht: 14 })
+    ],
+    // the death: struck, it rears with a cry and its wings flare; its legs give, it sinks down onto its belly, the wings
+    // falling slack across its back, and its long neck sags until the head lies on the floor; the cold in its eyes goes out
+    // and the ice it was made of comes undone from the floor up
+    death: [
+      P({ x: 4, C: [13, 37], head: [34, 62], ht: -8, jaw: 0.8, beat: 0.4, flash: 0.9, eyes: 1.6, tail: 0.6 }),
+      P({ x: 5, C: [13, 39], head: [31, 65], ht: -20, jaw: 1, beat: 0.45, flash: 0.3, eyes: 1.3, tail: 0.4 }),
+      P({ x: 5, C: [14, 33], H: [-14, 29], head: [36, 56], ht: 6, jaw: 0.7, beat: 0.2, eyes: 1.1, drop: 0.15, tail: 0.1 }),
+      P({ x: 5, C: [14, 28], H: [-14, 25], head: [38, 46], ht: 20, jaw: 0.5, beat: -0.3, fold: 0.2, eyes: 0.9, drop: 0.35, tail: -0.2 }),
+      P({ x: 5, C: [14, 22], H: [-14, 20], head: [38, 34], ht: 30, jaw: 0.4, beat: -0.6, fold: 0.4, eyes: 0.7, drop: 0.6, tail: -0.5 }),
+      P({ x: 5, C: [14, 17], H: [-14, 16], head: [39, 22], ht: 38, jaw: 0.3, beat: -0.8, fold: 0.5, eyes: 0.45, drop: 0.85, tail: -0.8 }),
+      P({ x: 5, C: [14, 15], H: [-14, 14], head: [40, 13], ht: 30, jaw: 0.3, beat: -0.9, fold: 0.55, eyes: 0.2, drop: 1, tail: -1 }),
+      P({ x: 5, C: [14, 15], H: [-14, 14], head: [40, 11], ht: 24, jaw: 0.35, beat: -0.9, fold: 0.55, eyes: 0, drop: 1, tail: -1 })
+    ]
+  };
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 11, false], ['breath', 13, false], ['tail', 12, false], ['fury', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 5, BREATH = [4, 6, 8], TAIL = 6;
+  const SHARDS = { hot: ICE[4], col: ICE[3], dark: ICE[1], light: LI, gain: 0.6, grav: 0.18 };
+  const MIST = { lo: hex('#6a8aa6'), hi: hex('#eef6fc'), rise: 0.2, spread: 6 };
+  function spike(c, g, x, h, k) {
+    for (let s = 0; s < h; s += 0.5) { const w = 2.4 * (1 - s / h) + 0.2; for (let j = -w; j <= w; j += 0.5) { putPx(c, x + j, GROUND - 2 - s, Math.abs(j) < 0.6 ? ICE[4] : ICE[3], k); addPx(g, x + j, GROUND - 2 - s, LI, 0.3 * k); } }
+  }
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    R.puffs(c, g, F.mouth[0] - 2, F.mouth[1] + 1, frac(t * 2) * 3 + 0.5, 0.5, 4 + Math.floor(t * 2), 3, { lo: hex('#6a8aa6'), hi: hex('#cfe6f4'), rise: 0.4, spread: 3 });
-    if (name === 'attack') { const tp = F.tips[1]; R.star4(c, g, tp[0] - 3, tp[1], 8, FX); F.tips.forEach((q, k) => { for (let s = 0; s < 12; s += 0.5) { const x = q[0] - 6 - s * 0.45, y = q[1] - 6 + s * 1.1; putPx(c, x, y, s > 3 && s < 9 ? ICE[4] : ICE[3]); addPx(g, x, y, LI, 0.45); } }); }
+    if (name !== 'breath' && name !== 'death') R.puffs(c, g, F.mouth[0] - 2, F.mouth[1] + 1, frac(t * 2) * 3 + 0.5, 0.5, 4 + Math.floor(t * 2), 3, { lo: hex('#6a8aa6'), hi: hex('#cfe6f4'), rise: 0.4, spread: 3 });
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])).tips;
+      if (f === STRIKE) { S.forEach(q => { for (let s = 0; s < 12; s += 0.5) { const x = q[0] - 6 - s * 0.45, y = q[1] - 6 + s * 1.1; putPx(c, x, y, s > 3 && s < 9 ? ICE[4] : ICE[3]); addPx(g, x, y, LI, 0.45); } }); R.star4(c, g, S[1][0] - 4, S[1][1], 8, FX); }
+      if (f === STRIKE + 1) R.star4(c, g, S[1][0] - 4, S[1][1], 4, FX);
+      R.sparks(c, g, S[1][0] - 4, S[1][1], f - STRIKE + 0.6, 21, 10, 2, Math.PI, 1, SHARDS);
+    } else if (name === 'breath') {
+      if (f >= 1 && f <= 2) R.motes(c, g, 1 - f / 3, 31, 8, [F.mouth[0] - 30, F.mouth[1] - 14, F.mouth[0] + 4, F.mouth[1] + 14], { cols: [K.white, ICE[3]], lights: [LI, LI], gain: 0.4 });
+      if (f >= 3 && f <= 9) {
+        const [mx, my] = F.mouth, surge = BREATH.includes(f) ? 1 : 0.7, len = f === 3 ? 30 : 62;
+        for (let s = 2; s < len; s += 0.5) { const w = 0.8 + s * 0.2 * surge; for (let j = -w; j <= w; j += 0.5) { const x = mx - s, y = my + 2 + s * 0.28 + j, e = Math.abs(j) / w, n = vnoise(x * 0.6 + f * 5, y * 0.6); if (e > 0.55 && n < 0.5) continue; putPx(c, x, y, e < 0.22 ? K.white : e < 0.55 ? ICE[4] : ICE[3], s > len - 10 ? 0.6 : 1); addPx(g, x, y, LI, 0.3 * surge * (1 - e)); } }
+        R.puffs(c, g, mx - len + 6, my + 2 + len * 0.28, 1.5 + (f % 2), 0.8, 33 + f, 6, MIST);
+        if (BREATH.includes(f)) R.star4(c, g, mx - len + 4, my + 2 + len * 0.28, 6, FX);
+      }
+    } else if (name === 'tail') {
+      const te = F.W(F.p.H[0] - 44, F.p.H[1] - 12 + F.p.tail * 13);
+      if (f === 4) R.speedLines(c, g, te[0], te[1] - 10, 0, 1, 1, 41, { cols: [ICE[3], K.steel3], light: LI, count: 4, spread: 10 });
+      if (f === 5) { R.star4(c, g, te[0] - 4, GROUND - 3, 7, FX); R.puffs(c, g, te[0], GROUND - 2, 1.2, 1, 43, 8, MIST); }
+      const hx = 30;
+      if (f === 5) [0, 1, 2].forEach(j => spike(c, g, te[0] - 40 - j * 22, 6 + j * 2, 1));
+      if (f === TAIL) { [0, 1, 2, 3].forEach(j => spike(c, g, hx + 10 + j * 14, 18 - j * 3, 1)); R.star4(c, g, hx + 16, GROUND - 14, 8, FX); }
+      if (f === TAIL + 1) [0, 1, 2, 3].forEach(j => spike(c, g, hx + 10 + j * 14, 14 - j * 3, 0.6));
+      R.sparks(c, g, hx + 16, GROUND - 10, f - TAIL + 0.6, 45, 12, 2, -Math.PI / 2, 1.6, SHARDS);
+    } else if (name === 'fury') {
+      if (f >= 2 && f <= 8) {
+        R.arcs(c, g, F.mouth[0], F.mouth[1] - 2, (f - 1.6) % 3 + 0.5, { count: 3, cols: [ICE[4], ICE[3], ICE[2]], lights: [LI, LI], dir: -Math.PI * 0.7 });
+        for (let k = 0; k < 7; k++) { const r = rng(51 + k), x = F.gx - 110 + uni(r, 0, 150), y = 10 + frac(uni(r, 0, 1) + f * 0.17) * (GROUND - 18); for (let s = 0; s < 5; s += 0.5) { putPx(c, x - s * 0.2, y + s, s < 1 ? K.white : ICE[3]); addPx(g, x - s * 0.2, y + s, LI, 0.4); } }
+        if (f % 2 === 0) R.ring(c, g, F.gx, GROUND - 2, 24 + (f - 2) * 6, 0.8, (24 + (f - 2) * 6) * 0.22, { col: ICE[3], light: LI, gain: 0.5, above: true });
+      }
+      if (f === 9) { R.puffs(c, g, F.gx - 20, GROUND - 2, 1.4, 1, 59, 10, { lo: K.dust0, hi: K.dust1, rise: 0.5, spread: 30 }); R.ring(c, g, F.gx - 20, GROUND - 2, 30, 1, 6, { col: ICE[3], light: LI, gain: 0.6, above: true }); }
+    } else if (name === 'cast') {
+      if (f >= 3 && f <= 8) { const k = f === 3 ? 0.6 : 1; R.ring(c, g, F.body[0], F.body[1] - 6, 44, k * 0.6, 26, { col: ICE[3], light: LI, gain: 0.45 }); for (let j = 0; j < 4; j++) { const r = rng(61 + j + f), q = [F.gx - 50 + uni(r, 0, 90), GROUND - 20 - uni(r, 0, 40)]; R.star4(c, g, q[0], q[1], 2 + (j % 2), FX); } }
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 8, h0[1], 7, FX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 12, 2.2, -0.3, 1, SHARDS);
+      if (name === 'death' && f >= 4 && f <= 8) R.puffs(c, g, F.gx, GROUND - 2, (f - 3.5) * 1.2, [1, 0.8, 0.6, 0.4, 0.2][f - 4], 81 + f, 10, { lo: hex('#8aa6be'), hi: hex('#eef6fc'), rise: 0.5, spread: 50 });
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 71, 14, [F.gx - 70, GROUND - 40, F.gx + 60, GROUND - 2], { cols: [ICE[3], ICE[2]], lights: [LI, LI], gain: 0.45 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { piercing_claw: 'attack', frost_breath: 'breath', glacier_tail: 'tail', glacial_fury: 'fury', fold_wings: 'cast', vengeance: 'cast' }, boss: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.mouth }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, breath: { strikes: BREATH }, tail: { strikes: [TAIL] } },
+    META: { moves: { piercing_claw: 'attack', frost_breath: 'breath', glacier_tail: 'tail', glacial_fury: 'fury', fold_wings: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eye, body: F.body, claw: S.tips[1] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: en pie sobre sus cuatro patas con las alas medio abiertas; respira hondo, echa vaho por el hocico, la cola ondea y le brillan los ojos.'],
-      attack: ['Garra Perforante (pose de prueba)', 'Se alza un poco y golpea al héroe con la zarpa de delante y las garras abiertas.'] },
-    extra: { TESTS: [['garra', 'attack', 0]], SHADOW_RX: 26 }
+      attack: ['Garra Perforante', 'Se alza un poco y levanta la zarpa de delante, la echa atrás y golpea al héroe con las garras abiertas en el fotograma 6; aguanta y vuelve a apoyar la zarpa.'],
+      breath: ['Aliento de Escarcha', 'Echa la cabeza atrás y toma aire hinchándose; luego adelanta las fauces hacia el héroe y le echa escarcha en tres oleadas (fotogramas 5, 7 y 9), y cierra la boca sobre lo que queda de niebla.'],
+      tail: ['Cola de Glaciar', 'Levanta la cola por encima del lomo y la estrella contra el suelo en el fotograma 6; una cresta de púas de hielo corre por el suelo y revienta bajo el héroe en el 7.'],
+      fury: ['Furia Glacial', 'Se alza sobre las patas de atrás con las alas abiertas de par en par batiendo y las zarpas en el aire, y ruge mientras llueven esquirlas de hielo a su alrededor; vuelve a caer a cuatro patas con un golpe sordo.'],
+      cast: ['Plegar Alas', 'Pliega las alas sobre el lomo y se agazapa, y una capa de escarcha la cubre y destella; luego las vuelve a abrir.'],
+      hurt: ['Daño', 'Sale despedida hacia atrás con un destello, la cabeza echada arriba y las alas abiertas de golpe; se vuelve a asentar.'],
+      death: ['Muerte', 'Se alza con un grito y abre las alas; le fallan las patas y se hunde sobre el vientre con las alas caídas sobre el lomo, y el cuello largo se dobla hasta que la cabeza queda en el suelo; se apaga el frío de los ojos y el hielo del que estaba hecha se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 26 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

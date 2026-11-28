@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Rey Liche</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -104,7 +103,7 @@
     const fAng = Math.atan2(fs.dir[1], fs.dir[0]);
     [-1.5, -0.5, 0.5, 1.5].forEach(o => R.stroke(lab, L_.HAND, hand[0] + Math.cos(fAng + 1.57) * o * 0.9, hand[1] + Math.sin(fAng + 1.57) * o * 0.9, fAng + o * 0.25, 0.3, (3 - Math.abs(o) * 0.4) * Z, 0.75, 0.5, i => lab[i] !== L_.FACE));
     const lost = R.keep(lab, world(0, 18));
-    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 75 - 4 : -99);
     const fcx = cxAt(HC);
     return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand, hourglass: hg, staffFoot: foot,
       eyes: [[fcx - 4.4 * Z, yAt(HC + 0.6)], [fcx - 1.6 * Z, yAt(HC + 0.6)]], chest: world(0.5, SH - 7), body: world(0, 20) };
@@ -162,32 +161,187 @@
   const withP = (p, o) => Object.assign({}, p, o);
   const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
   const WF = [3.2, 3.0, 4.0], WB = [3.0, 2.8, 3.6];
+  /** The far sleeve reaching the staff's grip [u, d] of this frame. */
+  const BA = (u, d) => SL([[-3, SH - 1], [lerp(-3, u, 0.35) - 1, lerp(SH - 1, d, 0.35) + 2], [lerp(-3, u, 0.7) - 0.5, lerp(SH - 1, d, 0.7) + 1], [u, d]], WB);
+  const ST = (u, d, lean, lift = 0) => ({ staff: [u, d, lean, lift], ba: BA(u, d) });
   IDLE.fa = SL([[3, SH - 1], [6, SH - 8], [9, SH - 12], [12, SH - 13]], WF);
-  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 5], [-10, SH - 8], [-12, SH - 10]], WB);
+  IDLE.ba = BA(-12, 30);
   function idlePose(t, f) {
     const a = 2 * Math.PI * t, s = Math.sin(a);
-    return withP(IDLE, { bow: 1 + 0.6 * s, sway: 0.25 * Math.sin(a - 1), hat: 0.4 * Math.sin(a - 0.7), eyes: 1 + 0.2 * Math.sin(a * 3), time: 0.4 + 0.2 * Math.sin(a * 2), 
+    return withP(IDLE, { bow: 1 + 0.6 * s, sway: 0.25 * Math.sin(a - 1), eyes: 1 + 0.2 * Math.sin(a * 3), time: 0.4 + 0.2 * Math.sin(a * 2),
       fa: SL([[3, SH - 1], [6, SH - 8], [9, SH - 12 + 0.4 * s], [12, SH - 13 + 0.6 * s]], WF, 1, [0, -0.5 * Math.sin(a - 0.8)]), staff: [-12, 30, -2 + 0.6 * s, 0] });
   }
+  // Every action frame is its own drawing: the stoop, the hem, both sleeves (four spine points, their widths, sag and drag),
+  // the staff's grip, lean and lift and the glow of the crystal, the gem and the sockets are written for that frame.
+  const PALM = (x, s = 0.5, d = [-1.5, 1]) => SL([[3, SH - 1], [8, SH - 1], [13, SH], [17 + x, SH + 1]], [3.1, 2.7, 3.6], s, d);
+  const BACK = SL([[3, SH - 1], [4, SH - 4], [5, SH - 6], [7, SH - 5]], WF, 1.1, [0.6, 0]);
+  const UP = SL([[3, SH - 1], [4, SH + 4], [4, SH + 8], [3, SH + 11]], [3.1, 2.8, 3.6], 1.2);
+  const REST = SL([[3, SH - 1], [6, SH - 8], [9, SH - 12], [12, SH - 13]], WF);
   const POSES = {
-    // test pose: Lanza de Escarcha, it thrusts its bony palm at the hero and a lance of ice forms in front of it
-    attack: [{ x: -1, bow: 3, sway: -0.5, eyes: 1.8, time: 1, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 1]], [3.1, 2.7, 3.6], 0.5, [-1.5, 1]), staff: [-11, 31, 4, 0] }]
+    // Lanza de Escarcha: it draws its bony palm back to its chest, holds it out while a lance of ice grows in front of it,
+    // and hurls it: the lance strikes the hero on frame 6; it lowers the palm
+    attack: [
+      { bow: 1.5, eyes: 1.2, time: 0.6, fa: SL([[3, SH - 1], [5, SH - 5], [7, SH - 8], [9, SH - 8]], WF) },
+      { x: 1, bow: 0, sway: 0.3, eyes: 1.4, time: 0.8, fa: BACK, staff: [-12, 30, -4, 0] },
+      { x: -1, bow: 2.5, sway: -0.3, eyes: 1.6, time: 1, fa: PALM(-3, 0.7, [-0.6, 0.4]), staff: [-11, 31, 2, 0] },
+      { x: -1, bow: 3, sway: -0.4, eyes: 1.8, time: 1, fa: PALM(-1), staff: [-11, 31, 3, 0] },
+      { x: -1, bow: 3, sway: -0.5, eyes: 1.9, time: 1, fa: PALM(0), staff: [-11, 31, 4, 0] },
+      { x: -2, bow: 4, sway: -0.6, eyes: 2, time: 1, fa: PALM(1, 0.4, [-2, 1.2]), staff: [-11, 31, 5, 0] },
+      { x: -2, bow: 4, sway: -0.7, eyes: 2.1, time: 1, fa: PALM(1, 0.5, [-0.8, 0.6]), staff: [-11, 31, 5, 0] },
+      { x: -1, bow: 3, sway: -0.5, eyes: 1.8, time: 0.8, fa: PALM(-1, 0.8, [0.4, 0]), staff: [-11, 31, 3, 0] },
+      { bow: 2.5, sway: -0.3, eyes: 1.5, time: 0.6, fa: SL([[3, SH - 1], [7, SH - 4], [11, SH - 7], [14, SH - 8]], WF, 1, [0.6, -0.3]), staff: [-12, 30, 1, 0] },
+      { bow: 1.5, eyes: 1.2, time: 0.45, fa: REST, staff: [-12, 30, -1, 0] }
+    ],
+    // Ventisca: it lifts the staff high and the crystal blazes; a storm of snow howls in front of it and icicles fall on the
+    // hero on frames 4, 6 and 8; it plants the staff again
+    blizzard: [
+      { bow: 1, eyes: 1.2, time: 0.6 },
+      { bow: 0, eyes: 1.4, time: 0.8, ...ST(-10, 32, -2, 1), fa: SL([[3, SH - 1], [5, SH - 2], [7, SH], [8, SH + 3]], WF, 1.1) },
+      { bow: -1, sway: 0.2, eyes: 1.7, time: 1, ...ST(-9, 34, 2, 3), fa: UP },
+      { bow: -1.5, sway: 0.3, eyes: 2, time: 1, ...ST(-9, 34, 4, 3), fa: UP },
+      { x: -1, bow: 0, sway: -0.2, eyes: 2.2, time: 1, ...ST(-9, 33, 8, 2), fa: PALM(-2, 0.6, [-0.6, 0.6]) },
+      { bow: -1, sway: 0.3, eyes: 2.1, time: 1, ...ST(-9, 34, 4, 3), fa: UP },
+      { x: -1, bow: 0, sway: -0.2, eyes: 2.2, time: 1, ...ST(-9, 33, 8, 2), fa: PALM(-2, 0.6, [-0.6, 0.6]) },
+      { bow: -1, sway: 0.3, eyes: 2.1, time: 1, ...ST(-9, 34, 4, 3), fa: UP },
+      { x: -1, bow: 0.5, sway: -0.3, eyes: 2.3, time: 1, ...ST(-9, 33, 9, 2), fa: PALM(-1, 0.5, [-0.8, 0.6]) },
+      { bow: 0.5, eyes: 1.8, time: 0.8, ...ST(-10, 32, 2, 1), fa: SL([[3, SH - 1], [6, SH - 4], [9, SH - 7], [12, SH - 8]], WF) },
+      { bow: 1, eyes: 1.4, time: 0.6, ...ST(-12, 30, -2, 0), fa: REST }
+    ],
+    // Toque del Vacío: it stretches its bony hand out at the hero as far as its sleeve goes, the fingers hooked, and the
+    // void closes on the hero on frame 5; it draws the hand back slowly
+    touch: [
+      { bow: 1.5, eyes: 1.3, time: 0.6, fa: SL([[3, SH - 1], [5, SH - 4], [8, SH - 6], [10, SH - 5]], WF) },
+      { x: -1, bow: 3, sway: -0.3, eyes: 1.6, time: 0.8, fa: PALM(-3, 0.7, [-0.4, 0.2]) },
+      { x: -3, bow: 5, sway: -0.6, eyes: 1.9, time: 1, fa: PALM(0, 0.4, [-1.5, 0.8]), staff: [-11, 31, 4, 0] },
+      { x: -4, bow: 6, sway: -0.8, eyes: 2.1, time: 1, fa: PALM(3, 0.3, [-2, 1]), staff: [-11, 31, 6, 0] },
+      { x: -5, bow: 7, sway: -0.9, eyes: 2.3, time: 1, fa: PALM(4, 0.3, [-1, 0.6]), staff: [-10, 31, 7, 0] },
+      { x: -5, bow: 7, sway: -0.9, eyes: 2.4, time: 1, fa: PALM(4, 0.4, [0, 0.2]), staff: [-10, 31, 7, 0] },
+      { x: -5, bow: 7, sway: -0.8, eyes: 2.2, time: 0.9, fa: PALM(4, 0.5, [0.4, 0]), staff: [-10, 31, 7, 0] },
+      { x: -4, bow: 5, sway: -0.5, eyes: 1.9, time: 0.8, fa: PALM(1, 0.7, [0.8, -0.3]), staff: [-11, 31, 4, 0] },
+      { x: -2, bow: 3, sway: -0.2, eyes: 1.6, time: 0.6, fa: SL([[3, SH - 1], [7, SH - 4], [11, SH - 7], [14, SH - 8]], WF, 1, [0.6, -0.3]), staff: [-12, 30, 1, 0] },
+      { x: -1, bow: 1.5, eyes: 1.3, time: 0.5, fa: REST }
+    ],
+    // Rito de la Filacteria: it raises its free hand and the staff over its crown; the frost gem on its chest burns with the
+    // soul kept in its phylactery and runes of ice wheel on the floor round it; then it lowers them
+    rite: [
+      { bow: 1, eyes: 1.2, time: 0.6 },
+      { bow: 0, eyes: 1.4, time: 0.8, ...ST(-10, 32, -2, 1), fa: SL([[3, SH - 1], [5, SH - 2], [7, SH], [8, SH + 3]], WF, 1.1) },
+      { bow: -1, sway: 0.2, eyes: 1.7, time: 1, ...ST(-9, 32, -4, 1), fa: UP },
+      { bow: -2, sway: 0.3, eyes: 2, time: 1.2, ...ST(-9, 32, -5, 1), fa: UP },
+      { bow: -2, sway: 0.4, eyes: 2.2, time: 1.4, ...ST(-9, 32, -5, 1), fa: UP },
+      { x: 1, bow: -2, sway: 0.5, eyes: 2.4, time: 1.6, ...ST(-9, 32, -5, 1), fa: UP },
+      { x: -1, bow: -2, sway: 0.4, eyes: 2.4, time: 1.6, ...ST(-9, 32, -5, 1), fa: UP },
+      { x: 1, bow: -2, sway: 0.5, eyes: 2.4, time: 1.6, ...ST(-9, 32, -5, 1), fa: UP },
+      { bow: -2, sway: 0.4, eyes: 2.2, time: 1.4, ...ST(-9, 32, -5, 1), fa: UP },
+      { bow: -1, sway: 0.2, eyes: 1.9, time: 1.1, ...ST(-9, 32, -4, 1), fa: UP },
+      { bow: 0, eyes: 1.6, time: 0.8, ...ST(-10, 32, -2, 1), fa: SL([[3, SH - 1], [6, SH - 4], [9, SH - 7], [12, SH - 8]], WF) }
+    ],
+    // Mortaja de Hielo: it draws its sleeve across its chest and bows into its robe; a shell of ice crystals closes round it
+    // and holds, then it straightens
+    cast: [
+      { bow: 1, eyes: 1.2, time: 0.6 },
+      { bow: 2, eyes: 1.3, time: 0.8, fa: SL([[3, SH - 1], [5, SH - 4], [6, SH - 7], [5, SH - 9]], WF, 1.1, [0.4, 0]) },
+      { bow: 3, sway: 0.2, eyes: 1.5, time: 1, fa: SL([[3, SH - 1], [4, SH - 4], [3, SH - 7], [0, SH - 8]], WF, 1.2, [0.6, 0]) },
+      { bow: 3.5, sway: 0.3, eyes: 1.7, time: 1, fa: SL([[3, SH - 1], [4, SH - 4], [2, SH - 7], [-1, SH - 8]], WF, 1.2, [0.6, 0]) },
+      { bow: 3.5, sway: 0.3, eyes: 1.8, time: 1, fa: SL([[3, SH - 1], [4, SH - 4], [2, SH - 7], [-1, SH - 8]], WF, 1.2, [0.6, 0]) },
+      { bow: 3.5, sway: 0.4, eyes: 1.9, time: 1, fa: SL([[3, SH - 1], [4, SH - 4], [2, SH - 7], [-1, SH - 8.5]], WF, 1.2, [0.6, 0]) },
+      { bow: 3.5, sway: 0.3, eyes: 1.9, time: 1, fa: SL([[3, SH - 1], [4, SH - 4], [2, SH - 7], [-1, SH - 8]], WF, 1.2, [0.6, 0]) },
+      { bow: 3.5, sway: 0.3, eyes: 1.8, time: 1, fa: SL([[3, SH - 1], [4, SH - 4], [2, SH - 7], [-1, SH - 8]], WF, 1.2, [0.6, 0]) },
+      { bow: 2.5, sway: 0.2, eyes: 1.6, time: 0.8, fa: SL([[3, SH - 1], [5, SH - 4], [6, SH - 7], [5, SH - 9]], WF, 1.1) },
+      { bow: 1.5, eyes: 1.4, time: 0.6, fa: SL([[3, SH - 1], [6, SH - 7], [9, SH - 10], [11, SH - 11]], WF) },
+      { bow: 1, eyes: 1.2, time: 0.5, fa: REST }
+    ],
+    // struck: it reels back with a flash, the crown jolting and the hem flung forward; it leans on its staff again
+    hurt: [
+      { x: 3, bow: -2.5, sway: -0.7, flash: 0.85, eyes: 1.5, time: 0.9, fa: SL([[3, SH - 1], [5, SH - 4], [7, SH - 5], [9, SH - 4]], WF, 1, [1, 0]), staff: [-12, 30, -6, 0] },
+      { x: 4, bow: -1.5, sway: -0.5, flash: 0.4, eyes: 1.3, time: 0.7, fa: SL([[3, SH - 1], [5, SH - 6], [8, SH - 8], [10, SH - 8]], WF, 1, [0.8, 0]), staff: [-12, 30, -5, 0] },
+      { x: 3, bow: -0.5, sway: -0.2, flash: 0.12, staff: [-12, 30, -4, 0] },
+      { x: 2, bow: 0.2, sway: 0.1, staff: [-12, 30, -3, 0] },
+      { x: 1, bow: 0.7 },
+      { x: 0.5, bow: 1 }
+    ],
+    // the death: struck, it reels and the crystal of its staff cracks; the cold fire in its sockets gutters, it bows lower
+    // and lower over the staff and sinks into its robe, and the frost it was made of comes undone from the floor up
+    death: [
+      { x: 3, bow: -2.5, sway: -0.7, flash: 0.9, eyes: 1.6, time: 1, staff: [-12, 30, -6, 0] },
+      { x: 4, bow: -3, sway: -0.9, flash: 0.3, eyes: 1.3, time: 1.3, fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 13], [5, SH - 17]], WF, 1.2), staff: [-12, 30, -8, 0] },
+      { x: 4, bow: 2, sway: -0.3, eyes: 1.1, time: 0.8, fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 14], [4, SH - 18]], WF, 1.2), staff: [-12, 30, -4, 0] },
+      { x: 4, sink: 2, bow: 6, sway: 0.2, eyes: 0.9, time: 0.6, fa: SL([[3, SH - 1], [5, SH - 8], [6, SH - 14], [6, SH - 18]], WF, 1.2), ...ST(-12, 28, 2, 0) },
+      { x: 4, sink: 4, bow: 10, sway: 0.4, eyes: 0.6, time: 0.4, fa: SL([[3, SH - 1], [6, SH - 8], [8, SH - 13], [9, SH - 16]], WF, 1.2), ...ST(-12, 26, 6, 0) },
+      { x: 4, sink: 6, bow: 13, sway: 0.4, eyes: 0.35, time: 0.2, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2), ...ST(-12, 24, 9, 0) },
+      { x: 4, sink: 7, bow: 15, sway: 0.3, eyes: 0.1, time: 0.1, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2), ...ST(-12, 23, 10, 0) },
+      { x: 4, sink: 7, bow: 15, sway: 0.3, eyes: 0, time: 0, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2), ...ST(-12, 23, 10, 0) }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 11, false], ['blizzard', 12, false], ['touch', 11, false], ['rite', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 6, BLIZZARD = [4, 6, 8], TOUCH = 5;
+  const SHARDS = { hot: TIME[4], col: TIME[3], dark: TIME[1], light: LT, gain: 0.6, grav: 0.15 };
+  const VOID = ramp(['#04020a', '#1a0a36', '#3c1a78', '#7a3ad8', '#c49aff']), LV = [0.55, 0.3, 1.0];
+  const VX = { core: K.white, col: VOID[4], edge: VOID[3], light: LV };
+  const SNOW = { lo: hex('#8aa6be'), hi: hex('#eef6fc'), rise: -0.2, spread: 18 };
   function iceLance(c, g, x, y, len, k) {
     for (let s = 0; s < len; s += 0.5) { const w = 2.2 * (1 - s / len) + 0.3; for (let j = -w; j <= w; j += 0.5) { putPx(c, x - s, y + j, Math.abs(j) < 0.6 ? TIME[4] : TIME[3], k); addPx(g, x - s, y + j, LT, 0.4 * k); } }
   }
+  function icicle(c, g, x, y, len, k) {
+    for (let s = 0; s < len; s += 0.5) { const w = 1.8 * (1 - s / len) + 0.2; for (let j = -w; j <= w; j += 0.5) { putPx(c, x + j, y - len + s, Math.abs(j) < 0.6 ? TIME[4] : TIME[3], k); addPx(g, x + j, y - len + s, LT, 0.35 * k); } }
+  }
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') { iceLance(c, g, F.hand[0] - 5, F.hand[1], 22, 1); R.star4(c, g, F.hand[0] - 4, F.hand[1], 5, TX); }
+    const handAt = (clip, sf) => figure(withP(IDLE, POSES[clip][sf])).hand;
+    if (name === 'attack') {
+      const H = handAt('attack', 5);
+      if (f >= 2 && f <= 4) { iceLance(c, g, F.hand[0] - 5, F.hand[1], 8 + (f - 2) * 7, 1); R.motes(c, g, frac((f - 2) / 3), 21, 6, [F.hand[0] - 20, F.hand[1] - 10, F.hand[0] + 4, F.hand[1] + 10], { cols: [TIME[4], TIME[3]], lights: [LT, LT], gain: 0.5 }); }
+      if (f === 5) iceLance(c, g, H[0] - 26, H[1], 24, 1);
+      if (f === STRIKE) { iceLance(c, g, H[0] - 52, H[1], 22, 1); R.star4(c, g, H[0] - 72, H[1], 8, TX); }
+      R.sparks(c, g, H[0] - 72, H[1], f - STRIKE + 0.6, 23, 10, 2, 0, 1.4, SHARDS);
+    } else if (name === 'blizzard') {
+      if (f >= 2 && f <= 9) { R.star4(c, g, F.hourglass[0], F.hourglass[1], 3 + (f % 2), TX); R.puffs(c, g, F.gx - 80, 40, (f - 1.5) % 4 + 0.8, 0.8, 31 + f, 10, SNOW); R.motes(c, g, frac(f / 5), 33, 16, [F.gx - 130, 24, F.gx - 30, GROUND - 4], { cols: [K.white, TIME[3]], lights: [LT, LT], gain: 0.3 }); }
+      BLIZZARD.forEach((sf, j) => { const x = F.gx - 96 + j * 16; if (f === sf - 1) icicle(c, g, x, 60, 14, 0.8); if (f === sf) { icicle(c, g, x, GROUND - 6, 16, 1); R.star4(c, g, x, GROUND - 6, 6, TX); } R.sparks(c, g, x, GROUND - 6, f - sf + 0.6, 35 + j, 8, 1.6, -Math.PI / 2, 1.4, SHARDS); });
+    } else if (name === 'touch') {
+      const H = handAt('touch', TOUCH);
+      if (f >= 2 && f <= 6) for (let k = 0; k < 4; k++) { const a = -0.6 + k * 0.4, len = 6 + (f - 1) * 2; for (let s = 0; s < len; s += 0.5) { const x = F.hand[0] - 3 - Math.cos(a) * s, y = F.hand[1] + Math.sin(a) * s * 0.6; putPx(c, x, y, s > len - 2 ? VOID[4] : VOID[2]); addPx(g, x, y, LV, 0.3); } }
+      if (f === TOUCH) { R.star4(c, g, H[0] - 18, H[1], 7, VX); R.ring(c, g, H[0] - 18, H[1], 8, 1, 8, { col: VOID[3], light: LV }); }
+      if (f === TOUCH + 1) R.ring(c, g, H[0] - 18, H[1], 12, 0.6, 12, { col: VOID[2], light: LV });
+      R.sparks(c, g, H[0] - 18, H[1], f - TOUCH + 0.6, 41, 9, 1.6, Math.PI, 1.6, { hot: VOID[4], col: VOID[3], dark: VOID[1], light: LV, gain: 0.6 });
+    } else if (name === 'rite') {
+      if (f >= 2 && f <= 9) {
+        const k = f <= 3 ? (f - 1) / 2 : f >= 9 ? 0.5 : 1;
+        R.ring(c, g, F.gx, GROUND - 2, 34, k, 7.5, { col: TIME[3], light: LT, gain: 0.6, above: true });
+        for (let r = 0; r < 8; r++) { const a = r / 8 * 6.283 + f * 0.3, x = F.gx + Math.cos(a) * 30, y = GROUND - 2 + Math.sin(a) * 6.5; R.star4(c, g, x, y, 2, TX); }
+        R.motes(c, g, frac((f - 2) / 8), 51, 12, [F.gx - 34, F.base - 90, F.gx + 30, F.base - 4], { cols: [TIME[4], TIME[3]], lights: [LT, LT], gain: 0.5 });
+        if (f % 2 === 0) R.star4(c, g, F.chest[0], F.chest[1] - 6, 5, TX);
+      }
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 9) {
+        const k = f <= 3 ? (f - 1) / 2 : f >= 9 ? 0.4 : 1, cx = F.gx - 2, cy = F.base - 40;
+        for (let r = 0; r < 10; r++) { const a = r / 10 * 6.283 + 0.3, x = cx + Math.cos(a) * 30, y = cy + Math.sin(a) * 38; if (r / 10 < k) icicle(c, g, x, y + 5, 10, 0.9); }
+        R.ring(c, g, cx, cy, 30, k * 0.8, 38, { col: TIME[3], light: LT, gain: 0.5 });
+      }
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 6, TX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2, -0.3, 0.9, SHARDS);
+      if (name === 'death' && f === 1) { R.star4(c, g, F.hourglass[0], F.hourglass[1], 6, TX); R.sparks(c, g, F.hourglass[0], F.hourglass[1], 1, 15, 10, 2, -Math.PI / 2, 2, SHARDS); }
+      if (name === 'death' && f >= 4 && f <= 8) R.puffs(c, g, F.gx, GROUND - 2, (f - 3.5) * 1.1, [1, 0.8, 0.6, 0.4, 0.2][f - 4], 81 + f, 8, { lo: hex('#8aa6be'), hi: hex('#eef6fc'), rise: 0.5, spread: 26 });
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 71, 10, [F.gx - 30, GROUND - 40, F.gx + 26, GROUND - 2], { cols: [TIME[3], TIME[2]], lights: [LT, LT], gain: 0.45 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { frost_lance: 'attack', blizzard: 'blizzard', void_touch: 'touch', phylactery_rite: 'rite', lich_fury: 'rite', ice_shroud: 'cast', vengeance: 'cast' }, boss: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.hand }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, blizzard: { strikes: BLIZZARD }, touch: { strikes: [TOUCH] } },
+    META: { moves: { frost_lance: 'attack', blizzard: 'blizzard', void_touch: 'touch', phylactery_rite: 'rite', lich_fury: 'rite', ice_shroud: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[5])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.hand }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: erguido junto a su báculo; el cristal de hielo late, la escarcha brilla en la túnica y el fuego cian de las cuencas parpadea.'],
-      attack: ['Lanza de Escarcha (pose de prueba)', 'Tiende la palma descarnada hacia el héroe y delante se forma una lanza de hielo.'] },
-    extra: { TESTS: [['lanza', 'attack', 0]], SHADOW_RX: 22 }
+      attack: ['Lanza de Escarcha', 'Recoge la palma descarnada contra el pecho, la tiende mientras delante le crece una lanza de hielo y la arroja: la lanza alcanza al héroe en el fotograma 7. Baja la palma.'],
+      blizzard: ['Ventisca', 'Alza el báculo y el cristal se enciende; delante aúlla una tormenta de nieve y caen carámbanos sobre el héroe en los fotogramas 5, 7 y 9. Vuelve a plantar el báculo.'],
+      touch: ['Toque del Vacío', 'Estira la mano descarnada hacia el héroe todo lo que da la manga, con los dedos en gancho, y el vacío se cierra sobre él en el fotograma 6; retira la mano despacio.'],
+      rite: ['Rito de la Filacteria', 'Alza la mano libre y el báculo por encima de la corona; la gema de escarcha del pecho arde con el alma guardada en su filacteria y unas runas de hielo giran en el suelo a su alrededor. Luego los baja.'],
+      cast: ['Mortaja de Hielo', 'Se cruza la manga sobre el pecho y se encorva dentro de la túnica; un caparazón de cristales de hielo se cierra a su alrededor y aguanta, y se endereza.'],
+      hurt: ['Daño', 'Retrocede con un destello, la corona sacudida y el bajo echado hacia delante; vuelve a apoyarse en el báculo.'],
+      death: ['Muerte', 'Se tambalea y se raja el cristal del báculo; el fuego frío de las cuencas se apaga, se encorva cada vez más sobre el báculo y se hunde en la túnica, y la escarcha de la que estaba hecho se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 22 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Relojero</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -93,7 +92,7 @@
       if (tu >= 0 && tu <= 6 && Math.abs(tv) <= 2.8 * (1 - tu / 6)) lab[i] = L_.TIP;
     }
     const lost = R.keep(lab, toPx(0, 30));
-    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 60 - 4 : -99);
     return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, tip: hp(FWD + 6), dial: toPx(0.4, DC), eyes: [toPx(3.8, DC + 2.2), toPx(-2.6, DC + 2.2)], bob: toPx(p.pend * 2.6, 22), chest: toPx(0, 34), body: toPx(0, 28) };
   }
   // ---------------------------------------------------------------------------------------------- painting
@@ -149,22 +148,152 @@
     const a = 2 * Math.PI * t, s = Math.sin(a), tick = Math.floor(t * 4) % 2 ? 1 : -1;
     return withP(IDLE, { lean: 1 + 0.6 * tick, pend: Math.sin(a * 2), eyes: 1 + 0.2 * Math.sin(a * 4), fa: A([3, 9], [7, 16 - 0.4 * s]), hand: [-80 + 1.5 * s, 0] });
   }
+  // Every action frame is its own drawing: the lean of the case and the step, both brass arms (elbow and fist), the great
+  // clock hand's angle and how far it slides through the fist, the pendulum's swing and the eyes are written for that frame.
+  const THRUST = (x, sl, pend) => ({ x, y: 1, lean: 12, eyes: 2, pend, fa: A([5, 5], [13, 6]), ba: A([3, 6], [8, 8]), hand: [182, sl], legs: [[11, 2], [-7, 0]] });
+  const DRAW = (x, pend) => ({ x, lean: 2, eyes: 1.6, pend, fa: A([2, 8], [1, 9]), ba: A([3, 7], [7, 9]), hand: [181, -6], legs: [[8, 2], [-6, 0]] });
+  const DONG = (k, pend) => ({ x: k % 2 ? 1 : -1, lean: k % 2 ? -3 : 3, eyes: 2, pend, fa: A([3, 9], [7, 15]), hand: [-82, 0] });
   const POSES = {
-    // test pose: Agujas del Reloj, it lunges and drives the great clock hand at the hero like a lance
-    attack: [{ x: -6, y: 1, lean: 12, eyes: 1.8, pend: -1, fa: A([5, 5], [13, 6]), ba: A([3, 6], [8, 8]), hand: [182, 6], legs: [[11, 2], [-7, 0]] }]
+    // Agujas del Reloj: it levels the great clock hand and drives it into the hero twice, on frames 4 and 7, drawing it back
+    // between the thrusts; then it stands it up again
+    attack: [
+      { lean: 2, eyes: 1.2, pend: 0.6, fa: A([3, 8], [7, 12]), hand: [-140, 0] },
+      { lean: 1, eyes: 1.4, pend: 0.2, fa: A([3, 7], [5, 9]), ba: A([3, 7], [6, 9]), hand: [178, -4] },
+      DRAW(1, -0.3),
+      { x: -3, lean: 7, eyes: 1.8, pend: -0.7, fa: A([4, 6], [9, 7]), ba: A([3, 6], [7, 8]), hand: [182, 0], legs: [[9, 2], [-7, 0]] },
+      THRUST(-6, 6, -1),
+      DRAW(-3, -0.6),
+      { x: -5, lean: 8, eyes: 1.8, pend: 0, fa: A([4, 6], [9, 7]), ba: A([3, 6], [7, 8]), hand: [181, 0], legs: [[10, 2], [-7, 0]] },
+      THRUST(-8, 7, 0.8),
+      { ...THRUST(-7, 6, 0.9), eyes: 1.8 },
+      { x: -4, lean: 6, eyes: 1.5, pend: 0.6, fa: A([4, 7], [8, 9]), hand: [-150, 0], legs: [[8, 2], [-6, 0]] },
+      { x: -1, lean: 3, eyes: 1.2, pend: 0.2, fa: A([3, 8], [7, 14]), hand: [-96, 0] }
+    ],
+    // Campanada: it rings the hour five times (frames 3, 5, 7, 9 and 11): the whole case jolts with every stroke, the
+    // pendulum swinging hard, and a ring of sound rolls out of its dial at the hero
+    chime: [
+      { lean: 1, eyes: 1.2, pend: 0.4 },
+      { lean: -1, eyes: 1.4, pend: 0.8, fa: A([3, 8], [7, 14]) },
+      { lean: -2, eyes: 1.6, pend: 1, fa: A([3, 8], [7, 14]) },
+      DONG(1, -1), { lean: 1, eyes: 1.6, pend: -0.4 }, DONG(2, 1), { lean: -1, eyes: 1.6, pend: 0.4 }, DONG(3, -1), { lean: 1, eyes: 1.6, pend: -0.4 },
+      DONG(4, 1), { lean: -1, eyes: 1.6, pend: 0.4 }, DONG(5, -1), { lean: 1, eyes: 1.4, pend: -0.5 }, { lean: 1, eyes: 1.2, pend: 0 }
+    ],
+    // Detener el Tiempo: it raises the great hand straight up to the twelve and holds it there; its dial blazes, the
+    // pendulum stops dead and a clock face freezes over the hero; then it lowers the hand
+    stop: [
+      { lean: 1, eyes: 1.2, pend: 0.5 },
+      { lean: 0, eyes: 1.4, pend: 0.3, fa: A([4, 3], [7, 2]), hand: [-88, -4] },
+      { lean: -2, eyes: 1.7, pend: 0.1, fa: A([4, 0], [7, -2]), hand: [-90, -8] },
+      { lean: -3, eyes: 2, pend: 0, fa: A([4, -1], [7, -3]), hand: [-90, -10] },
+      { lean: -3, eyes: 2.2, pend: 0, fa: A([4, -1], [7, -3]), hand: [-90, -10] },
+      { lean: -3, eyes: 2.3, pend: 0, fa: A([4, -1], [7, -3]), hand: [-90, -10] },
+      { lean: -3, eyes: 2.3, pend: 0, fa: A([4, -1], [7, -3]), hand: [-90, -10] },
+      { lean: -3, eyes: 2.3, pend: 0, fa: A([4, -1], [7, -3]), hand: [-90, -10] },
+      { lean: -3, eyes: 2.2, pend: 0, fa: A([4, -1], [7, -3]), hand: [-90, -10] },
+      { lean: -1, eyes: 1.8, pend: 0.3, fa: A([4, 3], [7, 2]), hand: [-86, -4] },
+      { lean: 1, eyes: 1.4, pend: 0.7, fa: A([3, 7], [7, 13]), hand: [-82, 0] }
+    ],
+    // Construir Autómatas: it bows over and taps the floor with the butt of the great hand (frames 2, 4 and 6) as cogs and
+    // springs gather there; on frame 7 they snap together in a burst of sparks and it straightens
+    build: [
+      { lean: 3, eyes: 1.2, pend: 0.5, fa: A([3, 8], [6, 12]), hand: [-100, 0] },
+      { lean: 10, eyes: 1.4, pend: 0.8, fa: A([4, 7], [9, 10]), ba: A([3, 7], [7, 10]), hand: [-110, -4] },
+      { y: 1, lean: 16, eyes: 1.6, pend: 1, fa: A([4, 7], [10, 13]), ba: A([3, 7], [8, 12]), hand: [-108, -8], legs: [[7, 2], [-6, 0]] },
+      { lean: 12, eyes: 1.6, pend: 0.4, fa: A([4, 7], [9, 10]), ba: A([3, 7], [7, 10]), hand: [-110, -4] },
+      { y: 1, lean: 16, eyes: 1.7, pend: -0.6, fa: A([4, 7], [10, 13]), ba: A([3, 7], [8, 12]), hand: [-108, -8], legs: [[7, 2], [-6, 0]] },
+      { lean: 12, eyes: 1.7, pend: -1, fa: A([4, 7], [9, 10]), ba: A([3, 7], [7, 10]), hand: [-110, -4] },
+      { y: 1, lean: 16, eyes: 1.8, pend: -0.4, fa: A([4, 7], [10, 13]), ba: A([3, 7], [8, 12]), hand: [-108, -8], legs: [[7, 2], [-6, 0]] },
+      { lean: 4, eyes: 2.2, pend: 0.6, fa: A([4, 2], [8, 0]), ba: A([3, 4], [8, 3]), hand: [-96, 0] },
+      { lean: 1, eyes: 1.9, pend: 1, fa: A([3, 5], [7, 7]), hand: [-90, 0] },
+      { lean: 1, eyes: 1.6, pend: 0.6, fa: A([3, 8], [7, 13]), hand: [-84, 0] },
+      { lean: 1, eyes: 1.3, pend: 0.2, fa: A([3, 9], [7, 15]), hand: [-81, 0] }
+    ],
+    // Aceitar Engranajes: it rattles from top to bottom as its works run free, the pendulum swinging wildly and a glow of
+    // oiled brass running down its case; it settles with a click
+    cast: [
+      { lean: 1, eyes: 1.2, pend: 0.5 },
+      { x: 1, lean: -1, eyes: 1.4, pend: 1 },
+      { x: -1, lean: 2, eyes: 1.6, pend: -1 },
+      { x: 1, lean: -2, eyes: 1.8, pend: 1, fa: A([3, 8], [7, 14]) },
+      { x: -1, lean: 3, eyes: 2, pend: -1, fa: A([3, 8], [7, 14]) },
+      { x: 1, lean: -2, eyes: 2.1, pend: 1, fa: A([3, 8], [7, 14]) },
+      { x: -1, lean: 3, eyes: 2.1, pend: -1, fa: A([3, 8], [7, 14]) },
+      { x: 1, lean: -1, eyes: 2, pend: 0.8 },
+      { x: 0, lean: 2, eyes: 1.8, pend: -0.5 },
+      { lean: 0, eyes: 1.5, pend: 0.3 },
+      { lean: 1, eyes: 1.2, pend: 0 }
+    ],
+    // struck: it rocks back on its little feet with a flash, the pendulum flung against the glass; it rights itself
+    hurt: [
+      { x: 3, lean: -6, flash: 0.85, eyes: 1.4, pend: -1, fa: A([3, 7], [6, 11]), hand: [-72, 0], legs: [[3, 1], [-7, 0]] },
+      { x: 4, lean: -4, flash: 0.4, eyes: 1.3, pend: -0.6, fa: A([3, 8], [6, 13]), hand: [-76, 0], legs: [[3, 1], [-7, 0]] },
+      { x: 3, lean: -1, flash: 0.12, pend: 0.4, hand: [-78, 0] },
+      { x: 2, lean: 1, pend: 0.6 },
+      { x: 1, lean: 1.5, pend: 0.3 },
+      { x: 0.5, lean: 1, pend: 0 }
+    ],
+    // the death: struck, it rocks back, wobbles forward, its works jam and the great hand drops; it topples over on its
+    // face with a crash, the eyes on its dial go out and it falls apart from the floor up
+    death: [
+      { x: 3, lean: -6, flash: 0.9, eyes: 1.5, pend: -1, legs: [[3, 1], [-7, 0]] },
+      { x: 4, lean: -9, flash: 0.3, eyes: 1.2, pend: -1, fa: A([3, 6], [5, 9]), hand: [-60, 0], legs: [[3, 1], [-7, 0]] },
+      { x: 4, lean: 4, eyes: 1, pend: 0.6, fa: A([3, 8], [7, 14]), hand: [-110, 0] },
+      { x: 3, y: 1, lean: 18, eyes: 0.8, pend: 1, fa: A([4, 8], [10, 12]), hand: [170, -4], legs: [[8, 2], [-5, 1]] },
+      { x: 2, y: 3, lean: 38, eyes: 0.6, pend: 1, fa: A([5, 7], [12, 9]), hand: [150, -6], legs: [[8, 4], [-4, 3]] },
+      { x: 1, y: 5, lean: 60, eyes: 0.4, pend: 1, fa: A([5, 6], [13, 7]), hand: [175, -8], legs: [[8, 5], [-3, 4]] },
+      { x: 0, y: 6, lean: 76, eyes: 0.2, pend: 0.6, fa: A([6, 5], [14, 5]), hand: [178, -8], legs: [[8, 5], [-3, 4]] },
+      { x: 0, y: 6, lean: 78, eyes: 0.05, pend: 0.4, fa: A([6, 5], [14, 5]), hand: [178, -8], legs: [[8, 5], [-3, 4]] },
+      { x: 0, y: 6, lean: 78, eyes: 0, pend: 0.4, fa: A([6, 5], [14, 5]), hand: [178, -8], legs: [[8, 5], [-3, 4]] }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 12, false], ['chime', 14, false], ['stop', 12, false], ['build', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKES = [4, 7], CHIME = [3, 5, 7, 9, 11], BUILD = 7;
+  const SPARKS = { hot: GLOW[4], col: GLOW[3], dark: GLOW[1], light: LG, gain: 0.6 };
+  const COGS = { hot: BRASS[4], col: BRASS[3], dark: WOOD[2], light: LG, gain: 0.3, grav: 0.3 };
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') { R.star4(c, g, F.tip[0] - 2, F.tip[1], 7, FX); R.speedLines(c, g, F.tip[0] + 18, F.tip[1], -1, 0, 1, 13, { cols: [GLOW[3], K.steel3], light: LG, count: 5, spread: 8 }); }
+    const tipAt = (clip, sf) => figure(withP(IDLE, POSES[clip][sf])).tip;
+    if (name === 'attack') {
+      STRIKES.forEach((sf, j) => { const S = tipAt('attack', sf); if (f === sf - 1) R.speedLines(c, g, F.tip[0] + 18, F.tip[1], -1, 0, 1, 13 + j, { cols: [GLOW[3], K.steel3], light: LG, count: 5, spread: 8 }); if (f === sf) R.star4(c, g, S[0] - 2, S[1], 7 + j, FX); R.sparks(c, g, S[0], S[1], f - sf + 0.6, 21 + j, 8, 1.8, Math.PI, 0.9, SPARKS); });
+    } else if (name === 'chime') {
+      CHIME.forEach((sf, j) => { if (f >= sf && f <= sf + 2) R.ring(c, g, F.dial[0], F.dial[1], 10 + (f - sf) * 12, 1 - (f - sf) / 3, 10 + (f - sf) * 12, { col: GLOW[3], light: LG, gain: 0.6 }); if (f === sf) { R.star4(c, g, F.dial[0] - 12, F.dial[1], 5, FX); R.arcs(c, g, F.dial[0] - 12, F.dial[1], 0.8, { count: 3, cols: [GLOW[4], GLOW[3], GLOW[2]], lights: [LG, LG] }); } });
+    } else if (name === 'stop') {
+      if (f >= 3 && f <= 9) { const k = f === 3 ? 0.6 : f === 9 ? 0.5 : 1, hx = F.gx - 96, hy = GROUND - 44; R.ring(c, g, hx, hy, 22, k, 22, { col: GLOW[3], light: LG, gain: 0.6 }); for (let h = 0; h < 12; h++) { const a = h / 12 * 6.283; putPx(c, hx + Math.cos(a) * 19, hy + Math.sin(a) * 19, GLOW[4], k); } for (const [len, a] of [[11, -Math.PI / 2], [16, -Math.PI / 2 + 0.02]]) for (let s = 0; s < len; s += 0.5) { putPx(c, hx + Math.cos(a) * s, hy + Math.sin(a) * s, GLOW[4], k); addPx(g, hx + Math.cos(a) * s, hy + Math.sin(a) * s, LG, 0.4 * k); } if (f === 4) R.star4(c, g, hx, hy, 8, FX); }
+      if (f >= 3 && f <= 8) R.star4(c, g, F.tip[0], F.tip[1], 3 + (f % 2), FX);
+    } else if (name === 'build') {
+      const P = [F.gx - 40, GROUND - 3];
+      if (f >= 1 && f <= 7) for (let k = 0; k < 5; k++) { const x = P[0] - 6 + k * 3, y = P[1] - (k % 2); putPx(c, x, y, BRASS[3]); putPx(c, x + 1, y, BRASS[4]); putPx(c, x, y - 1, WOOD[3]); }
+      [2, 4, 6].forEach(sf => { if (f === sf) R.puffs(c, g, F.hand[0] + 6, GROUND - 2, 1, 0.8, 51 + sf, 4, { lo: K.dust0, hi: K.dust1, rise: 0.5, spread: 6 }); });
+      if (f === BUILD) { R.star4(c, g, P[0], P[1] - 8, 9, FX); R.ring(c, g, P[0], GROUND - 2, 12, 1, 2.6, { col: GLOW[3], light: LG, gain: 0.6, above: true }); }
+      if (f >= BUILD && f <= BUILD + 3) { R.sparks(c, g, P[0], P[1] - 6, f - BUILD + 0.6, 59, 14, 2.2, -Math.PI / 2, 1.8, SPARKS); R.sparks(c, g, P[0], P[1] - 6, f - BUILD + 0.6, 61, 6, 1.6, -Math.PI / 2, 1.4, COGS); }
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 8) { R.sparks(c, g, F.chest[0], F.chest[1], (f - 2) % 3 + 0.6, 71 + f, 6, 1.4, -Math.PI / 2, 2.4, SPARKS); R.motes(c, g, frac((f - 2) / 7), 73, 10, [F.gx - 20, GROUND - 90, F.gx + 20, GROUND - 4], { cols: [GLOW[4], BRASS[4]], lights: [LG, LG], gain: 0.4 }); }
+      if (f === 9) R.star4(c, g, F.dial[0], F.dial[1], 5, FX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 10, h0[1], 6, FX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 9, 2, -0.3, 0.9, SPARKS);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 15, 5, 1.6, -0.6, 0.7, COGS);
+      if (name === 'death' && f >= 6 && f <= 9) R.puffs(c, g, F.gx - 40, GROUND - 2, (f - 5.5) * 1.3, [1, 0.8, 0.55, 0.3][f - 6], 81 + f, 9, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 40 });
+      if (name === 'death' && f === 6) R.sparks(c, g, F.gx - 40, GROUND - 6, 1, 83, 10, 2, -Math.PI / 2, 2, COGS);
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { clock_hands: 'attack', chime: 'chime', stop_time: 'stop', build_automata: 'build', zero_hour: 'build', oil_gears: 'cast', vengeance: 'cast' }, boss: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tip }; },
+    EVENTS: { attack: { strikes: STRIKES }, chime: { strikes: CHIME }, build: { strikes: [BUILD] } },
+    META: { moves: { clock_hands: 'attack', chime: 'chime', stop_time: 'stop', build_automata: 'build', zero_hour: 'build', oil_gears: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[4])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.tip }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: hace tictac balanceándose a golpes con la gran aguja en pie a su lado; el péndulo oscila tras el cristal, las agujas de la esfera avanzan y le brillan los ojos ámbar.'],
-      attack: ['Agujas del Reloj (pose de prueba)', 'Se lanza hacia delante y clava la gran aguja de reloj hacia el héroe como una lanza.'] },
-    extra: { TESTS: [['aguja', 'attack', 0]], SHADOW_RX: 16 }
+      attack: ['Agujas del Reloj', 'Baja la gran aguja de reloj y se la clava al héroe dos veces, en los fotogramas 5 y 8, echándola atrás entre las estocadas; luego la vuelve a poner en pie.'],
+      chime: ['Campanada', 'Da la hora cinco veces (fotogramas 4, 6, 8, 10 y 12): la caja entera se sacude a cada golpe, el péndulo oscila con fuerza y de la esfera sale un anillo de sonido hacia el héroe.'],
+      stop: ['Detener el Tiempo', 'Alza la gran aguja derecha hasta las doce y la sostiene; la esfera se enciende, el péndulo se para en seco y una esfera de reloj se congela sobre el héroe. Luego baja la aguja.'],
+      build: ['Construir Autómatas', 'Se inclina y golpea el suelo con el extremo de la gran aguja (fotogramas 3, 5 y 7) mientras se juntan allí engranajes y muelles; en el 8 encajan con un estallido de chispas y se endereza.'],
+      cast: ['Aceitar Engranajes', 'Traquetea de arriba abajo mientras su maquinaria gira suelta, el péndulo oscila como loco y un brillo de latón engrasado le recorre la caja; se asienta con un clic.'],
+      hurt: ['Daño', 'Se balancea hacia atrás sobre sus patas cortas con un destello y el péndulo golpea el cristal; se endereza.'],
+      death: ['Muerte', 'Se balancea hacia atrás, se tambalea hacia delante, se le atasca la maquinaria y la gran aguja se le cae; se desploma de bruces con estrépito, se apagan los ojos de la esfera y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 16 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
