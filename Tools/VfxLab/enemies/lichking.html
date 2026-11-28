@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Rey Liche</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #8ff1ff; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Rey Liche</span></h1>
+    <p class="lede">Jefe de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la túnica de escarcha con el bajo hecho carámbanos, el manto de hielo de los hombros, el cráneo con las cuencas encendidas, la corona de púas de hielo, las mangas, la mano de hueso y el báculo coronado por un cristal de hielo— es una sola silueta con un único contorno. Las mangas son lomos curvos con sus anchos escritos en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 224×128 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="lichking-art">
+/* El Rey Liche drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   staff standing at its back with the ice crystal on top, the far sleeve that holds it, the frost robe to the floor with its
+   hem of icicles, the mantle, the skull, the crown of ice spikes, the near sleeve (a curved spine with its widths, sag and
+   drag) and the bony hand. One outline; nothing is tweened or rotated at play time. Two layers: paint and light (the
+   cyan fire in the sockets, the crystal, the rime). 224x128 cells, it stands on the shadow line (row 124) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 224, CH = 128, GROUND = 124, ROOT_X = 150, Z = 1.5;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    robe: ramp(['#08121e', '#102234', '#1a344e', '#264a6a', '#38648a', '#5282a8']),
+    beard: ramp(['#6a6878', '#9a98a8', '#c8c6d4', '#eceaf4']),
+    skin: ramp(['#4a4656', '#7a7488', '#aaa4b8', '#d8d4e4']),
+    gold: ramp(['#1e3448', '#3a6488', '#6aa0c8', '#aad8f4', '#e6f8ff']), wood: ramp(['#3a3644', '#5e5868', '#8a8494', '#b4aec0'])
+  };
+  const TIME = ramp(['#06243a', '#0e5a86', '#2fa8e0', '#8fe6ff', '#e8fcff']), LT = [0.3, 0.85, 1.0];
+  const SAND = ramp(['#6a4a14', '#a8781e', '#e0b040', '#ffe08a']);
+  const TX = { core: K.white, col: TIME[3], edge: TIME[2], light: LT };
+  const L_ = {}; ['EMPTY', 'STAFF', 'GLASS', 'SLEEVE_B', 'HAND_B', 'ROBE', 'BEARD', 'FACE', 'HAT', 'SLEEVE', 'CUFF', 'HAND'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, sink; bow (px at the head); sway: the hem swings back (+); hat: its point bends back (+); eyes; time: the glow of
+  // the hourglass and the palm (0..1); sand: how much has run through (0..1); fa / ba: the sleeves OF THIS FRAME (p, w,
+  // sag, drag); staff: [u, d] of the grip, lean (deg, + the top towards the hero), lift (px off the floor); flash, fade.
+  const IDLE = { x: 0, sink: 0, bow: 1, sway: 0, hat: 0, eyes: 1, time: 0.4, sand: 0.5, flash: 0, fade: 0, fa: null, ba: null, staff: [-12, 30, -2, 0] };
+  const SH = 40, HC = 47;
+  function figure(p) {
+    const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, base = GROUND - 1 + Math.round((p.sink || 0) * Z);
+    const fwd = d => p.bow * Math.pow(clamp01(d / (HC + 6)), 1.5);
+    const cxAt = d => gx - fwd(d) * Z, yAt = d => base - d * Z, world = (u, d) => [cxAt(d) - u * Z, yAt(d)];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, d = (base - y - 0.5) / Z, u = (cxAt(d) - x - 0.5) / Z;
+      D[i] = d; U[i] = u;
+      if (d < -0.5) continue;
+      let L = 0;
+      if (d < SH + 1) {
+        const k = Math.pow(clamp01((SH - d) / SH), 1.1), fe = 7 + 8.6 * k - p.sway * 1.4 * k * k, be = 7.6 + 10.6 * k + p.sway * 2.2 * k * k;
+        if (u <= fe && u >= -be && d >= 3.4 * Math.pow(Math.abs(Math.sin(u * 0.7 + p.sway * 0.5)), 4)) L = L_.ROBE;
+      }
+      if (d >= SH - 8 && d < SH + 3) { const s = smooth(SH - 8, SH + 3, d), w = 13 - 5.5 * s * s; if (Math.abs(u - 0.2) <= w && d >= SH - 8 + 2.2 * Math.abs(Math.sin(u * 1.1))) L = L_.ROBE; }
+      if (d >= SH && d < SH + 5.5) { const au = Math.abs(u - 0.2), q = (d - SH) / 5.5, ph = Math.abs(frac((au - 4) / 2.8) - 0.5) * 2; if (au > 4 && au < 10.2 && ph < 1 - q) L = L_.ROBE; }   // the ice spikes of the mantle
+      if (d >= SH && d < HC - 3 && Math.abs(u - 0.8) <= 2.2) L = L_.FACE;
+      const fu = u - 1.5, fd = d - HC;
+      if ((fu / 4.4) ** 2 + (fd / 4.8) ** 2 <= 1 && fd > -3.6) L = L_.FACE;
+      // the beard: from the cheeks down over the chest, narrowing to a point, swinging a little with the sway
+      if (d > HC - 7.2 && d < HC - 3.5 && u > -0.5 && u < 5.4) L = L_.BEARD;   // the jaw
+      // the hat: a wide brim, then a tall cone whose point bends back
+      if (d >= HC + 3 && d < HC + 6 && Math.abs(u - 1.4) <= 4.8) L = L_.HAT;   // the circlet
+      if (d >= HC + 5.5 && d < HC + 5.5 + 7) { const q = d - HC - 5.5, ph = Math.abs(frac((u + 0.6) / 2.4) - 0.5) * 2; if (Math.abs(u - 1.4) <= 4.6 && ph < 1 - q / 7) L = L_.HAT; }   // its spikes
+      lab[i] = L;
+    }
+    const sleeve = (a, far) => {
+      const P = a.p.map(([u, d]) => world(u, d)), [w0, w1, w2] = a.w;
+      const S = R.spine(P, t => (w0 * (1 - t) * (1 - t) + 2 * w1 * t * (1 - t) + w2 * t * t) * Z, 40);
+      const dw = [-a.drag[0] * Z, -a.drag[1] * Z];
+      S.forEach(s => { const k = s.t ** 3; s.x += dw[0] * k + s.nx * a.sag * s.t * s.t * 0.5 * Z; s.y += dw[1] * k + s.ny * a.sag * s.t * s.t * 0.5 * Z; s.r += a.sag * s.t * s.t * 0.4 * Z; });
+      const e = S[S.length - 1], q = S[S.length - 4], ex = e.x - q.x, ey = e.y - q.y, el = Math.hypot(ex, ey) || 1;
+      R.fillSpine(lab, far ? L_.SLEEVE_B : L_.SLEEVE, S, far ? (i => lab[i] === 0 || lab[i] === L_.STAFF) : (i => lab[i] !== L_.FACE && lab[i] !== L_.BEARD), { T, V });
+      if (!far) for (let i = 0; i < N; i++) if (lab[i] === L_.SLEEVE && T[i] > 0.84) lab[i] = L_.CUFF;
+      return { end: [e.x, e.y], dir: [ex / el, ey / el] };
+    };
+    // the staff: wood from the floor to the grip and up, a brass-bound hourglass on top
+    const sg = world(p.staff[0], p.staff[1]), sa = rad(90 + p.staff[2]), sux = Math.cos(sa), suy = -Math.sin(sa), lift = p.staff[3] || 0;
+    const foot = [sg[0] + sux * (GROUND - 2 - lift - sg[1]) / suy, GROUND - 2 - lift], top = [sg[0] + sux * 34 * Z, sg[1] + suy * 34 * Z];
+    R.fillSpine(lab, L_.STAFF, R.spine([foot, [lerp(foot[0], top[0], 0.33), lerp(foot[1], top[1], 0.33)], [lerp(foot[0], top[0], 0.66), lerp(foot[1], top[1], 0.66)], top], 1.1 * Z, 56), i => lab[i] === 0, { T });
+    const hg = [top[0] + sux * 6 * Z, top[1] + suy * 6 * Z];
+    for (let yy = Math.floor(hg[1] - 10); yy <= hg[1] + 10; yy++) for (let xx = Math.floor(hg[0] - 8); xx <= hg[0] + 8; xx++) {
+      const i = idx(xx, yy); if (i < 0 || lab[i]) continue;
+      const qx = (xx + 0.5 - hg[0]) / Z, qy = (yy + 0.5 - hg[1]) / Z;
+      if (Math.abs(qx) / 3.4 + Math.abs(qy) / 7.2 <= 1) lab[i] = L_.GLASS;   // a long diamond of ice
+      else if (qy > 3 && qy < 7.4 && Math.abs(qx) < 1.6 + (qy - 3) * 0.5 && Math.abs(qx) > 0.8) lab[i] = L_.STAFF;   // the claw holding it
+    }
+    sleeve(p.ba, true);
+    for (let yy = Math.floor(sg[1] - 4); yy <= sg[1] + 4; yy++) for (let xx = Math.floor(sg[0] - 4); xx <= sg[0] + 4; xx++) {
+      const i = idx(xx, yy); if (i >= 0 && Math.hypot((xx + 0.5 - sg[0]) / 1.8, (yy + 0.5 - sg[1]) / 2.0) <= Z && (lab[i] === 0 || lab[i] === L_.STAFF || lab[i] === L_.SLEEVE_B)) lab[i] = L_.HAND_B;
+    }
+    const fs = sleeve(p.fa, false);
+    const hand = [fs.end[0] + fs.dir[0] * 1.8 * Z, fs.end[1] + fs.dir[1] * 1.8 * Z];
+    for (let yy = Math.floor(hand[1] - 4); yy <= hand[1] + 4; yy++) for (let xx = Math.floor(hand[0] - 4); xx <= hand[0] + 4; xx++) {
+      const i = idx(xx, yy); if (i >= 0 && Math.hypot((xx + 0.5 - hand[0]) / 1.9, (yy + 0.5 - hand[1]) / 1.7) <= Z && lab[i] !== L_.FACE) lab[i] = L_.HAND;
+    }
+    const fAng = Math.atan2(fs.dir[1], fs.dir[0]);
+    [-1.5, -0.5, 0.5, 1.5].forEach(o => R.stroke(lab, L_.HAND, hand[0] + Math.cos(fAng + 1.57) * o * 0.9, hand[1] + Math.sin(fAng + 1.57) * o * 0.9, fAng + o * 0.25, 0.3, (3 - Math.abs(o) * 0.4) * Z, 0.75, 0.5, i => lab[i] !== L_.FACE));
+    const lost = R.keep(lab, world(0, 18));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const fcx = cxAt(HC);
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand, hourglass: hg, staffFoot: foot,
+      eyes: [[fcx - 4.4 * Z, yAt(HC + 0.6)], [fcx - 1.6 * Z, yAt(HC + 0.6)]], chest: world(0.5, SH - 7), body: world(0, 20) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, D, U, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const light = i => 0.6 - 0.03 * ((i % CW) + 0.5 - F.gx) / Z - 0.004 * (HC - D[i]) + 0.07 * Math.cos(U[i] * 0.7 + 0.4);
+    const staff = z(L_.STAFF), glass = z(L_.GLASS), slB = z(L_.SLEEVE_B), hB = z(L_.HAND_B), robe = z(L_.ROBE), beard = z(L_.BEARD), face = z(L_.FACE), hat = z(L_.HAT), sl = z(L_.SLEEVE), cuff = z(L_.CUFF), hand = z(L_.HAND);
+    const tk = p.time * (1 - p.fade);
+    paintZone(c, staff, RAMP.wood, i => 0.55 + 0.2 * Math.sin(T[i] * 30), 0.5);
+    // the hourglass: pale glass, the sand running from the top bulb to the bottom one as `sand` grows
+    const [hx, hy] = F.hourglass;
+    paintZone(c, glass, TIME, i => 0.45 + 0.3 * (((i % CW) < hx) ? 1 : 0) + 0.1 * Math.sin(t * 12.6), 0.4);
+    put(c, and(glass, R.mask((x, y) => Math.abs(x - hx + 0.5) < 0.5)), TIME[4]);
+    add(g, glass, LT, 0.4 + 0.8 * tk);
+    paintZone(c, slB, RAMP.robe, () => 0.3, 0.5); paintZone(c, hB, RAMP.skin, () => 0.35, 0.4);
+    paintZone(c, robe, RAMP.robe, i => light(i) + (Math.abs(Math.sin(U[i] * 0.7 + 0.6)) < 0.22 ? 0.1 : 0) - (Math.abs(Math.sin(U[i] * 0.7 + 2.0)) < 0.2 ? 0.14 : 0), 0.6);
+    const rime = and(robe, R.mask((x, y, i) => vnoise(U[i] * 0.7, D[i] * 0.7) > 0.8 || D[i] < 4.5));
+    put(c, rime, RAMP.gold[3]); add(g, rime, LT, 0.08);
+    { const [ox, oy] = F.chest, ok = 0.5 + 0.5 * tk; for (let yy = oy - 4; yy <= oy + 4; yy++) for (let xx = ox - 4; xx <= ox + 4; xx++) { const r = Math.hypot(xx + 0.5 - ox, yy + 0.5 - oy); const i = idx(xx, yy); if (i >= 0 && robe[i] && r <= 2.4 * Z) { putPx(c, xx, yy, r < 1.2 * Z ? TIME[4] : r < 1.9 * Z ? TIME[3] : TIME[1]); addPx(g, xx, yy, LT, ok * (1 - r / (2.6 * Z))); } } }   // the frost gem on the chest
+    paintZone(c, face, RAMP.skin, i => 0.66 + 0.06 * (U[i] - 1.5) + 0.03 * (D[i] - HC), 0.45);
+    paintZone(c, beard, RAMP.skin, i => 0.55, 0.45);
+    put(c, and(beard, R.mask((x, y, i) => Math.abs(D[i] - HC + 5.2) < 0.5 && frac(U[i] / 1.3) < 0.45)), RAMP.skin[0]);   // the teeth
+    put(c, and(face, R.mask((x, y, i) => Math.abs(U[i] - 3.4) < 0.6 && D[i] > HC - 3 && D[i] < HC - 1.4)), RAMP.skin[0]);   // the nose hole
+    paintZone(c, hat, TIME, i => 0.55 + 0.25 * ((i % CW) % 2), 0.4); add(g, hat, LT, 0.3);
+    const arm = or(sl, cuff);
+    paintZone(c, arm, RAMP.robe, i => 0.72 - 0.12 * T[i] - 0.25 * V[i], 0.55);
+    paintZone(c, cuff, RAMP.gold, i => 0.5 - 0.2 * V[i], 0.5);
+    put(c, and(robe, or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, hand, RAMP.skin, () => 0.6, 0.45);
+    const fig = and(m, not(hand), not(slB), not(hB), not(staff), not(glass), not(beard), not(hat));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    const ek = p.eyes * (1 - p.fade);
+    F.eyes.forEach(([ex, ey], k) => {
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1], [-1, 0]]) { const i = idx(ex + dx, ey + dy); if (i >= 0 && lab[i] === L_.FACE) putPx(c, ex + dx, ey + dy, K.void1); }
+      if (ek > 0.02 && lab[idx(ex, ey)] === L_.FACE) { putPx(c, ex, ey, ek > 1.4 ? TIME[4] : TIME[3]); addPx(g, ex, ey, LT, (k ? 0.7 : 1.0) * ek); }
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, TIME[1], TIME[2], LT, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  /** A clock face of light: a ring with twelve ticks and two hands turning. */
+  function clockFace(c, g, x, y, r, k, t) {
+    if (k <= 0.02) return;
+    R.ring(c, g, x, y, r, k, r, { col: TIME[3], light: LT, gain: 0.7 });
+    for (let h = 0; h < 12; h++) { const a = h / 12 * 6.28; putPx(c, x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2), TIME[4], k); }
+    for (const [len, sp] of [[r * 0.5, 1], [r * 0.8, 12]]) { const a = t * 6.28 * sp - 1.57; for (let s = 0; s < len; s += 0.5) { putPx(c, x + Math.cos(a) * s, y + Math.sin(a) * s, TIME[4], k); addPx(g, x + Math.cos(a) * s, y + Math.sin(a) * s, LT, 0.5 * k); } }
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
+  const WF = [3.2, 3.0, 4.0], WB = [3.0, 2.8, 3.6];
+  IDLE.fa = SL([[3, SH - 1], [6, SH - 8], [9, SH - 12], [12, SH - 13]], WF);
+  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 5], [-10, SH - 8], [-12, SH - 10]], WB);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { bow: 1 + 0.6 * s, sway: 0.25 * Math.sin(a - 1), hat: 0.4 * Math.sin(a - 0.7), eyes: 1 + 0.2 * Math.sin(a * 3), time: 0.4 + 0.2 * Math.sin(a * 2), 
+      fa: SL([[3, SH - 1], [6, SH - 8], [9, SH - 12 + 0.4 * s], [12, SH - 13 + 0.6 * s]], WF, 1, [0, -0.5 * Math.sin(a - 0.8)]), staff: [-12, 30, -2 + 0.6 * s, 0] });
+  }
+  const POSES = {
+    // test pose: Lanza de Escarcha, it thrusts its bony palm at the hero and a lance of ice forms in front of it
+    attack: [{ x: -1, bow: 3, sway: -0.5, eyes: 1.8, time: 1, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 1]], [3.1, 2.7, 3.6], 0.5, [-1.5, 1]), staff: [-11, 31, 4, 0] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function iceLance(c, g, x, y, len, k) {
+    for (let s = 0; s < len; s += 0.5) { const w = 2.2 * (1 - s / len) + 0.3; for (let j = -w; j <= w; j += 0.5) { putPx(c, x - s, y + j, Math.abs(j) < 0.6 ? TIME[4] : TIME[3], k); addPx(g, x - s, y + j, LT, 0.4 * k); } }
+  }
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { iceLance(c, g, F.hand[0] - 5, F.hand[1], 22, 1); R.star4(c, g, F.hand[0] - 4, F.hand[1], 5, TX); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { frost_lance: 'attack', blizzard: 'blizzard', void_touch: 'touch', phylactery_rite: 'rite', lich_fury: 'rite', ice_shroud: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.hand }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: erguido junto a su báculo; el cristal de hielo late, la escarcha brilla en la túnica y el fuego cian de las cuencas parpadea.'],
+      attack: ['Lanza de Escarcha (pose de prueba)', 'Tiende la palma descarnada hacia el héroe y delante se forma una lanza de hielo.'] },
+    extra: { TESTS: [['lanza', 'attack', 0]], SHADOW_RX: 22 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

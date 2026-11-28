@@ -821,7 +821,16 @@ jirones que cuelgan de un cuerpo empiezan dentro de él, no en su borde; una bar
 1,5 unidades de grueso para seguir unida; una figura que sale del suelo o se hunde en él (`sink`, `buried`) entierra también
 los pies; `keep()` siembra en el píxel más cercano si la semilla cae en un hueco o bajo el suelo. Pendientes de rehacer con
 el método: la Pícara (su hoja actual dibuja el brazo y la daga encima del cuerpo, `rogue_hero_art.py`) y los 15 enemigos del
-piso 3.
+piso 3. **Piso 3, poses de prueba (28-11-2026):** las 15 páginas existen con `<meta name="draft">` (reposo y una pose del
+ataque, el juego sigue con las hojas anteriores): el Abanderado Helado (`bannerman.html`, estandarte que ondea en el asta),
+el Bárbaro de la Ventisca (`barbarian.html`), el Arcanista del Vacío (`voidmage.html`), el Cazador Glacial
+(`frosthunter.html`, ballesta con cuerda y virote calculados con la pose), el Ánima Helada (`frostwisp.html`, flota), el
+Ensamblador (`tinkerer.html`, engranaje de la mochila que gira), el Autómata de Cuerda (`automaton.html`), el Escudero
+(`squire.html`), la Filacteria (`phylactery.html`, flota con la tapa que se levanta), el Comandante de la Ciudadela
+(`commander.html`), el Wendigo (`wendigo.html`, patas de corvejón y cornamenta de trazos), el Cronomante
+(`chronomancer.html`), el Rey Liche (`lichking.html`), el Relojero (`clockmaker.html`, la caja del reloj es el cuerpo y la
+esfera la cara) y la Dragona de Escarcha (`frostdragon.html`, alas con la membrana entre los huesos de cada fotograma, como
+la Gárgola).
 
 **Lecciones de la Babosa (12-11-2026), para cuerpos sin brazos:** el gel es un lomo con anchos unido al pie con una unión
 suave (sin juntas); una ola demasiado estrecha parecía un gusano: la masa se conserva (los anchos crecen cuando se estira).

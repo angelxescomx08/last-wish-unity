@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Abanderado Helado</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #e0483c; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Abanderado Helado</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la armadura escarchada, la sobrevesta azul con su gema de hielo, el yelmo cerrado con su penacho blanco, el asta en la mano y el estandarte rojo que ondea en lo alto— es una sola silueta con un único contorno. Brazos y piernas son lomos con su grosor escrito en cada fotograma; el asta y la tela del estandarte se calculan con la pose. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 144×112 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="bannerman-art">
+/* El Abanderado Helado drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the far arm and leg, the near leg, the plate skirt, the breastplate, the blue tabard with its frost gem, the
+   pauldron, the closed helm and its white plume (a curved spine), the red banner (cloth sampled with its wave of this
+   frame), the pole with its spearhead, the near arm and gauntlet. One outline; nothing is tweened or rotated at play time.
+   Two layers: paint and light (the frost in the visor slit and the gem). 144x112 cells, it stands on the shadow line
+   (row 108) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 144, CH = 112, GROUND = 108, ROOT_X = 96, Z = 1.05;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const PLATE = ramp(['#0e1420', '#1a2232', '#2a3448', '#3e4a62', '#58668a', '#7888aa', '#a4b4d0']);
+  const RAMP = { tab: ramp(['#08122c', '#10204a', '#1a3474', '#284ea0', '#3e6cc4']), flag: ramp(['#2a0608', '#560c10', '#8a181c', '#b82a28', '#dc4c3c', '#f07a5c']),
+    plume: ramp(['#4a5060', '#7a8294', '#b0b8c8', '#dfe6f0', '#ffffff']), wood: ramp(['#1c120a', '#30200f', '#4a3218', '#664624']) };
+  const ICE = ramp(['#06243a', '#0e5a86', '#2fa8e0', '#8fe6ff', '#e8fcff']), LI = [0.3, 0.85, 1.0];
+  const FX = { core: K.white, col: ICE[3], edge: ICE[2], light: LI };
+  const L_ = {}; ['EMPTY', 'ARM_B', 'LEG_B', 'LEG', 'SKIRT', 'TORSO', 'TABARD', 'PAUL', 'HELM', 'PLUME', 'FLAG', 'POLE', 'TIP', 'ARM', 'HAND'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y; lean (deg); hd [da, db]; tab: the tabard swings back (+); plume: the plume lifts (+) or droops (-); fa / ba: elbow
+  // e and hand f [u, d] from the shoulder; pole: [angle (deg, screen, from the hand to the tip)]; flag: [the way the cloth
+  // streams (deg, screen), the phase of its wave, its droop]; legs [near, far]: [step, knee]; eyes; flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 3, hd: [0, 0], tab: 0, plume: 0, fa: { e: [5, 9], f: [11, 16] }, ba: { e: [-3, 10], f: [-4, 19] }, pole: [-89], flag: [176, 0, 0.2], legs: [[6, 2], [-6, 0]], eyes: 1, flash: 0, fade: 0 };
+  const HIP = 24, SH = 44, HC = 52, TOP = 46, BOT = 28, FL = 18, FH = 12;
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N), FT = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0, above = i => ((i / CW) | 0) < GROUND - 1;
+    const blob = (L, c0, rx, ry, free) => { for (let y = Math.floor(c0[1] - ry - 1); y <= c0[1] + ry + 1; y++) for (let x = Math.floor(c0[0] - rx - 1); x <= c0[0] + rx + 1; x++) { const i = idx(x, y); if (i >= 0 && y < GROUND && ((x + 0.5 - c0[0]) / rx) ** 2 + ((y + 0.5 - c0[1]) / ry) ** 2 <= 1 && (!free || free(i))) lab[i] = L; } };
+    const arm = (a, near) => {
+      const sh = toPx(near ? 5.5 : -5.5, SH - 3), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], fi[0], 0.3), lerp(el[1], fi[1], 0.3)], fi], t => lerp(3.1, 2.6, t) * Z, 36), near ? null : empty, { T, V });
+      blob(near ? L_.HAND : L_.ARM_B, fi, 2.5 * Z, 2.4 * Z, near ? null : empty);
+      return fi;
+    };
+    arm(p.ba, false);
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 3.2 : -3.2, HIP - 2), foot = [gx - step * Z, GROUND - 2.2 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([hip, kn, kn, foot], t => (t < 0.5 ? 3.4 : 3.0) * Z, 36), near ? null : empty, { T, V });
+      blob(near ? L_.LEG : L_.LEG_B, kn, 2.9 * Z, 2.4 * Z, near ? null : empty);
+      R.stroke(lab, near ? L_.LEG : L_.LEG_B, foot[0] + 2, foot[1] + 0.5, Math.PI, 0, 6.4 * Z, 2.4, 1.7, near ? null : empty, T);
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      if (b > HIP - 7 && b <= HIP + 2) { const w = 7.4 + 0.25 * (HIP + 2 - b); if (Math.abs(a + 0.4) <= w) L = L_.SKIRT; }
+      if (b > HIP + 1 && b <= SH + 1) { const k = (b - HIP) / (SH - HIP), hw = 6.4 + 3.0 * Math.sin(Math.PI * Math.min(1, 0.35 + k * 0.7)); if (Math.abs(a - 0.4) <= hw) L = L_.TORSO; }
+      // the tabard: a blue front panel from the chest to the knees, cut square at the hem, swinging back with `tab`
+      if (b > HIP - 13 && b < SH - 2) {
+        const sw = b < HIP ? (HIP - b) * 0.14 * p.tab : 0, ca = 2 - sw, hw = 4.4 + (b < HIP ? 0.4 : 0);
+        if (Math.abs(a - ca) <= hw && (L !== 0 || b < HIP)) L = L_.TABARD;
+      }
+      if (b > SH - 1 && b < HC - 2 && Math.abs(a - 1) <= 3.2) L = L_.TORSO;   // the gorget: the helm never comes off the body
+      const qa = (a - 6) / 4.6, qb = (b - SH + 1) / 4;
+      if (qa * qa + qb * qb <= 1 && b > SH - 4.5) L = L_.PAUL;
+      const ha = a - 1 - p.hd[0], hb = b - HC + p.hd[1];
+      if (Math.abs(ha) <= 4.7 && hb > -5 && hb < 4) L = L_.HELM;
+      if ((ha / 4.7) ** 2 + ((hb - 3.8) / 3.6) ** 2 <= 1 && hb >= 3.8) L = L_.HELM;
+      if (Math.abs(ha + 0.3) <= 0.9 && hb >= 6 && hb < 8.6) L = L_.HELM;   // the crest that holds the plume
+      lab[i] = L;
+    }
+    // the plume: a curved spine of white feathers from the crest, sweeping back and down
+    const pl = p.plume, PP = [toPx(0.8 + p.hd[0], HC + 7.6 - p.hd[1]), toPx(-3.5 + p.hd[0], HC + 11 + pl * 0.8 - p.hd[1]), toPx(-9, HC + 10 + pl), toPx(-12.5 - pl * 0.4, HC + 4 + pl * 1.6)];
+    R.fillSpine(lab, L_.PLUME, R.spine(PP, t => (t < 0.3 ? lerp(1.6, 2.8, t / 0.3) : lerp(2.8, 1.0, (t - 0.3) / 0.7)) * Z, 40), empty, { T: FT });
+    // the pole in the near hand, the red banner streaming from its top and a spearhead beyond it
+    const sh = toPx(5.5, SH - 3), hand = [sh[0] - p.fa.f[0] * Z, sh[1] + p.fa.f[1] * Z];
+    const pa = rad(p.pole[0]), ux = Math.cos(pa), uy = Math.sin(pa), at = s => [hand[0] + ux * s * Z, hand[1] + uy * s * Z];
+    const fa_ = rad(p.flag[0]), fx = Math.cos(fa_), fy = Math.sin(fa_), droop = p.flag[2] || 0;
+    for (let s = 0; s <= FL; s += 0.3) for (let q = 0; q <= FH; q += 0.3) {
+      if (s > FL - 5 && Math.abs(q - FH / 2) < (s - FL + 5) * 0.85) continue;   // the swallowtail
+      const w = Math.sin(s * 0.42 - p.flag[1]) * 1.5 * (s / FL), b0 = at(TOP - 2.5 - q);
+      const x = b0[0] + (fx * s - fy * w) * Z, y = b0[1] + (fy * s + fx * w + droop * s * s * 0.03) * Z;
+      const i = idx(x, y); if (i < 0 || y >= GROUND - 1 || lab[i] !== 0) continue;
+      lab[i] = L_.FLAG; T[i] = s / FL; V[i] = Math.cos(s * 0.42 - p.flag[1]); FT[i] = q / FH;
+    }
+    R.fillSpine(lab, L_.POLE, R.spine([at(-BOT), at(-BOT / 3), at(TOP / 2), at(TOP)], 0.85 * Z, 64), above, { T });
+    const tip = at(TOP);
+    R.stroke(lab, L_.POLE, tip[0] - uy * 2.2 * Z, tip[1] + ux * 2.2 * Z, pa - Math.PI / 2, 0, 4.4 * Z, 1.1, 1.1, above);   // the crossbar under the blade
+    R.stroke(lab, L_.TIP, tip[0], tip[1], pa, 0, 7 * Z, 2.1, 0.4, above);
+    const hn = arm(p.fa, true);
+    const lost = R.keep(lab, toPx(0, HIP + 10));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const face = toPx(3.8 + p.hd[0], HC + 0.6 - p.hd[1]);
+    return { p, lab, lab0, T, V, DA, DB, FT, gx, gy, toPx, lost, hand: hn, tip: [tip[0] + ux * 7 * Z, tip[1] + uy * 7 * Z], flag: at(TOP - 2.5 - FH / 2), face, chest: toPx(2, SH - 8), body: toPx(0, HIP + 8) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB, FT } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const back = z(L_.ARM_B, L_.LEG_B), leg = z(L_.LEG), skirt = z(L_.SKIRT), torso = z(L_.TORSO), tab = z(L_.TABARD), paul = z(L_.PAUL), helm = z(L_.HELM), plume = z(L_.PLUME), flag = z(L_.FLAG), pole = z(L_.POLE), tip = z(L_.TIP), arm = z(L_.ARM), hand = z(L_.HAND);
+    const lit = i => 0.55 + 0.035 * DA[i] + 0.006 * (DB[i] - 36);
+    paintZone(c, back, PLATE, () => 0.22, 0.5);
+    paintZone(c, leg, PLATE, i => 0.62 - 0.3 * V[i], 0.55); put(c, and(leg, not(up(leg))), PLATE[6]);
+    paintZone(c, skirt, PLATE, i => lit(i) - (frac((DB[i] - HIP + 7) / 3) < 0.25 ? 0.3 : 0), 0.5);
+    paintZone(c, torso, PLATE, i => lit(i) + 0.06 + 0.1 * Math.cos(DA[i] * 0.45), 0.5);
+    paintZone(c, tab, RAMP.tab, i => 0.55 + 0.03 * DA[i] + 0.12 * (vnoise(DA[i] * 0.5, DB[i] * 0.35) - 0.5), 0.55);
+    put(c, and(tab, R.mask((x, y, i) => DB[i] < HIP - 11.6)), RAMP.tab[4]);   // the hem
+    const gem = and(tab, R.mask((x, y, i) => Math.hypot(DA[i] - 2, DB[i] - (SH - 10)) < 2.2));
+    const gk = 0.6 + 0.3 * Math.sin(t * 12.57);
+    put(c, gem, ICE[3]); put(c, and(gem, R.mask((x, y, i) => Math.hypot(DA[i] - 2.6, DB[i] - (SH - 9.4)) < 0.9)), ICE[4]); add(g, gem, LI, 0.5 * gk * (1 - p.fade));
+    put(c, and(tab, dilate(gem), not(gem)), PLATE[6]);
+    paintZone(c, paul, PLATE, i => lit(i) + 0.15, 0.5); put(c, and(paul, not(up(paul))), PLATE[6]);
+    paintZone(c, helm, PLATE, i => lit(i) + 0.12 + 0.05 * (DA[i] - 1), 0.5); put(c, and(helm, not(up(helm))), PLATE[6]);
+    paintZone(c, plume, RAMP.plume, i => 0.7 - 0.25 * FT[i] + 0.12 * Math.sin((i % CW) * 1.3 + ((i / CW) | 0) * 0.7), 0.5);
+    // the banner: red cloth that darkens in the folds of its wave, a white frost star in the middle and a fringe of rime
+    paintZone(c, flag, RAMP.flag, i => 0.5 + 0.22 * V[i] - 0.1 * T[i], 0.5);
+    const star = and(flag, R.mask((x, y, i) => { const a = (T[i] - 0.42) * FL, b = (FT[i] - 0.5) * FH; return (Math.abs(a) < 0.6 && Math.abs(b) < 3.4) || (Math.abs(b) < 0.6 && Math.abs(a) < 3.4) || (Math.abs(Math.abs(a) - Math.abs(b)) < 0.6 && Math.abs(a) < 2.2); }));
+    put(c, star, RAMP.plume[3]);
+    put(c, and(flag, R.mask((x, y, i) => FT[i] > 0.9)), ICE[3]);
+    paintZone(c, pole, RAMP.wood, i => 0.6 - 0.3 * V[i], 0.5);
+    paintZone(c, tip, PLATE, () => 0.8, 0.4);
+    paintZone(c, arm, PLATE, i => 0.66 - 0.3 * V[i], 0.55);
+    paintZone(c, hand, PLATE, () => 0.5, 0.5);
+    put(c, and(or(torso, skirt, tab), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    // the frost: rime on the upper edges of the plate
+    const rime = and(or(torso, paul, helm, skirt), not(up(m)), R.mask((x, y, i) => vnoise(x * 0.5, y * 0.5) > 0.4));
+    put(c, rime, ICE[4]);
+    const fig = and(m, not(back), not(flag), not(pole));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    const ek = p.eyes * (1 - p.fade), [fx, fy] = F.face;
+    const sl = and(helm, R.mask((x, y) => Math.abs(y - fy) < 0.6 && x > fx - 3 && x < fx + 3.5));
+    put(c, sl, K.ink); const eye = and(sl, R.mask(x => Math.abs(x - fx + 0.5) < 1.2));
+    if (ek > 0.05) { put(c, eye, ek > 1.4 ? ICE[4] : ICE[3]); add(g, eye, LI, 0.8 * ek); }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, ICE[1], ICE[2], LI, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 3 + 0.8 * s, hd: [0, 0.3 * s], tab: 0.3 * Math.sin(a - 1), plume: 0.6 * Math.sin(a - 0.8), eyes: 1 + 0.25 * Math.sin(a * 3),
+      fa: A([5, 9], [11, 16 - 0.4 * s]), pole: [-89 + 0.8 * s], flag: [176 + 3 * Math.sin(a - 0.5), a * 2, 0.2 + 0.1 * s] });
+  }
+  const POSES = {
+    // test pose: Golpe de Asta, the pole brought down at the hero like a lance, the banner streaming back from it
+    attack: [{ x: -4, lean: 14, hd: [0, 0.5], tab: 0.7, plume: 1.4, eyes: 1.8, fa: A([9, 3], [18, 5]), ba: A([-3, 8], [-7, 13]), pole: [-166], flag: [-76, 1.5, -0.3], legs: [[12, 3], [-8, 0]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { R.star4(c, g, F.tip[0] - 2, F.tip[1], 6, FX); R.speedLines(c, g, F.tip[0] + 14, F.tip[1] - 4, -0.95, 0.3, 1, 11, { cols: [ICE[3], K.steel3], light: LI, count: 4, spread: 7 }); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { pole_strike: 'attack', banner_charge: 'charge', raise_banner: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.face, body: F.body, claw: F.tip }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: en guardia con el asta en la mano; el estandarte rojo ondea en lo alto, el penacho se mece y la gema de hielo de la sobrevesta late.'],
+      attack: ['Golpe de Asta (pose de prueba)', 'Baja el asta hacia el héroe como una lanza y el estandarte ondea hacia atrás.'] },
+    extra: { TESTS: [['asta', 'attack', 0]], SHADOW_RX: 13 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

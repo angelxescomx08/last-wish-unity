@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Cazador Glacial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #8fe6ff; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Cazador Glacial</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el carcaj de virotes de hielo a la espalda, el abrigo de piel blanca con la capucha y su gola peluda, la cara a la sombra con los ojos helados, las calzas, las botas de piel y la ballesta en las manos— es una sola silueta con un único contorno. Brazos y piernas son lomos con su grosor escrito en cada fotograma; la ballesta se calcula con la pose. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 144×108 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="frosthunter-art">
+/* El Cazador Glacial drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the quiver at its back with its ice bolts, the far arm and leg, the near leg and its fur boot, the white fur coat
+   flaring to the thighs, the hood with its ruff and the shadowed face, the near arm and mitten, and the crossbow (stock,
+   bow limbs, string and the loaded ice bolt computed with the aim of this frame). One outline; nothing is tweened or rotated
+   at play time. Two layers: paint and light (the eyes and the ice). 144x108 cells, it stands on the shadow line (row 104)
+   facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 144, CH = 108, GROUND = 104, ROOT_X = 98, Z = 1.08;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = { coat: ramp(['#3a4252', '#646e84', '#949eb4', '#c0cad8', '#e4eaf2', '#ffffff']), face: ramp(['#0e0a12', '#1e1822', '#30262e']),
+    leather: ramp(['#1c1008', '#34200f', '#523418', '#704a24', '#8e6234']), wood: ramp(['#1c120a', '#30200f', '#4a3218', '#664624', '#7e5a30']),
+    iron: ramp(['#14161c', '#262a34', '#3c424e', '#586070', '#7c8696', '#a8b2c2']) };
+  const ICE = ramp(['#06243a', '#0e5a86', '#2fa8e0', '#8fe6ff', '#e8fcff']), LI = [0.3, 0.85, 1.0];
+  const FX = { core: K.white, col: ICE[3], edge: ICE[2], light: LI };
+  const L_ = {}; ['EMPTY', 'QUIVER', 'BOLTS', 'ARM_B', 'LEG_B', 'LEG', 'BOOT', 'COAT', 'TRIM', 'HOOD', 'FACE', 'ARM', 'HAND', 'STOCK', 'BOW', 'STRING', 'BOLT'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y; lean (deg); hd [da, db]; flare: the coat's hem swings back (+); fa / ba: elbow e and hand f [u, d] from the
+  // shoulder; bow: [aim (deg, screen, from the grip to the front), draw (0 slack .. 1 spanned), loaded]; legs [near, far]:
+  // [step, knee]; eyes; flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 4, hd: [0, 0], flare: 0, fa: { e: [3, 9], f: [7, 16] }, ba: { e: [-3, 9], f: [-3, 17] }, bow: [162, 1, true], legs: [[6, 2], [-6, 0]], eyes: 1, flash: 0, fade: 0 };
+  const HIP = 22, SH = 42, HC = 50;
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0, above = i => ((i / CW) | 0) < GROUND - 1;
+    const blob = (L, c0, rx, ry, free) => { for (let y = Math.floor(c0[1] - ry - 1); y <= c0[1] + ry + 1; y++) for (let x = Math.floor(c0[0] - rx - 1); x <= c0[0] + rx + 1; x++) { const i = idx(x, y); if (i >= 0 && y < GROUND && ((x + 0.5 - c0[0]) / rx) ** 2 + ((y + 0.5 - c0[1]) / ry) ** 2 <= 1 && (!free || free(i))) lab[i] = L; } };
+    const arm = (a, near) => {
+      const sh = toPx(near ? 5 : -5, SH - 3), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], fi[0], 0.3), lerp(el[1], fi[1], 0.3)], fi], t => lerp(3.4, 2.8, t) * Z, 36), near ? null : empty, { T, V });
+      blob(near ? L_.HAND : L_.ARM_B, fi, 2.4 * Z, 2.3 * Z, near ? null : empty);
+      return fi;
+    };
+    // the quiver slung at its back, ice bolts sticking out of it
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const [a, b] = local(x + 0.5, y + 0.5), qa = a + 7.6 + (b - SH) * 0.22;
+      if (Math.abs(qa) <= 2.4 && b > SH - 15 && b < SH + 2) lab[y * CW + x] = L_.QUIVER;
+    }
+    [[-1.2, 6], [0.2, 7.5], [1.4, 5.5]].forEach(([o, len]) => { const q = toPx(-7.9 + o, SH + 1.5); R.stroke(lab, L_.BOLTS, q[0], q[1], -Math.PI / 2 + 0.22 + th + o * 0.06, 0, len * Z, 0.8, 0.7, empty); });
+    arm(p.ba, false);
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 3 : -3, HIP - 2), foot = [gx - step * Z, GROUND - 2.2 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([hip, kn, kn, foot], t => (t < 0.5 ? 3.4 : 2.9) * Z, 36), near ? null : empty, { T, V });
+      R.fillSpine(lab, near ? L_.BOOT : L_.LEG_B, R.spine([[lerp(kn[0], foot[0], 0.5), lerp(kn[1], foot[1], 0.5)], [lerp(kn[0], foot[0], 0.66), lerp(kn[1], foot[1], 0.66)], [lerp(kn[0], foot[0], 0.84), lerp(kn[1], foot[1], 0.84)], foot], 3.5 * Z, 20), near ? null : empty);
+      R.stroke(lab, near ? L_.BOOT : L_.LEG_B, foot[0] + 2, foot[1] + 0.5, Math.PI, 0, 6.2 * Z, 2.6, 1.9, near ? null : empty);
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    const HO = [0.6, 1.2], FO = [2.8, 0.2];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      // the coat: from the shoulders, flaring to the thighs, its fur hem swinging back with `flare`
+      if (b > HIP - 9 && b <= SH + 1) {
+        const k = clamp01((SH - b) / (SH - HIP + 9)), hw = 6.4 + 1.6 * Math.sin(Math.PI * clamp01((b - HIP) / (SH - HIP))) + 3.2 * k * k, ca = 0.4 - p.flare * 2.4 * k * k;
+        const hem = HIP - 9 + 1.2 * Math.abs(Math.sin(a * 1.1));
+        if (Math.abs(a - ca) <= hw && b > hem) L = b < hem + 2.4 ? L_.TRIM : L_.COAT;
+      }
+      // the hood: a rounded cowl round the head; inside its ruff of fur, the shadowed face
+      const ha = a - HO[0] - p.hd[0], hb = b - HC - HO[1] + p.hd[1];
+      if ((ha / 6.2) ** 2 + (hb / 6.6) ** 2 <= 1 || (b > SH - 1 && b < HC && Math.abs(a - 0.4) <= 5)) L = L_.HOOD;
+      const fa = a - FO[0] - p.hd[0], fb = b - HC - FO[1] + p.hd[1], fr = (fa / 3.4) ** 2 + (fb / 3.9) ** 2;
+      if (fr <= 1) L = L_.FACE; else if (fr <= 1.75 && fa > -2.2) L = L_.TRIM;
+      lab[i] = L;
+    }
+    const hand = arm(p.fa, true);
+    // the crossbow: the stock through the near mitten, the bow at its front (its limbs bent back by the draw), the string
+    // from tip to tip and, loaded, an ice bolt along the stock
+    const ca = rad(p.bow[0]), ux = Math.cos(ca), uy = Math.sin(ca), nx = -uy, ny = ux, dr = p.bow[1];
+    const cp = (s, v = 0) => [hand[0] + (ux * s + nx * v) * Z, hand[1] + (uy * s + ny * v) * Z];
+    R.fillSpine(lab, L_.STOCK, R.spine([cp(-6, 0.6), cp(0), cp(6), cp(13)], t => lerp(1.9, 1.1, t) * Z, 44), i => lab[i] !== L_.HAND && above(i), { T });
+    const tips = [1, -1].map(sd => { const fr = cp(12, 0.4 * sd); return R.stroke(lab, L_.BOW, fr[0], fr[1], ca + sd * Math.PI / 2, -sd * (0.5 + 0.4 * dr), 6.5 * Z, 1.5, 0.6, above); });
+    const nut = cp(12 - 7 * dr);
+    tips.forEach(tp => { for (const [x, y] of R.line(Math.floor(tp[0]), Math.floor(tp[1]), Math.floor(nut[0]), Math.floor(nut[1]))) { const i = idx(x, y); if (i >= 0 && lab[i] === 0 && y < GROUND - 1) lab[i] = L_.STRING; } });
+    if (p.bow[2]) R.stroke(lab, L_.BOLT, nut[0], nut[1], ca, 0, (7 * dr + 1.5) * Z, 0.9, 0.5, i => lab[i] !== L_.HAND && above(i));
+    const lost = R.keep(lab, toPx(0, HIP + 8));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const face = toPx(FO[0] + 1.4 + p.hd[0], HC + FO[1] + 0.8 - p.hd[1]);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, muzzle: cp(13 + 5), face, chest: toPx(2, SH - 8), body: toPx(0, HIP + 8) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const quiver = z(L_.QUIVER), bolts = z(L_.BOLTS), back = z(L_.ARM_B, L_.LEG_B), leg = z(L_.LEG), boot = z(L_.BOOT), coat = z(L_.COAT), trim = z(L_.TRIM), hood = z(L_.HOOD), face = z(L_.FACE), arm = z(L_.ARM), hand = z(L_.HAND), stock = z(L_.STOCK), bow = z(L_.BOW), str = z(L_.STRING), bolt = z(L_.BOLT);
+    const lit = i => 0.58 + 0.035 * DA[i] + 0.004 * (DB[i] - 34);
+    const fur = i => 0.1 * (vnoise((i % CW) * 0.8, ((i / CW) | 0) * 0.5) - 0.5);
+    paintZone(c, quiver, RAMP.leather, () => 0.45, 0.5);
+    paintZone(c, bolts, ICE, i => 0.55 + 0.3 * T[i], 0.4); add(g, and(bolts, R.mask((x, y, i) => T[i] > 0.7)), LI, 0.3);
+    paintZone(c, back, RAMP.coat, () => 0.3, 0.5); put(c, and(back, R.mask((x, y, i) => DB[i] < HIP - 6)), RAMP.leather[1]);
+    paintZone(c, leg, RAMP.leather, i => 0.6 - 0.3 * V[i], 0.55);
+    paintZone(c, boot, RAMP.coat, i => 0.72 + fur(i), 0.6);
+    paintZone(c, coat, RAMP.coat, i => lit(i) + fur(i) + 0.08 * Math.cos(DA[i] * 0.5), 0.6);
+    put(c, and(coat, R.mask((x, y, i) => Math.abs(DB[i] - HIP - 1) < 0.6)), RAMP.leather[3]);   // the belt
+    put(c, and(coat, R.mask((x, y, i) => Math.abs(DA[i] - 3.6) < 0.5 && DB[i] > HIP + 2)), RAMP.coat[2]);   // the coat's seam
+    paintZone(c, trim, RAMP.coat, i => 0.85 + fur(i) * 1.6, 0.7);
+    paintZone(c, hood, RAMP.coat, i => lit(i) + 0.08 + fur(i), 0.6);
+    paintZone(c, face, RAMP.face, i => 0.4 + 0.05 * DA[i], 0.4);
+    paintZone(c, arm, RAMP.coat, i => 0.7 - 0.3 * V[i] + fur(i), 0.55);
+    paintZone(c, hand, RAMP.coat, () => 0.62, 0.5);
+    put(c, and(or(coat, hood, trim), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, stock, RAMP.wood, i => 0.65 - 0.15 * T[i], 0.5);
+    paintZone(c, bow, RAMP.iron, i => 0.65, 0.4); put(c, and(bow, R.mask((x, y, i) => T[i] > 0.8)), ICE[3]);
+    put(c, str, RAMP.coat[3]);
+    paintZone(c, bolt, ICE, i => 0.5 + 0.4 * T[i], 0.4); add(g, bolt, LI, 0.25 * (1 - p.fade));
+    const rime = and(or(coat, hood), not(up(m)), R.mask((x, y) => vnoise(x * 0.6, y * 0.6) > 0.45)); put(c, rime, ICE[4]);
+    const fig = and(m, not(back), not(quiver), not(face), not(str));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    const ek = p.eyes * (1 - p.fade), [fx, fy] = F.face;
+    for (const dx of [0, -3]) { const i = idx(fx + dx, fy); if (i >= 0 && lab[i] === L_.FACE) { putPx(c, fx + dx, fy, ek > 1.4 ? ICE[4] : ICE[3]); addPx(g, fx + dx, fy, LI, 0.7 * ek); } }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, ICE[1], ICE[2], LI, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 4 + 0.8 * s, hd: [0, 0.3 * s], flare: 0.2 * Math.sin(a - 1), eyes: 1 + 0.25 * Math.sin(a * 3), fa: A([3, 9], [7, 16 - 0.4 * s]), bow: [162 + 2 * s, 1, true] });
+  }
+  const POSES = {
+    // test pose: Jabalina de Hielo, the crossbow at its shoulder, the bolt just loosed and the string slack
+    attack: [{ x: 1, lean: -2, hd: [0.6, 0], flare: -0.3, eyes: 1.8, fa: A([6, 3], [6, 6]), ba: A([4, 4], [14, 5]), bow: [181, 0.1, false], legs: [[8, 2], [-7, 0]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function iceBolt(c, g, x, y, len, k) {
+    for (let s = 0; s < len; s += 0.5) { const w = s < 4 ? 1.4 * (s / 4) : 1; for (let j = -w; j <= w; j += 0.5) { putPx(c, x - s, y + j, Math.abs(j) < 0.6 ? ICE[4] : ICE[3], k); addPx(g, x - s, y + j, LI, 0.4 * k); } }
+  }
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { iceBolt(c, g, F.muzzle[0] - 12, F.muzzle[1], 14, 1); R.star4(c, g, F.muzzle[0] - 4, F.muzzle[1], 5, FX); R.speedLines(c, g, F.muzzle[0] - 2, F.muzzle[1], -1, 0, 1, 11, { cols: [ICE[3], K.steel3], light: LI, count: 3, spread: 4 }); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { ice_javelin: 'attack', bolt_volley: 'volley', snow_stalk: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.face, body: F.body, claw: F.muzzle }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: acecha con la ballesta cargada apuntando al suelo; el abrigo se mece y le brillan los ojos helados bajo la capucha.'],
+      attack: ['Jabalina de Hielo (pose de prueba)', 'Con la ballesta al hombro, acaba de disparar: la cuerda floja y el virote de hielo volando hacia el héroe.'] },
+    extra: { TESTS: [['disparo', 'attack', 0]], SHADOW_RX: 12 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

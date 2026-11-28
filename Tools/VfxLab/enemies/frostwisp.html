@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Ánima Helada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #bff4ff; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Ánima Helada</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el cuerpo de escarcha que se afina en una cola de niebla, la cabeza con su corona de púas de hielo y los brazos con sus dedos largos— es una sola silueta con un único contorno. El cuerpo y los brazos son lomos curvos con sus anchos escritos en cada fotograma, y cada dedo y cada púa tienen su ángulo. Flota: nada toca el suelo. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 128×100 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="frostwisp-art">
+/* El Ánima Helada drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map:
+   the far arm, the body of frost (a spine from the head down to a tail of mist that curls, its widths written for the
+   frame), the head, its crown of ice spikes (each spike with its angle and length), the near arm (a curved spine) and its
+   three long fingers (each finger's angle and hook written per frame). It floats: nothing touches the floor. One outline;
+   nothing is tweened or rotated at play time. Two layers: paint and light (the cold core, the eyes, the crown). 128x100
+   cells. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 128, CH = 100, GROUND = 96, ROOT_X = 82;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const FROST = ramp(['#1a3a5a', '#2c5c86', '#4a86b4', '#74b2d8', '#a6d8f0', '#d4f0fc', '#ffffff']);
+  const ICE = ramp(['#06243a', '#0e5a86', '#2fa8e0', '#8fe6ff', '#e8fcff']), LI = [0.3, 0.85, 1.0];
+  const FX = { core: K.white, col: ICE[3], edge: ICE[2], light: LI };
+  const L_ = {}; ['EMPTY', 'ARM_B', 'BODY', 'HEAD', 'CROWN', 'ARM', 'FINGER'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, hover (px off the floor at the tail); lean (px, the head forward); hd [dx, dy]; curl: the tail curls back (+);
+  // sway: the tail's wave phase (0..1); fa / ba: the arms OF THIS FRAME, elbow and hand [dx, dy] in px from the shoulder;
+  // fingers: three [angle offset, hook] for the near hand; crown: the spikes stand (1) or flare (>1); eyes; core (0..1);
+  // flash, fade.
+  const IDLE = { x: 0, hover: 14, lean: 2, hd: [0, 0], curl: 0, sway: 0, fa: { e: [-6, 8], f: [-11, 14] }, ba: { e: [5, 8], f: [8, 15] }, fingers: [[-0.45, 0.5], [0, 0.6], [0.45, 0.7]], crown: 1, eyes: 1, core: 0.5, flash: 0, fade: 0 };
+  const SPIKES = [[-1.15, 6], [-0.75, 8], [-0.35, 10], [0.05, 11], [0.45, 9], [0.85, 7], [1.2, 5]];
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, by = GROUND - p.hover;
+    const empty = i => lab[i] === 0;
+    const wv = Math.sin(p.sway * 2 * Math.PI);
+    const head = [gx - 3 - p.lean + p.hd[0], by - 44 + p.hd[1]], chest = [gx - 1 - p.lean * 0.6, by - 32], belly = [gx + 2 + wv * 1.5, by - 16], tail = [gx + 9 + p.curl * 5 - wv * 2.5, by - 1 - p.curl * 3];
+    const sh = [chest[0] - 2, chest[1] - 4];
+    const arm = (a, near) => {
+      const s0 = near ? sh : [sh[0] + 6, sh[1] + 1], el = [s0[0] + a.e[0], s0[1] + a.e[1]], fi = [s0[0] + a.f[0], s0[1] + a.f[1]];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([s0, [lerp(s0[0], el[0], 0.8), lerp(s0[1], el[1], 0.8)], [lerp(el[0], fi[0], 0.3), lerp(el[1], fi[1], 0.3)], fi], t => lerp(3.0, 1.5, t), 36), near ? null : empty, { T, V });
+      return { hand: fi, dir: Math.atan2(fi[1] - el[1], fi[0] - el[0]) };
+    };
+    const bA = arm(p.ba, false);
+    [-0.35, 0.35].forEach(o => R.stroke(lab, L_.ARM_B, bA.hand[0], bA.hand[1], bA.dir + o, 0.6, 5.5, 0.9, 0.4, empty));
+    // the body: one spine from the head down to the tail of mist
+    const S = R.spine([head, chest, belly, tail], t => t < 0.2 ? lerp(5, 7.4, t / 0.2) : t < 0.48 ? lerp(7.4, 8.2, (t - 0.2) / 0.28) : lerp(8.2, 0.8, Math.pow((t - 0.48) / 0.52, 0.9)), 60);
+    R.fillSpine(lab, L_.BODY, S, null, { T, V });
+    // wisps of mist peeling off the tail's sides (they start inside it)
+    for (let k = 0; k < 3; k++) {
+      const q = S[Math.round((0.56 + k * 0.12) * 60)], st = [q.x + q.nx * q.r * 0.5, q.y + q.ny * q.r * 0.5], ph = p.sway * 2 * Math.PI + k * 2.1;
+      R.stroke(lab, L_.BODY, st[0], st[1], Math.PI / 2 + 0.6 + 0.3 * Math.sin(ph), 0.6 * Math.sin(ph + 1), 7 - k * 1.5 + q.r * 0.3, 1.6, 0.4, i => lab[i] === 0 || lab[i] === L_.BODY, V);
+    }
+    for (let y = Math.floor(head[1] - 9); y <= head[1] + 8; y++) for (let x = Math.floor(head[0] - 9); x <= head[0] + 8; x++) {
+      const i = idx(x, y); if (i < 0) continue;
+      if (((x + 0.5 - head[0]) / 6) ** 2 + ((y + 0.5 - head[1]) / 6.4) ** 2 <= 1) lab[i] = L_.HEAD;
+    }
+    // the crown: ice spikes standing out of the top of the head, each its own angle and length
+    SPIKES.forEach(([a0, len], k) => {
+      const a = -Math.PI / 2 + a0 * (0.55 + 0.25 * p.crown) - p.lean * 0.02, st = [head[0] + Math.cos(a) * 4.4, head[1] + Math.sin(a) * 4.6];
+      R.stroke(lab, L_.CROWN, st[0], st[1], a, 0, len * (0.7 + 0.3 * p.crown), 1.6, 0.4, i => lab[i] !== L_.HEAD, T);
+    });
+    const fA = arm(p.fa, true);
+    const tips = p.fingers.map(([o, hook]) => R.stroke(lab, L_.FINGER, fA.hand[0], fA.hand[1], fA.dir + o, hook, 6.5, 1.0, 0.35, null));
+    const lost = R.keep(lab, chest);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 80 - 4 - p.hover : -99);
+    return { p, lab, lab0, T, V, gx, by, lost, head, core: [chest[0] + 1, chest[1] + 4], hand: fA.hand, tips,
+      eyes: [[head[0] - 3.6, head[1] + 0.6], [head[0] - 0.8, head[1] + 0.4]], chest, body: belly };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), FROST[0]);
+    const z = (...ls) => is(lab, ...ls);
+    const armB = z(L_.ARM_B), body = z(L_.BODY), head = z(L_.HEAD), crown = z(L_.CROWN), arm = z(L_.ARM), fing = z(L_.FINGER);
+    paintZone(c, armB, FROST, () => 0.3, 0.5);
+    paintZone(c, body, FROST, i => 0.72 - 0.3 * V[i] - 0.35 * T[i] + 0.1 * (vnoise((i % CW) * 0.25, ((i / CW) | 0) * 0.25 - t * 4) - 0.5), 0.6);
+    paintZone(c, head, FROST, i => 0.82 - 0.03 * (((i / CW) | 0) - F.head[1]) + 0.02 * ((i % CW) - F.head[0]) * -1, 0.5);
+    paintZone(c, crown, ICE, i => 0.55 + 0.4 * T[i], 0.4); add(g, crown, LI, 0.25 * (1 - p.fade));
+    paintZone(c, arm, FROST, i => 0.72 - 0.3 * V[i], 0.55);
+    paintZone(c, fing, FROST, () => 0.85, 0.4);
+    put(c, and(body, or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), FROST[1]);
+    // the cold core: a bright knot in the chest
+    const [cx, cy] = F.core, ck = p.core * (0.8 + 0.2 * Math.sin(t * 25.1)) * (1 - p.fade);
+    const knot = and(body, R.mask((x, y) => Math.hypot(x - cx, (y - cy) * 1.2) < 2 + 1.2 * p.core));
+    put(c, knot, ICE[4]); add(g, knot, LI, 0.6 * ck); add(g, and(body, R.mask((x, y) => Math.hypot(x - cx, y - cy) < 7)), LI, 0.12 * ck);
+    // the mist fades at the tail's end
+    put(c, and(body, R.mask((x, y, i) => T[i] > 0.9 && B[i] > 0.5)), FROST[2]);
+    R.rims(c, g, m, and(m, not(armB)), { topTo: F.gx + 6 });
+    const ek = p.eyes * (1 - p.fade);
+    F.eyes.forEach(([ex, ey], k) => {
+      for (const [dx, dy] of [[0, 0], [1, 0], [0, 1], [1, 1]]) { const i = idx(ex + dx, ey + dy); if (i >= 0 && lab[i] === L_.HEAD) putPx(c, ex + dx, ey + dy, FROST[0]); }
+      if (ek > 0.02) { putPx(c, ex, ey, ek > 1.4 ? K.white : ICE[3]); addPx(g, ex, ey, LI, (k ? 0.6 : 0.9) * ek); }
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, ICE[1], ICE[2], LI, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { hover: 14 + Math.round(2 * s), lean: 2 + s, hd: [0, 0.5 * Math.sin(a - 0.5)], sway: t * 2, eyes: 1 + 0.25 * Math.sin(a * 3), core: 0.5 + 0.2 * Math.sin(a * 2),
+      fa: A([-6, 8 + s], [-11, 14 + 1.5 * s]), fingers: [[-0.45, 0.5 + 0.1 * s], [0, 0.6 + 0.1 * s], [0.45, 0.7 + 0.1 * s]] });
+  }
+  const POSES = {
+    // test pose: Toque Gélido, it lunges and stretches its long fingers at the hero, frost breaking off their tips
+    attack: [{ x: -3, hover: 15, lean: 7, hd: [-1, 1], curl: 1, sway: 0.3, eyes: 1.8, core: 1, crown: 1.4, fa: A([-8, 1], [-17, 1]), ba: A([5, 5], [9, 8]), fingers: [[-0.3, -0.1], [0, 0], [0.3, 0.15]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { const tp = F.tips[1]; R.star4(c, g, tp[0] - 2, tp[1], 6, FX); R.sparks(c, g, tp[0], tp[1], 1.6, 9, 8, 1.6, Math.PI, 0.9, { hot: ICE[4], col: ICE[3], dark: ICE[1], light: LI, gain: 0.6, grav: 0.05 }); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { chill_touch: 'attack', icicles: 'icicles', frost_veil: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tips[1] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: flota subiendo y bajando; la cola de niebla ondea, el núcleo frío late en el pecho y brillan los ojos bajo la corona de hielo.'],
+      attack: ['Toque Gélido (pose de prueba)', 'Se lanza hacia delante y estira los dedos largos hacia el héroe; la escarcha salta de sus puntas.'] },
+    extra: { TESTS: [['toque', 'attack', 0]], SHADOW_RX: 10 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

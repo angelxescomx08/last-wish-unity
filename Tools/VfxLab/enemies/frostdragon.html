@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite de la Dragona de Escarcha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #9ce4ff; }</style>
+<div class="page">
+  <header>
+    <h1>La <span>Dragona de Escarcha</span></h1>
+    <p class="lede">Jefa de Last Wish dibujada con código, con el método de los héroes. En cada fotograma la figura entera —las dos alas con sus dedos y la membrana entre ellos, el cuerpo de escamas heladas con el vientre de placas, las cuatro patas con sus garras, el cuello largo, la cabeza con los cuernos de hielo y la quijada, la cresta de púas de cristal del lomo y la cola que acaba en una hoja de hielo— es una sola silueta con un único contorno. Cuerpo, cuello, cola, patas y huesos de las alas son lomos curvos con sus puntos escritos en cada fotograma; la membrana se calcula entre los huesos de ese fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 240×128 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="frostdragon-art">
+/* La Dragona de Escarcha drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the far wing (arm, wrist, three fingers and the membrane between them), the far legs, the tail (a curved spine
+   ending in a blade of ice), the torso, the neck and the head (cranium, a long snout, the lower jaw opened by `jaw`), the
+   horns, the crest of crystal spikes along the back, the near legs and their claws, and the near wing. Every spine's points
+   are written for the frame and the membranes are filled between that frame's bones. One outline; nothing is tweened or
+   rotated at play time. Two layers: paint and light (the eyes, the crystals, the cold of the breath). 240x128 cells, it
+   stands on the shadow line (row 124) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 240, CH = 128, GROUND = 124, ROOT_X = 146, Z = 1.35;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const SCALE = ramp(['#14223a', '#22405e', '#3a6488', '#5a8cb2', '#86b6d6', '#b8dcf0', '#e8f6ff']);
+  const BELLY = ramp(['#4a6a86', '#7a9cb6', '#a8c8dc', '#d4ecf6']), MEMB = ramp(['#0c1c30', '#16304c', '#22486c', '#346690', '#4c86ae']);
+  const ICE = ramp(['#06243a', '#0e5a86', '#2fa8e0', '#8fe6ff', '#e8fcff']), LI = [0.3, 0.85, 1.0];
+  const FX = { core: K.white, col: ICE[3], edge: ICE[2], light: LI };
+  const L_ = {}; ['EMPTY', 'MEMB_B', 'BONE_B', 'LIMB_B', 'TAIL', 'BODY', 'NECK', 'HEAD', 'JAW', 'HORN', 'SPIKE', 'LIMB', 'CLAW', 'MEMB', 'BONE'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y; C / H: the chest and the hips [u, d] (u forward, d up, in body units); head [u, d]; ht: the head's tilt (deg, +
+  // the snout down); jaw (0 shut .. 1 gaping); tail: its tip curls up (+) or sweeps low (-); legs fn / ff (front near, far:
+  // elbow e, wrist w and paw f), hn / hf (hind: knee k, hock h and foot f); claws: the near front paw's [deg, hook, len]; wn / wf: the
+  // wings (shoulder s, elbow e, wrist w, fingers [screen deg, length, hook], membrane root and billow bil); eyes; flash, fade.
+  const IDLE = { x: 0, y: 0, C: [14, 34], H: [-14, 30], head: [38, 56], ht: 14, jaw: 0.05, tail: 0,
+    fn: { e: [8, 16], w: [14, 5], f: [15, 1.8] }, ff: { e: [13, 16], w: [19, 5], f: [20, 1.8] }, hn: { k: [-5, 17], h: [-16, 6], f: [-12, 1.8] }, hf: { k: [-1, 17], h: [-12, 6], f: [-8, 1.8] },
+    claws: [[-4, 0.25, 3.6], [6, 0.3, 3.2], [-14, 0.2, 3]],
+    wn: { s: [4, 40], e: [-2, 58], w: [-12, 72], f: [[8, 34, 0.04], [40, 31, 0.05], [72, 25, 0.02]], root: [-12, 37], bil: 0.4 },
+    wf: { s: [6, 41], e: [1, 60], w: [-7, 76], f: [[-6, 30, 0.04], [24, 29, 0.05], [52, 24, 0.02]], root: [-8, 40], bil: 0.4 }, eyes: 1, flash: 0, fade: 0 };
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), HA = new Float32Array(N), HB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const W = (u, d) => [gx - u * Z, gy - d * Z];
+    const empty = i => lab[i] === 0;
+    const limb = (L, pts, w0, w1, free) => { const S = R.spine(pts.map(q => W(...q)), t => lerp(w0, w1, t) * Z, 36); R.fillSpine(lab, L, S, free, { T, V }); return S; };
+    const fore = (L, top, l, free) => { const S = R.spine([W(...top), W(...l.e), W(...l.w), W(...l.f)], t => (t < 0.4 ? lerp(5.8, 3.2, t / 0.4) : lerp(3.2, 2.3, (t - 0.4) / 0.6)) * Z, 40); R.fillSpine(lab, L, S, free, { T, V }); return S; };
+    const hind = (L, top, l, free) => { const S = R.spine([W(...top), W(...l.k), W(...l.h), W(...l.f)], t => (t < 0.45 ? lerp(7.2, 3.4, t / 0.45) : lerp(2.8, 2.1, (t - 0.45) / 0.55)) * Z, 40); R.fillSpine(lab, L, S, free, { T, V }); return S; };
+    const claws = (S, cl, L, free) => { const e = S[S.length - 1]; return cl.map(([deg, hook, len]) => R.stroke(lab, L, e.x, e.y, Math.PI - rad(deg), hook, len * Z, 0.9, 0.4, free, T)); };
+    const wing = (w, near) => {
+      const P = q => W(...q), sh = P(w.s), el = P(w.e), wr = P(w.w);
+      const armS = R.spine([sh, [lerp(sh[0], el[0], 0.75), lerp(sh[1], el[1], 0.75)], [lerp(el[0], wr[0], 0.3), lerp(el[1], wr[1], 0.3)], wr], t => (2.6 - 1.2 * t) * Z, 24);
+      const fingers = w.f.map(([a, l, h]) => { const pts = [], L = l * Z; let x = wr[0], y = wr[1]; for (let s = 0; s <= L; s += 0.5) { const an = rad(a) + h * 2 * Math.pow(s / L, 1.4); pts.push([x, y]); x += Math.cos(an) * 0.5; y += Math.sin(an) * 0.5; } return pts; });
+      const tips = fingers.map(f => f[f.length - 1]), anchor = P(w.root);
+      const scal = (A, Bp, depth) => { const mx = (A[0] + Bp[0]) / 2, my = (A[1] + Bp[1]) / 2, cx = mx + (wr[0] - mx) * depth, cy = my + (wr[1] - my) * depth, o = []; for (let k = 1; k <= 10; k++) { const t = k / 10, s = 1 - t; o.push([s * s * A[0] + 2 * s * t * cx + t * t * Bp[0], s * s * A[1] + 2 * s * t * cy + t * t * Bp[1]]); } return o; };
+      const poly = [sh, ...armS.map(s => [s.x, s.y]), ...fingers[0]];
+      for (let j = 0; j < tips.length - 1; j++) poly.push(...scal(tips[j], tips[j + 1], w.bil * 0.5));
+      poly.push(...scal(tips[tips.length - 1], anchor, w.bil * 0.35));
+      const LM = near ? L_.MEMB : L_.MEMB_B, LB = near ? L_.BONE : L_.BONE_B;
+      const fr = near ? (i => lab[i] === 0 || lab[i] === L_.MEMB_B || lab[i] === L_.BONE_B || lab[i] === L_.LIMB_B || lab[i] === L_.TAIL || lab[i] === L_.SPIKE) : empty;
+      R.fillRegion(lab, LM, poly, fr, (i, x, y) => { T[i] = Math.hypot(x - wr[0], y - wr[1]) / (w.f[0][1] * Z); });
+      const fb = i => fr(i) || lab[i] === LM;
+      fingers.forEach(pts => R.fillSpine(lab, LB, pts.map((q, k) => ({ x: q[0], y: q[1], r: 0.75, t: k / pts.length, tx: 0, ty: 0, nx: 0, ny: 1 })), fb, { T }));
+      R.fillSpine(lab, LB, armS, fb, { T });
+      R.stroke(lab, LB, wr[0], wr[1], -Math.PI / 2 - 0.4, -0.6, 3.5 * Z, 0.9, 0.4, fb, T);   // the thumb claw
+      return { wrist: wr, tips };
+    };
+    const crest = (S, from, to, len, free) => {   // crystal spikes standing out of the top edge of a spine
+      for (let k = Math.round(from * (S.length - 1)); k <= to * (S.length - 1); k += 4) {
+        const s = S[k], x = s.x - s.nx * s.r * 0.7, y = s.y - s.ny * s.r * 0.7, l = len(s.t);
+        if (l > 0.8) R.stroke(lab, L_.SPIKE, x, y, Math.atan2(-s.ny, -s.nx) + 0.35, 0, (l + s.r * 0.3) * 1, 1.5, 0.3, free, T);
+      }
+    };
+    wing(p.wf, false);
+    const C = p.C, H = p.H;
+    claws(fore(L_.LIMB_B, [C[0] + 2, C[1] - 4], p.ff, empty), [[-4, 0.25, 3.4], [8, 0.3, 3]], L_.LIMB_B, empty);
+    claws(hind(L_.LIMB_B, [H[0] + 4, H[1] - 3], p.hf, empty), [[-4, 0.25, 3.4], [8, 0.3, 3]], L_.LIMB_B, empty);
+    // the tail: from the hips back and down, its tip curling, ending in a blade of ice
+    const tl = p.tail;
+    const TS = limb(L_.TAIL, [[H[0] + 2, H[1]], [H[0] - 16, H[1] - 6], [H[0] - 32, H[1] - 16 + tl * 4], [H[0] - 44, H[1] - 12 + tl * 13]], 7.6, 1.2, empty);
+    const te = TS[TS.length - 1], ta = Math.atan2(te.ty, te.tx);
+    [-0.7, 0.7].forEach(o => R.stroke(lab, L_.SPIKE, te.x, te.y, ta + o, -o * 0.6, 6 * Z, 1.8, 0.3, empty, T));
+    const BS = limb(L_.BODY, [H, [lerp(H[0], C[0], 0.35), lerp(H[1], C[1], 0.35) + 3], [lerp(H[0], C[0], 0.7), lerp(H[1], C[1], 0.7) + 3], C], 8.6, 9.4, null);
+    const hd = p.head, NS = limb(L_.NECK, [[C[0] + 1, C[1] + 3], [C[0] + 9, C[1] + 11], [hd[0] - 9, hd[1] - 3], [hd[0] - 3, hd[1]]], 6.6, 4.2, i => lab[i] !== L_.BODY);
+    // the head: a cranium and a long snout pointing forward and down; the lower jaw drops with `jaw`
+    const hc = W(...hd), ht = rad(p.ht), hcs = Math.cos(ht), hsn = Math.sin(ht);
+    const toH = (ha, hb) => [hc[0] - (ha * hcs + hb * hsn) * Z, hc[1] - (-ha * hsn + hb * hcs) * Z];
+    for (let y = Math.floor(hc[1] - 26); y <= hc[1] + 26; y++) for (let x = Math.floor(hc[0] - 26); x <= hc[0] + 14; x++) {
+      const i = idx(x, y); if (i < 0 || y >= GROUND) continue;
+      const qx = (hc[0] - x - 0.5) / Z, qy = (hc[1] - y - 0.5) / Z, ha = qx * hcs - qy * hsn, hb = qx * hsn + qy * hcs;
+      let L = 0;
+      if ((ha / 5.6) ** 2 + (hb / 4.6) ** 2 <= 1) L = L_.HEAD;
+      if (ha > 2 && ha < 14.5) { const top = 3.6 - (ha - 2) * 0.17, bot = -1.4; if (hb <= top && hb >= bot) L = L_.HEAD; }
+      if (ha > 0.5 && ha < 13.5) { const j = p.jaw * 0.36 * (ha - 0.5), top = -1.4 - j, bot = top - 2.4 + (ha - 0.5) * 0.09; if (hb <= top + 0.4 && hb >= bot) L = L_.JAW; }
+      if (L) { lab[i] = L; HA[i] = ha; HB[i] = hb; }
+    }
+    // the horns: two crystal horns from the back of the skull sweeping back, the far one behind
+    R.stroke(lab, L_.HORN, ...toH(-2.4, 3.8), -0.42 - ht * 0.5, 0.35, 12 * Z, 2.3, 0.5, empty, T);
+    R.stroke(lab, L_.HORN, ...toH(-1.4, 3.2), -0.2 - ht * 0.5, 0.3, 13 * Z, 2.5, 0.5, i => lab[i] !== L_.JAW, T);
+    R.stroke(lab, L_.HORN, ...toH(-3.6, -1), 0.45 - ht * 0.5, 0.2, 5 * Z, 1.6, 0.4, empty, T);   // a spur under the jaw's hinge
+    crest(NS, 0.1, 0.9, () => 3.2, empty); crest(BS, 0, 1, t => 3 + 3.6 * Math.sin(Math.PI * t), empty); crest(TS, 0.05, 0.75, t => 3.6 * (1 - t), empty);
+    claws(hind(L_.LIMB, [H[0] + 1, H[1] - 3], p.hn, null), [[-4, 0.25, 3.6], [8, 0.3, 3.2], [-14, 0.2, 3]], L_.CLAW, null);
+    const FL = fore(L_.LIMB, [C[0] - 1, C[1] - 3], p.fn, null);
+    const tips = claws(FL, p.claws, L_.CLAW, null);
+    const wn = wing(p.wn, true);
+    const lost = R.keep(lab, W(lerp(H[0], C[0], 0.5), lerp(H[1], C[1], 0.5) + 2));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 110 - 4 : -99);
+    return { p, lab, lab0, T, V, HA, HB, gx, gy, W, lost, tips, paw: [FL[FL.length - 1].x, FL[FL.length - 1].y], eye: toH(2.4, 1.6), mouth: toH(13, -1.8), wrist: wn.wrist, chest: W(C[0] - 2, C[1] - 2), body: W(0, 30) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, HA, HB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const membB = z(L_.MEMB_B), boneB = z(L_.BONE_B), limbB = z(L_.LIMB_B), tail = z(L_.TAIL), body = z(L_.BODY), neck = z(L_.NECK), head = z(L_.HEAD), jaw = z(L_.JAW), horn = z(L_.HORN), spike = z(L_.SPIKE), limb = z(L_.LIMB), claw = z(L_.CLAW), memb = z(L_.MEMB), bone = z(L_.BONE);
+    const scaleT = i => 0.08 * (Math.abs(frac((i % CW) * 0.34 + (((i / CW) | 0) % 2) * 0.5) - 0.5) < 0.12 ? -1 : 0);
+    paintZone(c, membB, MEMB, i => 0.25 + 0.15 * T[i], 0.5); paintZone(c, boneB, SCALE, () => 0.35, 0.45); paintZone(c, limbB, SCALE, () => 0.25, 0.5);
+    paintZone(c, or(tail, body, neck), SCALE, i => 0.62 - 0.3 * V[i] + scaleT(i), 0.55);
+    // the belly: pale plates along the hanging side of the body, the neck and the tail
+    const belly = and(or(tail, body, neck), R.mask((x, y, i) => V[i] > 0.42));
+    paintZone(c, belly, BELLY, i => 0.65 - 0.2 * (V[i] - 0.4) - (frac(T[i] * (lab[i] === L_.TAIL ? 14 : 10)) < 0.15 ? 0.25 : 0), 0.45);
+    paintZone(c, head, SCALE, i => 0.7 + 0.02 * HA[i] + 0.04 * HB[i], 0.5);
+    paintZone(c, jaw, BELLY, i => 0.5 + 0.02 * HA[i], 0.45);
+    put(c, and(head, R.mask((x, y, i) => HA[i] > 11.5 && HA[i] < 13 && Math.abs(HB[i] - 1.6) < 0.6)), SCALE[0]);   // the nostril
+    if (p.jaw > 0.25) put(c, and(or(head, jaw), R.mask((x, y, i) => HA[i] > 4 && HA[i] < 13.5 && frac(HA[i] / 1.5) < 0.5), or(nb(jaw, 0, 1), nb(head, 0, -1))), K.white);   // the teeth
+    paintZone(c, or(horn, spike), ICE, i => 0.5 + 0.4 * T[i], 0.4); add(g, and(or(horn, spike), R.mask((x, y, i) => T[i] > 0.6)), LI, 0.25 * (1 - p.fade));
+    paintZone(c, limb, SCALE, i => 0.6 - 0.3 * V[i] + scaleT(i), 0.55);
+    paintZone(c, claw, ICE, () => 0.7, 0.4);
+    paintZone(c, memb, MEMB, i => 0.42 + 0.25 * T[i] + 0.06 * Math.sin(T[i] * 18), 0.5);
+    put(c, and(memb, R.mask((x, y, i) => Math.abs(frac(T[i] * 5) - 0.5) < 0.05)), MEMB[2]);   // the membrane's folds
+    paintZone(c, bone, SCALE, i => 0.72 - 0.1 * T[i], 0.4);
+    put(c, and(or(body, neck, tail), or(nb(limb, 1, 0), nb(limb, -1, 0), nb(limb, 0, -1))), K.ink);
+    const rime = and(or(body, neck, head, tail, bone), not(up(m)), R.mask((x, y) => vnoise(x * 0.5, y * 0.5) > 0.42)); put(c, rime, ICE[4]);
+    R.rims(c, g, m, and(m, not(membB), not(boneB), not(limbB)), { topTo: F.gx + 10 });
+    const ek = p.eyes * (1 - p.fade), [ex, ey] = F.eye;
+    for (const [ox, oy] of [[0, 0], [1, 0], [-1, 0]]) { const i = idx(ex + ox, ey + oy); if (i >= 0 && lab[i] === L_.HEAD) putPx(c, ex + ox, ey + oy, ek > 0.05 ? (ox === 0 ? (ek > 1.4 ? ICE[4] : ICE[3]) : ICE[2]) : K.ink); }
+    if (ek > 0.05) { addPx(g, ex, ey, LI, ek); addPx(g, ex - 1, ey, LI, 0.4 * ek); }
+    putPx(c, ex, ey - 2, K.ink); putPx(c, ex + 1, ey - 2, K.ink); putPx(c, ex - 1, ey - 2, K.ink);   // the brow over it
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, ICE[1], ICE[2], LI, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), w = IDLE.wn, v = IDLE.wf;
+    return withP(IDLE, { C: [14, 34 + 0.8 * s], H: [-14, 30 + 0.3 * s], head: [38, 56 + 1.2 * Math.sin(a - 0.6)], ht: 14 + 3 * Math.sin(a - 0.9), tail: 0.4 * Math.sin(a - 1.2), eyes: 1 + 0.25 * Math.sin(a * 3),
+      wn: Object.assign({}, w, { e: [-2, 58 + s], w: [-12, 72 + 1.6 * s], f: w.f.map(([d, l, h]) => [d - 3 * s, l, h]) }), wf: Object.assign({}, v, { e: [1, 60 + s], w: [-7, 76 + 1.6 * s] }) });
+  }
+  const POSES = {
+    // test pose: Garra Perforante, it rears a little and strikes at the hero with its near forepaw, the claws spread
+    attack: [{ x: -6, C: [16, 40], H: [-12, 30], head: [40, 62], ht: 22, jaw: 0.5, tail: -0.4, eyes: 1.8,
+      fn: { e: [24, 38], w: [31, 30], f: [35, 28] }, claws: [[-14, 0.25, 4.6], [8, 0.3, 4.4], [30, 0.35, 4]],
+      ff: { e: [16, 17], w: [21, 5], f: [22, 1.8] }, hn: { k: [-2, 17], h: [-14, 6], f: [-9, 1.8] }, hf: { k: [2, 17], h: [-10, 6], f: [-5, 1.8] },
+      wn: { s: [5, 42], e: [-4, 62], w: [-14, 78], f: [[0, 34, 0.04], [32, 32, 0.05], [64, 26, 0.02]], root: [-11, 37], bil: 0.5 },
+      wf: { s: [7, 43], e: [0, 64], w: [-8, 82], f: [[-14, 30, 0.04], [16, 29, 0.05], [44, 24, 0.02]], root: [-7, 40], bil: 0.5 } }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    R.puffs(c, g, F.mouth[0] - 2, F.mouth[1] + 1, frac(t * 2) * 3 + 0.5, 0.5, 4 + Math.floor(t * 2), 3, { lo: hex('#6a8aa6'), hi: hex('#cfe6f4'), rise: 0.4, spread: 3 });
+    if (name === 'attack') { const tp = F.tips[1]; R.star4(c, g, tp[0] - 3, tp[1], 8, FX); F.tips.forEach((q, k) => { for (let s = 0; s < 12; s += 0.5) { const x = q[0] - 6 - s * 0.45, y = q[1] - 6 + s * 1.1; putPx(c, x, y, s > 3 && s < 9 ? ICE[4] : ICE[3]); addPx(g, x, y, LI, 0.45); } }); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { piercing_claw: 'attack', frost_breath: 'breath', glacier_tail: 'tail', glacial_fury: 'fury', fold_wings: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.mouth }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: en pie sobre sus cuatro patas con las alas medio abiertas; respira hondo, echa vaho por el hocico, la cola ondea y le brillan los ojos.'],
+      attack: ['Garra Perforante (pose de prueba)', 'Se alza un poco y golpea al héroe con la zarpa de delante y las garras abiertas.'] },
+    extra: { TESTS: [['garra', 'attack', 0]], SHADOW_RX: 26 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

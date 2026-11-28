@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Wendigo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #bfe8ff; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Wendigo</span></h1>
+    <p class="lede">Jefe de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el torso consumido con las costillas marcadas, la crin oscura de los hombros, el cráneo de ciervo con su quijada y las cuencas heladas, la cornamenta, los brazos larguísimos con sus garras y las patas de corvejón— es una sola silueta con un único contorno. Brazos, patas y cada asta son lomos y trazos con su ángulo escrito en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 208×124 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="wendigo-art">
+/* El Wendigo drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   far arm and its claws, the far leg, the near leg (thigh, knee, hock and hoof: a digitigrade spine written for the frame),
+   the starved torso hunched forward, the dark mane over its shoulders, the deer skull (cranium, long snout, the lower jaw
+   opened by `jaw`), the antlers (each beam and tine a stroke with its own angle), the near arm and its three long claws
+   (each claw's angle and hook written per frame). One outline; nothing is tweened or rotated at play time. Two layers:
+   paint and light (the cold in the sockets and the breath). 208x124 cells, it stands on the shadow line (row 120) facing
+   left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 208, CH = 124, GROUND = 120, ROOT_X = 126, Z = 1.36;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = { skin: ramp(['#16191e', '#2a3038', '#424a56', '#5e6874', '#7e8894', '#a2acb6']), bone: ramp(['#3a3428', '#6a6250', '#9a927a', '#c8c2a8', '#ece8d6', '#ffffff']),
+    fur: ramp(['#0c0a0e', '#1a161c', '#2a242c', '#3c343e', '#50464e']), claw: ramp(['#1a1612', '#3a3228', '#6a604e', '#9a907a']) };
+  const ICE = ramp(['#06243a', '#0e5a86', '#2fa8e0', '#8fe6ff', '#e8fcff']), LI = [0.3, 0.85, 1.0];
+  const FX = { core: K.white, col: ICE[3], edge: ICE[2], light: LI };
+  const L_ = {}; ['EMPTY', 'ARM_B', 'LEG_B', 'LEG', 'TORSO', 'FUR', 'ANTLER', 'SKULL', 'JAW', 'ARM', 'CLAW'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y; lean (deg, the hunch); hd [da, db, tilt (deg, + the snout down)]; jaw (0 shut .. 1 gaping); fa / ba: elbow e and
+  // hand f [u, d] from the shoulder; claws / clawsB: [angle offset, hook] per claw; legs [near, far]: [step, knee forward,
+  // hock back]; eyes; flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 18, hd: [0, 0, 18], jaw: 0.1, fa: { e: [3, 13], f: [5, 27] }, ba: { e: [-2, 13], f: [-1, 27] },
+    claws: [[-0.35, 0.5], [0, 0.6], [0.35, 0.7]], clawsB: [[-0.25, 0.5], [0.25, 0.6]], legs: [[6, 6, 5], [-6, 5, 5]], eyes: 1, flash: 0, fade: 0 };
+  const HIP = 32, SH = 54, HC = 58;
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N), HA = new Float32Array(N), HB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0;
+    const arm = (a, near) => {
+      const sh = toPx(near ? 4.5 : -4.5, SH - 3), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([sh, [lerp(sh[0], el[0], 0.85), lerp(sh[1], el[1], 0.85)], [lerp(el[0], fi[0], 0.25), lerp(el[1], fi[1], 0.25)], fi], t => (t < 0.5 ? lerp(2.9, 1.9, t / 0.5) : lerp(2.2, 1.6, (t - 0.5) / 0.5)) * Z, 44), near ? null : empty, { T, V });
+      return { hand: fi, dir: Math.atan2(fi[1] - el[1], fi[0] - el[0]) };
+    };
+    const bA = arm(p.ba, false);
+    p.clawsB.forEach(([o, hook]) => R.stroke(lab, L_.ARM_B, bA.hand[0], bA.hand[1], bA.dir + o, hook, 9 * Z, 1.4, 0.4, empty));
+    // the legs: thigh down and forward to the knee, the shin back to the hock, a long cannon bone to the cloven hoof
+    const leg = ([step, knee, hock], near) => {
+      const hip = toPx(near ? 3 : -3, HIP - 2), foot = [gx - step * Z, GROUND - 1.5 * Z];
+      const kn = [lerp(hip[0], foot[0], 0.35) - knee * Z, lerp(hip[1], foot[1], 0.38)], hk = [lerp(hip[0], foot[0], 0.72) + hock * Z, lerp(hip[1], foot[1], 0.7)];
+      const L = near ? L_.LEG : L_.LEG_B, free = near ? null : empty;
+      R.fillSpine(lab, L, R.spine([hip, [lerp(hip[0], kn[0], 0.6), lerp(hip[1], kn[1], 0.6)], [lerp(hip[0], kn[0], 0.9), lerp(hip[1], kn[1], 0.9)], kn], t => lerp(4, 2.6, t) * Z, 30), free, { T, V });
+      R.fillSpine(lab, L, R.spine([kn, [lerp(kn[0], hk[0], 0.4), lerp(kn[1], hk[1], 0.4)], [lerp(kn[0], hk[0], 0.7), lerp(kn[1], hk[1], 0.7)], hk], t => lerp(2.4, 1.8, t) * Z, 30), free, { T, V });
+      R.fillSpine(lab, L, R.spine([hk, [lerp(hk[0], foot[0], 0.4), lerp(hk[1], foot[1], 0.4)], [lerp(hk[0], foot[0], 0.7), lerp(hk[1], foot[1], 0.7)], foot], t => lerp(1.6, 1.4, t) * Z, 30), free, { T, V });
+      R.stroke(lab, near ? L_.CLAW : L_.LEG_B, foot[0] + 1.5, foot[1], Math.PI, 0, 4 * Z, 2, 1.4, free);   // the hoof
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    const hc = toPx(5 + p.hd[0], HC - p.hd[1]), ht = rad(p.hd[2]) + th * 0.3, hcs = Math.cos(ht), hsn = Math.sin(ht);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      // the starved torso: a ribcage over a waist pinched to nothing
+      if (b > HIP - 3 && b <= SH + 1) { const k = (b - HIP + 3) / (SH - HIP + 4), hw = 3.8 + 4.6 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.15 + k * 0.75)), 1.6); if (Math.abs(a - 0.8 - 1.6 * k) <= hw) L = L_.TORSO; }
+      if (b > HIP - 6 && b <= HIP - 2 && Math.abs(a) <= 4.6) L = L_.TORSO;   // the hips
+      if (b > SH - 2 && b < SH + 4 && a > -1 && a < 6.4) L = L_.TORSO;   // the neck, thrust forward
+      // the mane: ragged dark fur over the shoulders and the hunched back
+      const ma = (a + 1.6) / 8.6, mb = (b - SH - 0.4) / 5.2, rag = 1.8 * Math.abs(Math.sin(a * 1.9 + 0.3));
+      if (ma * ma + mb * mb <= 1 && b > SH - 5.2 + rag) L = L_.FUR;
+      // the deer skull: a cranium and a long snout pointing forward and down; the lower jaw drops with `jaw`
+      const qx = (hc[0] - x - 0.5) / Z, qy = (hc[1] - y - 0.5) / Z, ha = qx * hcs - qy * hsn, hb = qx * hsn + qy * hcs;
+      HA[i] = ha; HB[i] = hb;
+      if ((ha / 4.4) ** 2 + (hb / 4.2) ** 2 <= 1) L = L_.SKULL;
+      if (ha > 1 && ha < 11.5) { const top = 3 - (ha - 1) * 0.16, bot = -2.2 + (ha - 1) * 0.06; if (hb <= top && hb >= bot) L = L_.SKULL; }
+      if (ha > 0.5 && ha < 10.5) { const j = p.jaw * 0.38 * (ha - 0.5), top = -2.2 + (ha - 1) * 0.06 - j, bot = top - 1.6 + (ha - 0.5) * 0.04; if (hb <= top + 0.4 && hb >= bot) L = L_.JAW; }
+      lab[i] = L;
+    }
+    // the antlers: two beams sweeping up and back from the crown, each with its tines
+    const toH = (ha, hb) => [hc[0] - (ha * hcs + hb * hsn) * Z, hc[1] - (-ha * hsn + hb * hcs) * Z];
+    const antler = (base, ang, len, hook, tines, free) => {
+      let cx = base[0], cy = base[1]; const step = 0.2, pts = [];
+      for (let s = 0; s <= len; s += step) { const a = ang + hook * Math.pow(s / len, 1.6); pts.push([cx, cy, a]); cx += Math.cos(a) * step; cy += Math.sin(a) * step; }
+      R.stroke(lab, L_.ANTLER, base[0], base[1], ang, hook, len, 1.8, 0.7, free);
+      tines.forEach(([at, da, tl, th_]) => { const q = pts[Math.min(pts.length - 1, Math.round(at * (pts.length - 1)))]; R.stroke(lab, L_.ANTLER, q[0], q[1], q[2] + da, th_, tl, 1.2, 0.5, free); });
+    };
+    const ab = rad(-p.hd[2] * 0.4);
+    antler(toH(-1, 3.4), -Math.PI / 2 + 0.5 + ab, 19 * Z, 0.8, [[0.22, -0.95, 7 * Z, -0.3], [0.48, -0.85, 9 * Z, -0.2], [0.74, -0.75, 6 * Z, 0]], empty);
+    antler(toH(1, 3.6), -Math.PI / 2 - 0.1 + ab, 20 * Z, 0.85, [[0.18, -1.15, 7 * Z, 0.3], [0.42, -1.0, 10 * Z, 0.2], [0.68, -0.85, 7 * Z, 0]], i => lab[i] !== L_.SKULL && lab[i] !== L_.JAW);
+    const fA = arm(p.fa, true);
+    const tips = p.claws.map(([o, hook]) => R.stroke(lab, L_.CLAW, fA.hand[0], fA.hand[1], fA.dir + o, hook, 10 * Z, 1.5, 0.4, null));
+    const lost = R.keep(lab, toPx(0, HIP + 10));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    return { p, lab, lab0, T, V, DA, DB, HA, HB, gx, gy, toPx, lost, hand: fA.hand, tips, eye: toH(1.6, 0.6), mouth: toH(9, -2.4), chest: toPx(2, SH - 9), body: toPx(0, HIP + 8) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB, HA, HB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const back = z(L_.ARM_B, L_.LEG_B), leg = z(L_.LEG), torso = z(L_.TORSO), fur = z(L_.FUR), antler = z(L_.ANTLER), skull = z(L_.SKULL), jaw = z(L_.JAW), arm = z(L_.ARM), claw = z(L_.CLAW);
+    const lit = i => 0.55 + 0.04 * DA[i] + 0.006 * (DB[i] - 40);
+    paintZone(c, back, RAMP.skin, () => 0.22, 0.5);
+    paintZone(c, leg, RAMP.skin, i => 0.6 - 0.3 * V[i], 0.55);
+    paintZone(c, torso, RAMP.skin, i => lit(i) + 0.06 * Math.cos(DA[i] * 0.5), 0.5);
+    // the ribs: dark grooves curving round the chest
+    const ribs = and(torso, R.mask((x, y, i) => DB[i] > HIP + 4 && DB[i] < SH - 3 && DA[i] > -3 && Math.abs(frac((DB[i] + 0.25 * DA[i]) / 3.2) - 0.5) < 0.12));
+    put(c, ribs, RAMP.skin[1]); put(c, and(torso, up(ribs), not(ribs)), RAMP.skin[4]);
+    paintZone(c, fur, RAMP.fur, i => 0.5 + 0.15 * (vnoise((i % CW) * 0.9, ((i / CW) | 0) * 0.4) - 0.5) + 0.03 * DA[i], 0.6);
+    paintZone(c, antler, RAMP.bone, i => 0.55 + 0.1 * Math.sin((i % CW) * 0.7), 0.45);
+    paintZone(c, skull, RAMP.bone, i => 0.68 + 0.025 * HA[i] + 0.03 * HB[i], 0.45);
+    put(c, and(skull, R.mask((x, y, i) => HA[i] > 8 && HA[i] < 10 && Math.abs(HB[i] - 0.8) < 0.6)), RAMP.bone[1]);   // the nostril
+    paintZone(c, jaw, RAMP.bone, i => 0.48 + 0.02 * HA[i], 0.45);
+    // the teeth: along the edges of the jaws where they part
+    const teeth = and(or(skull, jaw), R.mask((x, y, i) => HA[i] > 3 && HA[i] < 10.5 && frac(HA[i] / 1.4) < 0.5), or(down(not(m)), up(not(m)), nb(jaw, 0, 1), nb(skull, 0, -1)));
+    if (p.jaw > 0.3) put(c, teeth, RAMP.bone[5]);
+    paintZone(c, arm, RAMP.skin, i => 0.62 - 0.3 * V[i], 0.55);
+    paintZone(c, claw, RAMP.claw, () => 0.55, 0.4);
+    put(c, and(or(torso, fur), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    const rime = and(or(torso, fur, skull, antler), not(up(m)), R.mask((x, y) => vnoise(x * 0.5, y * 0.5) > 0.45)); put(c, rime, ICE[4]);
+    R.rims(c, g, m, and(m, not(back), not(antler)), { topTo: F.gx + 4 });
+    // the socket: a black hole with a cold point of light deep in it
+    const ek = p.eyes * (1 - p.fade), [ex, ey] = F.eye;
+    const sock = and(skull, R.mask((x, y) => Math.hypot(x - ex, (y - ey) * 1.2) < 1.7 * Z)); put(c, sock, K.void1);
+    if (ek > 0.02) { const pt = and(sock, R.mask((x, y) => Math.hypot(x - ex, y - ey) < 0.9 * Z)); put(c, pt, ek > 1.4 ? ICE[4] : ICE[3]); add(g, pt, LI, 0.9 * ek); add(g, sock, LI, 0.25 * ek); }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, ICE[1], ICE[2], LI, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { y: Math.round(0.6 - 0.6 * s), lean: 18 + 1.5 * s, hd: [0, 0.5 * s, 18 + 4 * Math.sin(a - 0.6)], jaw: 0.1 + 0.1 * Math.max(0, Math.sin(a * 2)), eyes: 1 + 0.25 * Math.sin(a * 3),
+      fa: A([3, 13], [5 + 0.8 * s, 27 - 0.6 * s]), ba: A([-2, 13], [-1 + 0.6 * Math.sin(a - 1), 27]), claws: [[-0.35, 0.5 + 0.1 * s], [0, 0.6 + 0.1 * s], [0.35, 0.7 + 0.1 * s]] });
+  }
+  const POSES = {
+    // test pose: Devorar, it lunges with its jaws gaping, the near claw raking at the hero
+    attack: [{ x: -8, y: 2, lean: 30, hd: [1, 1, 4], jaw: 1, eyes: 1.9, fa: A([7, 5], [20, 6]), ba: A([1, 11], [5, 20]), claws: [[-0.5, 0.2], [-0.1, 0.3], [0.3, 0.4]], legs: [[13, 7, 4], [-9, 4, 6]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    R.puffs(c, g, F.mouth[0] - 2, F.mouth[1], frac(t * 2) * 3 + 0.5, 0.5, 4 + Math.floor(t * 2), 3, { lo: hex('#6a8aa6'), hi: hex('#cfe6f4'), rise: 0.5, spread: 3 });
+    if (name === 'attack') { const tp = F.tips[1]; R.star4(c, g, tp[0] - 2, tp[1], 7, FX); [-5, 0, 5].forEach((o, k) => { for (let s = 0; s < 14; s += 0.5) { const x = tp[0] - 4 - s * 0.5, y = tp[1] - 9 + o * 0.6 + s * 1.3 + o * 0.25; putPx(c, x + o, y, s > 3 && s < 11 ? ICE[4] : ICE[3]); addPx(g, x + o, y, LI, 0.5); } }); }   // three cold rake marks
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { devour_flesh: 'attack', twin_claws: 'claws', frozen_howl: 'howl', endless_hunger: 'hunger', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.tips[1] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: encorvado, respira vaho por el hocico; los brazos larguísimos cuelgan y se mecen, la quijada tiembla y brilla el frío de la cuenca.'],
+      attack: ['Devorar (pose de prueba)', 'Se abalanza con la quijada abierta y rastrilla al héroe con la garra de delante.'] },
+    extra: { TESTS: [['devorar', 'attack', 0]], SHADOW_RX: 17 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

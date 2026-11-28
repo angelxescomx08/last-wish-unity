@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Autómata de Cuerda</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #f0c040; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Autómata de Cuerda</span></h1>
+    <p class="lede">Esbirro de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la llave de cuerda que gira en la espalda, el cuerpo de latón con su esfera de reloj, la cúpula con el ojo azul, los brazos articulados con la ballestilla en la mano y las piernas de pistón— es una sola silueta con un único contorno. Brazos y piernas son lomos con su grosor escrito en cada fotograma; la llave y la ballestilla se calculan con la pose. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 128×100 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="automaton-art">
+/* El Autómata de Cuerda drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the wind-up key at its back (its bow seen at the turn of this frame), the far arm and leg, the near leg (pistons
+   with a round knee and a flat foot), the egg-shaped brass body with its clock face, the dome with its single lens, the
+   near arm and the little crossbow in its claw (stock, limbs, string and bolt computed with the aim). One outline; nothing
+   is tweened or rotated at play time. Two layers: paint and light (the lens, the clock). 128x100 cells, it stands on the
+   shadow line (row 96) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 128, CH = 100, GROUND = 96, ROOT_X = 80, Z = 1.12;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const BRASS = ramp(['#2a1606', '#5a3410', '#8e5a1a', '#c48428', '#e8b048', '#ffe08a']), IRON = ramp(['#14161c', '#262a34', '#3c424e', '#586070', '#7c8696', '#a8b2c2']);
+  const LENS = ramp(['#06243a', '#0e5a86', '#2fa8e0', '#8fe6ff', '#e8fcff']), LI = [0.3, 0.75, 1.0];
+  const FX = { core: K.white, col: BRASS[5], edge: BRASS[4], light: [1.0, 0.8, 0.35] };
+  const L_ = {}; ['EMPTY', 'KEY', 'ARM_B', 'LEG_B', 'LEG', 'FOOT', 'BODY', 'HEAD', 'ARM', 'CLAW', 'STOCK', 'BOW', 'STRING', 'BOLT'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y; lean (deg); hd [da, db]; key: the wind-up key's turn (0..1, half a turn = 0.5); fa / ba: elbow e and hand f
+  // [u, d] from the shoulder; bow: [aim (deg, screen), draw (0..1), loaded]; legs [near, far]: [step, knee]; lens; flash,
+  // fade.
+  const IDLE = { x: 0, y: 0, lean: 2, hd: [0, 0], key: 0, fa: { e: [4, 6], f: [9, 8] }, ba: { e: [-3, 7], f: [-3, 13] }, bow: [178, 1, true], legs: [[4, 2], [-4, 0]], lens: 1, flash: 0, fade: 0 };
+  const HIP = 15, SH = 30, HC = 37;
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0, above = i => ((i / CW) | 0) < GROUND - 1;
+    const blob = (L, c0, rx, ry, free) => { for (let y = Math.floor(c0[1] - ry - 1); y <= c0[1] + ry + 1; y++) for (let x = Math.floor(c0[0] - rx - 1); x <= c0[0] + rx + 1; x++) { const i = idx(x, y); if (i >= 0 && y < GROUND && ((x + 0.5 - c0[0]) / rx) ** 2 + ((y + 0.5 - c0[1]) / ry) ** 2 <= 1 && (!free || free(i))) lab[i] = L; } };
+    const arm = (a, near) => {
+      const sh = toPx(near ? 5 : -5, SH - 4), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], fi[0], 0.3), lerp(el[1], fi[1], 0.3)], fi], t => (Math.abs(t - 0.45) < 0.08 ? 2.4 : 1.6) * Z, 36), near ? null : empty, { T, V });
+      blob(near ? L_.CLAW : L_.ARM_B, fi, 2.1 * Z, 2 * Z, near ? null : empty);
+      return fi;
+    };
+    // the wind-up key: a shaft out of the back and a bow of two lobes, seen narrow or wide as it turns
+    const ks = toPx(-7, HIP + 9), ke = toPx(-12.5, HIP + 9.6), kw = Math.abs(Math.cos(p.key * 2 * Math.PI));
+    R.stroke(lab, L_.KEY, ks[0], ks[1], Math.atan2(ke[1] - ks[1], ke[0] - ks[0]), 0, 6.2 * Z, 1, 1, empty);
+    for (const sd of [-1, 1]) blob(L_.KEY, [ke[0] + 0.4 * Z, ke[1] + sd * 2.1 * Z], (0.9 + 1.6 * kw) * Z, 2.5 * Z, empty);
+    arm(p.ba, false);
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 3 : -3, HIP - 3), foot = [gx - step * Z, GROUND - 1.8 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([hip, kn, kn, foot], 1.6 * Z, 30), near ? null : empty, { T, V });
+      blob(near ? L_.LEG : L_.LEG_B, kn, 2.2 * Z, 2.2 * Z, near ? null : empty);
+      R.stroke(lab, near ? L_.FOOT : L_.LEG_B, foot[0] + 2.4, foot[1] + 0.4, Math.PI, 0, 5.6 * Z, 1.8, 1.8, near ? null : empty);
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      if (((a - 0.4) / 8.4) ** 2 + ((b - HIP - 7) / 9.4) ** 2 <= 1) L = L_.BODY;
+      if (b > SH - 1 && b < SH + 2 && Math.abs(a) <= 2.4) L = L_.HEAD;   // the neck
+      const ha = a - 0.8 - p.hd[0], hb = b - HC + p.hd[1];
+      if (Math.abs(ha) <= 5.2 && hb > -5.2 && hb <= 0) L = L_.HEAD;
+      if ((ha / 5.2) ** 2 + (hb / 5.4) ** 2 <= 1 && hb > 0) L = L_.HEAD;
+      if (Math.abs(ha) <= 0.6 && hb > 4.8 && hb < 7.4) L = L_.HEAD;   // the little antenna
+      lab[i] = L;
+    }
+    const hand = arm(p.fa, true);
+    const ca = rad(p.bow[0]), ux = Math.cos(ca), uy = Math.sin(ca), nx = -uy, ny = ux, dr = p.bow[1];
+    const cp = (s, v = 0) => [hand[0] + (ux * s + nx * v) * Z, hand[1] + (uy * s + ny * v) * Z];
+    R.fillSpine(lab, L_.STOCK, R.spine([cp(-3), cp(0), cp(4), cp(8)], 1.2 * Z, 30), i => lab[i] !== L_.CLAW && above(i), { T });
+    const tips = [1, -1].map(sd => { const fr = cp(7.4, 0.3 * sd); return R.stroke(lab, L_.BOW, fr[0], fr[1], ca + sd * Math.PI / 2, -sd * (0.5 + 0.4 * dr), 4.6 * Z, 1.2, 0.6, above); });
+    const nut = cp(7.4 - 4.4 * dr);
+    tips.forEach(tp => { for (const [x, y] of R.line(Math.floor(tp[0]), Math.floor(tp[1]), Math.floor(nut[0]), Math.floor(nut[1]))) { const i = idx(x, y); if (i >= 0 && lab[i] === 0 && y < GROUND - 1) lab[i] = L_.STRING; } });
+    if (p.bow[2]) R.stroke(lab, L_.BOLT, nut[0], nut[1], ca, 0, (4.4 * dr + 1.5) * Z, 0.8, 0.5, i => lab[i] !== L_.CLAW && above(i));
+    const lost = R.keep(lab, toPx(0, HIP + 7));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, muzzle: cp(12), eye: toPx(4 + p.hd[0], HC + 0.6 - p.hd[1]), dial: toPx(2.6, HIP + 8), chest: toPx(2, HIP + 9), body: toPx(0, HIP + 6) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const key = z(L_.KEY), back = z(L_.ARM_B, L_.LEG_B), leg = z(L_.LEG), foot = z(L_.FOOT), body = z(L_.BODY), head = z(L_.HEAD), arm = z(L_.ARM), claw = z(L_.CLAW), stock = z(L_.STOCK), bow = z(L_.BOW), str = z(L_.STRING), bolt = z(L_.BOLT);
+    const lit = i => 0.56 + 0.04 * DA[i] + 0.008 * (DB[i] - 22);
+    paintZone(c, key, BRASS, () => 0.45, 0.45);
+    paintZone(c, back, BRASS, () => 0.22, 0.5);
+    paintZone(c, leg, IRON, i => 0.6 - 0.3 * V[i], 0.5); paintZone(c, foot, BRASS, () => 0.45, 0.45);
+    paintZone(c, body, BRASS, i => lit(i) + 0.1 * Math.cos(DA[i] * 0.4) - (Math.abs(DB[i] - HIP - 1) < 0.5 ? 0.3 : 0), 0.5);
+    put(c, and(body, R.mask((x, y, i) => Math.abs(frac(Math.atan2(DB[i] - HIP - 7, DA[i] - 0.4) * 8 / 6.283) - 0.5) < 0.05 && Math.hypot((DA[i] - 0.4) / 8.4, (DB[i] - HIP - 7) / 9.4) > 0.86)), BRASS[5]);   // rivets round the rim
+    // the clock face on its chest, its hand turning
+    const [dx, dy] = F.dial, dial = and(body, R.mask((x, y) => Math.hypot(x - dx, y - dy) < 3.6 * Z));
+    put(c, dial, hex('#f2ead2')); put(c, and(body, dilate(dial), not(dial)), BRASS[1]);
+    const ha = t * 2 * Math.PI * 2 - Math.PI / 2; for (let s = 0; s < 2.8 * Z; s += 0.5) putPx(c, dx + Math.cos(ha) * s, dy + Math.sin(ha) * s, K.ink);
+    putPx(c, dx, dy - 2.6 * Z, BRASS[1]);
+    paintZone(c, head, BRASS, i => lit(i) + 0.12, 0.5); put(c, and(head, not(up(head))), BRASS[5]);
+    paintZone(c, arm, IRON, i => 0.62 - 0.3 * V[i], 0.5); paintZone(c, claw, BRASS, () => 0.5, 0.45);
+    put(c, and(body, or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, stock, BRASS, i => 0.4, 0.4); paintZone(c, bow, IRON, () => 0.65, 0.4); put(c, str, IRON[4]);
+    paintZone(c, bolt, IRON, i => 0.6 + 0.3 * T[i], 0.4);
+    R.rims(c, g, m, and(m, not(back), not(str)), { topTo: F.gx + 4 });
+    const lk = p.lens * (1 - p.fade), [ex, ey] = F.eye, lens = and(head, R.mask((x, y) => Math.hypot(x - ex, y - ey) < 2.2 * Z));
+    put(c, lens, LENS[1]); put(c, and(lens, R.mask((x, y) => Math.hypot(x - ex, y - ey) < 1.2 * Z)), lk > 1.4 ? LENS[4] : LENS[3]); put(c, and(head, dilate(lens), not(lens)), IRON[1]);
+    add(g, lens, LI, 0.6 * lk);
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, BRASS[2], BRASS[4], [1, 0.7, 0.3], 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), tick = Math.floor(t * 8) / 8;
+    return withP(IDLE, { y: (Math.floor(t * 4) % 2), lean: 2 + (Math.floor(t * 4) % 2), key: tick, lens: 1 + 0.2 * Math.sin(a * 2), fa: A([4, 6], [9, 8 - 0.5 * s]), bow: [178 + 2 * s, 1, true] });
+  }
+  const POSES = {
+    // test pose: Disparo de Perno, the little crossbow up at the hero, the bolt just loosed
+    attack: [{ x: 1, lean: -3, hd: [0.4, 0], key: 0.25, lens: 1.8, fa: A([5, 3], [11, 3]), ba: A([-2, 6], [-4, 10]), bow: [180, 0.1, false], legs: [[5, 2], [-5, 0]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') {
+      for (let s = 0; s < 9; s += 0.5) { putPx(c, F.muzzle[0] - 8 - s, F.muzzle[1], s < 2 ? K.white : IRON[5]); addPx(g, F.muzzle[0] - 8 - s, F.muzzle[1], [1, 0.8, 0.4], 0.3); }
+      R.star4(c, g, F.muzzle[0] - 3, F.muzzle[1], 5, FX);
+    }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { bolt_shot: 'attack', wind_up: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eye, body: F.body, claw: F.muzzle }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: hace tictac a saltos con la ballestilla lista; la llave de la espalda gira a golpes y la esfera del pecho marca el paso.'],
+      attack: ['Disparo de Perno (pose de prueba)', 'Levanta la ballestilla hacia el héroe y suelta el perno.'] },
+    extra: { TESTS: [['perno', 'attack', 0]], SHADOW_RX: 10 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

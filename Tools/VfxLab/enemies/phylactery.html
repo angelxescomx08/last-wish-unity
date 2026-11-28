@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite de la Filacteria</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #8fe6ff; }</style>
+<div class="page">
+  <header>
+    <h1>La <span>Filacteria</span></h1>
+    <p class="lede">Esbirro de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la tapa de plata con su remate de hielo, el relicario de cristal helado con el alma que late dentro, el aro de la base y las tres patas de garra que cuelgan— es una sola silueta con un único contorno. La forma del relicario, la tapa y cada garra se calculan con la pose de cada fotograma. Flota: nada toca el suelo. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 128×100 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="phylactery-art">
+/* La Filacteria drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   three claw feet hanging from the base (each with its angle and hook of this frame), the base ring, the faceted vessel of
+   ice (its width swelling with the beat, tipped by the pose), the silver lid (lifted off its seat by `lid`) and its finial
+   with a crystal. It floats: nothing touches the floor. One outline; nothing is tweened or rotated at play time. Two
+   layers: paint and light (the soul beating inside, the crystal). 128x100 cells. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 128, CH = 100, GROUND = 96, ROOT_X = 80;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const SILVER = ramp(['#1a1c26', '#30343e', '#4c525e', '#707886', '#9aa2b0', '#c6ccd8', '#eef2f8']);
+  const GLASS = ramp(['#061626', '#0c2a44', '#164466', '#22628a', '#3a86ae', '#62aed0']);
+  const ICE = ramp(['#06243a', '#0e5a86', '#2fa8e0', '#8fe6ff', '#e8fcff']), LI = [0.3, 0.85, 1.0];
+  const FX = { core: K.white, col: ICE[3], edge: ICE[2], light: LI };
+  const L_ = {}; ['EMPTY', 'FEET', 'BASE', 'GLASS', 'LID', 'FINIAL'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, hover (px from the floor to the feet's tips); tilt (deg, + the top towards the hero); swell (the beat: the vessel
+  // widens, 0..1); lid: px the lid is lifted off its seat; feet: three [angle offset (deg), hook] for the back, middle and
+  // front claw; soul (0..1, how bright it burns); flash, fade.
+  const IDLE = { x: 0, hover: 12, tilt: 0, swell: 0, lid: 0, feet: [[0, 0], [0, 0], [0, 0]], soul: 0.6, flash: 0, fade: 0 };
+  const VH = 9, VW = 8.6;
+  function figure(p) {
+    const lab = new Int8Array(N), U = new Float32Array(N), W = new Float32Array(N);
+    const gx = ROOT_X + p.x, cy = GROUND - p.hover - 8 - VH - 3;
+    const th = rad(p.tilt), cs = Math.cos(th), sn = Math.sin(th);
+    // vessel coordinates: u across (+ towards the hero), v down from the centre; the vessel is tipped by `tilt`
+    const at = (u, v) => [gx - (u * cs - v * sn), cy + (u * sn + v * cs)];
+    const local = (x, y) => { const du = gx - x, dv = y - cy; return [du * cs + dv * sn, -du * sn + dv * cs]; };
+    const empty = i => lab[i] === 0;
+    // the claw feet: from the base ring, hanging down and out, each hooked at its tip
+    [[-5.4, -44], [0, 0], [5.4, 44]].forEach(([u0, a0], k) => {
+      const st = at(u0, VH + 1.5), [da, hook] = p.feet[k];
+      R.stroke(lab, L_.FEET, st[0], st[1], Math.PI / 2 + rad(a0 + da) - th, hook + (k === 0 ? 1 : k === 2 ? -1 : 0), 10, 1.3, 0.4, null);
+    });
+    const sw = 1 + 0.12 * p.swell;
+    for (let y = Math.floor(cy - 24); y <= cy + VH + 6; y++) for (let x = Math.floor(gx - 16); x <= gx + 16; x++) {
+      const i = idx(x, y); if (i < 0) continue;
+      const [u, v] = local(x + 0.5, y + 0.5); U[i] = u; W[i] = v;
+      const av = Math.abs(v), hw = (VW * (0.7 + 0.3 * Math.cos(v / VH * 1.45)) - (av > VH - 2.5 ? (av - VH + 2.5) * 1.2 : 0)) * sw;
+      let L = lab[i];
+      if (av <= VH && Math.abs(u) <= hw) L = L_.GLASS;
+      if (v > VH - 0.5 && v < VH + 2.2 && Math.abs(u) <= VW * 0.72 + 0.6) L = L_.BASE;
+      // the lid: a seat band, a dome and a neck, lifted by `lid`
+      const lv = v + VH + p.lid;
+      if (lv <= 0.4 && lv > -1.8 && Math.abs(u) <= VW * 0.8 * sw + 0.8) L = L_.LID;
+      if (lv <= -1.8 && ((u / (VW * 0.66)) ** 2 + ((lv + 1.8) / 4.6) ** 2) <= 1) L = L_.LID;
+      if (p.lid > 0.6 && v < -VH + 0.8 && v > -VH - p.lid && Math.abs(u) <= 1.2) L = L_.GLASS;   // the neck that shows when it lifts
+      lab[i] = L;
+    }
+    // the finial: a short spike on the lid and a crystal of ice on it
+    const ft = at(0, -VH - p.lid - 6);
+    R.stroke(lab, L_.FINIAL, ft[0], ft[1] + 0.5, -Math.PI / 2 - th, 0, 4, 1.4, 1.1, null);
+    const cr = at(0, -VH - p.lid - 10.6);
+    for (let y = Math.floor(cr[1] - 4); y <= cr[1] + 4; y++) for (let x = Math.floor(cr[0] - 3); x <= cr[0] + 3; x++) {
+      const i = idx(x, y); if (i >= 0 && Math.abs(x + 0.5 - cr[0]) / 2.2 + Math.abs(y + 0.5 - cr[1]) / 3.6 <= 1) lab[i] = L_.FINIAL;
+    }
+    const lost = R.keep(lab, [gx, cy]);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 80 - 4 - p.hover : -99);
+    return { p, lab, lab0, U, W, gx, cy, lost, soul: at(0, 1), crystal: cr, mouth: at(0, -VH - p.lid), chest: at(0, 0), body: at(0, 2) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, U, W } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const feet = z(L_.FEET), base = z(L_.BASE), glass = z(L_.GLASS), lid = z(L_.LID), fin = z(L_.FINIAL);
+    paintZone(c, feet, SILVER, () => 0.45, 0.45);
+    paintZone(c, base, SILVER, i => 0.6 + 0.04 * U[i], 0.45); put(c, and(base, not(up(base))), SILVER[6]);
+    // the glass: dark blue ice with lit facets, frost at the edges
+    paintZone(c, glass, GLASS, i => 0.45 + 0.04 * U[i] + (Math.abs(U[i] - 2.6) < 0.7 ? 0.35 : 0) - (Math.abs(U[i] + 3.2) < 0.6 ? 0.2 : 0), 0.5);
+    const sk = p.soul * (1 - p.fade), [sx, sy] = F.soul;
+    const soul = and(glass, R.mask((x, y) => { const dx = (x - sx) / (2.4 + 1.6 * sk), dy = (y - sy) / (4 + 2 * sk); return dx * dx + dy * dy <= 1 + 0.35 * Math.sin(y * 0.9 + t * 25); }));
+    put(c, soul, ICE[3]); put(c, and(soul, R.mask((x, y) => Math.hypot(x - sx, (y - sy) * 0.7) < 1.4 + sk)), ICE[4]);
+    add(g, soul, LI, 0.7 * sk); add(g, and(glass, not(soul)), LI, 0.12 * sk);
+    put(c, and(glass, dilate(not(glass)), not(dilate(or(base, lid)))), ICE[3]);
+    paintZone(c, lid, SILVER, i => 0.62 + 0.05 * U[i] - 0.02 * (W[i] + VH), 0.45); put(c, and(lid, not(up(lid))), SILVER[6]);
+    paintZone(c, fin, ICE, i => 0.7, 0.4); add(g, fin, LI, 0.35 * (1 - p.fade));
+    R.rims(c, g, m, and(m, not(feet)), { topTo: F.gx + 4 });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, ICE[1], ICE[2], LI, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), beat = Math.pow(Math.max(0, Math.sin(a * 2)), 6);
+    return withP(IDLE, { hover: 12 + Math.round(2 * s), tilt: 2 * Math.sin(a - 0.7), swell: beat, soul: 0.55 + 0.4 * beat,
+      feet: [[4 * Math.sin(a - 1), 0.1 * s], [3 * Math.sin(a - 1.3), 0], [4 * Math.sin(a - 1.6), -0.1 * s]] });
+  }
+  const POSES = {
+    // test pose: Venganza, it tips at the hero, the lid lifts off and the soul's cold pours out at it
+    attack: [{ x: -2, hover: 14, tilt: 22, swell: 0.8, lid: 3, soul: 1.2, feet: [[-12, 0.3], [-8, 0.2], [-4, 0.1]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') {
+      const [mx, my] = F.mouth;
+      for (let s = 2; s < 40; s += 0.5) { const w = 0.6 + s * 0.05; for (let j = -w; j <= w; j += 0.5) { putPx(c, mx - s, my + j - s * 0.15, Math.abs(j) < 0.6 ? ICE[4] : s > 30 ? ICE[2] : ICE[3]); addPx(g, mx - s, my + j - s * 0.15, LI, 0.35); } }
+      R.star4(c, g, mx - 2, my, 6, FX);
+    }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { cold_pulse: 'cast', life_beat: 'beat', vengeance: 'attack' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.crystal, body: F.body, claw: F.mouth }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: flota meciéndose; el alma late dos veces dentro del cristal, el relicario se hincha con cada latido y las garras se balancean.'],
+      attack: ['Venganza (pose de prueba)', 'Se inclina hacia el héroe, la tapa se levanta y el frío del alma sale disparado hacia él.'] },
+    extra: { TESTS: [['venganza', 'attack', 0]], SHADOW_RX: 9 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

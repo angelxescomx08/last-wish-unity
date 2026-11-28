@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Ensamblador</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #f0a040; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Ensamblador</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la mochila de latón con su engranaje y su chimenea, la chaqueta azul y el mandil de cuero, la barba blanca, las gafas de soldador sobre la frente, las botas y la llave inglesa en la mano— es una sola silueta con un único contorno. Brazos y piernas son lomos con su grosor escrito en cada fotograma; la llave y el engranaje se calculan con la pose. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 144×104 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="tinkerer-art">
+/* El Ensamblador drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map:
+   the brass backpack at its back with the gear standing out of it (teeth turned to this frame) and its chimney, the far
+   arm and leg, the near leg and boot, the blue jacket, the leather apron, the head with its white beard and the goggles,
+   the near arm and glove, and the wrench (a haft spine and an open jaw computed with the pose). One outline; nothing is
+   tweened or rotated at play time. Two layers: paint and light (the lenses, the sparks of the chimney). 144x104 cells, it
+   stands on the shadow line (row 100) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 144, CH = 104, GROUND = 100, ROOT_X = 92, Z = 1.12;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = { skin: ramp(['#3a1e1a', '#6a3a30', '#9a5e4a', '#c4846a', '#e2aa8c']), jacket: ramp(['#0a1228', '#14224a', '#203a74', '#2e56a0', '#4a78c4']),
+    leather: ramp(['#1c1008', '#34200f', '#523418', '#704a24', '#8e6234']), beard: ramp(['#5a5866', '#8c8a98', '#bcbac6', '#e6e4ee', '#ffffff']),
+    brass: ramp(['#2a1606', '#5a3410', '#8e5a1a', '#c48428', '#e8b048', '#ffe08a']), iron: ramp(['#14161c', '#262a34', '#3c424e', '#586070', '#7c8696', '#a8b2c2']) };
+  const SPARK = ramp(['#3a1a04', '#8a4a08', '#e0901a', '#ffd04a', '#fff4c0']), LS = [1.0, 0.75, 0.3];
+  const FX = { core: K.white, col: SPARK[3], edge: SPARK[2], light: LS };
+  const L_ = {}; ['EMPTY', 'PACK', 'GEAR', 'PIPE', 'ARM_B', 'LEG_B', 'LEG', 'BOOT', 'JACKET', 'APRON', 'FACE', 'BEARD', 'HAIR', 'GOGGLES', 'ARM', 'HAND', 'HAFT', 'JAW'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y; lean (deg); hd [da, db]; gear: its turn (0..1, one tooth = 1/10); fa / ba: elbow e and hand f [u, d] from the
+  // shoulder; wr: [angle (deg, screen, from the fist to the jaw)]; legs [near, far]: [step, knee]; lens (0..1, the glow of
+  // the goggles); eyes; flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 6, hd: [0, 0], gear: 0, fa: { e: [5, 6], f: [10, 4] }, ba: { e: [-3, 8], f: [-3, 15] }, wr: [-128], legs: [[5, 2], [-5, 0]], lens: 0.4, eyes: 1, flash: 0, fade: 0 };
+  const HIP = 18, SH = 36, HC = 44, WR = 15;
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0, above = i => ((i / CW) | 0) < GROUND - 1;
+    const blob = (L, c0, rx, ry, free) => { for (let y = Math.floor(c0[1] - ry - 1); y <= c0[1] + ry + 1; y++) for (let x = Math.floor(c0[0] - rx - 1); x <= c0[0] + rx + 1; x++) { const i = idx(x, y); if (i >= 0 && y < GROUND && ((x + 0.5 - c0[0]) / rx) ** 2 + ((y + 0.5 - c0[1]) / ry) ** 2 <= 1 && (!free || free(i))) lab[i] = L; } };
+    const arm = (a, near) => {
+      const sh = toPx(near ? 5.5 : -5.5, SH - 3), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], fi[0], 0.3), lerp(el[1], fi[1], 0.3)], fi], t => lerp(3.2, 2.7, t) * Z, 36), near ? null : empty, { T, V });
+      blob(near ? L_.HAND : L_.ARM_B, fi, 2.5 * Z, 2.4 * Z, near ? null : empty);
+      return fi;
+    };
+    // the backpack: a brass box at its back, a gear standing out of its top and a chimney beside it
+    const gc = toPx(-10, SH + 3), gt = p.gear * 2 * Math.PI / 10;
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      if (a >= -15 && a <= -4 && b > HIP + 1 && b < SH + 2) { lab[i] = L_.PACK; continue; }
+      const r = Math.hypot((x + 0.5 - gc[0]) / Z, (y + 0.5 - gc[1]) / Z), an = Math.atan2(y + 0.5 - gc[1], x + 0.5 - gc[0]) + gt;
+      if (r < 5 || (r < 6.6 && frac(an * 10 / (2 * Math.PI)) < 0.5)) { lab[i] = L_.GEAR; T[i] = r; }
+    }
+    const pb = toPx(-5.5, SH + 1); R.stroke(lab, L_.PIPE, pb[0], pb[1], -Math.PI / 2 + th, 0, 7 * Z, 1.3 * Z, 1.5 * Z, empty);
+    arm(p.ba, false);
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 3.2 : -3.2, HIP - 2), foot = [gx - step * Z, GROUND - 2.4 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([hip, kn, kn, foot], t => (t < 0.5 ? 3.4 : 3.0) * Z, 36), near ? null : empty, { T, V });
+      R.stroke(lab, near ? L_.BOOT : L_.LEG_B, foot[0] + 2.4, foot[1] + 0.2, Math.PI, 0, 6.4 * Z, 2.8, 2.2, near ? null : empty);
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      if (b > HIP - 3 && b <= SH + 1) { const k = clamp01((b - HIP + 3) / (SH - HIP + 3)), hw = 6.6 + 2.6 * Math.sin(Math.PI * Math.min(1, 0.25 + k * 0.8)); if (Math.abs(a - 0.6) <= hw) L = L_.JACKET; }
+      // the apron: a leather bib from the chest to the knees, a pocket of tools
+      if (b > HIP - 8 && b < SH - 5 && Math.abs(a - 4) <= 3.2 + (b < HIP ? 0.5 : 0) && (L !== 0 || b < HIP)) L = L_.APRON;
+      if (b > SH - 1 && b < HC - 2 && Math.abs(a - 1) <= 3.4) L = L_.FACE;   // the neck
+      const ha = a - 1.4 - p.hd[0], hb = b - HC + p.hd[1];
+      if ((ha / 5) ** 2 + (hb / 5.4) ** 2 <= 1) L = L_.FACE;
+      if ((ha + 0.4) ** 2 / 30 + (hb - 1.2) ** 2 / 26 <= 1 && hb > 1.6 && ha < 3.6) L = L_.HAIR;   // the bald crown's grey fringe at the back
+      if ((ha / 4.9) ** 2 + ((hb - 2.4) / 3.2) ** 2 <= 1 && hb > 2.6) L = L_.FACE;   // the bald top
+      // the beard: a bushy white beard from the cheeks, rounded at the chest
+      if (hb < 0 && hb > -10) { const q = -hb / 10, ca = 3.2 + 0.5 * q, w = 3.9 * Math.sqrt(1 - q * q) * (1 - 0.35 * q) + 0.5; if (Math.abs(ha - ca) <= w && ha > -2.4) L = L_.BEARD; }
+      // the goggles: a strap round the head and two round lenses pushed up on the brow
+      if (Math.abs(hb - 2.2) <= 0.9 && Math.abs(ha) <= 5.2) L = L_.GOGGLES;
+      if (Math.hypot(ha - 3.6, hb - 2.4) <= 1.9 || Math.hypot(ha - 0.6, hb - 2.6) <= 1.7) L = L_.GOGGLES;
+      lab[i] = L;
+    }
+    const hand = arm(p.fa, true);
+    // the wrench: a steel haft through the glove and an open jaw at its end
+    const wa = rad(p.wr[0]), ux = Math.cos(wa), uy = Math.sin(wa), nx = -uy, ny = ux, wp = s => [hand[0] + ux * s * Z, hand[1] + uy * s * Z];
+    R.fillSpine(lab, L_.HAFT, R.spine([wp(-4), wp(WR * 0.3), wp(WR * 0.7), wp(WR)], 1.2 * Z, 40), i => lab[i] !== L_.HAND && above(i), { T, V });
+    const jc = wp(WR + 2.6);
+    for (let y = Math.floor(jc[1] - 9); y <= jc[1] + 9; y++) for (let x = Math.floor(jc[0] - 9); x <= jc[0] + 9; x++) {
+      const i = idx(x, y); if (i < 0 || y >= GROUND - 1) continue;
+      const qx = (x + 0.5 - jc[0]) / Z, qy = (y + 0.5 - jc[1]) / Z, u = qx * ux + qy * uy, v = qx * nx + qy * ny, r = Math.hypot(u, v);
+      if (r <= 3.6 && !(u > 0 && Math.abs(v) < 1.3)) { lab[i] = L_.JAW; T[i] = u; V[i] = v; }
+    }
+    const lost = R.keep(lab, toPx(0, HIP + 8));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const face = toPx(4.2 + p.hd[0], HC + 0.4 - p.hd[1]);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, jaw: wp(WR + 4), lenses: [toPx(4.8 + p.hd[0], HC + 2.4 - p.hd[1]), toPx(1.8 + p.hd[0], HC + 2.6 - p.hd[1])], chimney: toPx(-5.5, SH + 8.5), face, chest: toPx(2, SH - 7), body: toPx(0, HIP + 7) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const pack = z(L_.PACK), gear = z(L_.GEAR), pipe = z(L_.PIPE), back = z(L_.ARM_B, L_.LEG_B), leg = z(L_.LEG), boot = z(L_.BOOT), jacket = z(L_.JACKET), apron = z(L_.APRON), face = z(L_.FACE), beard = z(L_.BEARD), hair = z(L_.HAIR), gog = z(L_.GOGGLES), arm = z(L_.ARM), hand = z(L_.HAND), haft = z(L_.HAFT), jaw = z(L_.JAW);
+    const lit = i => 0.55 + 0.035 * DA[i] + 0.006 * (DB[i] - 28);
+    paintZone(c, pack, RAMP.brass, i => 0.5 + 0.03 * DA[i] + (frac((DB[i] - HIP) / 5) < 0.15 ? -0.2 : 0), 0.5);
+    put(c, and(pack, R.mask((x, y, i) => Math.abs(DA[i] + 9.5) < 2.8 && Math.abs(DB[i] - SH + 9) < 2.8 && Math.abs(frac((DA[i] + DB[i]) * 0.5) - 0.5) < 0.12)), RAMP.brass[1]);   // a grille
+    paintZone(c, gear, RAMP.brass, i => T[i] < 1.6 ? 0.25 : 0.7 - 0.04 * T[i], 0.4);
+    paintZone(c, pipe, RAMP.iron, () => 0.5, 0.4);
+    paintZone(c, back, RAMP.jacket, () => 0.25, 0.5); put(c, and(back, R.mask((x, y, i) => DB[i] < HIP - 1)), RAMP.iron[1]);
+    paintZone(c, leg, RAMP.iron, i => 0.45 - 0.25 * V[i], 0.55);
+    paintZone(c, boot, RAMP.leather, () => 0.25, 0.4);
+    paintZone(c, jacket, RAMP.jacket, i => lit(i) + 0.08 * Math.cos(DA[i] * 0.45), 0.5);
+    paintZone(c, apron, RAMP.leather, i => lit(i) + 0.05, 0.5);
+    put(c, and(apron, R.mask((x, y, i) => Math.abs(DB[i] - HIP + 2) < 0.5 || (DB[i] < HIP - 2 && DB[i] > HIP - 6 && Math.abs(DA[i] - 4) < 2 && Math.abs(DA[i] - 4) > 1.4))), RAMP.leather[1]);   // the pocket
+    paintZone(c, face, RAMP.skin, i => 0.66 + 0.04 * (DA[i] - 1), 0.45);
+    paintZone(c, hair, RAMP.beard, () => 0.5, 0.5);
+    paintZone(c, beard, RAMP.beard, i => 0.62 + 0.1 * Math.sin(DA[i] * 1.8 + DB[i] * 0.6) + 0.03 * DA[i], 0.5);
+    paintZone(c, gog, RAMP.leather, () => 0.3, 0.4);
+    const lk = p.lens * (1 - p.fade);
+    F.lenses.forEach(([lx, ly]) => { const lens = and(gog, R.mask((x, y) => Math.hypot(x - lx, y - ly) < 1.4 * Z)); put(c, lens, lk > 0.7 ? SPARK[4] : SPARK[3]); put(c, and(gog, dilate(lens), not(lens)), RAMP.brass[4]); add(g, lens, LS, 0.4 * lk); });
+    paintZone(c, arm, RAMP.jacket, i => 0.66 - 0.3 * V[i], 0.55);
+    paintZone(c, hand, RAMP.leather, () => 0.55, 0.5);
+    put(c, and(or(jacket, apron, beard), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, haft, RAMP.iron, i => 0.62 - 0.3 * V[i], 0.5);
+    paintZone(c, jaw, RAMP.iron, i => 0.6 + 0.05 * V[i], 0.45);
+    const fig = and(m, not(back), not(pipe), not(haft));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    const ek = p.eyes * (1 - p.fade), [fx, fy] = F.face;
+    for (const dx of [0, -3]) { const i = idx(fx + dx, fy); if (i >= 0 && lab[i] === L_.FACE) putPx(c, fx + dx, fy, K.ink); }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, SPARK[1], SPARK[2], LS, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  const SMOKE = { lo: K.smoke0, hi: K.smoke1, rise: 1.2, spread: 3 };
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 6 + 0.8 * s, hd: [0, 0.3 * s], gear: t * 2, lens: 0.4 + 0.2 * Math.sin(a * 2), fa: A([5, 6], [10, 4 - 0.6 * s]), wr: [-128 + 4 * s] });
+  }
+  const POSES = {
+    // test pose: Llave Inglesa, the wrench brought down on the hero from over its shoulder
+    attack: [{ x: -4, y: 1, lean: 16, hd: [0, 0.6], gear: 0.5, lens: 0.8, eyes: 1.4, fa: A([7, 4], [14, 7]), ba: A([-2, 7], [-6, 12]), wr: [152], legs: [[11, 3], [-6, 0]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    R.puffs(c, g, F.chimney[0], F.chimney[1], frac(t * 2) * 4 + 0.5, 0.8, 3 + Math.floor(t * 2), 3, SMOKE);
+    paint(c, g, F, t);
+    if (name === 'attack') { R.star4(c, g, F.jaw[0] - 3, F.jaw[1], 6, FX); R.sparks(c, g, F.jaw[0] - 2, F.jaw[1], 1.5, 5, 8, 1.8, Math.PI * 1.1, 1, { hot: SPARK[4], col: SPARK[3], dark: SPARK[1], light: LS, gain: 0.6 }); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { wrench: 'attack', spark: 'spark', assemble: 'build', tune_up: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.face, body: F.body, claw: F.jaw }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: con la llave inglesa en alto; el engranaje de la mochila gira, la chimenea echa humo y brillan las lentes de las gafas.'],
+      attack: ['Llave Inglesa (pose de prueba)', 'Descarga la llave inglesa sobre el héroe desde encima del hombro.'] },
+    extra: { TESTS: [['llave', 'attack', 0]], SHADOW_RX: 13 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

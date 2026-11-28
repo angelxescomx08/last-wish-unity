@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Arcanista del Vacío</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #b070ff; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Arcanista del Vacío</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la túnica índigo con el vacío estrellado que se le abre en el bajo, el cinturón de runas, la capucha con dos ojos violetas dentro, las mangas, las manos y el orbe del vacío que flota sobre la palma— es una sola silueta con un único contorno. Las mangas son lomos curvos con sus anchos escritos en cada fotograma. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 144×108 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="voidmage-art">
+/* El Arcanista del Vacío drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the far sleeve and hand, the indigo robe that falls to the floor (its hem opening on a starry void), the rune belt,
+   the mantle and the hood with the void inside and two violet eyes, the near sleeve (a curved spine with its widths, sag
+   and drag written for the frame), the hand, and the void orb held over the palm (touching it, so it is part of the
+   figure). One outline; nothing is tweened or rotated at play time. Two layers: paint and light (the eyes, the stars of
+   the void, the belt runes, the orb's rim). 144x108 cells, it stands on the shadow line (row 104) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 144, CH = 108, GROUND = 104, ROOT_X = 94, Z = 1.12;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    robe: ramp(['#08061a', '#110c2c', '#1c1442', '#281c5a', '#362674', '#46338e']),
+    hand: ramp(['#3a3450', '#5a5274', '#7c7498', '#a49cc0']),
+    gold: RAMPS.gold
+  };
+  const VOID = ramp(['#04020a', '#1a0a36', '#3c1a78', '#7a3ad8', '#c49aff', '#f2e6ff']), LV = [0.55, 0.3, 1.0];
+  const VX = { core: K.white, col: VOID[4], edge: VOID[3], light: LV };
+  const L_ = {}; ['EMPTY', 'SLEEVE_B', 'HAND_B', 'ROBE', 'BELT', 'HOOD', 'FACE', 'SLEEVE', 'CUFF', 'HAND', 'ORB'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, sink; bow (px at the hood); sway: the hem swings back (+); hood: its point blown back; eyes; orb: [radius, how
+  // bright]; fa / ba: the sleeves OF THIS FRAME (p: four spine points [u, d], w: half widths, sag, drag); flash, fade.
+  const IDLE = { x: 0, sink: 0, bow: 1, sway: 0, hood: 0, eyes: 1, orb: [3.6, 0.5], flash: 0, fade: 0, fa: null, ba: null };
+  const SH = 36, HC = 45, HR = 7.2;
+  function figure(p) {
+    const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, base = GROUND - 1 + Math.round((p.sink || 0) * Z);
+    const fwd = d => p.bow * Math.pow(clamp01(d / (HC + HR)), 1.5);
+    const cxAt = d => gx - fwd(d) * Z, yAt = d => base - d * Z, world = (u, d) => [cxAt(d) - u * Z, yAt(d)];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, d = (base - y - 0.5) / Z, u = (cxAt(d) - x - 0.5) / Z;
+      D[i] = d; U[i] = u;
+      if (d < -0.5) continue;
+      let L = 0;
+      if (d < SH + 1) {
+        const k = Math.pow(clamp01((SH - d) / SH), 1.15), fe = 6 + 7 * k - p.sway * 1.4 * k * k, be = 6.6 + 8.4 * k + p.sway * 2.2 * k * k;
+        if (u <= fe && u >= -be && d >= 0.7 * Math.abs(Math.sin(u * 0.55 + p.sway))) L = L_.ROBE;
+        if (L && Math.abs(d - 21 - 0.1 * u) < 1.1) L = L_.BELT;
+      }
+      if (d >= SH - 5 && d < HC) { const s = smooth(SH - 5, HC, d), w = 9.4 - 3.2 * s; if (Math.abs(u - 0.6) <= w && d >= SH - 5 + 1.2 * Math.abs(Math.sin(u * 0.8))) L = L_.HOOD; }
+      if (((u - 1.0) / HR) ** 2 + ((d - HC) / (HR * 1.05)) ** 2 <= 1) L = L_.HOOD;
+      if (d >= HC + 2 && d <= HC + 12) { const q = smooth(HC + 2, HC + 12, d), tc = 0.6 - (5 + 3 * p.hood) * q * q; if (Math.abs(u - tc) <= 6 * Math.pow(1 - q, 1.15) + 0.6) L = L_.HOOD; }
+      if (L === L_.HOOD && ((u - 4.8) / 3.9) ** 2 + ((d - (HC - 1.2)) / 4.8) ** 2 <= 1) L = L_.FACE;
+      lab[i] = L;
+    }
+    const sleeve = (a, far) => {
+      const P = a.p.map(([u, d]) => world(u, d)), [w0, w1, w2] = a.w;
+      const S = R.spine(P, t => (w0 * (1 - t) * (1 - t) + 2 * w1 * t * (1 - t) + w2 * t * t) * Z, 40);
+      const dw = [-a.drag[0] * Z, -a.drag[1] * Z];
+      S.forEach(s => { const k = s.t ** 3; s.x += dw[0] * k + s.nx * a.sag * s.t * s.t * 0.5 * Z; s.y += dw[1] * k + s.ny * a.sag * s.t * s.t * 0.5 * Z; s.r += a.sag * s.t * s.t * 0.4 * Z; });
+      const e = S[S.length - 1], q = S[S.length - 4], ex = e.x - q.x, ey = e.y - q.y, el = Math.hypot(ex, ey) || 1;
+      R.fillSpine(lab, far ? L_.SLEEVE_B : L_.SLEEVE, S, far ? (i => lab[i] === 0) : (i => lab[i] !== L_.FACE), { T, V });
+      if (!far) for (let i = 0; i < N; i++) if (lab[i] === L_.SLEEVE && T[i] > 0.84) lab[i] = L_.CUFF;
+      const h = [e.x + ex / el * 1.8 * Z, e.y + ey / el * 1.8 * Z];
+      for (let yy = Math.floor(h[1] - 4); yy <= h[1] + 4; yy++) for (let xx = Math.floor(h[0] - 4); xx <= h[0] + 4; xx++) {
+        const i = idx(xx, yy); if (i >= 0 && Math.hypot((xx + 0.5 - h[0]) / 1.8, (yy + 0.5 - h[1]) / 1.6) <= Z && (far ? lab[i] === 0 || lab[i] === L_.SLEEVE_B : lab[i] !== L_.FACE)) lab[i] = far ? L_.HAND_B : L_.HAND;
+      }
+      return { hand: h, dir: [ex / el, ey / el] };
+    };
+    sleeve(p.ba, true);
+    const fs = sleeve(p.fa, false);
+    // the orb sits on the palm, just touching it
+    const [or_, ob] = p.orb, oc = [fs.hand[0] - 0.5, fs.hand[1] - (or_ + 1.2) * Z];
+    for (let yy = Math.floor(oc[1] - or_ * Z - 1); yy <= oc[1] + or_ * Z + 1; yy++) for (let xx = Math.floor(oc[0] - or_ * Z - 1); xx <= oc[0] + or_ * Z + 1; xx++) {
+      const i = idx(xx, yy); if (i >= 0 && Math.hypot(xx + 0.5 - oc[0], yy + 0.5 - oc[1]) <= or_ * Z) lab[i] = L_.ORB;
+    }
+    const lost = R.keep(lab, world(0, 16));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 70 - 4 : -99);
+    const fcx = cxAt(HC);
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand: fs.hand, orb: oc,
+      eyes: [[fcx - 6.8 * Z, yAt(HC - 0.8)], [fcx - 4.0 * Z, yAt(HC - 0.6)]], chest: world(2, 28), body: world(0, 20) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, D, U, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const light = i => 0.6 - 0.03 * ((i % CW) + 0.5 - F.gx) / Z - 0.004 * (HC - D[i]) + 0.07 * Math.cos(U[i] * 0.85 + 0.5);
+    const slB = z(L_.SLEEVE_B), hB = z(L_.HAND_B), robe = z(L_.ROBE), belt = z(L_.BELT), hood = z(L_.HOOD), face = z(L_.FACE), sl = z(L_.SLEEVE), cuff = z(L_.CUFF), hand = z(L_.HAND), orb = z(L_.ORB);
+    paintZone(c, slB, RAMP.robe, () => 0.28, 0.5); paintZone(c, hB, RAMP.hand, () => 0.35, 0.4);
+    paintZone(c, robe, RAMP.robe, i => light(i) + (Math.abs(Math.sin(U[i] * 0.8 + 0.6)) < 0.24 ? 0.1 : 0) - (Math.abs(Math.sin(U[i] * 0.8 + 2.1)) < 0.2 ? 0.16 : 0), 0.6);
+    // the hem opens on the void: black with stars that drift up
+    const rift = and(robe, R.mask((x, y, i) => D[i] < 7 + 2.5 * Math.sin(U[i] * 0.7 + t * 6.28)));
+    put(c, rift, VOID[0]);
+    const stars = and(rift, R.mask((x, y, i) => vnoise(U[i] * 1.3, D[i] * 1.3 - t * 8) > 0.86));
+    put(c, stars, VOID[4]); add(g, stars, LV, 0.5);
+    put(c, and(robe, dilate(rift), not(rift)), VOID[3]); add(g, and(robe, dilate(rift), not(rift)), LV, 0.3);
+    paintZone(c, belt, RAMP.gold, i => 0.4, 0.5);
+    const runes = and(belt, R.mask((x, y, i) => Math.abs(frac(U[i] / 2.4) - 0.5) < 0.18)); put(c, runes, VOID[3]); add(g, runes, LV, 0.4);
+    paintZone(c, hood, RAMP.robe, i => light(i) + 0.12, 0.55);
+    put(c, and(hood, dilate(face, true)), RAMP.robe[5]); put(c, face, K.void1);
+    const arm = or(sl, cuff);
+    paintZone(c, arm, RAMP.robe, i => 0.72 - 0.12 * T[i] - 0.25 * V[i], 0.55);
+    paintZone(c, cuff, RAMP.gold, i => 0.45 - 0.2 * V[i], 0.5);
+    put(c, and(or(robe, belt, hood), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, hand, RAMP.hand, () => 0.55, 0.45);
+    // the void orb: a hole of black with a violet rim that turns
+    const [ox, oy] = F.orb, ob = p.orb[1] * (1 - p.fade);
+    put(c, orb, VOID[0]);
+    const rim = and(orb, dilate(not(orb)));
+    put(c, rim, i => (Math.atan2(((i / CW) | 0) - oy, (i % CW) - ox) / 6.28 + t * 2) % 1 < 0.5 ? VOID[4] : VOID[3]);
+    add(g, rim, LV, 0.5 + ob); add(g, R.mask((x, y) => Math.hypot(x - ox, y - oy) < p.orb[0] * Z + 3), LV, 0.15 * ob);
+    putPx(c, ox - 1, oy - 1, VOID[5]);
+    const fig = and(m, not(face), not(hand), not(slB), not(hB), not(orb));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    const ek = p.eyes * (1 - p.fade);
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => [[0, 0], [-1, 0]].forEach(([dx, dy], j) => {
+      const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.FACE) return;
+      putPx(c, ex + dx, ey + dy, j === 0 ? (ek > 1.4 ? VOID[5] : VOID[4]) : VOID[2]); addPx(g, ex + dx, ey + dy, LV, (j === 0 ? 1 : 0.4) * ek * (k ? 0.7 : 1));
+    }));
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, VOID[2], VOID[3], LV, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
+  const WF = [3.0, 2.8, 3.6], WB = [2.8, 2.6, 3.2];
+  IDLE.fa = SL([[3, SH - 1], [6, SH - 6], [9, SH - 8], [11, SH - 7]], WF);
+  IDLE.ba = SL([[-3, SH - 1], [-6, SH - 6], [-7, SH - 11], [-6, SH - 15]], WB);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { bow: 1 + 0.7 * s, sway: 0.3 * Math.sin(a - 1), hood: 0.2 * Math.sin(a - 0.6), eyes: 1 + 0.25 * Math.sin(a * 3), orb: [3.6 + 0.3 * Math.sin(a * 2), 0.5 + 0.3 * Math.sin(a * 2)],
+      fa: SL([[3, SH - 1], [6, SH - 6], [9, SH - 8 + 0.6 * s], [11, SH - 7 + 0.9 * s]], WF, 1, [0, -0.5 * Math.sin(a - 0.8)]) });
+  }
+  const POSES = {
+    // test pose: Orbe del Vacío, it thrusts the swollen orb at the hero
+    attack: [{ x: -2, bow: 5, sway: -0.6, hood: 0.8, eyes: 1.8, orb: [4.6, 1.2], fa: SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 1]], [2.9, 2.5, 3.3], 0.4, [-1.5, 0.8]) }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { R.star4(c, g, F.orb[0] - 4, F.orb[1], 6, VX); R.ring(c, g, F.orb[0], F.orb[1], 9, 0.8, 9, { col: VOID[3], light: LV }); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { void_orb: 'attack', mana_drain: 'drain', arcane_barrier: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.orb }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: el orbe del vacío late sobre su palma; el bajo de la túnica se abre a un vacío estrellado que se mueve y le brillan los ojos violetas.'],
+      attack: ['Orbe del Vacío (pose de prueba)', 'Adelanta el orbe hinchado hacia el héroe.'] },
+    extra: { TESTS: [['orbe', 'attack', 0]], SHADOW_RX: 13 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

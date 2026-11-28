@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Relojero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #f0b040; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Relojero</span></h1>
+    <p class="lede">Jefe de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la caja de reloj de pie en madera de nogal con sus molduras de latón, el frontón con su remate, la esfera que le hace de cara con sus dos ojos encendidos, la ventana del péndulo, las patas cortas y los brazos de latón con la gran aguja de reloj que empuña como una lanza— es una sola silueta con un único contorno. Brazos y piernas son lomos con su grosor escrito en cada fotograma; la aguja se calcula con la pose. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 224×128 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="clockmaker-art">
+/* El Relojero drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   far arm and leg, the near leg, the grandfather-clock case (plinth, waist with the pendulum window, the wider head that
+   holds the dial), the hood with its cornice, broken pediment and finial, the dial, the near arm and its brass fist and the
+   great clock hand it wields as a spear (a shaft spine, the counterweight ring and the arrow tip with its open diamond,
+   computed with the pose). One outline; nothing is tweened or rotated at play time. Two layers: paint and light (the eyes
+   on the dial, the pendulum's bob). 224x128 cells, it stands on the shadow line (row 124) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 224, CH = 128, GROUND = 124, ROOT_X = 146, Z = 1.4;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const WOOD = ramp(['#140a06', '#26140a', '#3c2210', '#563218', '#704424', '#8c5a32']), BRASS = ramp(['#2a1606', '#5a3410', '#8e5a1a', '#c48428', '#e8b048', '#ffe08a']);
+  const DIAL = ramp(['#8a8068', '#b8ae94', '#e0d8c0', '#f6f0de']);
+  const GLOW = ramp(['#3a1a04', '#8a4a08', '#e0901a', '#ffd04a', '#fff4c0']), LG = [1.0, 0.75, 0.3];
+  const FX = { core: K.white, col: GLOW[3], edge: GLOW[2], light: LG };
+  const L_ = {}; ['EMPTY', 'ARM_B', 'LEG_B', 'LEG', 'CASE', 'HOOD', 'DIAL', 'ARM', 'HAND', 'SHAFT', 'TIP', 'WEIGHT'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y; lean (deg); fa / ba: elbow e and hand f [u, d] from the shoulder; hand: [the clock hand's angle (deg, screen,
+  // from the fist to the tip), slide (how far forward the grip is)]; legs [near, far]: [step, knee]; pend: the pendulum's
+  // swing (-1..1); eyes; flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 1, fa: { e: [3, 9], f: [7, 16] }, ba: { e: [-3, 9], f: [-6, 15] }, hand: [-80, 0], legs: [[5, 1], [-5, 0]], pend: 0, eyes: 1, flash: 0, fade: 0 };
+  const HIP = 12, SH = 46, DC = 49, TOP = 58, FWD = 34, BACK = 12;
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0, above = i => ((i / CW) | 0) < GROUND - 1;
+    const blob = (L, c0, rx, ry, free) => { for (let y = Math.floor(c0[1] - ry - 1); y <= c0[1] + ry + 1; y++) for (let x = Math.floor(c0[0] - rx - 1); x <= c0[0] + rx + 1; x++) { const i = idx(x, y); if (i >= 0 && y < GROUND && ((x + 0.5 - c0[0]) / rx) ** 2 + ((y + 0.5 - c0[1]) / ry) ** 2 <= 1 && (!free || free(i))) lab[i] = L; } };
+    const arm = (a, near) => {
+      const sh = toPx(near ? 9.5 : -9.5, SH - 2), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], fi[0], 0.3), lerp(el[1], fi[1], 0.3)], fi], t => (Math.abs(t - 0.45) < 0.07 ? 2.6 : 1.9) * Z, 36), near ? null : empty, { T, V });
+      blob(near ? L_.HAND : L_.ARM_B, fi, 2.5 * Z, 2.4 * Z, near ? null : empty);
+      return fi;
+    };
+    const bh = arm(p.ba, false);
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 4.5 : -4.5, HIP), foot = [gx - step * Z, GROUND - 1.8 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([hip, kn, kn, foot], 2.2 * Z, 30), near ? null : empty, { T, V });
+      R.stroke(lab, near ? L_.LEG : L_.LEG_B, foot[0] + 2.6, foot[1] + 0.3, Math.PI, 0, 6 * Z, 2.2, 2.4, near ? null : empty, T);   // a brass paw of a foot
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      // the case: a plinth, the waist, the wider head with the dial
+      if (b > HIP - 1 && b <= HIP + 4 && Math.abs(a) <= 11) L = L_.CASE;
+      if (b > HIP + 4 && b <= 40 && Math.abs(a) <= 8.6) L = L_.CASE;
+      if (b > 38 && b <= TOP && Math.abs(a) <= 10.6 - (b < 40 ? (40 - b) : 0)) L = L_.CASE;
+      // the hood: a cornice, a broken pediment of two scrolls and a finial between them
+      if (b > TOP && b <= TOP + 2.2 && Math.abs(a) <= 12) L = L_.HOOD;
+      if (b > TOP + 2.2 && b <= TOP + 7) { const q = (b - TOP - 2.2) / 4.8, aa = Math.abs(a); if (aa <= 11 - 6.4 * q && aa >= 2.2 + 3.4 * q * q - 1.6) L = L_.HOOD; }
+      if (Math.abs(a) <= 1 && b > TOP + 2 && b <= TOP + 9) L = L_.HOOD;
+      if (Math.hypot(a, b - TOP - 9.8) <= 1.7) L = L_.HOOD;
+      if (Math.hypot(a - 0.4, b - DC) <= 7.8) L = L_.DIAL;
+      lab[i] = L;
+    }
+    const hand = arm(p.fa, true);
+    // the great clock hand: a brass shaft, a ring of counterweight at its back end and an arrow tip with an open diamond
+    const ha = rad(p.hand[0]), ux = Math.cos(ha), uy = Math.sin(ha), nx = -uy, ny = ux, sl = p.hand[1] || 0, hp = s => [hand[0] + ux * (s + sl) * Z, hand[1] + uy * (s + sl) * Z];
+    R.fillSpine(lab, L_.SHAFT, R.spine([hp(-BACK), hp(-BACK / 3), hp(FWD / 2), hp(FWD)], 1 * Z, 60), i => lab[i] !== L_.HAND && above(i), { T });
+    const wc = hp(-BACK - 2.6), dc = hp(FWD - 4), tc = hp(FWD);
+    for (let y = Math.floor(Math.min(wc[1], dc[1], tc[1]) - 14); y <= Math.max(wc[1], dc[1], tc[1]) + 14; y++) for (let x = Math.floor(Math.min(wc[0], dc[0], tc[0]) - 14); x <= Math.max(wc[0], dc[0], tc[0]) + 14; x++) {
+      const i = idx(x, y); if (i < 0 || y >= GROUND - 1) continue;
+      const rw = Math.hypot(x + 0.5 - wc[0], y + 0.5 - wc[1]) / Z;
+      if (rw <= 3 && rw >= 1.4) { lab[i] = L_.WEIGHT; continue; }
+      const qx = (x + 0.5 - dc[0]) / Z, qy = (y + 0.5 - dc[1]) / Z, u = qx * ux + qy * uy, v = qx * nx + qy * ny, dd = Math.abs(u) / 4 + Math.abs(v) / 2.8;
+      if (dd <= 1 && dd >= 0.5) { lab[i] = L_.TIP; continue; }
+      const tx = (x + 0.5 - tc[0]) / Z, ty = (y + 0.5 - tc[1]) / Z, tu = tx * ux + ty * uy, tv = tx * nx + ty * ny;
+      if (tu >= 0 && tu <= 6 && Math.abs(tv) <= 2.8 * (1 - tu / 6)) lab[i] = L_.TIP;
+    }
+    const lost = R.keep(lab, toPx(0, 30));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, tip: hp(FWD + 6), dial: toPx(0.4, DC), eyes: [toPx(3.8, DC + 2.2), toPx(-2.6, DC + 2.2)], bob: toPx(p.pend * 2.6, 22), chest: toPx(0, 34), body: toPx(0, 28) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const back = z(L_.ARM_B, L_.LEG_B), leg = z(L_.LEG), cas = z(L_.CASE), hood = z(L_.HOOD), dial = z(L_.DIAL), arm = z(L_.ARM), hand = z(L_.HAND), shaft = z(L_.SHAFT), tip = z(L_.TIP), wt = z(L_.WEIGHT);
+    const lit = i => 0.5 + 0.035 * DA[i] + 0.004 * (DB[i] - 30);
+    paintZone(c, back, BRASS, () => 0.25, 0.5);
+    paintZone(c, leg, BRASS, i => 0.6 - 0.3 * V[i], 0.5);
+    paintZone(c, cas, WOOD, i => lit(i) + 0.06 * Math.sin(DA[i] * 0.4 + DB[i] * 0.05) + 0.08 * (vnoise(DA[i] * 0.3, DB[i] * 1.2) - 0.5), 0.55);
+    // the mouldings: brass bands at the plinth, the waist's top and the head's foot; the edges of the panels
+    put(c, and(cas, R.mask((x, y, i) => Math.abs(DB[i] - HIP - 4) < 0.6 || Math.abs(DB[i] - 39) < 0.7 || Math.abs(DB[i] - TOP + 0.5) < 0.6)), BRASS[3]);
+    put(c, and(cas, R.mask((x, y, i) => DB[i] > HIP + 6 && DB[i] < 37 && Math.abs(Math.abs(DA[i]) - 5.6) < 0.5)), WOOD[1]);
+    // the pendulum window: dark glass, the rod and a brass bob swinging behind it
+    const win = and(cas, R.mask((x, y, i) => DB[i] > 17 && DB[i] < 35 && Math.abs(DA[i]) < 4.2));
+    put(c, win, hex('#0c0a10')); put(c, and(cas, dilate(win), not(win)), BRASS[2]);
+    const [bx, by] = F.bob, top = F.toPx(0, 34);
+    for (let s = 0; s <= 1; s += 0.04) { const x = lerp(top[0], bx, s), y = lerp(top[1], by, s), i = idx(x, y); if (i >= 0 && win[i]) putPx(c, x, y, BRASS[2]); }
+    const bob = and(win, R.mask((x, y) => Math.hypot(x - bx, y - by) < 2.4 * Z)); put(c, bob, BRASS[4]); add(g, bob, LG, 0.25 * (1 - p.fade));
+    put(c, and(win, R.mask((x, y, i) => Math.abs(DA[i] + DB[i] * 0.5 - 12) < 0.6)), hex('#2a2a36'));   // a glint on the glass
+    paintZone(c, hood, WOOD, i => lit(i) + 0.12, 0.5); put(c, and(hood, not(up(hood))), BRASS[4]);
+    put(c, and(hood, R.mask((x, y, i) => DB[i] > TOP + 8)), BRASS[4]);
+    // the dial: cream, a brass bezel, twelve ticks and two hands that keep the hour
+    paintZone(c, dial, DIAL, i => 0.7 + 0.03 * DA[i], 0.4);
+    const [dx, dy] = F.dial;
+    put(c, and(dial, dilate(not(dial))), BRASS[4]);
+    for (let h = 0; h < 12; h++) { const a = h / 12 * 6.283; putPx(c, dx + Math.cos(a) * 6.2 * Z, dy + Math.sin(a) * 6.2 * Z, h % 3 ? DIAL[0] : K.ink); }
+    [[3.4, t * 6.283 / 12 * 2 + 1.9], [5.4, t * 6.283 * 2 + 1.57]].forEach(([len, a]) => { for (let s = 0; s < len * Z; s += 0.5) putPx(c, dx + Math.cos(a) * s, dy + Math.sin(a) * s, K.ink); });
+    paintZone(c, arm, BRASS, i => 0.6 - 0.3 * V[i], 0.5);
+    paintZone(c, hand, BRASS, () => 0.5, 0.45);
+    put(c, and(or(cas, hood), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, shaft, BRASS, i => 0.7 - 0.3 * V[i], 0.4); paintZone(c, or(tip, wt), BRASS, () => 0.7, 0.4);
+    put(c, and(tip, R.mask((x, y, i) => B[i] < 0.25)), BRASS[5]);
+    R.rims(c, g, m, and(m, not(back), not(shaft), not(dial)), { topTo: F.gx + 6 });
+    // the eyes: two amber lights in the dial over its centre
+    const ek = p.eyes * (1 - p.fade);
+    F.eyes.forEach(([ex, ey], k) => {
+      for (const [ox, oy] of [[-1, 0], [0, 0], [1, 0], [2, 0], [-1, 1], [0, 1], [1, 1], [2, 1], [0, -1], [1, -1]]) putPx(c, ex + ox, ey + oy, ox === -1 || ox === 2 || oy === -1 ? K.ink : ek > 0.05 ? (ek > 1.4 ? GLOW[4] : GLOW[3]) : K.ink);
+      if (ek > 0.05) for (const ox of [0, 1]) for (const oy of [0, 1]) addPx(g, ex + ox, ey + oy, LG, (k ? 0.6 : 0.9) * ek);
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, GLOW[1], GLOW[2], LG, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), tick = Math.floor(t * 4) % 2 ? 1 : -1;
+    return withP(IDLE, { lean: 1 + 0.6 * tick, pend: Math.sin(a * 2), eyes: 1 + 0.2 * Math.sin(a * 4), fa: A([3, 9], [7, 16 - 0.4 * s]), hand: [-80 + 1.5 * s, 0] });
+  }
+  const POSES = {
+    // test pose: Agujas del Reloj, it lunges and drives the great clock hand at the hero like a lance
+    attack: [{ x: -6, y: 1, lean: 12, eyes: 1.8, pend: -1, fa: A([5, 5], [13, 6]), ba: A([3, 6], [8, 8]), hand: [182, 6], legs: [[11, 2], [-7, 0]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { R.star4(c, g, F.tip[0] - 2, F.tip[1], 7, FX); R.speedLines(c, g, F.tip[0] + 18, F.tip[1], -1, 0, 1, 13, { cols: [GLOW[3], K.steel3], light: LG, count: 5, spread: 8 }); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { clock_hands: 'attack', chime: 'chime', stop_time: 'stop', build_automata: 'build', zero_hour: 'build', oil_gears: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tip }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: hace tictac balanceándose a golpes con la gran aguja en pie a su lado; el péndulo oscila tras el cristal, las agujas de la esfera avanzan y le brillan los ojos ámbar.'],
+      attack: ['Agujas del Reloj (pose de prueba)', 'Se lanza hacia delante y clava la gran aguja de reloj hacia el héroe como una lanza.'] },
+    extra: { TESTS: [['aguja', 'attack', 0]], SHADOW_RX: 16 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

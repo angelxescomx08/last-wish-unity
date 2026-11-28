@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Bárbaro de la Ventisca</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #e88a3a; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Bárbaro de la Ventisca</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la capa de piel a la espalda, el torso desnudo con pintura de guerra azul, las calzas de cuero y las botas de piel, la barba roja trenzada, el casco de cuernos y el hacha de hoja helada— es una sola silueta con un único contorno. Brazos y piernas son lomos con su grosor escrito en cada fotograma; el hacha se calcula con la pose. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 160×116 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="barbarian-art">
+/* El Bárbaro de la Ventisca drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one
+   label map: the fur cloak at its back (ragged, swinging with the pose), the far arm and leg, the near leg in leather with
+   its fur boot, the bare torso, the fur mantle over the shoulders, the head with its braided red beard, the horned helm,
+   the near arm and fist, and the axe (a haft spine and a crescent head of ice computed with the pose). One outline;
+   nothing is tweened or rotated at play time. Two layers: paint and light (the rime on the blade). 160x116 cells, it
+   stands on the shadow line (row 112) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 160, CH = 116, GROUND = 112, ROOT_X = 102, Z = 1.2;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = { skin: ramp(['#3a1e1a', '#6a3a30', '#9a5e4a', '#c4846a', '#e2aa8c', '#f4ccb0']), fur: ramp(['#2a2a30', '#4a4a54', '#707480', '#9ca2ae', '#c8ced8', '#eef2f6']),
+    leather: ramp(['#1c1008', '#34200f', '#523418', '#704a24', '#8e6234']), beard: ramp(['#3a1206', '#6a260c', '#a44414', '#d86a22', '#f49a44']),
+    iron: ramp(['#14161c', '#262a34', '#3c424e', '#586070', '#7c8696', '#a8b2c2']), horn: ramp(['#3a3020', '#6a5a3c', '#a08a62', '#d4c4a0', '#f2e8d0']), wood: ramp(['#1c120a', '#30200f', '#4a3218', '#664624']) };
+  const ICE = ramp(['#06243a', '#0e5a86', '#2fa8e0', '#8fe6ff', '#e8fcff']), LI = [0.3, 0.85, 1.0];
+  const PAINT = hex('#2a64c8'), FX = { core: K.white, col: ICE[3], edge: ICE[2], light: LI };
+  const L_ = {}; ['EMPTY', 'CLOAK', 'ARM_B', 'LEG_B', 'LEG', 'BOOT', 'BELT', 'TORSO', 'MANTLE', 'FACE', 'BEARD', 'HELM', 'HORN', 'ARM', 'HAND', 'HAFT', 'BLADE'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y; lean (deg); hd [da, db]; cape: the cloak flies back (+) or hangs in (-); fa / ba: elbow e and hand f [u, d] from the
+  // shoulder; axe: [angle (deg, screen, from the fist to the head)]; legs [near, far]: [step, knee]; mouth (0..1, the roar);
+  // eyes; flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 5, hd: [0, 0], cape: 0, fa: { e: [5, 10], f: [10, 13] }, ba: { e: [-3, 11], f: [-3, 21] }, axe: [-104], legs: [[7, 2], [-7, 0]], mouth: 0, eyes: 1, flash: 0, fade: 0 };
+  const HIP = 24, SH = 46, HC = 54, HAFT = 26;
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0, above = i => ((i / CW) | 0) < GROUND - 1;
+    const blob = (L, c0, rx, ry, free) => { for (let y = Math.floor(c0[1] - ry - 1); y <= c0[1] + ry + 1; y++) for (let x = Math.floor(c0[0] - rx - 1); x <= c0[0] + rx + 1; x++) { const i = idx(x, y); if (i >= 0 && y < GROUND && ((x + 0.5 - c0[0]) / rx) ** 2 + ((y + 0.5 - c0[1]) / ry) ** 2 <= 1 && (!free || free(i))) lab[i] = L; } };
+    const arm = (a, near) => {
+      const sh = toPx(near ? 6.5 : -6.5, SH - 3), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], fi[0], 0.3), lerp(el[1], fi[1], 0.3)], fi], t => (t < 0.45 ? lerp(4.2, 3.6, t / 0.45) : lerp(3.6, 3.1, (t - 0.45) / 0.55)) * Z, 40), near ? null : empty, { T, V });
+      blob(near ? L_.HAND : L_.ARM_B, fi, 2.9 * Z, 2.7 * Z, near ? null : empty);
+      return fi;
+    };
+    // the fur cloak at its back: from the shoulders to the calves, ragged at the hem, flying back with `cape`
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const [a, b] = local(x + 0.5, y + 0.5);
+      if (b > SH + 3 || b < HIP - 15) continue;
+      const k = clamp01((SH + 3 - b) / (SH + 18 - HIP)), back = -11.5 - 4 * k - p.cape * 7 * k * k, front = -4 - 2 * k - p.cape * 3 * k * k;
+      const rag = HIP - 15 + 2.6 * Math.abs(Math.sin(a * 0.9 + 0.4)) + 1.4 * Math.abs(Math.sin(a * 2.3)) + p.cape * 3 * clamp01((-a - 6) / 8);
+      if (a >= back && a <= front && b > rag) lab[y * CW + x] = L_.CLOAK;
+    }
+    arm(p.ba, false);
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 3.8 : -3.8, HIP - 2), foot = [gx - step * Z, GROUND - 2.6 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([hip, kn, kn, foot], t => (t < 0.5 ? 4.2 : 3.4) * Z, 36), near ? null : empty, { T, V });
+      // the fur boot: a wide wrap over the shin and a broad foot
+      R.fillSpine(lab, near ? L_.BOOT : L_.LEG_B, R.spine([[lerp(kn[0], foot[0], 0.45), lerp(kn[1], foot[1], 0.45)], [lerp(kn[0], foot[0], 0.62), lerp(kn[1], foot[1], 0.62)], [lerp(kn[0], foot[0], 0.82), lerp(kn[1], foot[1], 0.82)], foot], 4.1 * Z, 20), near ? null : empty);
+      R.stroke(lab, near ? L_.BOOT : L_.LEG_B, foot[0] + 2.5, foot[1] + 0.5, Math.PI, 0, 7.2 * Z, 3, 2.2, near ? null : empty);
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      if (b > HIP - 4 && b <= HIP + 3) { const w = 8.6 + 0.3 * (HIP + 3 - b); if (Math.abs(a + 0.2) <= w) L = L_.BELT; }
+      if (b > HIP + 2 && b <= SH + 1) { const k = (b - HIP) / (SH - HIP), hw = 7.6 + 3.8 * Math.sin(Math.PI * Math.min(1, 0.3 + k * 0.75)) + 1.2 * k; if (Math.abs(a - 0.8 - 1.4 * Math.sin(Math.PI * k)) <= hw) L = L_.TORSO; }
+      if (b > SH - 1 && b < HC - 3 && Math.abs(a - 0.6) <= 4) L = L_.TORSO;   // the thick neck
+      // the fur mantle over the shoulders, its edge shaggy
+      const ma = (a + 1) / 11.5, mb = (b - SH - 1) / 5;
+      if (ma * ma + mb * mb <= 1 && b > SH - 4 + 1.6 * Math.abs(Math.sin(a * 1.7))) L = L_.MANTLE;
+      const ha = a - 1.4 - p.hd[0], hb = b - HC + p.hd[1];
+      if ((ha / 5.2) ** 2 + (hb / 5.8) ** 2 <= 1) L = L_.FACE;
+      // the beard: from the cheeks over the chest, three braids at its end
+      if (hb < -0.5 && hb > -13 && ha > -2.5 && ha < 6.2) {
+        const q = (-0.5 - hb) / 12.5, w = 4.4 * (1 - q * q * 0.7), ca = 2.4 + 0.8 * q;
+        if (Math.abs(ha - ca) <= w && (q < 0.6 || Math.abs(frac((ha - ca + 4.4) / 2.9) - 0.5) < 0.36)) L = L_.BEARD;
+      }
+      if (hb > -1.4 && hb < -0.2 && ha > 1.6 && ha < 6) L = L_.BEARD;   // the moustache
+      // the helm: an iron cap down to the brow, a nose guard
+      if ((ha / 5.6) ** 2 + ((hb - 2.2) / 5) ** 2 <= 1 && hb > 2.2) L = L_.HELM;
+      if (hb > 1.6 && hb <= 2.8 && Math.abs(ha) <= 5.8) L = L_.HELM;
+      if (Math.abs(ha - 4.6) <= 0.8 && hb > -0.6 && hb <= 2.8) L = L_.HELM;
+      lab[i] = L;
+    }
+    // the horns: from the helm's sides, curving out and up
+    const hf = toPx(5 + p.hd[0], HC + 3.6 - p.hd[1]), hk = toPx(-3.8 + p.hd[0], HC + 4 - p.hd[1]);
+    R.stroke(lab, L_.HORN, hk[0], hk[1], -0.35 + th, -1.5, 11 * Z, 2.6, 0.6, empty);
+    R.stroke(lab, L_.HORN, hf[0], hf[1], Math.PI + 0.3 + th, 1.5, 11 * Z, 2.6, 0.6, i => lab[i] !== L_.FACE);
+    const hand = arm(p.fa, true);
+    // the axe: the haft through the fist, a crescent blade of rimed iron on the side it cuts with
+    const aa = rad(p.axe[0]), ux = Math.cos(aa), uy = Math.sin(aa), nx = uy, ny = -ux, apt = s => [hand[0] + ux * s * Z, hand[1] + uy * s * Z];
+    R.fillSpine(lab, L_.HAFT, R.spine([apt(-7), apt(HAFT * 0.3), apt(HAFT * 0.7), apt(HAFT + 2)], 1.25 * Z, 48), i => lab[i] !== L_.HAND && above(i), { T, V });
+    const hc = apt(HAFT - 1);
+    for (let y = Math.floor(hc[1] - 16); y <= hc[1] + 16; y++) for (let x = Math.floor(hc[0] - 16); x <= hc[0] + 16; x++) {
+      const i = idx(x, y); if (i < 0 || y >= GROUND - 1) continue;
+      const qx = (x + 0.5 - hc[0]) / Z, qy = (y + 0.5 - hc[1]) / Z, u = qx * ux + qy * uy, v = qx * nx + qy * ny;
+      const edge = 9 - 0.07 * u * u;
+      if ((v > 0.5 && v < edge && Math.abs(u) <= 2.2 + (v - 0.5) * 0.62) || (v > -2.6 && v <= 0.5 && Math.abs(u) <= 1.8)) { lab[i] = L_.BLADE; T[i] = edge - v; V[i] = u; }
+    }
+    const lost = R.keep(lab, toPx(0, HIP + 10));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const face = toPx(4.4 + p.hd[0], HC + 0.6 - p.hd[1]);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, blade: [hc[0] + nx * 7 * Z, hc[1] + ny * 7 * Z], face, mouth: toPx(4.4 + p.hd[0], HC - 2 - p.hd[1]), chest: toPx(2, SH - 8), body: toPx(0, HIP + 8) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const cloak = z(L_.CLOAK), back = z(L_.ARM_B, L_.LEG_B), leg = z(L_.LEG), boot = z(L_.BOOT), belt = z(L_.BELT), torso = z(L_.TORSO), mantle = z(L_.MANTLE), face = z(L_.FACE), beard = z(L_.BEARD), helm = z(L_.HELM), horn = z(L_.HORN), arm = z(L_.ARM), hand = z(L_.HAND), haft = z(L_.HAFT), blade = z(L_.BLADE);
+    const lit = i => 0.55 + 0.035 * DA[i] + 0.005 * (DB[i] - 36);
+    const furT = i => 0.12 * (vnoise((i % CW) * 0.9, ((i / CW) | 0) * 0.35) - 0.5);
+    paintZone(c, cloak, RAMP.fur, i => 0.38 + furT(i) + 0.02 * DA[i], 0.6);
+    put(c, and(cloak, R.mask((x, y, i) => Math.abs(frac(x * 0.34 + y * 0.05) - 0.5) < 0.08 && B[i] > 0.4)), RAMP.fur[1]);
+    paintZone(c, back, RAMP.skin, () => 0.25, 0.5); put(c, and(back, R.mask((x, y, i) => DB[i] < HIP + 1)), RAMP.leather[1]);
+    paintZone(c, leg, RAMP.leather, i => 0.6 - 0.3 * V[i], 0.55);
+    paintZone(c, boot, RAMP.fur, i => 0.66 + furT(i), 0.6);
+    paintZone(c, belt, RAMP.leather, i => lit(i) - 0.05, 0.5); put(c, and(belt, R.mask((x, y, i) => Math.abs(DB[i] - HIP - 0.5) < 0.6)), RAMP.iron[4]);
+    paintZone(c, torso, RAMP.skin, i => lit(i) + 0.06 + 0.1 * Math.cos(DA[i] * 0.4) - (Math.abs(DA[i] - 1.5) < 0.6 && DB[i] > HIP + 6 && DB[i] < SH - 6 ? 0.18 : 0), 0.5);
+    // the war paint: three blue stripes down the chest
+    const stripes = and(torso, R.mask((x, y, i) => DB[i] > HIP + 8 && DB[i] < SH - 4 && [-1.5, 2.2, 5.6].some(a0 => Math.abs(DA[i] - a0 - 0.35 * (DB[i] - HIP) * 0.1) < 0.6)));
+    put(c, stripes, PAINT);
+    paintZone(c, mantle, RAMP.fur, i => 0.6 + furT(i) + 0.03 * DA[i], 0.6);
+    paintZone(c, face, RAMP.skin, i => 0.66 + 0.04 * (DA[i] - 1), 0.45);
+    paintZone(c, beard, RAMP.beard, i => 0.55 + 0.12 * Math.sin(DA[i] * 2.2 + DB[i] * 0.4) + 0.03 * DA[i], 0.55);
+    paintZone(c, helm, RAMP.iron, i => lit(i) + 0.12, 0.5); put(c, and(helm, not(up(helm))), RAMP.iron[5]);
+    paintZone(c, horn, RAMP.horn, i => 0.6 + 0.1 * Math.sin(T[i] * 1.2), 0.4);
+    put(c, and(horn, R.mask((x, y, i) => B[i] > 0.75)), RAMP.horn[1]);
+    paintZone(c, arm, RAMP.skin, i => 0.68 - 0.3 * V[i], 0.55);
+    put(c, and(arm, R.mask((x, y, i) => Math.abs(T[i] - 0.55) < 0.04)), PAINT);   // a band of paint round the arm
+    paintZone(c, hand, RAMP.skin, () => 0.55, 0.5);
+    put(c, and(or(torso, belt, mantle, beard), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, haft, RAMP.wood, i => 0.6 - 0.3 * V[i], 0.5);
+    paintZone(c, blade, RAMP.iron, i => 0.62 + 0.04 * V[i], 0.45);
+    const edge = and(blade, R.mask((x, y, i) => T[i] < 1.6)); put(c, edge, ICE[3]); add(g, edge, LI, 0.35 * (1 - p.fade));
+    put(c, and(blade, R.mask((x, y, i) => T[i] >= 1.6 && T[i] < 2.4)), ICE[2]);
+    const fig = and(m, not(back), not(cloak), not(haft));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    const ek = p.eyes * (1 - p.fade), [fx, fy] = F.face;
+    for (const dx of [0, -3]) { const i = idx(fx + dx, fy); if (i >= 0 && lab[i] === L_.FACE) putPx(c, fx + dx, fy, ek > 1.5 ? ICE[3] : K.ink); }
+    if (p.mouth > 0.1) { const [mx, my] = F.mouth; for (let dy = 0; dy < 1 + p.mouth; dy++) for (let dx = 0; dx <= 1; dx++) if (lab[idx(mx + dx, my + dy)] === L_.BEARD) putPx(c, mx + dx, my + dy, K.void1); }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, ICE[1], ICE[2], LI, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 5 + s, hd: [0, 0.4 * s], cape: 0.2 * Math.sin(a - 1), eyes: 1, fa: A([5, 10], [10, 13 - 0.6 * s]), axe: [-104 + 2 * s] });
+  }
+  const POSES = {
+    // test pose: Tajo de Hacha, the axe brought down from overhead in front of it, the blade biting the floor
+    attack: [{ x: -6, y: 2, lean: 22, hd: [0, 1], cape: 0.9, mouth: 1, eyes: 1.6, fa: A([8, 4], [16, 10]), ba: A([-2, 9], [-7, 14]), axe: [122], legs: [[14, 4], [-8, 0]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { R.star4(c, g, F.blade[0], Math.min(GROUND - 3, F.blade[1]), 7, FX); R.sparks(c, g, F.blade[0], GROUND - 3, 1.5, 7, 10, 2, -Math.PI / 2, 1.3, { hot: ICE[4], col: ICE[3], dark: ICE[1], light: LI, gain: 0.6 }); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { axe_chop: 'attack', whirlwind: 'whirl', war_cry: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.face, body: F.body, claw: F.blade }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: resopla con el hacha en alto junto a la cabeza; la capa de piel se mece a su espalda.'],
+      attack: ['Tajo de Hacha (pose de prueba)', 'Descarga el hacha desde arriba delante de él y la hoja muerde el suelo.'] },
+    extra: { TESTS: [['tajo', 'attack', 0]], SHADOW_RX: 15 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Cronomante</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #6ad8ff; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Cronomante</span></h1>
+    <p class="lede">Élite de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —la túnica azul noche salpicada de estrellas, la barba blanca que le cae hasta el cinturón, el sombrero de pico con su banda de lunas, las mangas, las manos y el báculo coronado por un reloj de arena— es una sola silueta con un único contorno. Las mangas son lomos curvos con sus anchos escritos en cada fotograma y la arena cae dentro del reloj. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 208×120 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="chronomancer-art">
+/* El Cronomante drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   staff standing at its back with the hourglass on top, the far sleeve that holds it, the night-blue robe to the floor,
+   the long white beard, the pale face, the pointed hat with its brim and band (its point bends back by the pose), the near
+   sleeve (a curved spine with its widths, sag and drag) and the open hand. One outline; nothing is tweened or rotated at
+   play time. Two layers: paint and light (the stars, the eyes, the time glow in the hourglass and the palm). 208x120
+   cells, it stands on the shadow line (row 116) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 208, CH = 120, GROUND = 116, ROOT_X = 142, Z = 1.22;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = {
+    robe: ramp(['#060a1c', '#0c1430', '#141f48', '#1e2c62', '#2a3c7e', '#3a509c']),
+    beard: ramp(['#6a6878', '#9a98a8', '#c8c6d4', '#eceaf4']),
+    skin: ramp(['#5a4a4c', '#8a7470', '#b89c90', '#dcc4b4']),
+    gold: RAMPS.gold, wood: ramp(['#1c120a', '#30200f', '#4a3218', '#664624'])
+  };
+  const TIME = ramp(['#06243a', '#0e5a86', '#2fa8e0', '#8fe6ff', '#e8fcff']), LT = [0.3, 0.8, 1.0];
+  const SAND = ramp(['#6a4a14', '#a8781e', '#e0b040', '#ffe08a']);
+  const TX = { core: K.white, col: TIME[3], edge: TIME[2], light: LT };
+  const L_ = {}; ['EMPTY', 'STAFF', 'GLASS', 'SLEEVE_B', 'HAND_B', 'ROBE', 'BEARD', 'FACE', 'HAT', 'SLEEVE', 'CUFF', 'HAND'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, sink; bow (px at the head); sway: the hem swings back (+); hat: its point bends back (+); eyes; time: the glow of
+  // the hourglass and the palm (0..1); sand: how much has run through (0..1); fa / ba: the sleeves OF THIS FRAME (p, w,
+  // sag, drag); staff: [u, d] of the grip, lean (deg, + the top towards the hero), lift (px off the floor); flash, fade.
+  const IDLE = { x: 0, sink: 0, bow: 1, sway: 0, hat: 0, eyes: 1, time: 0.4, sand: 0.5, flash: 0, fade: 0, fa: null, ba: null, staff: [-12, 30, -2, 0] };
+  const SH = 40, HC = 47;
+  function figure(p) {
+    const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, base = GROUND - 1 + Math.round((p.sink || 0) * Z);
+    const fwd = d => p.bow * Math.pow(clamp01(d / (HC + 6)), 1.5);
+    const cxAt = d => gx - fwd(d) * Z, yAt = d => base - d * Z, world = (u, d) => [cxAt(d) - u * Z, yAt(d)];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, d = (base - y - 0.5) / Z, u = (cxAt(d) - x - 0.5) / Z;
+      D[i] = d; U[i] = u;
+      if (d < -0.5) continue;
+      let L = 0;
+      if (d < SH + 1) {
+        const k = Math.pow(clamp01((SH - d) / SH), 1.1), fe = 6 + 7.2 * k - p.sway * 1.4 * k * k, be = 6.6 + 9 * k + p.sway * 2.2 * k * k;
+        if (u <= fe && u >= -be && d >= 0.5 * Math.abs(Math.sin(u * 0.5 + p.sway))) L = L_.ROBE;
+      }
+      if (d >= SH - 6 && d < SH + 3) { const s = smooth(SH - 6, SH + 3, d), w = 10 - 4 * s * s; if (Math.abs(u - 0.2) <= w) L = L_.ROBE; }
+      if (d >= SH && d < HC - 3 && Math.abs(u - 0.8) <= 2.2) L = L_.FACE;
+      const fu = u - 1.5, fd = d - HC;
+      if ((fu / 4.4) ** 2 + (fd / 5.2) ** 2 <= 1) L = L_.FACE;
+      // the beard: from the cheeks down over the chest, narrowing to a point, swinging a little with the sway
+      if (d > SH - 12 && d < HC - 1) { const q = (HC - 1 - d) / (HC - 1 - (SH - 12)), cu = 2.6 + 1.2 * q - p.sway * 0.6 * q, w = 4.4 * (1 - q * q) + 0.6; if (Math.abs(u - cu) <= w && !(d > HC - 2.5 && u < 1)) L = L_.BEARD; }
+      // the hat: a wide brim, then a tall cone whose point bends back
+      if (d >= HC + 3 && d < HC + 5 && Math.abs(u - 1) <= 9 - 0.8 * (d - HC - 3)) L = L_.HAT;
+      if (d >= HC + 4.5 && d <= HC + 27) { const q = (d - HC - 4.5) / 22.5, tc = 1 - (6 + 4 * p.hat) * q * q; if (Math.abs(u - tc) <= 5.6 * Math.pow(1 - q, 1.1) + 0.6) L = L_.HAT; }
+      lab[i] = L;
+    }
+    const sleeve = (a, far) => {
+      const P = a.p.map(([u, d]) => world(u, d)), [w0, w1, w2] = a.w;
+      const S = R.spine(P, t => (w0 * (1 - t) * (1 - t) + 2 * w1 * t * (1 - t) + w2 * t * t) * Z, 40);
+      const dw = [-a.drag[0] * Z, -a.drag[1] * Z];
+      S.forEach(s => { const k = s.t ** 3; s.x += dw[0] * k + s.nx * a.sag * s.t * s.t * 0.5 * Z; s.y += dw[1] * k + s.ny * a.sag * s.t * s.t * 0.5 * Z; s.r += a.sag * s.t * s.t * 0.4 * Z; });
+      const e = S[S.length - 1], q = S[S.length - 4], ex = e.x - q.x, ey = e.y - q.y, el = Math.hypot(ex, ey) || 1;
+      R.fillSpine(lab, far ? L_.SLEEVE_B : L_.SLEEVE, S, far ? (i => lab[i] === 0 || lab[i] === L_.STAFF) : (i => lab[i] !== L_.FACE && lab[i] !== L_.BEARD), { T, V });
+      if (!far) for (let i = 0; i < N; i++) if (lab[i] === L_.SLEEVE && T[i] > 0.84) lab[i] = L_.CUFF;
+      return { end: [e.x, e.y], dir: [ex / el, ey / el] };
+    };
+    // the staff: wood from the floor to the grip and up, a brass-bound hourglass on top
+    const sg = world(p.staff[0], p.staff[1]), sa = rad(90 + p.staff[2]), sux = Math.cos(sa), suy = -Math.sin(sa), lift = p.staff[3] || 0;
+    const foot = [sg[0] + sux * (GROUND - 2 - lift - sg[1]) / suy, GROUND - 2 - lift], top = [sg[0] + sux * 34 * Z, sg[1] + suy * 34 * Z];
+    R.fillSpine(lab, L_.STAFF, R.spine([foot, [lerp(foot[0], top[0], 0.33), lerp(foot[1], top[1], 0.33)], [lerp(foot[0], top[0], 0.66), lerp(foot[1], top[1], 0.66)], top], 1.1 * Z, 56), i => lab[i] === 0, { T });
+    const hg = [top[0] + sux * 6 * Z, top[1] + suy * 6 * Z];
+    for (let yy = Math.floor(hg[1] - 10); yy <= hg[1] + 10; yy++) for (let xx = Math.floor(hg[0] - 8); xx <= hg[0] + 8; xx++) {
+      const i = idx(xx, yy); if (i < 0 || lab[i]) continue;
+      const qx = (xx + 0.5 - hg[0]) / Z, qy = (yy + 0.5 - hg[1]) / Z;
+      if (Math.abs(qy) > 6.6 || Math.abs(qx) > 4.6) continue;
+      if (Math.abs(qy) > 5.4) lab[i] = L_.STAFF;                                  // the brass caps
+      else if (Math.abs(qx) <= 0.6 + 3.4 * Math.abs(qy) / 5.4) lab[i] = L_.GLASS;  // the two bulbs meeting at the neck
+      else if (Math.abs(qx) > 3.8) lab[i] = L_.STAFF;                             // the posts
+    }
+    sleeve(p.ba, true);
+    for (let yy = Math.floor(sg[1] - 4); yy <= sg[1] + 4; yy++) for (let xx = Math.floor(sg[0] - 4); xx <= sg[0] + 4; xx++) {
+      const i = idx(xx, yy); if (i >= 0 && Math.hypot((xx + 0.5 - sg[0]) / 1.8, (yy + 0.5 - sg[1]) / 2.0) <= Z && (lab[i] === 0 || lab[i] === L_.STAFF || lab[i] === L_.SLEEVE_B)) lab[i] = L_.HAND_B;
+    }
+    const fs = sleeve(p.fa, false);
+    const hand = [fs.end[0] + fs.dir[0] * 1.8 * Z, fs.end[1] + fs.dir[1] * 1.8 * Z];
+    for (let yy = Math.floor(hand[1] - 4); yy <= hand[1] + 4; yy++) for (let xx = Math.floor(hand[0] - 4); xx <= hand[0] + 4; xx++) {
+      const i = idx(xx, yy); if (i >= 0 && Math.hypot((xx + 0.5 - hand[0]) / 1.9, (yy + 0.5 - hand[1]) / 1.7) <= Z && lab[i] !== L_.FACE) lab[i] = L_.HAND;
+    }
+    const fAng = Math.atan2(fs.dir[1], fs.dir[0]);
+    [-1.5, -0.5, 0.5, 1.5].forEach(o => R.stroke(lab, L_.HAND, hand[0] + Math.cos(fAng + 1.57) * o * 0.9, hand[1] + Math.sin(fAng + 1.57) * o * 0.9, fAng + o * 0.25, 0.3, (3 - Math.abs(o) * 0.4) * Z, 0.75, 0.5, i => lab[i] !== L_.FACE));
+    const lost = R.keep(lab, world(0, 18));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const fcx = cxAt(HC);
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand, hourglass: hg, staffFoot: foot,
+      eyes: [[fcx - 4.6 * Z, yAt(HC + 0.8)], [fcx - 1.8 * Z, yAt(HC + 0.8)]], chest: world(1, 32), body: world(0, 20) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, D, U, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const light = i => 0.6 - 0.03 * ((i % CW) + 0.5 - F.gx) / Z - 0.004 * (HC - D[i]) + 0.07 * Math.cos(U[i] * 0.7 + 0.4);
+    const staff = z(L_.STAFF), glass = z(L_.GLASS), slB = z(L_.SLEEVE_B), hB = z(L_.HAND_B), robe = z(L_.ROBE), beard = z(L_.BEARD), face = z(L_.FACE), hat = z(L_.HAT), sl = z(L_.SLEEVE), cuff = z(L_.CUFF), hand = z(L_.HAND);
+    const tk = p.time * (1 - p.fade);
+    paintZone(c, staff, RAMP.wood, () => 0.55, 0.5);
+    put(c, and(staff, R.mask((x, y) => Math.hypot(x - F.hourglass[0], y - F.hourglass[1]) < 9 * Z)), RAMP.gold[3]);
+    // the hourglass: pale glass, the sand running from the top bulb to the bottom one as `sand` grows
+    const [hx, hy] = F.hourglass;
+    paintZone(c, glass, TIME, i => 0.35 + 0.2 * (((i % CW) < hx) ? 1 : 0), 0.4);
+    const sandM = and(glass, R.mask((x, y) => { const qy = (y - hy) / Z; return (qy < 0 && qy > -5.4 * (1 - p.sand)) || (qy > 0 && qy > 5.4 * (1 - p.sand)) || (Math.abs(x - hx) < 0.6 && qy > -1 && qy < 5.4); }));
+    put(c, sandM, SAND[2]); put(c, and(sandM, not(up(sandM))), SAND[3]);
+    add(g, glass, LT, 0.25 + 0.6 * tk);
+    paintZone(c, slB, RAMP.robe, () => 0.3, 0.5); paintZone(c, hB, RAMP.skin, () => 0.35, 0.4);
+    paintZone(c, robe, RAMP.robe, i => light(i) + (Math.abs(Math.sin(U[i] * 0.7 + 0.6)) < 0.22 ? 0.1 : 0) - (Math.abs(Math.sin(U[i] * 0.7 + 2.0)) < 0.2 ? 0.14 : 0), 0.6);
+    const stars = and(or(robe, hat), R.mask((x, y, i) => vnoise(U[i] * 0.9, D[i] * 0.9) > 0.84));
+    put(c, stars, RAMP.gold[4]); add(g, stars, LIGHT.warm, 0.25);
+    put(c, and(robe, R.mask((x, y, i) => D[i] < 2.4)), RAMP.gold[2]);
+    paintZone(c, face, RAMP.skin, i => 0.62 + 0.05 * (U[i] - 1.5) + 0.02 * (D[i] - HC), 0.45);
+    paintZone(c, beard, RAMP.beard, i => 0.6 + 0.15 * Math.sin(U[i] * 2.2 + D[i] * 0.3), 0.45);
+    put(c, and(beard, R.mask((x, y, i) => Math.abs(Math.sin(U[i] * 2.2 + D[i] * 0.3)) < 0.15)), RAMP.beard[1]);
+    paintZone(c, hat, RAMP.robe, i => light(i) + 0.1, 0.55);
+    const band = and(hat, R.mask((x, y, i) => D[i] > HC + 5 && D[i] < HC + 7.2)); paintZone(c, band, RAMP.gold, () => 0.6, 0.5);
+    const arm = or(sl, cuff);
+    paintZone(c, arm, RAMP.robe, i => 0.72 - 0.12 * T[i] - 0.25 * V[i], 0.55);
+    paintZone(c, cuff, RAMP.gold, i => 0.5 - 0.2 * V[i], 0.5);
+    put(c, and(or(robe, beard), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, hand, RAMP.skin, () => 0.6, 0.45);
+    const fig = and(m, not(face), not(hand), not(slB), not(hB), not(staff), not(glass), not(beard));
+    R.rims(c, g, m, fig, { topTo: F.gx + 4 });
+    const ek = p.eyes * (1 - p.fade);
+    F.eyes.forEach(([ex, ey], k) => { const i = idx(ex, ey); if (i < 0 || lab[i] !== L_.FACE) return; putPx(c, ex, ey, ek > 0.05 ? TIME[3] : K.ink); putPx(c, ex - 1, ey, RAMP.beard[2]); if (ek > 0.02) addPx(g, ex, ey, LT, 0.9 * ek * (k ? 0.7 : 1)); });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, TIME[1], TIME[2], LT, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  /** A clock face of light: a ring with twelve ticks and two hands turning. */
+  function clockFace(c, g, x, y, r, k, t) {
+    if (k <= 0.02) return;
+    R.ring(c, g, x, y, r, k, r, { col: TIME[3], light: LT, gain: 0.7 });
+    for (let h = 0; h < 12; h++) { const a = h / 12 * 6.28; putPx(c, x + Math.cos(a) * (r - 2), y + Math.sin(a) * (r - 2), TIME[4], k); }
+    for (const [len, sp] of [[r * 0.5, 1], [r * 0.8, 12]]) { const a = t * 6.28 * sp - 1.57; for (let s = 0; s < len; s += 0.5) { putPx(c, x + Math.cos(a) * s, y + Math.sin(a) * s, TIME[4], k); addPx(g, x + Math.cos(a) * s, y + Math.sin(a) * s, LT, 0.5 * k); } }
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
+  const WF = [3.2, 3.0, 4.0], WB = [3.0, 2.8, 3.6];
+  IDLE.fa = SL([[3, SH - 1], [6, SH - 8], [9, SH - 12], [12, SH - 13]], WF);
+  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 5], [-10, SH - 8], [-12, SH - 10]], WB);
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { bow: 1 + 0.6 * s, sway: 0.25 * Math.sin(a - 1), hat: 0.4 * Math.sin(a - 0.7), eyes: 1 + 0.2 * Math.sin(a * 3), time: 0.4 + 0.2 * Math.sin(a * 2), sand: frac(t),
+      fa: SL([[3, SH - 1], [6, SH - 8], [9, SH - 12 + 0.4 * s], [12, SH - 13 + 0.6 * s]], WF, 1, [0, -0.5 * Math.sin(a - 0.8)]), staff: [-12, 30, -2 + 0.6 * s, 0] });
+  }
+  const POSES = {
+    // test pose: Ralentizar, it holds out its palm and a clock face of light turns in front of it, slowing the hero
+    attack: [{ x: -1, bow: 3, sway: -0.5, hat: 1, eyes: 1.8, time: 1, sand: 0.3, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 1]], [3.1, 2.7, 3.6], 0.5, [-1.5, 1]), staff: [-11, 31, 4, 0] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { clockFace(c, g, F.hand[0] - 12, F.hand[1], 9, 1, t); R.star4(c, g, F.hourglass[0], F.hourglass[1], 4, TX); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { slow_time: 'attack', paradox: 'paradox', future_strike: 'future', rewind: 'rewind', time_loop: 'rewind', vengeance: 'cast' }, boss: true, elite: true },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.hand }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: apoyado en su báculo; la arena cae dentro del reloj de arena, la barba y la túnica se mecen y las estrellas de la túnica brillan.'],
+      attack: ['Ralentizar (pose de prueba)', 'Tiende la palma y delante gira una esfera de reloj hecha de luz que frena al héroe.'] },
+    extra: { TESTS: [['ralentizar', 'attack', 0]], SHADOW_RX: 16 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

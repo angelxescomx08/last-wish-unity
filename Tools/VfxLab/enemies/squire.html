@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="draft" content="pose de prueba: falta la hoja completa">
+<title>Sprite del Escudero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #5a8ae0; }</style>
+<div class="page">
+  <header>
+    <h1>El <span>Escudero</span></h1>
+    <p class="lede">Esbirro de Last Wish dibujado con código, con el método de los héroes. En cada fotograma la figura entera —el yelmo de ala ancha, la cara joven, la túnica azul con su cinturón, las calzas y las botas, la lanza en el puño de atrás y el escudo redondo en el brazo de delante— es una sola silueta con un único contorno. Brazos y piernas son lomos con su grosor escrito en cada fotograma; la lanza y el escudo se calculan con la pose. Mira hacia el héroe. 12 fotogramas por segundo, celdas de 128×100 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+<script src="kit.js"></script>
+<script id="squire-art">
+/* El Escudero drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   far arm and leg, the near leg and boot, the blue tunic flaring to the knees, the head and the kettle helm with its wide
+   brim, the spear in the far fist (a shaft spine behind the body and a leaf blade computed with the pose), the near arm
+   and the round shield on it, held out in front of the body. One outline; nothing is tweened or rotated at play time. Two layers:
+   paint and light (the boss of the shield, the blade). 128x100 cells, it stands on the shadow line (row 96) facing left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 128, CH = 100, GROUND = 96, ROOT_X = 84, Z = 1.08;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+  const RAMP = { skin: ramp(['#3a1e1a', '#6a3a30', '#9a5e4a', '#c4846a', '#e2aa8c', '#f4ccb0']), tunic: ramp(['#08122c', '#10204a', '#1a3474', '#284ea0', '#3e6cc4', '#6a90dc']),
+    hose: ramp(['#14161c', '#262a34', '#3c424e', '#586070', '#7c8696']), leather: ramp(['#1c1008', '#34200f', '#523418', '#704a24', '#8e6234']),
+    iron: ramp(['#14161c', '#262a34', '#3c424e', '#586070', '#7c8696', '#a8b2c2', '#d0d8e4']), wood: ramp(['#1c120a', '#30200f', '#4a3218', '#664624', '#7e5a30']) };
+  const ICE = ramp(['#06243a', '#0e5a86', '#2fa8e0', '#8fe6ff', '#e8fcff']), LI = [0.3, 0.75, 1.0];
+  const FX = { core: K.white, col: ICE[3], edge: ICE[2], light: LI };
+  const L_ = {}; ['EMPTY', 'ARM_B', 'LEG_B', 'LEG', 'BOOT', 'TUNIC', 'FACE', 'HELM', 'SHIELD', 'ARM', 'HAND', 'SHAFT', 'BLADE'].forEach((k, i) => { L_[k] = i; });
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y; lean (deg); hd [da, db]; hem: the tunic's hem swings back (+); fa / ba: elbow e and hand f [u, d] from the
+  // shoulder; spear: [angle (deg, screen, from the fist to the blade), slide (how far forward the grip is)]; legs [near,
+  // far]: [step, knee]; eyes; flash, fade.
+  const IDLE = { x: 0, y: 0, lean: 4, hd: [0, 0], hem: 0, fa: { e: [4, 8], f: [7, 10] }, ba: { e: [3, 9], f: [9, 12] }, spear: [182, 0], legs: [[5, 2], [-5, 0]], eyes: 1, flash: 0, fade: 0 };
+  const HIP = 20, SH = 37, HC = 44, FWD = 24, BACK = 14;
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { const bb = b - HIP; return [gx - (a * cs + bb * sn) * Z, gy - (HIP + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - HIP; return [du * cs - dd * sn, HIP + du * sn + dd * cs]; };
+    const empty = i => lab[i] === 0, above = i => ((i / CW) | 0) < GROUND - 1;
+    const blob = (L, c0, rx, ry, free) => { for (let y = Math.floor(c0[1] - ry - 1); y <= c0[1] + ry + 1; y++) for (let x = Math.floor(c0[0] - rx - 1); x <= c0[0] + rx + 1; x++) { const i = idx(x, y); if (i >= 0 && y < GROUND && ((x + 0.5 - c0[0]) / rx) ** 2 + ((y + 0.5 - c0[1]) / ry) ** 2 <= 1 && (!free || free(i))) lab[i] = L; } };
+    const arm = (a, near) => {
+      const sh = toPx(near ? 4.5 : -4.5, SH - 3), el = [sh[0] - a.e[0] * Z, sh[1] + a.e[1] * Z], fi = [sh[0] - a.f[0] * Z, sh[1] + a.f[1] * Z];
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, R.spine([sh, [lerp(sh[0], el[0], 0.8), lerp(sh[1], el[1], 0.8)], [lerp(el[0], fi[0], 0.3), lerp(el[1], fi[1], 0.3)], fi], t => lerp(2.8, 2.4, t) * Z, 36), near ? null : empty, { T, V });
+      blob(near ? L_.HAND : L_.ARM_B, fi, 2.2 * Z, 2.1 * Z, near ? null : empty);
+      return fi;
+    };
+    const bh = arm(p.ba, false);
+    const leg = ([step, knee], near) => {
+      const hip = toPx(near ? 2.8 : -2.8, HIP - 2), foot = [gx - step * Z, GROUND - 2 * Z], kn = [lerp(hip[0], foot[0], 0.5) - knee * Z, lerp(hip[1], foot[1], 0.5)];
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, R.spine([hip, kn, kn, foot], t => (t < 0.5 ? 3 : 2.6) * Z, 36), near ? null : empty, { T, V });
+      R.fillSpine(lab, near ? L_.BOOT : L_.LEG_B, R.spine([[lerp(kn[0], foot[0], 0.4), lerp(kn[1], foot[1], 0.4)], [lerp(kn[0], foot[0], 0.6), lerp(kn[1], foot[1], 0.6)], [lerp(kn[0], foot[0], 0.8), lerp(kn[1], foot[1], 0.8)], foot], 3 * Z, 20), near ? null : empty);
+      R.stroke(lab, near ? L_.BOOT : L_.LEG_B, foot[0] + 2, foot[1] + 0.4, Math.PI, 0, 5.6 * Z, 2.2, 1.7, near ? null : empty);
+    };
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      if (b > HIP - 8 && b <= SH + 1) {
+        const k = clamp01((HIP + 2 - b) / 10), hw = 5.6 + 1.4 * Math.sin(Math.PI * clamp01((b - HIP) / (SH - HIP))) + 2.6 * k, ca = 0.4 - p.hem * 2.2 * k;
+        if (Math.abs(a - ca) <= hw && b > HIP - 8 + 0.9 * Math.abs(Math.sin(a * 1.2))) L = L_.TUNIC;
+      }
+      if (b > SH - 1 && b < HC - 2 && Math.abs(a - 1) <= 2.6) L = L_.FACE;   // the neck
+      const ha = a - 1.4 - p.hd[0], hb = b - HC + p.hd[1];
+      if ((ha / 4.4) ** 2 + (hb / 4.8) ** 2 <= 1) L = L_.FACE;
+      // the kettle helm: a dome over the head and a wide brim all round, tipped a little forward
+      if ((ha / 4.8) ** 2 + ((hb - 1.4) / 4.4) ** 2 <= 1 && hb > 1.4) L = L_.HELM;
+      if (Math.abs(hb - 1.2 + ha * 0.08) <= 0.85 && Math.abs(ha - 0.2) <= 7.4) L = L_.HELM;
+      if (Math.abs(ha) <= 0.5 && hb > 5.4 && hb < 6.8) L = L_.HELM;   // the knob on top
+      lab[i] = L;
+    }
+    // the spear in the far fist: an ash shaft behind the body, a leaf blade at its front
+    const sa = rad(p.spear[0]), ux = Math.cos(sa), uy = Math.sin(sa), sl = p.spear[1] || 0, sp = s => [bh[0] + ux * (s + sl) * Z, bh[1] + uy * (s + sl) * Z];
+    R.fillSpine(lab, L_.SHAFT, R.spine([sp(-BACK), sp(-BACK / 3), sp(FWD / 2), sp(FWD)], 0.85 * Z, 60), i => (lab[i] === 0 || lab[i] === L_.ARM_B) && above(i), { T });
+    const tip = sp(FWD);
+    R.stroke(lab, L_.BLADE, tip[0], tip[1], sa, 0, 6.5 * Z, 1.9, 0.4, i => lab[i] === 0 && above(i));
+    // the round shield on the near arm, held out in front of the body (the fist is behind it)
+    const hand = arm(p.fa, true), sc = [hand[0] - 1.2 * Z, hand[1] - 0.5 * Z];
+    for (let y = Math.floor(sc[1] - 10 * Z); y <= sc[1] + 10 * Z; y++) for (let x = Math.floor(sc[0] - 10 * Z); x <= sc[0] + 10 * Z; x++) {
+      const i = idx(x, y); if (i < 0 || y >= GROUND - 1) continue;
+      const qx = (x + 0.5 - sc[0]) / Z, qy = (y + 0.5 - sc[1]) / Z;
+      if ((qx / 6.4) ** 2 + (qy / 8.2) ** 2 <= 1 && lab[i] !== L_.FACE && lab[i] !== L_.HELM && lab[i] !== L_.BLADE) { lab[i] = L_.SHIELD; T[i] = qx; V[i] = qy; }
+    }
+    const lost = R.keep(lab, toPx(0, HIP + 8));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
+    const face = toPx(4 + p.hd[0], HC - 0.2 - p.hd[1]);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, hand, shield: sc, tip: sp(FWD + 6.5), face, chest: toPx(2, SH - 7), body: toPx(0, HIP + 7) };
+  }
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const back = z(L_.ARM_B, L_.LEG_B), leg = z(L_.LEG), boot = z(L_.BOOT), tunic = z(L_.TUNIC), face = z(L_.FACE), helm = z(L_.HELM), shield = z(L_.SHIELD), arm = z(L_.ARM), hand = z(L_.HAND), shaft = z(L_.SHAFT), blade = z(L_.BLADE);
+    const lit = i => 0.56 + 0.035 * DA[i] + 0.006 * (DB[i] - 28);
+    paintZone(c, back, RAMP.tunic, () => 0.25, 0.5); put(c, and(back, R.mask((x, y, i) => DB[i] < HIP - 7)), RAMP.hose[1]);
+    paintZone(c, leg, RAMP.hose, i => 0.6 - 0.3 * V[i], 0.55); paintZone(c, boot, RAMP.leather, () => 0.45, 0.45);
+    paintZone(c, tunic, RAMP.tunic, i => lit(i) + 0.08 * Math.cos(DA[i] * 0.5) + (Math.abs(Math.sin(DA[i] * 0.9 + 0.5)) < 0.2 && DB[i] < HIP ? -0.12 : 0), 0.5);
+    put(c, and(tunic, R.mask((x, y, i) => Math.abs(DB[i] - HIP - 0.5) < 0.7)), RAMP.leather[3]);   // the belt
+    put(c, and(tunic, R.mask((x, y, i) => DB[i] < HIP - 6.4 + 0.9 * Math.abs(Math.sin(DA[i] * 1.2)))), RAMP.tunic[5]);   // the hem
+    paintZone(c, face, RAMP.skin, i => 0.68 + 0.04 * (DA[i] - 1), 0.45);
+    paintZone(c, helm, RAMP.iron, i => lit(i) + 0.14, 0.5); put(c, and(helm, not(up(helm))), RAMP.iron[6]);
+    put(c, and(helm, R.mask((x, y, i) => DB[i] < HC + 0.6 - p.hd[1])), RAMP.iron[2]);   // the brim's underside
+    // the round shield: blue boards, an iron rim and a bright boss
+    paintZone(c, shield, RAMP.wood, i => 0.7 - 0.03 * V[i] - 0.03 * T[i] - (Math.abs(frac(T[i] / 2.6) - 0.5) < 0.1 ? 0.25 : 0), 0.5);
+    put(c, and(shield, R.mask((x, y, i) => Math.hypot(T[i] / 6.4, V[i] / 8.2) > 0.56 && Math.hypot(T[i] / 6.4, V[i] / 8.2) < 0.74)), RAMP.tunic[3]);   // a blue ring painted on it
+    put(c, and(shield, dilate(not(shield))), RAMP.iron[4]);
+    const boss = and(shield, R.mask((x, y) => Math.hypot((x - F.shield[0]) / Z, (y - F.shield[1]) / Z * 0.8) < 2.2)); put(c, boss, RAMP.iron[6]);
+    paintZone(c, arm, RAMP.tunic, i => 0.66 - 0.3 * V[i], 0.55); paintZone(c, hand, RAMP.leather, () => 0.55, 0.5);
+    put(c, and(tunic, or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, shaft, RAMP.wood, i => 0.7 - 0.2 * T[i], 0.5);
+    paintZone(c, blade, RAMP.iron, () => 0.85, 0.4);
+    R.rims(c, g, m, and(m, not(back), not(shaft)), { topTo: F.gx + 4 });
+    const ek = p.eyes * (1 - p.fade), [fx, fy] = F.face;
+    for (const dx of [0, -2.6]) { const i = idx(fx + dx, fy); if (i >= 0 && lab[i] === L_.FACE) putPx(c, fx + dx, fy, K.ink); }
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, ICE[1], ICE[2], LI, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (e, f) => ({ e, f });
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    return withP(IDLE, { y: Math.round(0.5 - 0.5 * s), lean: 4 + 0.8 * s, hd: [0, 0.3 * s], hem: 0.3 * Math.sin(a - 1), fa: A([4, 8], [7, 10 - 0.3 * s]), ba: A([3, 9], [9, 12 - 0.4 * s]), spear: [182 + 1.2 * s, 0] });
+  }
+  const POSES = {
+    // test pose: Estocada de Lanza, a lunge that drives the spear at the hero at full reach
+    attack: [{ x: -6, y: 1, lean: 14, hd: [0, 0.5], hem: 0.8, eyes: 1.4, fa: A([3, 8], [5, 9]), ba: A([6, 5], [16, 6]), spear: [181, 4], legs: [[12, 3], [-8, 0]] }]
+  };
+  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') { R.star4(c, g, F.tip[0] - 2, F.tip[1], 6, FX); R.speedLines(c, g, F.tip[0] + 10, F.tip[1], -1, 0, 1, 13, { cols: [ICE[3], K.steel3], light: LI, count: 4, spread: 6 }); }
+  }
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: {}, META: { moves: { spear_thrust: 'attack', shield_up: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.face, body: F.body, claw: F.tip }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: en guardia tras el escudo redondo con la lanza apuntando al héroe; la túnica se mece.'],
+      attack: ['Estocada de Lanza (pose de prueba)', 'Se lanza a fondo y clava la lanza hacia el héroe con el brazo estirado.'] },
+    extra: { TESTS: [['estocada', 'attack', 0]], SHADOW_RX: 11 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>
