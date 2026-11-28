@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite del Diablillo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #f5973a; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>Diablillo</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con cÃ³digo, con el mÃ©todo de los hÃ©roes. En cada fotograma la figura entera â€”la cabeza grande con sus cuernos y su sonrisa, el cuerpo, los brazos con sus garras, las piernas, la cola con su punta de pala y las dos alasâ€” es una sola silueta con un Ãºnico contorno. Los brazos, las piernas y la cola se escriben en cada fotograma como lomos curvos con sus anchos, y cada ala con su muÃ±eca y sus dedos. Mira hacia el hÃ©roe. 12 fotogramas por segundo, celdas de 144Ã—100 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="imp-art">
+/* El Diablillo drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   far wing and the far arm behind, the tail (a curved spine whose S and spade tip are written for the frame), the legs,
+   the body and its belly, the big head with its horns, the pointed ear, the grin with its fangs, the near arm in front and
+   the near wing. Arms, legs and tail are spines with widths written per frame (anticipation, smear, follow-through), the
+   wings each with a wrist and two fingers and the membrane between them. One outline; nothing is tweened or rotated at play
+   time. Two layers: paint and light (the fire in its hands, the fireball and the eyes). 144x100 cells, the shadow line on
+   row 96; it hovers and faces left (towards the hero): cyan rim in front, violet behind. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 144, CH = 100, GROUND = 96, ROOT_X = 90, Z = 1.25;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  const RAMP = {
+    skin: ramp(['#1c070c', '#330c14', '#50131d', '#711b27', '#932631', '#b5393d']),
+    belly: ramp(['#4a1a1c', '#6a2a26', '#8c3e30', '#ad573c']),
+    horn: ramp(['#2a2024', '#4a3a38', '#6e5a50', '#9a8270', '#c8b296']),
+    memb: ramp(['#14060c', '#250a15', '#3a0f20', '#53182c', '#6e223a']),
+    bone: RAMPS.bone
+  };
+  const FIRE = RAMPS.fire;
+  const FX = { core: K.white, col: FIRE[4], edge: FIRE[3], light: LIGHT.ember };
+  const EYE = ramp(['#5a3a08', '#a87412', '#f2c230', '#fff07a', '#fffbe0']);
+  const LE = [1.0, 0.8, 0.25];
+
+  const L_ = {}; ['EMPTY', 'MEMB_B', 'BONE_B', 'ARM_B', 'TAIL', 'LEG_B', 'LEG', 'BODY', 'BELLY', 'EAR', 'HEAD', 'HORN', 'MOUTH', 'FANG', 'ARM', 'CLAW', 'MEMB', 'BONE'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y: where the body hovers; lean: the body tips its head towards the hero (degrees); hd: the head [towards the hero,
+  // down]; grin: 0 smirk .. 1 wide open laugh; eyes; brow: + angry; flash, fade.
+  // fa / ba: the near and far arm OF THIS FRAME: p, the spine's four points [u (towards the hero), d (down)] in body units
+  // from the shoulder; claws: each finger [angle (screen degrees, 0 towards the hero, 90 down), hook, length].
+  // legs: [near, far], each the spine's points [u, d] from the hip. tail: the spine's points [u, d] from the rump, spade:
+  // the tip's angle. wn / wf: the wings (as the bat's: s, e, w, fingers [angle, length, hook], bil). flame: fire in the hands.
+  const IDLE = { x: 0, y: 0, lean: 0, hd: [0, 0], grin: 0.2, eyes: 1, brow: 0.4, flash: 0, fade: 0, flame: [1, 1] };
+  const BODY_Y = 50;
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const bx = ROOT_X + p.x, by = BODY_Y + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => [bx - (a * cs + b * sn) * Z, by - (-a * sn + b * cs) * Z];
+    const local = (x, y) => { const du = (bx - x) / Z, dd = (by - y) / Z; return [du * cs - dd * sn, du * sn + dd * cs]; };
+    const rel = (o, [u, d]) => [o[0] - u * Z, o[1] + d * Z];
+    const empty = i => lab[i] === 0;
+    // the wings, out of its back (bat wings: a wrist and two fingers written per frame, the membrane between)
+    const wing = (w, near) => {
+      const sh = toPx(-2.5, 5.5), fs = near ? 1 : 0.8;
+      const S = o => [sh[0] + (o[0] - w.s[0]) * fs * Z, sh[1] + (o[1] - w.s[1]) * Z];   // outward = away from the hero (+x)
+      const arm = [w.s, [lerp(w.s[0], w.e[0], 0.75), lerp(w.s[1], w.e[1], 0.75)], [lerp(w.e[0], w.w[0], 0.3), lerp(w.e[1], w.w[1], 0.3)], w.w].map(S);
+      const fingers = w.f.map(([a, l, h]) => { const pts = []; let ox = w.w[0], oy = w.w[1]; for (let s = 0; s <= l; s += 0.4) { const v = s / l, an = rad(a) + h * 2 * Math.pow(v, 1.4); pts.push(S([ox, oy])); ox += Math.cos(an) * 0.4; oy += Math.sin(an) * 0.4; } return pts; });
+      const wr = S(w.w), tips = fingers.map(f => f[f.length - 1]), hip = toPx(-3, -2);
+      const scal = (A, Bp, depth) => { const mx = (A[0] + Bp[0]) / 2, my = (A[1] + Bp[1]) / 2, cx = mx + (wr[0] - mx) * depth, cy = my + (wr[1] - my) * depth, o = []; for (let k = 1; k <= 10; k++) { const t = k / 10, s = 1 - t; o.push([s * s * A[0] + 2 * s * t * cx + t * t * Bp[0], s * s * A[1] + 2 * s * t * cy + t * t * Bp[1]]); } return o; };
+      const armS = R.spine(arm, t => (1.5 - 0.6 * t) * Z * fs, 24);
+      const poly = [sh, ...armS.map(s => [s.x, s.y]), ...fingers[0]];
+      for (let j = 0; j < tips.length - 1; j++) poly.push(...scal(tips[j], tips[j + 1], w.bil * 0.5));
+      poly.push(...scal(tips[tips.length - 1], hip, w.bil * 0.35));
+      const LM = near ? L_.MEMB : L_.MEMB_B, LBn = near ? L_.BONE : L_.BONE_B;
+      const fr = near ? (i => lab[i] === 0 || lab[i] === L_.MEMB_B || lab[i] === L_.BONE_B || lab[i] === L_.TAIL) : empty;
+      R.fillRegion(lab, LM, poly, fr, (i, x, y) => { T[i] = Math.hypot(x - wr[0], y - wr[1]) / (w.f[0][1] * Z); });
+      const fb = i => fr(i) || lab[i] === LM;
+      fingers.forEach(pts => R.fillSpine(lab, LBn, pts.map((q, k) => ({ x: q[0], y: q[1], r: 0.62, t: k / pts.length, tx: 0, ty: 0, nx: 0, ny: 1 })), fb, { T }));
+      R.fillSpine(lab, LBn, armS, fb, { T });
+      R.stroke(lab, LBn, wr[0], wr[1], -Math.PI / 2 - 0.4, -0.8, 2.4 * Z, 0.7, 0.45, fb, T);
+    };
+    const limb = (L, o, pts, w0, w1, free) => { const P = pts.map(q => rel(o, q)); const S = R.spine(P, t => lerp(w0, w1, t) * Z, 30); R.fillSpine(lab, L, S, free, { T, V }); return S; };
+    const clawsAt = (S, claws, free) => {
+      const e = S[S.length - 1];
+      claws.forEach(([deg, hook, len], j) => R.stroke(lab, L_.CLAW, e.x, e.y, Math.PI - rad(deg), hook, len * Z, 0.7, 0.4, free, T));
+      return [e.x, e.y];
+    };
+    wing(p.wf, false);
+    const sh = toPx(3.5, 4.2), shB = toPx(-2.5, 4.4), hip = toPx(1, -5), hipB = toPx(-2, -5.2), rump = toPx(-3.5, -4.5);
+    const farArm = limb(L_.ARM_B, shB, p.ba.p, 1.7, 1.2, empty);
+    const handB = clawsAt(farArm, p.ba.claws, empty);
+    limb(L_.TAIL, rump, p.tail, 1.3, 0.7, empty);
+    // the spade at the tail's tip: a small arrowhead
+    const tS = p.tail.map(q => rel(rump, q)), tip = tS[3], tdir = Math.atan2(tS[3][1] - tS[2][1], tS[3][0] - tS[2][0]) + rad(p.spade || 0);
+    for (let yy = Math.floor(tip[1] - 6); yy <= tip[1] + 6; yy++) for (let xx = Math.floor(tip[0] - 6); xx <= tip[0] + 6; xx++) {
+      const i = idx(xx, yy); if (i < 0 || !empty(i)) continue;
+      const qx = xx + 0.5 - tip[0], qy = yy + 0.5 - tip[1], a = (qx * Math.cos(tdir) + qy * Math.sin(tdir)) / Z, b = (-qx * Math.sin(tdir) + qy * Math.cos(tdir)) / Z;
+      if (a > -0.6 && a < 4.2 && Math.abs(b) < (a < 1.4 ? 0.4 + a * 1.2 : 2.1 - (a - 1.4) * 0.78)) { lab[i] = L_.TAIL; T[i] = 1; }
+    }
+    limb(L_.LEG_B, hipB, p.legs[1], 1.9, 1.1, empty);
+    const legN = limb(L_.LEG, hip, p.legs[0], 2.1, 1.2, i => lab[i] === 0 || lab[i] === L_.LEG_B || lab[i] === L_.TAIL);
+    for (const S of [legN]) { const e = S[S.length - 1]; R.stroke(lab, L_.CLAW, e.x, e.y, Math.atan2(S[S.length - 1].y - S[S.length - 4].y, S[S.length - 1].x - S[S.length - 4].x) - 0.5, 0.6, 2.2 * Z, 0.75, 0.45, empty, T); }
+    // body, belly, head, ear, horns, mouth
+    const hx0 = 1.5 + p.hd[0], hy0 = 12 - p.hd[1];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = lab[i];
+      if ((a / 5.4) ** 2 + ((b - 0.5) / 7.2) ** 2 <= 1) L = ((a - 1.8) / 3.0) ** 2 + ((b + 0.5) / 5.0) ** 2 <= 1 ? L_.BELLY : L_.BODY;
+      const ha = a - hx0, hb = b - hy0;
+      if ((ha / 8.2) ** 2 + ((hb - (hb < 0 ? 0 : 0)) / (hb < 0 ? 7.4 : 7.8)) ** 2 <= 1) L = L_.HEAD;
+      // the grin: a wide crescent under the nose towards the hero, deeper when it laughs
+      const ga = ha - 3.6, gb = hb + 3.0, gw = 4.4 + 0.6 * p.grin, gh = 0.7 + 1.8 * p.grin;
+      if (L === L_.HEAD && Math.abs(ga) < gw && gb < 0.4 + 0.22 * ga * ga / gw && gb > 0.4 + 0.22 * ga * ga / gw - gh * (1 - (ga / gw) ** 2) - 0.7) L = L_.MOUTH;
+      lab[i] = L;
+    }
+    const H = (a, b) => toPx(hx0 + a, hy0 + b);
+    // the ear: long and pointed, out of the side of the head, swept back (it twitches with the pose)
+    R.fillSpine(lab, L_.EAR, R.spine([H(-6, 0.5), H(-9.5, 1.2), H(-12.5, 2.4 + (p.ear || 0)), H(-15.5, 4 + 1.5 * (p.ear || 0))], t => Math.max(0.62, 2.8 * (1 - t) * Z), 24), i => lab[i] !== L_.HEAD && lab[i] !== L_.HORN, { T });
+    // fangs: two little points down from the grin's upper edge
+    for (const fa of [6.0, 2.2]) { const [qx, qy] = H(fa, -2.4 - 0.06 * (fa - 3.6) ** 2); R.stroke(lab, L_.FANG, qx, qy, Math.atan2(cs, sn), 0, (1.2 + 0.5 * p.grin) * Z, 0.55, 0.4, i => lab[i] === L_.MOUTH, T); }
+    // horns: curved strokes out of the brow that sweep back and up
+    [[4.5, 6.2, 1, 7.5, 2.6], [-1.0, 7.0, 0.82, 6.6, 2.2]].forEach(([a0, b0, s, len, w0], j) => {
+      const P = [H(a0, b0), H(a0 - 1.5 * s, b0 + 3.5 * s), H(a0 - 4.5 * s, b0 + 5.5 * s), H(a0 - len * s, b0 + 6.0 * s)];
+      R.fillSpine(lab, L_.HORN, R.spine(P, t => Math.max(0.62, w0 * (1 - t) ** 0.9 * Z * s), 30), j === 0 ? null : (i => lab[i] !== L_.HEAD), { T });
+    });
+    // the near arm in front, its claws round the flame in its palm
+    const nearArm = limb(L_.ARM, sh, p.fa.p, 1.9, 1.3, i => lab[i] !== L_.MOUTH && lab[i] !== L_.FANG);
+    const hand = clawsAt(nearArm, p.fa.claws, i => lab[i] !== L_.MOUTH);
+    wing(p.wn, true);
+    const lost = R.keep(lab, toPx(0, 0));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 32 - 3 : -99);
+    return { p, lab, lab0, T, V, DA, DB, bx, by, toPx, H, hx0, hy0, lost, hand, handB, eyes: [H(4.0, 1.6), H(-0.6, 1.8)], mouth: H(4.5, -3.2),
+      chest: toPx(0.5, 2), body: toPx(0, 2) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const sph = (i, ca, cb, r) => { const na = (DA[i] - ca) / r, nb_ = (DB[i] - cb) / r, nz = Math.sqrt(Math.max(0.05, 1 - na * na - nb_ * nb_)); return 0.5 + 0.5 * (na * 0.5 + nb_ * 0.62 + nz * 0.45); };
+    const mB = z(L_.MEMB_B), bB = z(L_.BONE_B), armB = z(L_.ARM_B), tail = z(L_.TAIL), legB = z(L_.LEG_B), leg = z(L_.LEG), body = z(L_.BODY), belly = z(L_.BELLY);
+    const ear = z(L_.EAR), head = z(L_.HEAD), horn = z(L_.HORN), mouth = z(L_.MOUTH), fang = z(L_.FANG), arm = z(L_.ARM), claw = z(L_.CLAW), mem = z(L_.MEMB), bone = z(L_.BONE);
+    paintZone(c, mB, RAMP.memb, i => 0.3 - 0.15 * T[i], 0.5); paintZone(c, bB, RAMP.skin, () => 0.3, 0.4);
+    paintZone(c, armB, RAMP.skin, i => 0.25 - 0.1 * V[i], 0.5);
+    paintZone(c, tail, RAMP.skin, i => 0.48 - 0.25 * V[i] + 0.1 * T[i], 0.5);
+    paintZone(c, legB, RAMP.skin, i => 0.22, 0.5);
+    paintZone(c, leg, RAMP.skin, i => 0.6 - 0.3 * V[i] - 0.15 * T[i], 0.5);
+    paintZone(c, body, RAMP.skin, i => sph(i, 0, 0.5, 7.5) - 0.05, 0.55);
+    paintZone(c, belly, RAMP.belly, i => sph(i, 1.8, 0, 6) - 0.1 + (Math.abs(frac((DB[i] + 0.5) / 2.2) - 0.5) < 0.12 ? -0.25 : 0), 0.5);
+    paintZone(c, ear, RAMP.skin, i => 0.5, 0.5);
+    put(c, and(ear, not(up(ear)), R.mask((x, y, i) => T[i] < 0.75)), RAMP.skin[3]);
+    paintZone(c, head, RAMP.skin, i => sph(i, F.hx0, F.hy0, 9.5) + 0.05, 0.55);
+    // the face: a heavy brow over the eyes (angrier with `brow`), the cheeks catching the light
+    put(c, and(head, R.mask((x, y, i) => { const ha = DA[i] - F.hx0, hb = DB[i] - F.hy0; return ha > -2.4 && ha < 7.6 && Math.abs(hb - 3.4 + p.brow * 0.12 * (ha - 2.5)) < 0.55; })), RAMP.skin[1]);
+    put(c, mouth, K.void1);
+    put(c, and(mouth, R.mask((x, y, i) => DB[i] - F.hy0 < -3.4 - p.grin)), RAMP.skin[2]);   // the tongue
+    put(c, fang, RAMP.bone[4]);
+    paintZone(c, horn, RAMP.horn, i => 0.3 + 0.6 * T[i], 0.5);
+    put(c, and(horn, not(up(horn)), R.mask((x, y, i) => T[i] > 0.3)), RAMP.horn[4]);
+    paintZone(c, arm, RAMP.skin, i => 0.72 - 0.3 * V[i] - 0.1 * T[i], 0.5);
+    put(c, and(or(body, belly, leg, head), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    paintZone(c, claw, RAMP.bone, i => 0.35 + 0.5 * T[i], 0.4);
+    paintZone(c, mem, RAMP.memb, i => 0.62 - 0.25 * T[i], 0.6);
+    paintZone(c, bone, RAMP.skin, i => 0.6 - 0.2 * T[i], 0.4);
+    put(c, and(mem, or(nb(bone, 0, -1))), RAMP.memb[1]);
+    const fig = and(m, not(mouth), not(fang), not(claw), not(mB), not(bB), not(armB), not(legB));
+    R.rims(c, g, m, fig, { topTo: F.bx + 6, topOnly: or(mem, bone, horn, tail) });
+    // eyes: big and yellow, slanted
+    const ek = p.eyes * (1 - p.fade);
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => {
+      const pts = k === 0 ? [[0, 0], [-1, 0], [1, 0], [0, -1], [-1, -1]] : [[0, 0], [1, 0], [0, -1]];
+      pts.forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.HEAD) return;
+        putPx(c, ex + dx, ey + dy, j === 0 ? EYE[4] : EYE[3]); addPx(g, ex + dx, ey + dy, LE, (j === 0 ? 1.0 : 0.55) * ek);
+      });
+      const [px, py] = [ex + (k === 0 ? -1 : 0), ey]; const i = idx(px, py); if (i >= 0 && lab[i] === L_.HEAD) putPx(c, px, py, K.void1);   // the pupil, looking at the hero
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, FIRE[1], FIRE[2], LIGHT.fire, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- effects
+  /** A little flame in a palm: tongues rising, each one's height and lean computed for the frame (no outline). */
+  function palmFire(c, g, x, y, t, k, seed = 1, wind = 0) {
+    if (k <= 0.02) return;
+    const heat = new Float32Array(N);
+    [[0, 5.5, 2, 0.2], [-1.4, 3.8, 3, 1.9], [1.3, 4.2, 2, 3.7]].forEach(([dx, h0, cyc, off]) => {
+      const fl = 0.75 + 0.25 * Math.sin(2 * Math.PI * t * cyc * 3 + off + seed), H = h0 * k * fl * Z, lean = (wind + 0.15 * Math.sin(2 * Math.PI * t * cyc + off)) * H;
+      for (let s = 0; s <= 1; s += 0.06) {
+        const w = (1.8 * Math.pow(1 - s, 0.8) + 0.35) * Z * Math.min(1, k + 0.3), cx = x + dx * Z + lean * s * s, cy = y - H * s;
+        for (let yy = Math.floor(cy - w); yy <= cy + w; yy++) for (let xx = Math.floor(cx - w); xx <= cx + w; xx++) {
+          const d = Math.hypot(xx + 0.5 - cx, yy + 0.5 - cy) / w; if (d > 1) continue; const i = idx(xx, yy); if (i < 0) continue;
+          heat[i] = Math.max(heat[i], (1 - s) * 0.9 * (1 - d * 0.7) + 0.12);
+        }
+      }
+    });
+    for (let i = 0; i < N; i++) if (heat[i] > 0.12) R.firePx(c, g, i % CW + 0.5, ((i / CW) | 0) + 0.5, Math.min(1, heat[i]), 1);
+  }
+  /** The fireball: a hot core with a ragged corona, flame tongues trailing behind it. */
+  function fireball(c, g, x, y, r, k, ux = -1) {
+    const heat = new Float32Array(N);
+    for (let yy = Math.floor(y - r * 3); yy <= y + r * 3; yy++) for (let xx = Math.floor(x - r * 4); xx <= x + r * 4; xx++) {
+      const i = idx(xx, yy); if (i < 0) continue;
+      const qx = xx + 0.5 - x, qy = yy + 0.5 - y, along = -(qx * ux), d = Math.hypot(qx, qy);
+      const tail = Math.abs(ux) > 0.5 && along > 0 ? clamp01(1 - along / (r * 3.2)) * clamp01(1 - Math.abs(qy) / (r * (0.9 - 0.2 * along / r / 3))) : 0;
+      const ball = clamp01(1.15 - d / r);
+      heat[i] = Math.max(ball, tail * 0.75 * (0.7 + 0.3 * vnoise(xx * 0.4, yy * 0.6))) * k;
+    }
+    for (let i = 0; i < N; i++) if (heat[i] > 0.1) R.firePx(c, g, i % CW + 0.5, ((i / CW) | 0) + 0.5, Math.min(1, heat[i]), 1.3);
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: the body's place and tip, the head, the grin and the brow, BOTH arms
+  // (the spine's four points and every claw's angle, hook and length), both legs, the tail's whole S and its spade, and
+  // both wings (wrist and fingers) are written for that frame; nothing is interpolated or rotated at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  const W = (s, e, w, f, bil) => ({ s, e, w, f, bil });
+  // its wingbeat: quick and small, six drawings (written: the wrist leads, the fingers trail)
+  const BEAT = [
+    W([0, 0], [4, -6], [7, -12], [[-95, 13, 0.16], [-45, 12, 0.1], [5, 9, 0.04]], 0.55),
+    W([0, 0], [5, -5], [9, -9], [[-70, 14, 0.14], [-22, 12, 0.08], [25, 9, 0.02]], 0.5),
+    W([0, 0], [6, -2], [10, -2], [[-35, 13, 0.2], [10, 11, 0.12], [55, 8, 0.04]], 0.55),
+    W([0, 0], [5, -2], [8, -3], [[0, 12, -0.18], [40, 10, -0.1], [80, 7, -0.04]], 0.7),
+    W([0, 0], [4, -5], [6, -8], [[-40, 12, -0.22], [5, 10, -0.12], [50, 8, -0.04]], 0.66),
+    W([0, 0], [3, -7], [5, -12], [[-110, 12, 0.1], [-60, 11, 0.06], [-10, 8, 0.02]], 0.6)
+  ];
+  const BOB = [-1, -2, -1, 0, 1, 0];
+  const far = w => W(w.s, w.e, w.w, w.f.map(([q, l, h]) => [q + 8, l * 0.95, h]), w.bil);
+  const wings = k => ({ wn: BEAT[k], wf: far(BEAT[k]) });
+  const CLAWS = [[-60, 0.5, 2.2], [-30, 0.6, 2.4], [0, 0.6, 2.0]];
+  const BACK = { p: [[0, 0], [-3, -1], [-5, -4.5], [-5.5, -8]], claws: [[200, 0.5, 2.0], [240, 0.5, 2.2]] };
+  const LEGS = [[[0, 0], [1.6, 3.5], [0.5, 6.5], [-0.8, 9]], [[0, 0], [1.2, 3], [-1, 5.5], [-2.5, 8]]];
+  const TAIL = [[0, 0], [-5, 2.5], [-8, -2.9], [-12.5, 2.5]];
+  const arm = (p, claws = CLAWS) => ({ p, claws });
+  /** The idle: it flaps its little wings four times per loop (six drawings each), bobs, swishes its tail in a slow S,
+      kicks its legs, juggles the fire in its hands and grins. */
+  function idlePose(t, f) {
+    const k = f % 6, a = 2 * Math.PI * t, s = Math.sin(a), s2 = Math.sin(2 * a);
+    return withP(IDLE, Object.assign({ y: BOB[k] + Math.round(1.2 * s), lean: 4,
+      fa: arm([[0, 0], [2.5, 3], [4.5, 4 + 0.5 * s2], [6.5, 3.2 + 0.5 * s2]]),
+      ba: { p: [[0, 0], [-3, -1], [-5, -4.5], [-5.5, -8 + 0.4 * s2]], claws: BACK.claws },
+      legs: [[[0, 0], [1.6, 3.5], [0.5 + 0.6 * s, 6.5], [-0.8 + 0.8 * s, 9]], [[0, 0], [1.2, 3], [-1 - 0.5 * s, 5.5], [-2.5 - 0.6 * s, 8]]],
+      tail: [[0, 0], [-5, 2.5 + 1.5 * s], [-8, -1 - 2 * Math.sin(a + 1.2)], [-12.5, 0.5 + 2.5 * Math.sin(a + 2.2)]], spade: 10 * Math.sin(a + 2.8),
+      grin: 0.25 + 0.15 * Math.max(0, s2), eyes: 1 + 0.1 * s2 }, wings(k)));
+  }
+  const P = (o, k) => Object.assign({ ba: BACK, legs: LEGS, tail: TAIL, spade: 0 }, typeof k === 'number' ? wings(k) : k, o);
+  const CLAWING = { flame: [0.45, 0.5] };   // while it rakes, the fire in its hands burns low
+  const POSES = {
+    // Zarpazos: it pulls back with a grin, darts at the hero and rakes it three times (near claw on frame 3, far claw on
+    // 5, near claw again on 7, each arm written through its wind-up, smear and follow-through), then laughs and flits back
+    attack: [
+      P({ x: 3, y: -2, lean: -8, grin: 0.6, brow: 1, eyes: 1.2, fa: arm([[0, 0], [0, -3], [-1, -6], [-2, -8]], [[-120, 0.4, 2.6], [-100, 0.4, 2.8], [-80, 0.4, 2.4]]),
+        ba: { p: [[0, 0], [-2, -2], [-4, -5], [-4, -8]], claws: BACK.claws }, legs: [[[0, 0], [2, 2.5], [2.5, 5], [1, 7]], [[0, 0], [1.5, 2], [1, 4.5], [-0.5, 6.5]]],
+        tail: [[0, 0], [-4, 3], [-8, 1], [-11, 5]], spade: 20 }, 5),
+      P({ x: -8, y: 2, lean: 18, grin: 0.8, brow: 1, eyes: 1.4, fa: arm([[0, 0], [1, -4], [1, -8], [0, -11]], [[-100, 0.5, 2.6], [-80, 0.5, 2.8], [-60, 0.5, 2.4]]),
+        legs: [[[0, 0], [-1.5, 3], [-4, 4.5], [-6.5, 5.5]], [[0, 0], [-2, 2.5], [-5, 3.5], [-7.5, 4]]], tail: [[0, 0], [-5, 2], [-10, 3], [-14, 1]], spade: -10 }, 1),
+      P({ x: -14, y: 4, lean: 22, grin: 0.9, brow: 1, eyes: 1.5, fa: arm([[0, 0], [4, -1], [8, 1], [11, 4]], [[10, -0.3, 2.8], [30, -0.3, 3.0], [50, -0.3, 2.6]]),
+        legs: [[[0, 0], [-2, 3], [-5, 4], [-8, 4.5]], [[0, 0], [-2.5, 2.5], [-6, 3], [-9, 3]]], tail: [[0, 0], [-5, 1], [-10, 1], [-15, -1]], spade: -20 }, 2),
+      P({ x: -16, y: 4, lean: 24, grin: 1, brow: 1, eyes: 1.7, fa: arm([[0, 0], [4, 2], [7, 6], [8, 9]], [[60, -0.4, 2.6], [80, -0.4, 2.8], [100, -0.4, 2.4]]),
+        legs: [[[0, 0], [-2, 3], [-5, 4.5], [-7.5, 6]], [[0, 0], [-2.5, 2.5], [-6, 3.5], [-8.5, 4]]], tail: [[0, 0], [-5, 2], [-9, 5], [-13, 4]], spade: 10 }, 3),
+      P({ x: -16, y: 3, lean: 20, grin: 0.8, brow: 1, eyes: 1.5, fa: arm([[0, 0], [1, 4], [0, 7], [-1, 9]], [[100, 0.3, 2.2], [120, 0.3, 2.4], [140, 0.3, 2.0]]),
+        ba: { p: [[0, 0], [1, -3], [2, -7], [2, -10]], claws: [[-100, 0.4, 2.4], [-80, 0.4, 2.6]] }, legs: [[[0, 0], [-1, 3.5], [-3, 6], [-5, 7.5]], [[0, 0], [-1.5, 3], [-4, 5], [-6.5, 6]]],
+        tail: [[0, 0], [-5, 3], [-8, 7], [-12, 8]], spade: 25 }, 4),
+      P({ x: -17, y: 4, lean: 26, grin: 1, brow: 1, eyes: 1.7, fa: arm([[0, 0], [0, 4], [-1.5, 7], [-3, 8]], [[110, 0.3, 2.2], [130, 0.3, 2.4], [150, 0.3, 2.0]]),
+        ba: { p: [[0, 0], [4, 0], [7, 3], [9, 6]], claws: [[40, -0.4, 2.6], [70, -0.4, 2.8]] }, legs: [[[0, 0], [-2, 3], [-5, 4.5], [-7.5, 5.5]], [[0, 0], [-2.5, 2.5], [-6, 3.5], [-9, 4]]],
+        tail: [[0, 0], [-5, 1.5], [-10, 1], [-14, -2]], spade: -15 }, 5),
+      P({ x: -16, y: 3, lean: 20, grin: 0.9, brow: 1, eyes: 1.5, fa: arm([[0, 0], [0, -4], [-1, -8], [-1, -11]], [[-110, 0.5, 2.6], [-90, 0.5, 2.8], [-70, 0.5, 2.4]]),
+        ba: { p: [[0, 0], [1, 3], [1, 6], [0, 9]], claws: [[90, 0.3, 2.2], [120, 0.3, 2.4]] }, legs: [[[0, 0], [-1, 3.5], [-3.5, 6], [-6, 7]], [[0, 0], [-1.5, 3], [-4.5, 5], [-7, 5.5]]],
+        tail: [[0, 0], [-5, 3], [-9, 6], [-13, 5]], spade: 15 }, 0),
+      P({ x: -18, y: 5, lean: 28, grin: 1, brow: 1.2, eyes: 1.8, fa: arm([[0, 0], [5, 1], [9, 4], [11, 8]], [[30, -0.4, 3.0], [55, -0.4, 3.2], [80, -0.4, 2.8]]),
+        ba: { p: [[0, 0], [0, 3], [-1, 6], [-2.5, 8]], claws: [[110, 0.3, 2.2], [140, 0.3, 2.4]] }, legs: [[[0, 0], [-2, 3], [-5.5, 4], [-8.5, 4.5]], [[0, 0], [-2.5, 2.5], [-6.5, 3], [-9.5, 3]]],
+        tail: [[0, 0], [-5, 1], [-10, 0], [-15, -3]], spade: -25 }, 2),
+      P({ x: -12, y: 2, lean: 12, grin: 1, brow: 0.6, eyes: 1.4, fa: arm([[0, 0], [3, 3], [5, 5], [6, 6]], [[40, 0.4, 2.4], [60, 0.4, 2.6], [80, 0.4, 2.2]]),
+        legs: [[[0, 0], [0, 3.5], [-1.5, 6.5], [-3, 8.5]], [[0, 0], [-0.5, 3], [-2.5, 5.5], [-4.5, 7]]], tail: [[0, 0], [-5, 2.5], [-9, 4], [-13, 2]], spade: 5 }, 3),
+      P({ x: -6, y: 0, lean: 6, grin: 0.8, eyes: 1.2, fa: arm([[0, 0], [2.5, 3], [4.5, 4.5], [6.5, 4]]), tail: [[0, 0], [-5, 3], [-8, 0], [-12, 3]], spade: 12 }, 4),
+      P({ x: -2, y: -1, lean: 4, grin: 0.5, eyes: 1.1, fa: arm([[0, 0], [2.5, 3], [4.5, 4.2], [6.5, 3.5]]), tail: [[0, 0], [-5, 2.8], [-8, -1.8], [-12.5, 1.5]], spade: 4 }, 5)
+    ],
+    // Bola de Fuego: it gathers the fire in its near hand, winds it back behind its shoulder (the fireball grows), hurls it
+    // with the arm flung out (frame 4), the fireball flies and bursts on the hero on frame 7; it cackles and settles
+    fireball: [
+      P({ x: 2, lean: -4, grin: 0.4, eyes: 1.2, flame: [1.4, 1], fa: arm([[0, 0], [-1, 2], [-2, 3], [-3, 2]], [[-150, 0.6, 2.0], [-120, 0.7, 2.2], [-90, 0.7, 1.8]]) }, 0),
+      P({ x: 3, lean: -8, grin: 0.5, eyes: 1.3, flame: [1.6, 1], fa: arm([[0, 0], [-3, 1], [-6, 0], [-8, -2]], [[-170, 0.6, 2.0], [-140, 0.7, 2.2], [-110, 0.7, 1.8]]),
+        tail: [[0, 0], [-4, 3], [-7, 0], [-10, 3]], spade: 15 }, 1),
+      P({ x: 4, y: -1, lean: -12, grin: 0.7, brow: 1, eyes: 1.4, flame: [1.8, 1], fa: arm([[0, 0], [-3, -2], [-6, -5], [-7, -8]], [[-160, 0.6, 2.0], [-130, 0.7, 2.2], [-100, 0.7, 1.8]]),
+        legs: [[[0, 0], [2.5, 3], [3, 6], [2, 8.5]], [[0, 0], [2, 2.5], [1.5, 5], [0, 7]]], tail: [[0, 0], [-4, 3.5], [-7, 1], [-10, 4]], spade: 20 }, 2),
+      P({ x: 0, y: 0, lean: 4, grin: 0.8, brow: 1, eyes: 1.5, flame: [1.8, 1], fa: arm([[0, 0], [1, -3], [3, -5], [5, -6]], [[-60, 0.4, 2.4], [-35, 0.4, 2.6], [-10, 0.4, 2.2]]) }, 3),
+      P({ x: -4, y: 1, lean: 16, grin: 0.9, brow: 1, eyes: 1.4, flame: [0, 0.6], fa: arm([[0, 0], [4, 0.5], [8, 0], [11, -1.2]], [[-40, 0.2, 2.6], [-10, 0.2, 2.8], [20, 0.2, 2.4]]),
+        legs: [[[0, 0], [-1, 3.5], [-3.5, 5.5], [-6, 7]], [[0, 0], [-1.5, 3], [-4.5, 4.5], [-7.5, 5.5]]], tail: [[0, 0], [-4, 3.5], [-9, 6], [-13, 4]], spade: -20 }, 4),
+      P({ x: -4, y: 1, lean: 14, grin: 1, brow: 1, eyes: 1.4, flame: [0, 0.6], fa: arm([[0, 0], [4, 2], [7, 4], [9, 6]], [[20, 0.3, 2.4], [45, 0.3, 2.6], [70, 0.3, 2.2]]),
+        legs: [[[0, 0], [-0.5, 3.5], [-2.5, 6], [-4.5, 7.5]], [[0, 0], [-1, 3], [-3.5, 5], [-6, 6]]], tail: [[0, 0], [-4, 3], [-9, 5], [-13, 6]], spade: 10 }, 5),
+      P({ x: -3, y: 0, lean: 10, grin: 1, eyes: 1.3, flame: [0.2, 0.7], fa: arm([[0, 0], [3, 3], [5, 5], [6, 6]], [[40, 0.4, 2.4], [60, 0.4, 2.6], [80, 0.4, 2.2]]) }, 0),
+      P({ x: -2, y: -1, lean: 4, grin: 1, eyes: 1.5, flame: [0.5, 0.8], fa: arm([[0, 0], [3, 3], [5, 4.5], [6.5, 4.5]]) }, 1),
+      P({ x: -1, y: -2, lean: -8, grin: 1, eyes: 1.3, flame: [0.7, 0.9], fa: arm([[0, 0], [2.5, 2], [4, 1], [5, -1]], [[-90, 0.5, 2.2], [-60, 0.6, 2.4], [-30, 0.6, 2.0]]),
+        tail: [[0, 0], [-5, 2], [-8, -3], [-12, 0]], spade: 20 }, 2),
+      P({ x: 0, y: -1, lean: 6, grin: 1, eyes: 1.2, flame: [0.85, 1], fa: arm([[0, 0], [2.5, 3], [4.5, 4], [6.5, 3]]) }, 3),
+      P({ x: 0, y: 0, lean: 4, grin: 0.5, eyes: 1.1, flame: [0.95, 1], fa: arm([[0, 0], [2.5, 3], [4.5, 4.2], [6.5, 3.2]]) }, 4)
+    ],
+    // Burla: it throws both fists up, the fire in its hands flaring, cackles with its head thrown back twice, points at
+    // the hero, and settles
+    cast: [
+      P({ y: 1, lean: -4, grin: 0.5, eyes: 1.2, fa: arm([[0, 0], [2, 1], [3.5, 0], [4.5, -2]]) }, 0),
+      P({ y: -2, lean: -2, grin: 0.8, eyes: 1.3, flame: [1.3, 1.3], fa: arm([[0, 0], [2, -4], [4, -8], [5.5, -12]], [[-110, 0.4, 2.4], [-90, 0.4, 2.6], [-70, 0.4, 2.2]]),
+        ba: { p: [[0, 0], [-2, -4], [-4, -8], [-5, -12]], claws: [[250, 0.4, 2.2], [270, 0.4, 2.4]] } }, 1),
+      P({ y: -4, lean: -4, grin: 1, eyes: 1.5, flame: [1.6, 1.6], fa: arm([[0, 0], [2, -4.5], [4, -9], [5, -13]], [[-110, 0.4, 2.4], [-90, 0.4, 2.6], [-70, 0.4, 2.2]]),
+        ba: { p: [[0, 0], [-2, -4.5], [-4, -9], [-5, -13]], claws: [[250, 0.4, 2.2], [270, 0.4, 2.4]] } }, 2),
+      P({ y: -3, lean: -12, hd: [-0.5, 0], grin: 1, eyes: 1.6, flame: [1.5, 1.5], fa: arm([[0, 0], [1.5, -4], [3, -8], [3.5, -12]], [[-120, 0.4, 2.4], [-100, 0.4, 2.6], [-80, 0.4, 2.2]]),
+        ba: { p: [[0, 0], [-2.5, -4], [-4.5, -8], [-5.5, -12]], claws: [[250, 0.4, 2.2], [270, 0.4, 2.4]] }, tail: [[0, 0], [-5, 1], [-8, -3], [-11, -1]], spade: 30 }, 3),
+      P({ y: -1, lean: 8, hd: [0.5, 0.5], grin: 1, eyes: 1.4, flame: [1.4, 1.4], fa: arm([[0, 0], [2.5, 2], [4, 3], [5, 3]]),
+        ba: { p: [[0, 0], [-2, 1], [-4, 0], [-5, -2]], claws: BACK.claws }, tail: [[0, 0], [-5, 3], [-9, 2], [-12, 5]], spade: -10 }, 4),
+      P({ y: -3, lean: -12, hd: [-0.5, 0], grin: 1, eyes: 1.6, flame: [1.5, 1.5], fa: arm([[0, 0], [1.5, -4], [3, -8], [3.5, -12]], [[-120, 0.4, 2.4], [-100, 0.4, 2.6], [-80, 0.4, 2.2]]),
+        ba: { p: [[0, 0], [-2.5, -4], [-4.5, -8], [-5.5, -12]], claws: [[250, 0.4, 2.2], [270, 0.4, 2.4]] }, tail: [[0, 0], [-5, 1], [-8, -3], [-11, -1]], spade: 30 }, 5),
+      P({ y: -1, lean: 8, hd: [0.5, 0.5], grin: 1, eyes: 1.4, flame: [1.4, 1.4], fa: arm([[0, 0], [2.5, 2], [4, 3], [5, 3]]),
+        ba: { p: [[0, 0], [-2, 1], [-4, 0], [-5, -2]], claws: BACK.claws }, tail: [[0, 0], [-5, 3], [-9, 2], [-12, 5]], spade: -10 }, 0),
+      P({ y: -2, lean: 6, grin: 0.8, brow: 1.2, eyes: 1.4, flame: [0.8, 1.4], fa: arm([[0, 0], [4, 0], [8, -1], [11, -2]], [[-10, 0, 3.2], [60, 0.9, 1.6], [80, 0.9, 1.4]]) }, 1),
+      P({ y: -1, lean: 6, grin: 0.7, brow: 1.2, eyes: 1.3, flame: [0.9, 1.3], fa: arm([[0, 0], [4, 0], [8, -1], [11, -2]], [[-12, 0, 3.2], [60, 0.9, 1.6], [80, 0.9, 1.4]]) }, 2),
+      P({ y: 0, lean: 5, grin: 0.5, eyes: 1.2, flame: [1, 1.1], fa: arm([[0, 0], [3, 2], [5, 3], [6.5, 3]]) }, 3),
+      P({ y: 0, lean: 4, grin: 0.35, eyes: 1.1, fa: arm([[0, 0], [2.5, 3], [4.5, 4], [6.5, 3.2]]) }, 4)
+    ],
+    // struck: knocked back, arms and legs flung forward, the tail whips, the wings crumple; it rights itself
+    hurt: [
+      P({ x: 5, y: -1, lean: -18, flash: 0.85, grin: 0.6, brow: -0.6, eyes: 1.3, fa: arm([[0, 0], [3, -1], [5, -3], [7, -4]], [[-40, 0.3, 2.2], [-20, 0.3, 2.4], [0, 0.3, 2]]),
+        legs: [[[0, 0], [2.5, 2.5], [4.5, 4.5], [6, 6]], [[0, 0], [2, 2], [3.5, 4], [5, 5.5]]], tail: [[0, 0], [-4, 0], [-8, -3], [-11, -6]], spade: 30 },
+        { wn: W([0, 0], [3, -3], [5, -4], [[-30, 11, 0.4], [10, 9, 0.3], [50, 7, 0.1]], 0.8), wf: W([0, 0], [3, -3], [5, -4], [[-20, 10, 0.4], [20, 8, 0.3], [60, 6, 0.1]], 0.8) }),
+      P({ x: 6, y: 1, lean: -20, flash: 0.4, grin: 0.5, brow: -0.6, eyes: 1.2, fa: arm([[0, 0], [3, 0], [5, -1.5], [7, -2.5]], [[-30, 0.3, 2.2], [-10, 0.3, 2.4], [10, 0.3, 2]]),
+        legs: [[[0, 0], [2.5, 3], [4.5, 5], [6, 7]], [[0, 0], [2, 2.5], [3.5, 4.5], [5, 6]]], tail: [[0, 0], [-4, 1], [-8, -1], [-12, -3]], spade: 20 },
+        { wn: W([0, 0], [3, -2], [5, -2], [[-10, 11, 0.5], [30, 9, 0.35], [70, 7, 0.1]], 0.85), wf: W([0, 0], [3, -2], [5, -2], [[0, 10, 0.5], [40, 8, 0.35], [80, 6, 0.1]], 0.85) }),
+      P({ x: 4, y: 1, lean: -10, flash: 0.12, grin: 0.3, eyes: 1.1, fa: arm([[0, 0], [2.5, 2], [4.5, 3], [6, 3]]), tail: [[0, 0], [-5, 2], [-8, 1], [-12, 3]], spade: 10 }, 1),
+      P({ x: 2, lean: -2, grin: 0.3, fa: arm([[0, 0], [2.5, 3], [4.5, 4], [6.5, 3]]), tail: [[0, 0], [-5, 3], [-8, -1], [-12.5, 1]], spade: 0 }, 3),
+      P({ x: 1, y: 0, lean: 2, grin: 0.25, fa: arm([[0, 0], [2.5, 3], [4.5, 4.2], [6.5, 3.2]]), tail: [[0, 0], [-5, 2.5], [-8, -2], [-12.5, 1.5]], spade: 5 }, 4),
+      P({ x: 0, y: -1, lean: 3, grin: 0.25, fa: arm([[0, 0], [2.5, 3], [4.5, 4], [6.5, 3.2]]), tail: [[0, 0], [-5, 2.5], [-8, -2.5], [-12.5, 2]], spade: 8 }, 5)
+    ]
+  };
+  // the death: struck, it tumbles back, the fire in its hands goes out in smoke, it falls spinning, hits the floor on its
+  // back, bounces, lies still and burns away into embers from the floor up
+  const LIE = (o) => P(Object.assign({ x: 0, y: 33, lean: -92, grin: 0.4, eyes: 0, flame: [0, 0],
+    fa: arm([[0, 0], [3, 1], [6, 2], [9, 2.5]], [[20, 0.3, 2.0], [40, 0.3, 2.2], [60, 0.3, 1.8]]),
+    ba: { p: [[0, 0], [1, -2], [2, -4], [2.5, -6]], claws: [[200, 0.3, 1.8], [230, 0.3, 2.0]] },
+    legs: [[[0, 0], [-3, -1], [-6, -0.5], [-9, 0.5]], [[0, 0], [-3, 1], [-6, 1.5], [-9, 2]]], tail: [[0, 0], [-4, 2], [-9, 3], [-14, 3]], spade: 10 }, o),
+    { wn: W([0, 0], [3, -3], [6, -4], [[-30, 10, 0.4], [0, 9, 0.3], [30, 7, 0.1]], 0.7), wf: W([0, 0], [3, -3], [6, -4], [[-20, 9, 0.4], [10, 8, 0.3], [40, 6, 0.1]], 0.7) });
+  POSES.attack.forEach((q, i) => { if (i < 9) Object.assign(q, CLAWING); });
+  POSES.death = [
+    withP(POSES.hurt[0], { flash: 0.9, eyes: 1.4 }),
+    P({ x: 6, y: -2, lean: -30, flash: 0.35, grin: 0.7, brow: -0.8, eyes: 1.5, flame: [0.4, 0.4], fa: arm([[0, 0], [3, -2], [5, -4], [6, -6]], [[-60, 0.3, 2.2], [-40, 0.3, 2.4], [-20, 0.3, 2]]),
+      legs: [[[0, 0], [3, 2], [5, 3.5], [7, 4.5]], [[0, 0], [2.5, 1.5], [4.5, 3], [6, 4]]], tail: [[0, 0], [-4, -1], [-8, -4], [-11, -7]], spade: 30 },
+      { wn: W([0, 0], [3, -3], [5, -4], [[-30, 11, 0.5], [10, 9, 0.35], [50, 7, 0.1]], 0.85), wf: W([0, 0], [3, -3], [5, -4], [[-20, 10, 0.5], [20, 8, 0.35], [60, 6, 0.1]], 0.85) }),
+    P({ x: 6, y: 5, lean: -60, grin: 0.6, eyes: 0.9, flame: [0, 0], fa: arm([[0, 0], [3, -3], [4, -6], [4, -8]], [[-90, 0.3, 2.0], [-70, 0.3, 2.2], [-50, 0.3, 1.8]]),
+      legs: [[[0, 0], [3, 0], [5.5, 0.5], [7.5, 1.5]], [[0, 0], [2.5, -0.5], [5, 0], [7, 1]]], tail: [[0, 0], [-3, -2], [-6, -6], [-7, -10]], spade: 20 },
+      { wn: W([0, 0], [3, -2], [5, -2], [[-10, 10, 0.55], [30, 8, 0.4], [70, 6, 0.1]], 0.9), wf: W([0, 0], [3, -2], [5, -2], [[0, 9, 0.55], [40, 7, 0.4], [80, 5, 0.1]], 0.9) }),
+    P({ x: 5, y: 15, lean: -100, grin: 0.5, eyes: 0.6, fa: arm([[0, 0], [1, -3], [1, -6], [0, -8]], [[-120, 0.3, 2.0], [-100, 0.3, 2.2], [-80, 0.3, 1.8]]),
+      legs: [[[0, 0], [2, -2], [4, -4], [5, -6.5]], [[0, 0], [1.5, -2.5], [3.5, -4.5], [4.5, -7]]], tail: [[0, 0], [-1, -4], [-1, -9], [2, -12]], spade: 0 },
+      { wn: W([0, 0], [2, -3], [4, -4], [[-60, 10, 0.5], [-20, 8, 0.4], [20, 6, 0.1]], 0.9), wf: W([0, 0], [2, -3], [4, -4], [[-50, 9, 0.5], [-10, 7, 0.4], [30, 5, 0.1]], 0.9) }),
+    P({ x: 3, y: 26, lean: -120, grin: 0.4, eyes: 0.35, fa: arm([[0, 0], [-1, -2], [-2, -5], [-2, -7]], [[-150, 0.3, 2.0], [-130, 0.3, 2.2], [-110, 0.3, 1.8]]),
+      legs: [[[0, 0], [1, -3], [2, -6], [2, -8.5]], [[0, 0], [0.5, -3], [1.5, -6], [1.5, -8.5]]], tail: [[0, 0], [2, -4], [4, -8], [8, -10]], spade: -10 },
+      { wn: W([0, 0], [2, -3], [3, -5], [[-80, 9, 0.5], [-40, 8, 0.4], [0, 6, 0.1]], 0.9), wf: W([0, 0], [2, -3], [3, -5], [[-70, 8, 0.5], [-30, 7, 0.4], [10, 5, 0.1]], 0.9) }),
+    LIE({ eyes: 0.25, grin: 0.6 }),
+    LIE({ y: 29, lean: -96, eyes: 0.15, legs: [[[0, 0], [-3, -2], [-6, -2.5], [-9, -2]], [[0, 0], [-3, -1], [-6, -1], [-9, -0.5]]], tail: [[0, 0], [-4, 0], [-9, -1], [-13, -3]] }),
+    LIE({ eyes: 0.08 }), LIE({}), LIE({}), LIE({})
+  ];
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 12, false], ['fireball', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKES = [3, 5, 7], FIREBALL_HIT = 7;
+  const fireAt = () => { const F = figure(withP(IDLE, POSES.fireball[4])); return { from: [F.hand[0] - 9, F.hand[1] - 1], to: [F.bx - 70, F.by + 2] }; };
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    const flames = !(name === 'death' && f >= 2);
+    if (flames) palmFire(c, g, F.handB[0], F.handB[1] - 1, t, p.flame[1], 3, 0.1);
+    const VR = { cols: [FIRE[1], FIRE[3], FIRE[4]], light: LIGHT.ember, w: 1.8 };
+    if (name === 'fireball') {
+      const { from, to } = fireAt();
+      if (f <= 3) palmFire(c, g, F.hand[0], F.hand[1] - 1, t, p.flame[0], 1, -0.1);
+      if (f <= 3) fireball(c, g, F.hand[0], F.hand[1] - 3, [2.2, 2.8, 3.4, 3.8][f], 0.9, 1);
+      if (f >= 4 && f <= 6) { const u = [0, 0.42, 0.78][f - 4], x = from[0] + (to[0] - from[0]) * u, y = from[1] + (to[1] - from[1]) * u; fireball(c, g, x, y, 4.2, 1, -1); if (f === 4) R.star4(c, g, F.hand[0] - 10, F.hand[1] - 1, 3, FX); }
+      if (f >= FIREBALL_HIT) {
+        const age = f - FIREBALL_HIT;
+        if (age === 0) R.star4(c, g, to[0], to[1], 6, FX);
+        if (age < 4) fireball(c, g, to[0], to[1], [6, 5, 3.4, 2][age], [1, 0.8, 0.55, 0.3][age], 0);
+        R.sparks(c, g, to[0], to[1], age + 0.8, 33, 12, 2.4, Math.PI * 1.2, 1.4, { hot: FIRE[5], col: FIRE[3], dark: FIRE[1], light: LIGHT.ember, life: 5 });
+        if (age >= 1) R.puffs(c, g, to[0], to[1] - 2, age, 1 - age * 0.2, 44, 5, { rise: 1.4, spread: 5 });
+      }
+      if (f >= 4 && f < 7) palmFire(c, g, F.hand[0], F.hand[1] - 1, t, p.flame[0], 1, -0.1);
+      if (f >= 7) palmFire(c, g, F.hand[0], F.hand[1] - 1, t, p.flame[0], 1, -0.1);
+    } else {
+      if (flames) palmFire(c, g, F.hand[0], F.hand[1] - 1, t, p.flame[0], 1, -0.1);
+      if (name === 'attack') {
+        const h = F.hand, k = STRIKES.indexOf(f);
+        if (k === 0 || k === 2) R.crescent(c, g, h[0] + 3, h[1] - 6, 9, Math.PI * 1.35, Math.PI * 0.75, 0, 1, 1, VR);
+        if (k === 1) R.crescent(c, g, F.handB[0] + 2, F.handB[1] - 6, 9, Math.PI * 1.3, Math.PI * 0.7, 0, 1, 1, VR);
+        if (k >= 0) R.star4(c, g, (k === 1 ? F.handB : h)[0] - 4, (k === 1 ? F.handB : h)[1], 3, FX);
+      } else if (name === 'cast') {
+        if (f >= 2 && f <= 6) R.motes(c, g, frac(f / 6), 57, 12, [F.bx - 20, F.by - 34, F.bx + 18, F.by + 10], { cols: [FIRE[4], FIRE[3]], lights: [LIGHT.ember, LIGHT.fire], gain: 0.6 });
+        if (f === 2) { R.star4(c, g, F.hand[0], F.hand[1] - 4, 4, FX); R.star4(c, g, F.handB[0], F.handB[1] - 4, 3, FX); }
+        if (f === 8) R.star4(c, g, F.hand[0] - 3, F.hand[1] - 1, 3, FX);
+      } else if (name === 'hurt' || name === 'death') {
+        const h0 = figure(withP(IDLE, POSES.hurt[0])).toPx(3, 6);
+        R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.2, 0.9, { grav: 0.16, life: 5.5, solid: [RAMP.skin[3], RAMP.skin[5]], hot: FIRE[5], col: FIRE[3], dark: FIRE[1], light: LIGHT.ember });
+        if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 4, FX);
+        if (name === 'death') {
+          const s1 = figure(withP(IDLE, POSES.death[1]));
+          if (f >= 2 && f <= 7) { R.puffs(c, g, s1.hand[0], s1.hand[1] - 2, f - 1.5, 1 - (f - 2) * 0.15, 51, 3, { rise: 1.6, spread: 2 }); R.puffs(c, g, s1.handB[0], s1.handB[1] - 2, f - 1.5, 1 - (f - 2) * 0.15, 52, 3, { rise: 1.6, spread: 2 }); }
+          if (f >= 5 && f <= 7) R.puffs(c, g, F.bx, GROUND - 2, (f - 4.5) * 0.9, [1, 0.75, 0.45][f - 5], 71 + f, 6, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 14 });
+          if (f >= 11) {
+            const r = rng(90);
+            for (let i = 0; i < 20; i++) {
+              const born = 11 + uni(r, 0, 4.5), x0 = uni(r, F.bx - 20, F.bx + 20), age = f - born, y0 = GROUND - 3 - uni(r, 0, 16);
+              if (age < 0 || age > 5) continue;
+              const k = 1 - age / 6, px = x0 + Math.sin(age * 1.3 + i) * 1.2, py = y0 - age * 2.6;
+              putPx(c, px, py, i % 3 ? FIRE[3] : FIRE[4], Math.min(1, 1.4 * k)); addPx(g, px, py, LIGHT.ember, 0.6 * k);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: STRIKES }, fireball: { strikes: [FIREBALL_HIT] } }, META: { moves: { claws: 'attack', fireball: 'fireball', taunt: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: [(F.eyes[0][0] + F.eyes[1][0]) / 2, F.eyes[0][1]], body: F.body, claw: fireAt().to }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: cuatro aleteos rápidos (cada fotograma con su ala), sube y baja, la cola dibuja una S lenta, patalea, hace bailar el fuego en las manos y sonríe.'],
+      attack: ['Zarpazos', 'Se echa atrás sonriendo, se lanza sobre el héroe y lo araña tres veces (garra cercana en el fotograma 4, la lejana en el 6 y otra vez la cercana en el 8, cada brazo con su carga, su barrido y su seguimiento); se ríe y vuelve revoloteando.'],
+      fireball: ['Bola de Fuego', 'Junta el fuego en la mano, lo lleva atrás por encima del hombro (la bola crece), la lanza con el brazo estirado y revienta en el héroe en el fotograma 8; se ríe y se asienta.'],
+      cast: ['Burla', 'Alza los dos puños con el fuego avivado, se ríe dos veces echando la cabeza atrás, señala al héroe y se asienta.'],
+      hurt: ['Daño', 'El golpe lo echa atrás con brazos y piernas hacia delante, la cola da un latigazo y se le arrugan las alas; se recompone.'],
+      death: ['Muerte', 'El golpe lo voltea, el fuego de las manos se apaga en humo, cae dando vueltas, choca de espaldas contra el suelo, rebota y se consume en ascuas desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 12 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite del GÃ³lem de Musgo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #2fd6a8; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>GÃ³lem de Musgo</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con cÃ³digo, con el mÃ©todo de los hÃ©roes. En cada fotograma la figura entera â€”el torso de roca, la cabeza hundida entre los hombros con su visera de piedra, los dos brazos, las piernas, el musgo que lo cubre y la runa del pechoâ€” es una sola silueta con un Ãºnico contorno. Los brazos son lomos curvos con su grosor escrito en cada fotograma (hombro, antebrazo y puÃ±o), y la piedra se agrieta a lo largo de ellos: no hay bloques sueltos. Mira hacia el hÃ©roe. 12 fotogramas por segundo, celdas de 144Ã—104 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="golem-art">
+/* El GÃ³lem de Musgo drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map:
+   the far arm behind, the legs, the boulder of its torso, the head sunk between the shoulders under a brow of stone (the
+   eyes glow in its shadow), the near arm in front, the moss on every surface that faces up (its ragged edge and the
+   strands that hang from it written for the frame) and the rune cut into the chest. The arms are curved spines with their
+   widths written per frame (shoulder, forearm, a fist that is wider still); the stone cracks across them along the spine,
+   so they read as rock without being separate blocks. One outline; nothing is tweened or rotated at play time. Two layers:
+   paint and light (the rune and the eyes). 144x104 cells, it stands on the shadow line (row 100) and faces left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 144, CH = 104, GROUND = 100, ROOT_X = 86, Z = 1.18;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  const RAMP = {
+    stone: ramp(['#141320', '#1f1d2d', '#2d2a3f', '#3e3a53', '#54506a', '#6e6984', '#8c87a0']),
+    moss: ramp(['#0e1a12', '#15281b', '#1e3a24', '#2a4f2f', '#3b673a', '#52824a']),
+    inner: RAMPS.inner
+  };
+  // its accent: the spirit in the stone, a green-cyan light (the rune and the eyes are the only things that glow)
+  const RUNE = ramp(['#0d3a33', '#137a66', '#2fd6a8', '#8fffe0', '#e6fff7']);
+  const LR = [0.3, 1.0, 0.75];
+  const RX = { core: K.white, col: RUNE[3], edge: RUNE[2], light: LR };
+
+  const L_ = {}; ['EMPTY', 'ARM_B', 'LEG_B', 'LEG', 'BODY', 'HEAD', 'FACE', 'ARM', 'MOSS'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y: where it stands (y > 0 sinks: the knees bend); lean: the torso tips towards the hero (degrees); chest: it
+  // breathes (the torso swells, px); hd: the head [towards the hero, down]; eyes; rune: the glow of the rune; flash, fade.
+  // fa / ba: the near and far arm OF THIS FRAME: p, the spine's four points [u (towards the hero), d (down)] in body units
+  // from the shoulder; w: half widths [shoulder, forearm, fist]; knuckle: how far the fist bulges past the spine's end.
+  // legs: [near, far] each [step (u of the foot), bend (how far the knee pushes forward)].
+  const IDLE = { x: 0, y: 0, lean: 0, chest: 0, hd: [0, 0], eyes: 1, rune: 1, flash: 0, fade: 0, fa: null, ba: null, legs: [[3, 0], [-5, 0]], moss: 0 };
+  const SH_D = 40;   // shoulder height above the floor (body units)
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const pivot = 14;                                       // the torso tips about its hips
+    const toPx = (a, b) => { const bb = b - pivot; return [gx - (a * cs + bb * sn) * Z, gy - (pivot + (-a * sn + bb * cs)) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z - pivot; return [du * cs - dd * sn, pivot + du * sn + dd * cs]; };
+    const ch = p.chest;
+    // the far arm and far leg first (only into empty pixels), then the near leg, the body, the head, the near arm
+    const arm = (a, near) => {
+      const sh = toPx(near ? 11 : -11, SH_D - 1), P = a.p.map(([u, d]) => [sh[0] - u * Z, sh[1] + d * Z]);
+      const [w0, w1, w2] = a.w;
+      const S = R.spine(P, t => (t < 0.8 ? lerp(w0, w1, t / 0.8) : lerp(w1, w2, Math.sin((t - 0.8) / 0.2 * Math.PI / 2))) * Z * (near ? 1 : 0.92), 44);
+      // the fist: a knuckled lump past the spine's end
+      const e = S[S.length - 1], q = S[S.length - 5], ux = e.x - q.x, uy = e.y - q.y, ul = Math.hypot(ux, uy) || 1;
+      S.push({ x: e.x + ux / ul * a.knuckle * Z, y: e.y + uy / ul * a.knuckle * Z, r: w2 * 0.85 * Z, t: 1, tx: ux / ul, ty: uy / ul, nx: e.nx, ny: e.ny });
+      // the shoulder: a boulder the arm grows out of (part of the arm, no joint drawn)
+      const ra = (near ? 7.2 : 6.4) * Z;
+      S.unshift({ x: sh[0] + (near ? 0.6 : -0.6) * Z, y: sh[1] - 1.0 * Z, r: ra, t: 0, tx: 0, ty: 1, nx: 1, ny: 0 });
+      R.fillSpine(lab, near ? L_.ARM : L_.ARM_B, S, near ? (i => lab[i] !== L_.FACE) : (i => lab[i] === 0), { T, V });
+      return { shoulder: sh, fist: [S[S.length - 1].x, S[S.length - 1].y], dir: [ux / ul, uy / ul] };
+    };
+    const leg = ([step, bend], near) => {
+      const hip = toPx(near ? 5 : -6, 17), foot = [gx - step * Z, gy + 0.5];
+      const knee = [lerp(hip[0], foot[0], 0.5) - bend * Z, lerp(hip[1], foot[1], 0.5)];
+      const S = R.spine([hip, knee, knee, foot], t => (t < 0.85 ? 6.4 - 1.2 * t : 6.8) * Z * (near ? 1 : 0.9), 30);
+      R.fillSpine(lab, near ? L_.LEG : L_.LEG_B, S.filter(s => s.y < GROUND - 0.5), i => lab[i] === 0 || (near && lab[i] === L_.LEG_B), { T, V });
+    };
+    const ab = arm(p.ba, false);
+    leg(p.legs[1], false); leg(p.legs[0], true);
+    const hx = 2.5 + p.hd[0], hy = SH_D + 4.5 - p.hd[1];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      // the torso: a boulder, wide in the shoulders, narrowing to the hips; lumpy at the edge
+      const lump = 0.7 * Math.sin(b * 0.7 + 1.1) + 0.5 * Math.sin(a * 0.9 + b * 0.3);
+      if (b > 14 && b < SH_D + 6) {
+        const k = smooth(14, SH_D + 2, b), half = lerp(10.5, 16.5 + ch * 0.4, Math.sin(k * Math.PI * 0.62)) + lump * 0.5;
+        const topCut = SH_D + 2.5 - 0.03 * (a - 1) ** 2 + ch * 0.3;
+        if (Math.abs(a - 1) <= half && b <= topCut) lab[i] = L_.BODY;
+      }
+      // the head, sunk forward between the shoulders: a rounded block with a heavy brow over the eyes
+      const ha = a - hx, hb = b - hy, qa = Math.abs(ha) - 4.4, qb = Math.abs(hb) - 3.8;
+      if (Math.hypot(Math.max(qa, 0), Math.max(qb, 0)) + Math.min(Math.max(qa, qb), 0) < 2.2) lab[i] = L_.HEAD;
+      if (lab[i] === L_.HEAD && hb < 0.6 && hb > -2.6 && ha > -2.8 + 0.4 * hb) lab[i] = L_.FACE;   // the dark slit under the brow
+    }
+    const af = arm(p.fa, true);
+    // moss: on what faces up (head, shoulders, the top of the arms), a ragged edge; strands hang from it
+    const top = new Uint8Array(N);
+    for (let x = 0; x < CW; x++) {
+      let depth = -1;
+      for (let y = 0; y < GROUND; y++) {
+        const i = y * CW + x;
+        if (!lab[i] || lab[i] === L_.FACE) { depth = -1; continue; }
+        if (depth < 0) depth = 0; else depth++;
+        const allow = 2.6 + 3.2 * vnoise(x * 0.45, 3.1) + (lab[i] === L_.LEG || lab[i] === L_.LEG_B ? -9 : 0) + (lab[i] === L_.ARM && T[i] > 0.5 ? -2.5 : 0);
+        if (depth < allow && DB[i] > 22) top[i] = 1;
+      }
+    }
+    for (let i = 0; i < N; i++) if (top[i]) lab[i] = L_.MOSS;
+    // hanging strands of moss off the shoulders, swaying with the body (their length and sway written by the pose)
+    const strands = [[13.5, 3.4], [10, 2.0], [-14, 4.2], [-7, 2.4], [3.5, 3.0]];
+    strands.forEach(([a0, len], j) => {
+      const [sx, sy] = toPx(a0, SH_D + 3.5 - 0.06 * (a0 - 2) ** 2);
+      R.stroke(lab, L_.MOSS, sx, sy, Math.PI / 2 + 0.25 * p.moss + 0.1 * j, 0.2 * p.moss, (len + 2) * Z, 0.9, 0.55, i => lab[i] !== L_.FACE, T);
+    });
+    const lost = R.keep(lab, toPx(0, 28));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 46 - 3 : -99);
+    const H = (a, b) => toPx(hx + a, hy + b);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, H, hx, hy, lost, af, ab, eyes: [H(3.2, -0.6), H(-0.8, -0.6)], rune: toPx(1, 29),
+      chest: toPx(1, 30), body: toPx(0, 26) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const noise = i => vnoise(DA[i] * 0.55 + 3, DB[i] * 0.55) - 0.5;
+    // the stone: lit from the upper left, rough (noise), cracks between the masses
+    const cracks = i => { const a = DA[i], b = DB[i]; const v = vnoise(a * 0.32 + 11, b * 0.32 + 7); return Math.abs(v - 0.5) < 0.035; };
+    const armB = z(L_.ARM_B), legB = z(L_.LEG_B), leg = z(L_.LEG), body = z(L_.BODY), head = z(L_.HEAD), face = z(L_.FACE), arm = z(L_.ARM), moss = z(L_.MOSS);
+    paintZone(c, armB, RAMP.stone, i => 0.22 - 0.2 * V[i] + 0.1 * noise(i), 0.5);
+    put(c, and(armB, R.mask((x, y, i) => Math.abs(frac(T[i] * 3.2 + 0.1) - 0.5) < 0.05)), RAMP.stone[0]);
+    paintZone(c, legB, RAMP.stone, i => 0.2 + 0.1 * noise(i), 0.5);
+    paintZone(c, leg, RAMP.stone, i => 0.42 - 0.25 * V[i] + 0.12 * noise(i), 0.5);
+    put(c, and(leg, R.mask((x, y, i) => Math.abs(frac(T[i] * 2.4) - 0.5) < 0.05)), RAMP.stone[1]);
+    paintZone(c, body, RAMP.stone, i => 0.62 + 0.032 * (DA[i] - 1) + 0.012 * (DB[i] - 32) + 0.14 * noise(i), 0.55);
+    put(c, and(body, R.mask((x, y, i) => cracks(i))), RAMP.stone[1]);
+    put(c, and(body, up(arm)), RAMP.stone[1]);
+    paintZone(c, head, RAMP.stone, i => 0.66 + 0.05 * (DA[i] - F.hx) + 0.04 * (DB[i] - F.hy) + 0.1 * noise(i), 0.5);
+    put(c, and(head, up(face)), RAMP.stone[6]);     // the lit edge of the brow
+    put(c, face, K.void1);
+    // the near arm: lit on top, the hanging side dark, the rock cracked across it at the elbow and the wrist
+    paintZone(c, arm, RAMP.stone, i => 0.8 - 0.3 * V[i] - 0.1 * T[i] + 0.12 * noise(i), 0.55);
+    put(c, and(arm, R.mask((x, y, i) => (Math.abs(T[i] - 0.45) < 0.025 || Math.abs(T[i] - 0.8) < 0.02) && V[i] > -0.7)), RAMP.stone[1]);
+    put(c, and(arm, not(down(arm)), not(down(moss))), RAMP.stone[1]);
+    // where the arm passes in front of the body it casts a dark edge
+    put(c, and(or(body, leg), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1))), K.ink);
+    // moss: soft clumps, lit on top
+    paintZone(c, moss, RAMP.moss, i => 0.55 + 0.25 * (vnoise((i % CW) * 0.7, ((i / CW) | 0) * 0.7) - 0.5) + 0.02 * (DA[i] - 2), 0.6);
+    put(c, and(moss, not(up(moss)), not(up(m))), RAMP.moss[5]);
+    put(c, and(moss, not(down(moss)), down(m)), RAMP.moss[1]);
+    // the rune cut into the chest: a diamond with a cross, glowing
+    const rk = p.rune * (1 - p.fade);
+    const rune = and(body, R.mask((x, y, i) => {
+      const a = DA[i] - 1, b = DB[i] - 29.5, d = Math.abs(a) + Math.abs(b) * 0.85;
+      return Math.abs(d - 3.0) < 0.5 || (d < 1.6 && (Math.abs(a) < 0.45 || Math.abs(b) < 0.45));
+    }));
+    put(c, rune, rk > 1.2 ? RUNE[3] : rk > 0.45 ? RUNE[2] : rk > 0.15 ? RUNE[1] : RAMP.stone[0]); add(g, rune, LR, 0.4 * rk);
+    put(c, and(body, dilate(rune), not(rune)), RAMP.stone[0]);   // cut into the stone
+    put(c, and(rune, R.mask((x, y, i) => Math.abs(DA[i] - 1) < 0.5 && Math.abs(DB[i] - 29.5) < 0.5)), RUNE[4]);
+    // rim light
+    const fig = and(m, not(face), not(armB), not(legB));
+    R.rims(c, g, m, fig, { topTo: F.gx + 2 });
+    // eyes: two points of the spirit's light under the brow
+    const ek = p.eyes * (1 - p.fade);
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => {
+      const pts = k === 0 ? [[0, 0], [-1, 0], [1, 0]] : [[0, 0], [1, 0]];
+      pts.forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.FACE) return;
+        putPx(c, ex + dx, ey + dy, j === 0 ? (ek > 1.4 ? RUNE[4] : RUNE[3]) : RUNE[2]);
+        addPx(g, ex + dx, ey + dy, LR, (j === 0 ? 1.1 : 0.6) * ek);
+      });
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, RAMP.stone[4], RUNE[2], LR, 0.3);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- effects
+  const STONE_FX = { hot: RAMP.stone[6], col: RAMP.stone[5], dark: RAMP.stone[3], light: LR, gain: 0.25, solid: [RAMP.stone[3], RAMP.stone[5]] };
+  /** Muralla: slabs of rock that burst up out of the floor in front of it (no outline of their own: they are scenery
+      drawn for the frame), a rune line glowing in each; `h` 0..1 how far they have risen. */
+  function wall(c, g, x0, h, k) {
+    if (h <= 0.02) return;
+    [[0, 15, 6], [-9, 11, 5], [8, 10, 4.5], [-16, 7, 4]].forEach(([dx, hh, w], j) => {
+      const top = GROUND - 1 - hh * h * Z, cx = x0 + dx * Z;
+      for (let y = Math.floor(top); y < GROUND - 1; y++) {
+        const v = (y - top) / Math.max(1, GROUND - 1 - top), half = (w * (0.55 + 0.45 * v)) * Z, lean = (j % 2 ? 1 : -1) * (1 - v) * 1.2;
+        for (let x = Math.floor(cx - half + lean); x <= cx + half + lean; x++) {
+          if (!R.inCell(x, y)) continue;
+          const edge = x <= cx - half + lean + 1 || x >= cx + half + lean - 1 || y <= top + 0.5;
+          const lit = x < cx + lean - 1 ? 5 : 3;
+          putPx(c, x + 0.5, y + 0.5, edge ? K.ink : RAMP.stone[(y + x) % 7 === 0 ? 2 : lit]);
+          if (!edge && Math.abs(x - cx - lean * 0.5) < 0.6 && v > 0.2) { putPx(c, x + 0.5, y + 0.5, RUNE[2]); addPx(g, x + 0.5, y + 0.5, LR, 0.5 * k); }
+        }
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: the torso's tip and sink, the head, BOTH arms (the spine's four points
+  // and the widths of shoulder, forearm and fist) and both legs are written for that frame; nothing is interpolated or
+  // rotated at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  const A = (pts, w, knuckle = 1.5) => ({ p: pts, w, knuckle });
+  const FW = [5.6, 4.8, 6.4], BW = [5.2, 4.5, 6.0];
+  /** The idle: a slow, heavy breath once per loop (the chest swells, the shoulders rise in whole pixels), the arms hang
+      and swing a little after the body, the moss strands sway, the rune and the eyes pulse. */
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a), lag = Math.round(Math.sin(a - 0.9) * 1.5) / 1.5;
+    return withP(IDLE, { y: Math.round(0.6 - 0.6 * s), chest: Math.round(s * 2) / 2, moss: Math.sin(a - 1.4),
+      fa: A([[0, 0], [2.5, 8 + lag * 0.3], [3.2 + lag * 0.6, 16], [3.0 + lag, 22.5]], FW),
+      ba: A([[0, 0], [-1.5, 8], [-1.2 - lag * 0.5, 16], [-0.5 - lag * 0.8, 22]], BW),
+      rune: 0.9 + 0.15 * Math.sin(2 * a), eyes: 1 + 0.1 * Math.sin(2 * a) });
+  }
+  const POSES = {
+    // Puñetazo de Roca: it twists back and cocks its fist behind it (the far arm comes forward to balance), lunges, the
+    // arm stretches out in a smear and the fist lands on frame 4; it holds, pulls the arm back and settles, the moss
+    // swinging after it
+    attack: [
+      { x: 2, y: 1, lean: -6, eyes: 1.3, rune: 1.2, legs: [[2, 0], [-6, 1]], moss: 0.4,
+        fa: A([[0, 0], [-3, 6], [-6, 11], [-7, 15]], FW), ba: A([[0, 0], [3, 6], [5, 12], [6, 17]], BW) },
+      { x: 3, y: 2, lean: -10, eyes: 1.5, rune: 1.3, legs: [[3, 1], [-7, 2]], moss: 0.8,
+        fa: A([[0, 0], [-5, 3], [-10, 5], [-12, 8]], FW), ba: A([[0, 0], [4, 5], [7, 10], [9, 14]], BW) },
+      { x: -2, y: 2, lean: 4, eyes: 1.5, rune: 1.3, legs: [[7, 2], [-7, 0]], moss: 0.2,
+        fa: A([[0, 0], [1, 4], [5, 7], [9, 8]], [5.2, 4.0, 6.0]), ba: A([[0, 0], [-1, 7], [-3, 13], [-5, 18]], BW) },
+      { x: -5, y: 2, lean: 12, hd: [1, 0.5], eyes: 1.6, rune: 1.4, legs: [[10, 3], [-7, -1]], moss: -0.6,
+        fa: A([[0, 0], [7, 2.5], [15, 3.5], [21, 3.5]], [5.4, 4.0, 6.4], 2.4), ba: A([[0, 0], [-4, 6], [-8, 10], [-12, 12]], BW) },
+      { x: -6, y: 2, lean: 14, hd: [1.5, 1], eyes: 1.7, rune: 1.5, legs: [[10, 3], [-7, -1]], moss: -1.0,
+        fa: A([[0, 0], [8, 2], [17, 3], [24, 3.5]], [5.6, 4.6, 6.8], 2.2), ba: A([[0, 0], [-4, 6], [-9, 11], [-13, 13]], BW) },
+      { x: -5, y: 2, lean: 12, hd: [1.5, 1], eyes: 1.5, rune: 1.4, legs: [[10, 3], [-7, -1]], moss: -1.3,
+        fa: A([[0, 0], [8, 3], [16, 5], [22, 6.5]], FW, 2), ba: A([[0, 0], [-4, 6], [-8, 11], [-12, 14]], BW) },
+      { x: -3, y: 1, lean: 6, hd: [0.5, 0.5], eyes: 1.3, rune: 1.2, legs: [[6, 1], [-6, 0]], moss: -0.6,
+        fa: A([[0, 0], [6, 5], [10, 10], [12, 15]], FW), ba: A([[0, 0], [-2, 7], [-4, 13], [-4, 19]], BW) },
+      { x: -1, y: 1, lean: 2, eyes: 1.1, rune: 1.0, legs: [[4, 0], [-5, 0]], moss: 0.5,
+        fa: A([[0, 0], [4, 7], [5, 14], [4.5, 20]], FW), ba: A([[0, 0], [-1.5, 8], [-1.8, 15], [-1.2, 21]], BW) },
+      { y: 1, lean: 0, rune: 0.95, moss: 0.2,
+        fa: A([[0, 0], [2.8, 8], [3.4, 16], [3.2, 22.5]], FW), ba: A([[0, 0], [-1.5, 8], [-1.3, 16], [-0.4, 22]], BW) }
+    ],
+    // Muralla / Endurecer: it crouches and raises both fists over its head, the rune flaring, brings them down and
+    // pounds the floor on frame 4: a ring of light runs out and slabs of rock burst up in front of it; it rises again
+    cast: [
+      { y: 2, lean: 2, eyes: 1.3, rune: 1.3, legs: [[4, 2], [-6, 2]], moss: 0.3,
+        fa: A([[0, 0], [3, 3], [5, -3], [4, -8]], FW), ba: A([[0, 0], [-2, 2], [-3, -4], [-2, -9]], BW) },
+      { y: 1, lean: -4, chest: 1, hd: [-0.5, -0.5], eyes: 1.5, rune: 1.6, legs: [[4, 1], [-6, 1]], moss: 0.6,
+        fa: A([[0, 0], [2, -4], [3, -11], [1, -15]], FW), ba: A([[0, 0], [-1, -4], [-1, -11], [1, -15]], BW) },
+      { y: 0, lean: -5, chest: 1, hd: [-0.5, -0.5], eyes: 1.7, rune: 1.9, legs: [[4, 0], [-6, 0]], moss: 0.8,
+        fa: A([[0, 0], [2, -5], [2.5, -12], [0.5, -16]], FW), ba: A([[0, 0], [-1, -5], [-0.5, -12], [1.5, -16]], BW) },
+      { y: 3, lean: 10, eyes: 1.8, rune: 2, legs: [[5, 3], [-5, 2]], moss: -0.4,
+        fa: A([[0, 0], [5, 3], [9, 10], [11, 17]], [5.4, 4.2, 6.4]), ba: A([[0, 0], [1, 4], [2, 11], [3, 18]], [5.0, 4.0, 6.0]) },
+      { y: 5, lean: 14, hd: [1, 1], eyes: 1.9, rune: 2.2, legs: [[6, 4], [-5, 3]], moss: -1.2,
+        fa: A([[0, 0], [7, 6], [11, 14], [13, 22]], FW, 2), ba: A([[0, 0], [2, 6], [4, 14], [5, 22]], BW, 2) },
+      { y: 5, lean: 13, hd: [1, 1], eyes: 1.8, rune: 2, legs: [[6, 4], [-5, 3]], moss: -1.4,
+        fa: A([[0, 0], [7, 6], [11, 14], [13, 21.5]], FW, 2), ba: A([[0, 0], [2, 6], [4, 14], [5, 21.5]], BW, 2) },
+      { y: 4, lean: 10, hd: [1, 0.5], eyes: 1.7, rune: 1.8, legs: [[5, 3], [-5, 2]], moss: -0.6,
+        fa: A([[0, 0], [6, 6], [9, 13], [10, 20]], FW), ba: A([[0, 0], [1, 7], [2, 14], [3, 20]], BW) },
+      { y: 3, lean: 6, eyes: 1.5, rune: 1.6, legs: [[4, 2], [-5, 1]], moss: 0.4,
+        fa: A([[0, 0], [4, 6], [6, 13], [6, 19]], FW), ba: A([[0, 0], [0, 7], [1, 14], [1.5, 20]], BW) },
+      { y: 2, lean: 3, eyes: 1.3, rune: 1.4, legs: [[3, 1], [-5, 1]], moss: 0.8,
+        fa: A([[0, 0], [3.5, 7], [4.5, 14.5], [4, 21]], FW), ba: A([[0, 0], [-1, 8], [-0.5, 15], [0.5, 21]], BW) },
+      { y: 1, lean: 1, eyes: 1.15, rune: 1.2, moss: 0.4,
+        fa: A([[0, 0], [3, 8], [3.6, 15.5], [3.2, 22]], FW), ba: A([[0, 0], [-1.5, 8], [-1, 15.5], [0, 22]], BW) },
+      { y: 1, lean: 0, eyes: 1.05, rune: 1.0, moss: -0.2,
+        fa: A([[0, 0], [2.6, 8], [3, 16], [2.6, 22.5]], FW), ba: A([[0, 0], [-1.5, 8], [-1.1, 16], [-0.3, 22]], BW) }
+    ],
+    // struck: knocked back a step, the arms swing back and the moss is thrown forward; it rocks back into place
+    hurt: [
+      { x: 3, lean: -8, hd: [-1, 0], flash: 0.85, eyes: 1.3, moss: -1.2,
+        fa: A([[0, 0], [1, 8], [0, 15], [-1, 21]], FW), ba: A([[0, 0], [-3, 7], [-5, 14], [-6, 20]], BW) },
+      { x: 4, y: 1, lean: -10, hd: [-1, 0], flash: 0.4, eyes: 1.2, moss: -1.4,
+        fa: A([[0, 0], [0, 8], [-1.5, 15], [-2.5, 21]], FW), ba: A([[0, 0], [-3.5, 7], [-6, 13], [-7.5, 19]], BW) },
+      { x: 3, y: 1, lean: -5, flash: 0.12, moss: -0.4,
+        fa: A([[0, 0], [1.5, 8], [2, 15.5], [2.5, 22]], FW), ba: A([[0, 0], [-2.5, 8], [-3, 15], [-3, 21]], BW) },
+      { x: 1, y: 1, lean: 0, moss: 0.8,
+        fa: A([[0, 0], [3, 8], [4, 16], [4.5, 22.5]], FW), ba: A([[0, 0], [-1, 8], [-0.5, 16], [0.5, 22]], BW) },
+      { y: 1, lean: 1, moss: 0.5,
+        fa: A([[0, 0], [2.8, 8], [3.4, 16], [3.2, 22.5]], FW), ba: A([[0, 0], [-1.5, 8], [-1, 16], [0, 22]], BW) },
+      { y: 1, lean: 0, moss: 0,
+        fa: A([[0, 0], [2.5, 8], [2.9, 16], [2.5, 22.5]], FW), ba: A([[0, 0], [-1.5, 8], [-1.2, 16], [-0.4, 22]], BW) }
+    ],
+    // the death: struck, the rune flickers and dies, the knees give way, it falls forward onto its fists and slumps into
+    // a heap of stone that crumbles from the floor up, moss and all
+    death: [
+      { x: 3, lean: -8, hd: [-1, 0], flash: 0.9, eyes: 1.4, moss: -1.2,
+        fa: A([[0, 0], [1, 8], [0, 15], [-1, 21]], FW), ba: A([[0, 0], [-3, 7], [-5, 14], [-6, 20]], BW) },
+      { x: 4, y: 1, lean: -12, hd: [-1, 0], flash: 0.35, eyes: 1.0, rune: 0.6, moss: -1.4,
+        fa: A([[0, 0], [0, 8], [-1.5, 15], [-2.5, 21]], FW), ba: A([[0, 0], [-3.5, 7], [-6, 13], [-7.5, 19]], BW) },
+      { x: 3, y: 3, lean: -6, eyes: 0.6, rune: 1.2, legs: [[3, 4], [-5, 4]], moss: -0.4,
+        fa: A([[0, 0], [1.5, 8], [2, 15.5], [2, 22]], FW), ba: A([[0, 0], [-2.5, 8], [-3, 15], [-3, 21]], BW) },
+      { x: 2, y: 7, lean: 4, eyes: 0.3, rune: 0.3, legs: [[4, 6], [-4, 6]], moss: 0.6,
+        fa: A([[0, 0], [3, 8], [4.5, 15], [5, 21]], FW), ba: A([[0, 0], [-1, 8], [0, 15], [1, 21]], BW) },
+      { x: 0, y: 12, lean: 10, eyes: 0.1, rune: 0.8, legs: [[5, 8], [-4, 8]], moss: 0.8,
+        fa: A([[0, 0], [5, 7], [8, 13], [10, 18]], FW), ba: A([[0, 0], [1, 7], [3, 13], [4, 18]], BW) },
+      { x: -1, y: 16, lean: 18, eyes: 0, rune: 0, legs: [[6, 10], [-3, 10]], moss: 0.2,
+        fa: A([[0, 0], [7, 6], [11, 11], [14, 14]], FW), ba: A([[0, 0], [3, 6], [6, 11], [8, 14]], BW) },
+      { x: -2, y: 19, lean: 26, eyes: 0, rune: 0, legs: [[7, 11], [-2, 11]], moss: -0.6,
+        fa: A([[0, 0], [8, 5], [13, 8], [17, 10]], FW), ba: A([[0, 0], [4, 5], [8, 8], [11, 10]], BW) },
+      { x: -2, y: 21, lean: 32, eyes: 0, rune: 0, legs: [[7, 12], [-2, 12]], moss: -1,
+        fa: A([[0, 0], [9, 4], [14, 7], [18, 8]], FW), ba: A([[0, 0], [5, 4], [9, 7], [12, 8]], BW) },
+      { x: -2, y: 20, lean: 30, eyes: 0, rune: 0, legs: [[7, 12], [-2, 12]], moss: 0.4,
+        fa: A([[0, 0], [9, 4.5], [14, 7.5], [18, 8.5]], FW), ba: A([[0, 0], [5, 4.5], [9, 7.5], [12, 8.5]], BW) },
+      { x: -2, y: 21, lean: 32, eyes: 0, rune: 0, legs: [[7, 12], [-2, 12]], moss: 0,
+        fa: A([[0, 0], [9, 4], [14, 7], [18, 8]], FW), ba: A([[0, 0], [5, 4], [9, 7], [12, 8]], BW) },
+      { x: -2, y: 21, lean: 32, eyes: 0, rune: 0, legs: [[7, 12], [-2, 12]], moss: 0,
+        fa: A([[0, 0], [9, 4], [14, 7], [18, 8]], FW), ba: A([[0, 0], [5, 4], [9, 7], [12, 8]], BW) }
+    ]
+  };
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4;
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F, t);
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])), [fx, fy] = S.af.fist;
+      if (f === 2 || f === 3) R.speedLines(c, g, F.af.fist[0] + 6, F.af.fist[1], -1, 0, f === 2 ? 0.6 : 1, 21 + f, { cols: [RAMP.stone[5], RUNE[2]], light: LR, count: 5, spread: 5, start: 8 });
+      if (f === STRIKE) R.star4(c, g, fx - 8, fy, 6, RX);
+      if (f === STRIKE + 1) R.star4(c, g, fx - 9, fy, 3, Object.assign({ gain: 0.6 }, RX));
+      R.sparks(c, g, fx - 8, fy, f - STRIKE + 0.8, 7, 12, 2.4, Math.PI, 0.9, STONE_FX);
+      if (f >= 3 && f <= 5) R.puffs(c, g, F.gx - 10, GROUND - 2, (f - 2.5) * 0.9, [1, 0.8, 0.5][f - 3], 31, 5, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 10 });
+    } else if (name === 'cast') {
+      const S = figure(withP(IDLE, POSES.cast[4])), [fx] = S.af.fist;
+      if (f >= 1 && f <= 3) R.star4(c, g, F.rune[0], F.rune[1], [3, 4, 3][f - 1], RX);
+      if (f >= 4 && f <= 8) R.ring(c, g, F.gx - 4, GROUND - 2, 10 + (f - 4) * 11, 1 - (f - 4) / 5, (10 + (f - 4) * 11) * 0.22, { col: RUNE[3], light: LR, gain: 0.7, above: true });
+      if (f >= 4) R.sparks(c, g, fx - 4, GROUND - 3, (f - 3.6) * 1.2, 15, 12, 2.0, -Math.PI / 2, 1.2, STONE_FX);
+      if (f >= 4 && f <= 6) R.puffs(c, g, fx - 2, GROUND - 2, (f - 3.5) * 1.1, [1, 0.8, 0.5][f - 4], 41, 6, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 14 });
+      const h = [0, 0, 0, 0, 0.35, 0.75, 1, 1, 1, 0.9, 0.7, 0.4][f] || 0;
+      wall(c, g, F.gx - 40, h, 1);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).toPx(10, 32);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 12, 2.4, -0.2, 0.9, STONE_FX);
+      if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 4, RX);
+      if (name === 'death') {
+        if (f >= 5 && f <= 9) R.puffs(c, g, F.gx - 8, GROUND - 2, (f - 4.5) * 1.0, [1, 0.9, 0.7, 0.5, 0.3][f - 5], 61 + f, 8, { lo: K.dust0, hi: K.dust1, rise: 0.8, spread: 20 });
+        if (f >= 7 && f <= 10) R.sparks(c, g, F.gx - 14, GROUND - 6, (f - 6.5) * 1.2, 70, 8, 1.6, -Math.PI / 2, 1.3, STONE_FX);
+        if (f >= 11) R.motes(c, g, frac(f / 8), 97, 12, [F.gx - 30, GROUND - 34, F.gx + 26, GROUND - 2], { cols: [RAMP.moss[5], RUNE[2]], lights: [LR, LR], gain: 0.4 });
+      }
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: [STRIKE] } }, META: { moves: { punch: 'attack', wall: 'cast', harden: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: [(F.eyes[0][0] + F.eyes[1][0]) / 2, F.eyes[0][1]], body: F.body, claw: [S.af.fist[0] - 8, S.af.fist[1]] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: respira despacio y pesado (el pecho se hincha y los hombros suben a píxeles enteros), los brazos cuelgan y se balancean después del cuerpo, el musgo se mece y la runa late.'],
+      attack: ['Puñetazo de Roca', 'Gira el torso y echa el puño atrás (el otro brazo viene delante para equilibrar), arremete, el brazo se estira en un barrido y el puño golpea en el fotograma 5; aguanta, recoge el brazo y se asienta con el musgo balanceándose.'],
+      cast: ['Muralla', 'Se agacha y alza los dos puños sobre la cabeza con la runa encendida, los baja y golpea el suelo en el fotograma 5: sale un anillo de luz y brotan losas de roca delante de él; vuelve a erguirse.'],
+      hurt: ['Daño', 'El golpe lo hace retroceder un paso, los brazos se van atrás y el musgo hacia delante; le saltan esquirlas y vuelve a su sitio.'],
+      death: ['Muerte', 'El golpe hace parpadear la runa hasta apagarla, le fallan las rodillas, cae hacia delante sobre los puños y se desploma en un montón de piedra que se deshace desde el suelo, con su musgo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 20 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

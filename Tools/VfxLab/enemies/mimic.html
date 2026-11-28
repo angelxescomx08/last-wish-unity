@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite del MÃ­mico</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #ecd28a; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>MÃ­mico</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con cÃ³digo, con el mÃ©todo de los hÃ©roes. En cada fotograma la figura entera â€”el arcÃ³n de tablones con sus flejes y su cerradura de oro, la tapa que es una mandÃ­bula, las dos hileras de dientes, la boca oscura con los ojos dentro, la lengua y las patasâ€” es una sola silueta con un Ãºnico contorno. Cada fotograma escribe cuÃ¡nto se abre la tapa, cÃ³mo se hincha la madera al respirar y la curva entera de la lengua. Mira hacia el hÃ©roe. 12 fotogramas por segundo, celdas de 144Ã—100 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="mimic-art">
+/* El MÃ­mico drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map: the
+   chest of planks (it bulges when it breathes, it squashes and leans), its iron bands and corners, the gold lock plate,
+   the lid that is its jaw (how far it opens about the hinge at the back and how much the wood bends are written for the
+   frame), the teeth along both rims, the dark mouth with the eyes under the lid, the tongue (a curved spine with its
+   widths written per frame) and the stubby legs. One outline; nothing is tweened or rotated at play time. Two layers: paint
+   and light (the eyes and the gold's glint). 144x100 cells, it stands on the shadow line (row 96) and faces left. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 144, CH = 100, GROUND = 96, ROOT_X = 84, Z = 1.6;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  const RAMP = {
+    wood: ramp(['#150d10', '#23161a', '#342127', '#482d30', '#5f3d3a', '#7b5444']),
+    iron: RAMPS.iron,
+    gold: RAMPS.gold,
+    tooth: ramp(['#5a5260', '#8a8290', '#bcb4c2', '#e6e0ea']),
+    tongue: ramp(['#2a0d24', '#4a1640', '#6e235e', '#93357c', '#b85497']),
+    inner: RAMPS.inner
+  };
+  const GOLD = RAMPS.gold;
+  const EYE = ramp(['#5a3a08', '#a87412', '#f2c230', '#fff07a', '#fffbe0']);
+  const LE = [1.0, 0.8, 0.25];
+  const GX = { core: K.white, col: EYE[3], edge: EYE[2], light: LE };
+
+  const L_ = {}; ['EMPTY', 'LEG', 'BOX', 'BAND', 'MOUTH', 'TONGUE', 'TOOTH', 'LID', 'LBAND', 'LOCK'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x: where it sits; hop: off the floor (px); sq: squash (<1) / stretch; lean: tips its front towards the hero
+  // (degrees); breath: the wood bulges (0..1); jaw: how far the lid opens (degrees); bend: the lid's wood bends with the
+  // bite (+ curls down at the front); eyes; tongue: the spine's four points [u (towards the hero), d (down)] in body units
+  // from inside the mouth, w: its half widths [root, tip]; flash, fade.
+  const IDLE = { x: 0, hop: 0, sq: 1, lean: 0, breath: 0, jaw: 4, bend: 0, eyes: 0.8, tongue: null, tw: [2.6, 1.6], flash: 0, fade: 0, legs: 0 };
+  const BL = 14.5, BH = 12, LH = 6.5;      // half its length, the box's height, the lid's height (body units)
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const gx = ROOT_X + p.x, gy = GROUND - 1 - p.hop - 3 * Z;          // the bottom of the box (the legs below it)
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    const toPx = (a, b) => { b *= p.sq; const bb = b; return [gx - (a * cs + bb * sn) * Z, gy - (-a * sn + bb * cs) * Z]; };
+    const local = (x, y) => { const du = (gx - x) / Z, dd = (gy - y) / Z; return [du * cs - dd * sn, (du * sn + dd * cs) / p.sq]; };
+    const ja = rad(p.jaw), jc = Math.cos(ja), js = Math.sin(ja), HX = -BL, HY = BH;   // the hinge at the back, on the rim
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      let L = 0;
+      // the box: its sides bulge when it breathes
+      const bul = p.breath * 0.9 * Math.sin(Math.PI * clamp01(b / BH));
+      if (b >= 0 && b <= BH && Math.abs(a) <= BL + bul) {
+        L = L_.BOX;
+        if (Math.abs(a) > BL + bul - 1.8 || b < 1.6 || (Math.abs(a - 6) < 1.0) || (Math.abs(a + 6) < 1.0)) L = L_.BAND;
+        if (Math.abs(a - (BL - 0.2)) < 2.4 && b > BH - 6.2 && b < BH - 0.6) L = L_.LOCK;
+      }
+      // the lid: taken back to its closed place about the hinge; its wood bends with the bite (the front curls down)
+      const ra = a - HX, rb = b - HY;
+      let ca = ra * jc + rb * js + HX, cb = -ra * js + rb * jc + HY;
+      const kf = clamp01((ca + BL) / (2 * BL));
+      cb += p.bend * kf * kf * 1.6;
+      if (cb >= BH && ca >= -BL - 0.2 && ca <= BL + 0.2) {
+        const dome = BH + LH * Math.sqrt(Math.max(0, 1 - (ca / (BL + 0.6)) ** 2 * 0.35)) - 0.8;
+        if (cb <= dome) { L = L_.LID; T[i] = ca; V[i] = cb; if (Math.abs(ca) > BL - 1.6 || cb < BH + 1.4 || Math.abs(ca - 6) < 1.0 || Math.abs(ca + 6) < 1.0) L = L_.LBAND; }
+      }
+      // the mouth between the rims when it opens (dark inside)
+      if (!L && p.jaw > 2 && b > BH - 0.6 && a > HX + 0.5) {
+        const qa = a - HX, qb = b - HY, s = Math.atan2(qb, qa), rr = Math.hypot(qa, qb);
+        if (s < ja + 0.02 && rr < 2 * BL + 0.3 - 0.8 * Math.sin(Math.PI * clamp01(s / Math.max(ja, 0.01)))) L = L_.MOUTH;
+      }
+      lab[i] = L;
+    }
+    // teeth: along the box's rim (pointing up) and the lid's rim (pointing down), only when it opens
+    const teeth = [];
+    if (p.jaw > 5) for (let k = 0; k < 7; k++) {
+      const a0 = BL - 2.2 - k * 3.6; if (a0 < HX + 4) break;
+      teeth.push([a0, BH, 1]);
+      teeth.push([a0 - 1.8, BH, -1]);
+    }
+    teeth.forEach(([a0, b0, s]) => {
+      for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+        const i = y * CW + x; if (lab[i] !== L_.MOUTH) continue;
+        let a = DA[i], b = DB[i];
+        if (s < 0) { const ra = a - HX, rb = b - HY; a = ra * jc + rb * js + HX; b = -ra * js + rb * jc + HY; b = 2 * BH - b; }
+        const h = 2.4 * Math.min(1, p.jaw / 30), u = b - b0;
+        if (u >= -0.3 && u <= h && Math.abs(a - a0) <= 1.0 * (1 - u / h) + 0.25) lab[i] = L_.TOOTH;
+      }
+    });
+    // the tongue out of the mouth, its whole curve written for the frame
+    let tongueTip = null;
+    if (p.tongue) {
+      const o = toPx(BL - 6, BH + 1), P = p.tongue.map(([u, d]) => [o[0] - u * Z, o[1] + d * Z]);
+      const S = R.spine(P, t => lerp(p.tw[0], p.tw[1], t) * Z * (1 - 0.15 * Math.sin(Math.PI * t)), 36);
+      R.fillSpine(lab, L_.TONGUE, S, i => lab[i] === 0 || lab[i] === L_.MOUTH || lab[i] === L_.TOOTH, { T, V });
+      tongueTip = P[3];
+    }
+    // the stubby legs: carved feet at the corners, splayed by `legs`
+    for (const [a0, s] of [[BL - 3, 1], [-BL + 3, -1], [BL - 9, 1]]) {
+      const [fx, fy] = toPx(a0, 0.2);
+      R.stroke(lab, L_.LEG, fx, fy, Math.PI / 2 + s * (0.25 + 0.3 * p.legs) * -1, 0, (3.2 + p.hop / Z * 0.3) * Z, 1.8, 1.4, i => lab[i] === 0, T);
+    }
+    const lost = R.keep(lab, toPx(0, 5));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 42 - 3 : -99);
+    // the eyes: under the lid, at the back of the mouth (in the crack when it is nearly shut)
+    const eyeAt = (a) => toPx(a, BH + 0.7 + (a - HX) * Math.tan(ja) * 0.42);
+    return { p, lab, lab0, T, V, DA, DB, gx, gy, toPx, lost, tongueTip, lock: toPx(BL - 0.2, BH - 3.4), eyes: [eyeAt(p.jaw > 20 ? 1.5 : 6), eyeAt(p.jaw > 20 ? -3 : 1.5)], mouth: toPx(BL - 1, BH + 2), chest: toPx(3, 8), body: toPx(0, 7) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const box = z(L_.BOX), band = z(L_.BAND), lid = z(L_.LID), lband = z(L_.LBAND), lock = z(L_.LOCK), mouth = z(L_.MOUTH), tooth = z(L_.TOOTH), tongue = z(L_.TONGUE), leg = z(L_.LEG);
+    // planks: horizontal boards with dark seams, lit from the upper left; grain noise
+    const grain = i => 0.08 * (vnoise(DA[i] * 0.35, DB[i] * 2.2) - 0.5);
+    paintZone(c, box, RAMP.wood, i => 0.5 + 0.02 * DA[i] + 0.02 * (DB[i] - 6) + grain(i), 0.55);
+    put(c, and(box, R.mask((x, y, i) => Math.abs(frac(DB[i] / 3.6) - 0.5) > 0.42)), RAMP.wood[1]);
+    paintZone(c, band, RAMP.iron, i => 0.45 + 0.025 * DA[i] + 0.02 * (DB[i] - 6), 0.5);
+    put(c, and(band, R.mask((x, y, i) => Math.abs(frac(DB[i] / 3.6 + 0.25) - 0.5) < 0.12 && Math.abs(frac(DA[i] / 6) - 0.5) > 0.3)), RAMP.iron[5]);   // rivets
+    // the lid: the boards curve over its dome; the iron
+    paintZone(c, lid, RAMP.wood, i => 0.62 + 0.02 * T[i] + 0.04 * (V[i] - BH - 3) + grain(i), 0.55);
+    put(c, and(lid, R.mask((x, y, i) => Math.abs(frac(T[i] / 4.2) - 0.5) > 0.44)), RAMP.wood[2]);
+    paintZone(c, lband, RAMP.iron, i => 0.6 + 0.025 * T[i], 0.5);
+    // Fingir: a gleam runs over the iron (painted light on metal, it does not glow)
+    if (p.shine !== undefined) { put(c, and(band, R.mask((x, y, i) => Math.abs(DA[i] - p.shine) < 1.4)), RAMP.iron[5]); put(c, and(lband, R.mask((x, y, i) => Math.abs(T[i] - p.shine) < 1.4)), K.steel3); }
+    put(c, and(or(lid, lband), not(up(m))), RAMP.wood[5]);
+    // the lock plate, gold with a keyhole, a glint
+    paintZone(c, lock, GOLD, i => 0.62 + 0.08 * (DB[i] - BH + 3.4), 0.4);
+    put(c, and(lock, R.mask((x, y, i) => Math.abs(DA[i] - BL + 0.4) < 0.6 && DB[i] > BH - 4.6 && DB[i] < BH - 2.4)), K.void1);
+    // the mouth: dark, glowing faintly inside; teeth pale with dark bases; the tongue wet, lit on top
+    put(c, mouth, K.void1);
+    put(c, and(mouth, R.mask((x, y, i) => Math.hypot(DA[i] + BL, DB[i] - BH) < BL * 0.9)), RAMP.tongue[0], i => 0.5);   // the throat at the back
+    paintZone(c, tooth, RAMP.tooth, i => 0.7, 0.4);
+    put(c, and(tooth, or(nb(box, 0, 1), nb(band, 0, 1))), RAMP.tooth[1]);
+    paintZone(c, tongue, RAMP.tongue, i => 0.6 - 0.3 * V[i] - 0.1 * T[i], 0.55);
+    put(c, and(tongue, not(up(tongue)), R.mask((x, y, i) => T[i] > 0.2)), RAMP.tongue[4]);
+    put(c, and(tongue, R.mask((x, y, i) => Math.abs(V[i]) < 0.18 && T[i] > 0.15 && T[i] < 0.85)), RAMP.tongue[1]);   // the groove down its middle
+    paintZone(c, leg, RAMP.wood, i => 0.35, 0.5);
+    // rim light: cyan in front and on top, violet behind
+    const fig = and(m, not(mouth), not(tooth), not(leg), not(tongue));
+    R.rims(c, g, m, fig, { topTo: F.gx + 6 });
+    // the eyes: two embers of greed in the dark under the lid
+    const ek = p.eyes * (1 - p.fade);
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => {
+      const pts = p.jaw < 8 ? [[0, 0], [-1, 0], [1, 0]] : k === 0 ? [[0, 0], [-1, 0], [0, -1], [-1, -1], [1, 0]] : [[0, 0], [0, -1], [1, 0]];
+      pts.forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || (lab[i] !== L_.MOUTH)) return;
+        putPx(c, ex + dx, ey + dy, j === 0 ? EYE[4] : EYE[3]); addPx(g, ex + dx, ey + dy, LE, (j === 0 ? 1.1 : 0.6) * ek);
+      });
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, GOLD[2], GOLD[4], LE, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- effects
+  /** The coins it sits on: a little spill of gold on the floor (not part of the figure), glints that come and go. */
+  function coins(c, g, F, t, extra = 0) {
+    const r = rng(5);
+    for (let k = 0; k < 9 + extra; k++) {
+      const x = Math.round(F.gx + uni(r, -40, 40)), y = GROUND - 1 - (r() < 0.3 ? 1 : 0);
+      if (Math.abs(x - F.gx) < 15 * Z + 2) continue;
+      for (const [dx, col] of [[0, GOLD[3]], [1, GOLD[4]], [2, GOLD[2]]]) putPx(c, x + dx, y, col);
+      putPx(c, x, y + 1, GOLD[1]); putPx(c, x + 1, y + 1, GOLD[2]); putPx(c, x + 2, y + 1, GOLD[1]);
+      if (Math.sin(2 * Math.PI * (t * 2 + k * 0.37)) > 0.92) R.star4(c, g, x + 1, y - 1, 2, GX);
+    }
+  }
+  /** Coins thrown out of it (hurt, death): gold specks that arc and bounce. */
+  function spill(c, g, x, y, age, seed, n = 8) {
+    if (age <= 0) return;
+    const r = rng(seed);
+    for (let i = 0; i < n; i++) {
+      const vx = uni(r, -2.2, 1.2), vy = uni(r, -3.2, -1.6), t = age;
+      let px = x + vx * t, py = y + vy * t + 0.32 * t * t;
+      if (py > GROUND - 2) py = GROUND - 2 - Math.max(0, 1.2 - (t - (-vy / 0.32) * 1.0) * 0.4);
+      if (!R.inCell(px, py)) continue;
+      putPx(c, px, py, GOLD[4]); putPx(c, px + 1, py, GOLD[2]);
+      if (i % 3 === 0 && t < 3) addPx(g, px, py, LE, 0.4);
+    }
+  }
+  const TG = { cols: [RAMP.tongue[1], RAMP.tongue[3], RAMP.tongue[4]], light: [0.8, 0.3, 0.7], w: 1.6 };
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: how far the lid opens and how its wood bends, the squash and tip of
+  // the box, the legs, the eyes and the whole curve of the tongue are written for that frame; nothing is interpolated or
+  // rotated at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  /** The idle: it pretends to be a chest, but it breathes (the wood bulges, the lid lifts a crack and the eyes glint in
+      it), and once per loop the tip of the tongue licks out along the rim. */
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(a);
+    const lick = f >= 14 && f <= 19 ? Math.sin(Math.PI * (f - 14) / 6) : 0;
+    return withP(IDLE, { breath: Math.round((0.5 + 0.5 * s) * 2) / 2, jaw: 6 + Math.round(3 * Math.max(0, s)) + 4 * lick, eyes: 0.7 + 0.5 * Math.max(0, s),
+      tongue: lick > 0.05 ? [[0, 0], [2, -0.5], [4 + 3 * lick, 0.5], [5 + 6 * lick, 2.2 + 1.5 * lick]] : null, tw: [1.8, 1.0] });
+  }
+  const POSES = {
+    // Dentellada: it hunkers down, the lid gapes and it rears back, springs at the hero with its jaws wide and the wood
+    // bent forward, and slams them shut on frame 4; it chews, hops back and settles
+    attack: [
+      { sq: 0.88, lean: -4, jaw: 10, eyes: 1.2, breath: 0.5 },
+      { hop: 1, sq: 1.06, lean: -10, jaw: 40, bend: -0.3, eyes: 1.5, tongue: [[0, 0], [2, -1], [4, 1], [5, 3]], tw: [2.4, 1.4] },
+      { x: -8, hop: 7, sq: 1.08, lean: 6, jaw: 55, bend: 0.4, eyes: 1.6, legs: 1, tongue: [[0, 0], [4, -2], [8, 0], [9, 4]], tw: [2.6, 1.5] },
+      { x: -16, hop: 6, sq: 1.04, lean: 14, jaw: 50, bend: 0.6, eyes: 1.7, legs: 1, tongue: [[0, 0], [4, -2], [9, 1], [10, 6]], tw: [2.6, 1.5] },
+      { x: -18, hop: 2, sq: 0.9, lean: 12, jaw: 7, bend: -0.4, eyes: 1.8, legs: 0.6, tongue: [[0, 0], [3, 0.5], [5, 2], [6, 3.5]], tw: [1.8, 1.0] },
+      { x: -17, sq: 0.84, lean: 6, jaw: 14, eyes: 1.5, legs: 0.4, breath: 1, tongue: [[0, 0], [3, 0], [5, 1.5], [6, 3]], tw: [1.8, 1.0] },
+      { x: -12, hop: 3, sq: 1.04, lean: -2, jaw: 6, eyes: 1.3, legs: 0.6 },
+      { x: -6, sq: 0.9, lean: -4, jaw: 10, eyes: 1.1, breath: 0.5 },
+      { x: -2, sq: 1.02, jaw: 7, eyes: 0.9, breath: 0.5 }
+    ],
+    // Lengüetazo: the lid half open, it coils its tongue back and lashes the hero three times (frames 3, 5 and 7: at the
+    // chest, low and high), each lash its own curve, recoiling in between; it reels the tongue in
+    lick: [
+      { jaw: 18, lean: -2, eyes: 1.3, tongue: [[0, 0], [2, -1], [4, 0], [5, 1.5]], tw: [2.2, 1.4] },
+      { jaw: 28, lean: -6, eyes: 1.4, tongue: [[0, 0], [3, -3], [1, -6], [-2, -5]], tw: [2.4, 1.4] },
+      { jaw: 32, lean: 4, eyes: 1.5, tongue: [[0, 0], [7, -4], [15, -4], [20, -1]], tw: [2.2, 1.0] },
+      { x: -2, jaw: 30, lean: 6, eyes: 1.6, tongue: [[0, 0], [8, -5], [18, -3], [27, 2]], tw: [2.4, 1.2] },
+      { x: -2, jaw: 30, lean: 4, eyes: 1.5, tongue: [[0, 0], [6, -2], [11, 1], [14, 5]], tw: [2.4, 1.3] },
+      { x: -2, jaw: 32, lean: 6, eyes: 1.6, tongue: [[0, 0], [8, -1], [17, 2], [26, 4]], tw: [2.4, 1.2] },
+      { x: -2, jaw: 30, lean: 3, eyes: 1.5, tongue: [[0, 0], [6, -3], [10, -5], [12, -3]], tw: [2.4, 1.3] },
+      { x: -2, jaw: 34, lean: 6, eyes: 1.7, tongue: [[0, 0], [8, -6], [17, -7], [26, -4]], tw: [2.4, 1.2] },
+      { x: -1, jaw: 30, lean: 3, eyes: 1.4, tongue: [[0, 0], [5, -2], [9, 0], [11, 3]], tw: [2.3, 1.3] },
+      { jaw: 20, lean: 1, eyes: 1.2, tongue: [[0, 0], [3, -1], [5, 1], [6, 3]], tw: [2, 1.2] },
+      { jaw: 10, eyes: 1.0, tongue: [[0, 0], [2, 0], [3, 1], [3.5, 2]], tw: [1.6, 1.0] }
+    ],
+    // Fingir: it shuts tight and hunkers down, the eyes go dark and it holds as still as a chest while a gleam runs over
+    // its iron and its lock; then the lid lifts a crack again
+    cast: [
+      { jaw: 3, sq: 0.96, eyes: 0.5 },
+      { jaw: 0, sq: 0.92, eyes: 0, breath: 0 },
+      { jaw: 0, sq: 0.9, eyes: 0, breath: 0, shine: -BL },
+      { jaw: 0, sq: 0.9, eyes: 0, breath: 0, shine: -BL + 6 },
+      { jaw: 0, sq: 0.9, eyes: 0, breath: 0, shine: -BL + 12 },
+      { jaw: 0, sq: 0.9, eyes: 0, breath: 0, shine: -BL + 18 },
+      { jaw: 0, sq: 0.9, eyes: 0, breath: 0, shine: -BL + 24 },
+      { jaw: 0, sq: 0.91, eyes: 0, breath: 0, shine: BL },
+      { jaw: 0, sq: 0.92, eyes: 0, breath: 0 },
+      { jaw: 2, sq: 0.95, eyes: 0.3, breath: 0 },
+      { jaw: 4, sq: 0.98, eyes: 0.6, breath: 0.5 }
+    ],
+    // struck: knocked back with a yelp (the lid flies up, the tongue flung up), it bounces and settles
+    hurt: [
+      { x: 4, sq: 0.9, lean: -10, jaw: 22, flash: 0.85, eyes: 1.3, tongue: [[0, 0], [2, -2], [3, -4], [2, -6]], tw: [2.2, 1.3] },
+      { x: 5, sq: 0.94, lean: -12, jaw: 18, flash: 0.4, eyes: 1.2, tongue: [[0, 0], [2, -1.5], [3, -3], [2.5, -4.5]], tw: [2.1, 1.2] },
+      { x: 3, hop: 1, sq: 1.04, lean: -4, jaw: 10, flash: 0.12, eyes: 1.1 },
+      { x: 1, sq: 0.96, lean: 2, jaw: 6, eyes: 1.0, breath: 1 },
+      { sq: 1.01, jaw: 7, eyes: 0.9, breath: 0.5 },
+      { jaw: 6, eyes: 0.8, breath: 0.5 }
+    ],
+    // the death: struck, the lid flops wide open and the tongue lolls out, the legs give way, it sags and the lid slams
+    // shut on the tongue with a thud; coins spill out of it, and it crumbles from the floor up
+    death: [
+      { x: 4, sq: 0.9, lean: -10, jaw: 22, flash: 0.9, eyes: 1.4, tongue: [[0, 0], [2, -2], [3, -4], [2, -6]], tw: [2.2, 1.3] },
+      { x: 5, lean: -14, jaw: 35, flash: 0.35, eyes: 1.2, tongue: [[0, 0], [1, -3], [0, -6], [-2, -8]], tw: [2.2, 1.3] },
+      { x: 5, lean: -8, jaw: 50, eyes: 0.8, tongue: [[0, 0], [3, -2], [6, -1], [8, 2]], tw: [2.4, 1.4] },
+      { x: 4, lean: 2, jaw: 55, sq: 0.95, eyes: 0.5, tongue: [[0, 0], [5, -1], [9, 2], [11, 6]], tw: [2.4, 1.4] },
+      { x: 3, lean: 6, jaw: 45, sq: 0.9, eyes: 0.3, legs: -0.5, tongue: [[0, 0], [5, 0], [9, 4], [10, 7]], tw: [2.4, 1.4] },
+      { x: 3, lean: 8, jaw: 25, sq: 0.86, eyes: 0.1, legs: -0.8, tongue: [[0, 0], [4, 0.5], [7, 3], [8, 6]], tw: [2.2, 1.3] },
+      { x: 3, lean: 6, jaw: 4, sq: 0.84, eyes: 0, legs: -1, tongue: [[0, 0], [3, 0], [5, 1.5], [6, 3]], tw: [1.6, 1.0] },
+      { x: 3, lean: 5, jaw: 7, sq: 0.86, eyes: 0, legs: -1, tongue: [[0, 0], [3, 0], [5, 1.5], [6, 3]], tw: [1.6, 1.0] },
+      { x: 3, lean: 5, jaw: 3, sq: 0.85, eyes: 0, legs: -1, tongue: [[0, 0], [3, 0], [5, 1.6], [6, 3.2]], tw: [1.6, 1.0] },
+      { x: 3, lean: 5, jaw: 3, sq: 0.85, eyes: 0, legs: -1, tongue: [[0, 0], [3, 0], [5, 1.6], [6, 3.2]], tw: [1.6, 1.0] },
+      { x: 3, lean: 5, jaw: 3, sq: 0.85, eyes: 0, legs: -1, tongue: [[0, 0], [3, 0], [5, 1.6], [6, 3.2]], tw: [1.6, 1.0] }
+    ]
+  };
+  POSES.death.forEach((q, i) => { if (i >= 4) q.hop = -2; });   // the legs give way: the box sinks onto them
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['lick', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, LICKS = [3, 5, 7];
+
+  function draw(name, f, p, F, c, g, t) {
+    coins(c, g, F, t);
+    paint(c, g, F, t);
+    const WOOD = { solid: [RAMP.wood[3], RAMP.wood[5]], hot: GOLD[4], col: GOLD[3], dark: GOLD[1], light: LE, grav: 0.18, life: 6 };
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE])), [mx, my] = S.mouth;
+      if (f === STRIKE) { R.crescent(c, g, mx - 6, my - 2, 8, Math.PI * 1.2, Math.PI * 0.7, 0, 1, 1, { cols: [RAMP.tooth[0], RAMP.tooth[2], RAMP.tooth[3]], light: LIGHT.white, w: 1.6 }); R.star4(c, g, mx - 9, my - 1, 5, GX); }
+      if (f === 2 || f === 3) R.speedLines(c, g, F.gx + 10, F.gy - 8, -1, 0.1, f === 2 ? 0.6 : 1, 31 + f, { cols: [GOLD[3], K.steel3], light: LE, count: 5, spread: 8, start: 16 });
+      if (f >= 6 && f <= 8) R.puffs(c, g, F.gx, GROUND - 2, (f - 5.5) * 0.9, [1, 0.7, 0.4][f - 6], 41 + f, 5, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 12 });
+    } else if (name === 'lick') {
+      const k = LICKS.indexOf(f);
+      if (k >= 0) { const e = figure(p).tongueTip; if (e) { R.star4(c, g, e[0] - 2, e[1], 4, { core: K.white, col: RAMP.tongue[4], edge: RAMP.tongue[3], light: [0.8, 0.3, 0.7] }); R.crescent(c, g, e[0] + 4, e[1], 7, Math.PI * 1.25, Math.PI * 0.75, 0, 1, 0.9, TG); } }
+      if (f >= 4) { const e = figure(withP(IDLE, POSES.lick[3])).tongueTip; if (e) for (let i = 0; i < 3; i++) { const age = f - 3.5 - i * 0.7; if (age < 0 || age > 4) continue; putPx(c, e[0] + i * 2 - 2, e[1] + 2 + age * age * 0.5, RAMP.tongue[4]); } }
+    } else if (name === 'cast') {
+      if (f === 2) R.star4(c, g, F.lock[0], F.lock[1], 4, GX);
+      if (f >= 3 && f <= 7) R.star4(c, g, F.toPx(p.shine ?? 0, BH + 1)[0], F.toPx(p.shine ?? 0, BH + 1)[1], 2, { core: K.white, col: K.steel3, edge: K.steel2, light: LIGHT.cyan, gain: 0.6 });
+      if (f === 7) R.star4(c, g, F.lock[0], F.lock[1], 3, GX);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).toPx(BL - 2, BH - 2);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.2, 0.9, WOOD);
+      if (f === 0) R.star4(c, g, h0[0] - 4, h0[1], 4, GX);
+      spill(c, g, F.toPx(0, BH + 2)[0], F.toPx(0, BH + 2)[1], f + 0.5, 77, name === 'death' ? 10 : 5);
+      if (name === 'death') {
+        if (f >= 6 && f <= 8) R.puffs(c, g, F.gx, GROUND - 2, (f - 5.5) * 0.9, [1, 0.75, 0.45][f - 6], 71 + f, 7, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 18 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 99, 12, [F.gx - 28, GROUND - 30, F.gx + 28, GROUND - 2], { cols: [GOLD[4], GOLD[3]], lights: [LE, LE], gain: 0.5 });
+      }
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: [STRIKE] }, lick: { strikes: LICKS } }, META: { moves: { chomp: 'attack', lick: 'lick', feign: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: [(F.eyes[0][0] + F.eyes[1][0]) / 2, F.eyes[0][1]], body: F.body, claw: [S.mouth[0] - 9, S.mouth[1] - 1] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: se hace pasar por un arcón, pero respira (la madera se hincha, la tapa se levanta una rendija y le brillan los ojos dentro) y una vez por bucle saca la punta de la lengua por el borde.'],
+      attack: ['Dentellada', 'Se agazapa, abre la tapa y se echa atrás, salta hacia el héroe con las fauces abiertas y la madera doblada hacia delante y las cierra de golpe en el fotograma 5; mastica, vuelve de un salto y se asienta.'],
+      lick: ['Lengüetazo', 'Con la tapa a medio abrir recoge la lengua y azota al héroe tres veces (fotogramas 4, 6 y 8: al pecho, abajo y arriba), cada latigazo con su curva; luego la recoge.'],
+      cast: ['Fingir', 'Se cierra del todo y se agazapa, se le apagan los ojos y se queda quieto como un arcón mientras un brillo recorre sus herrajes y la cerradura; luego vuelve a levantar la tapa una rendija.'],
+      hurt: ['Daño', 'El golpe lo echa atrás con un chillido (la tapa salta y la lengua sale disparada hacia arriba), le saltan astillas y monedas; rebota y se asienta.'],
+      death: ['Muerte', 'El golpe le abre la tapa de par en par y la lengua le cuelga, le fallan las patas, se hunde y la tapa se cierra de golpe sobre la lengua; se le escapan las monedas y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 22 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

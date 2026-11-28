@@ -15,6 +15,9 @@ Validation (exit 1 when broken): nothing touches the cell border or goes below t
 4-connected mass and nothing came loose from the figure (the dissolving end of the death excepted); attack, hurt and
 cast end on idle frame 0 pixel for pixel; the death ends on an empty frame.
 
+Pages that load the shared kit (<script src="kit.js">: raster, outline, rims, spines, effects and this frame API) get
+Tools/VfxLab/enemies/kit.js in front of their script; the drawing of every frame stays in the page.
+
 Usage (needs Node.js on PATH):
   python Tools/VfxLab/export_enemy_art.py                 # every page in Tools/VfxLab/enemies
   python Tools/VfxLab/export_enemy_art.py --enemy wraith  # one
@@ -61,14 +64,22 @@ fs.writeFileSync(process.argv[3] + '.bin', Buffer.concat(bufs)); fs.writeFileSyn
 """
 
 
+def is_draft(enemy):
+    """A page that only holds the test pose shown to the user (<meta name="draft">) has no full sheet yet."""
+    return '<meta name="draft"' in open(os.path.join(PAGES, enemy + '.html'), encoding='utf-8').read()
+
+
 def pages(only=None):
     found = sorted(os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(PAGES, '*.html')))
     if only:
         missing = [e for e in only if e not in found]
         if missing:
             raise SystemExit('no page for: ' + ', '.join(missing))
+        drafts = [e for e in only if is_draft(e)]
+        if drafts:
+            raise SystemExit('test pose only, no sheet to export yet: ' + ', '.join(drafts))
         return only
-    return found
+    return [e for e in found if not is_draft(e)]
 
 
 def script(enemy):
@@ -76,6 +87,9 @@ def script(enemy):
     m = re.search(r'<script id="%s-art">(.*?)</script>' % re.escape(enemy), html, re.S)
     if not m:
         raise RuntimeError('%s.html has no <script id="%s-art"> block' % (enemy, enemy))
+    # pages built on the shared kit (Tools/VfxLab/enemies/kit.js) load it first; it defines EnemyKit
+    if re.search(r'<script src="kit\.js">', html):
+        return open(os.path.join(PAGES, 'kit.js'), encoding='utf-8').read() + '\n' + m.group(1)
     return m.group(1)
 
 
@@ -145,7 +159,8 @@ def build(enemy):
         for i, (c, g, sil) in enumerate(fr[name]):
             rgba = lit(c, g)
             a = rgba[..., 3] > 0
-            last_death = name == 'death' and i == n - 1
+            # the death and the terminal clips (the Seta's explosion) end on an empty frame: the game stops drawing it
+            last_death = (name == 'death' or name in meta['extra'].get('terminal', [])) and i == n - 1
             if last_death:
                 if a.any():
                     problems.append(f'{name} {i}: the death must end on an empty frame')

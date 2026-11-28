@@ -1,30 +1,46 @@
 {
- "cell_w": 160,
- "cell_h": 108,
- "columns": 15,
+ "cell_w": 144,
+ "cell_h": 104,
+ "columns": 24,
  "anchor": [
-  112,
-  102
+  86,
+  100
  ],
  "scale": 2,
  "sheet": "golem_sheet.png",
+ "halo": {
+  "sheet": "golem_halo.png",
+  "gain": 0.55
+ },
  "animations": {
   "idle": {
    "row": 0,
-   "frames": 12,
+   "frames": 24,
    "durations_ms": [
-    115,
-    115,
-    115,
-    115,
-    115,
-    115,
-    115,
-    115,
-    115,
-    115,
-    115,
-    115
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
    ],
    "loop": true
   },
@@ -32,68 +48,73 @@
    "row": 1,
    "frames": 10,
    "durations_ms": [
-    95,
-    125,
-    110,
-    55,
-    60,
-    90,
-    90,
-    90,
-    85,
-    100
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
    ],
    "loop": false
   },
   "cast": {
    "row": 2,
-   "frames": 10,
+   "frames": 12,
    "durations_ms": [
-    85,
-    85,
-    85,
-    85,
-    85,
-    85,
-    85,
-    85,
-    85,
-    110
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
    ],
    "loop": false
   },
   "hurt": {
    "row": 3,
-   "frames": 6,
+   "frames": 7,
    "durations_ms": [
-    60,
-    70,
-    80,
-    90,
-    95,
-    105
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
    ],
    "loop": false
   },
   "death": {
    "row": 4,
-   "frames": 15,
+   "frames": 17,
    "durations_ms": [
-    70,
-    90,
-    90,
-    90,
-    90,
-    80,
-    80,
-    80,
-    80,
-    80,
-    80,
-    85,
-    85,
-    85,
-    120
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
    ],
    "loop": false
   }
@@ -101,7 +122,7 @@
  "events": {
   "attack": {
    "strikes": [
-    3
+    4
    ]
   }
  },
@@ -111,11 +132,13 @@
   "harden": "cast",
   "vengeance": "cast"
  },
- "top_native": 17,
+ "top_native": 39,
  "idle_bbox_native": [
-  65,
-  17,
-  147,
-  102
- ]
+  62,
+  39,
+  107,
+  101
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/VfxLab/enemies/golem.html"
 }

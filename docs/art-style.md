@@ -31,6 +31,7 @@ Referencias aprobadas (mirarlas antes de dibujar):
 | La Pícara en combate: hecha por piezas, pendiente de rehacer con el método del Mago | `Tools/VfxLab/rogue_hero_art.py` |
 | **Enemigos: el Espectro** (primer enemigo con el método; mangas y garras escritas fotograma a fotograma) | `Tools/VfxLab/enemies/wraith.html` → `Assets/Resources/Game/Enemies/wraith_*` (`export_enemy_art.py`) |
 | Enemigos sin brazos con el método: Babosa Ácida, Gusano de Tumba, Ojo Vigilante, Cráneo Ígneo | `Tools/VfxLab/enemies/slime.html`, `worm.html`, `eye.html`, `skull.html` |
+| Enemigos sobre el kit compartido (`kit.js`, `page.js`, `page.css`): Murciélago Vampiro, Seta Explosiva, Gólem de Musgo, Acólito de Ceniza, Diablillo, Mímico | `Tools/VfxLab/enemies/bat.html`, `bomb.html`, `golem.html`, `acolyte.html`, `imp.html`, `mimic.html` |
 
 ---
 
@@ -678,8 +679,26 @@ mirada), daño (chispas de acero) y muerte (el ojo revienta, la celada cae, rebo
 (`skull.html`): cráneo dentro de un yelmo roto con cuernos, cuencas en sombra con brasas, mandíbula con su apertura escrita
 en cada fotograma y una melena de fuego sin contorno (rampa de la Chispa Ígnea) cuyas lenguas se calculan de nuevo en cada
 fotograma, detrás de la figura. Llamarada (toma aire, cono de fuego, humo entre los dientes), Avivar (ruge, la melena crece,
-ascuas en espiral), daño y muerte (el fuego se apaga en humo, cae, rebota y se consume en ascuas). Pendientes de rehacer
-con el método: la Pícara (su hoja actual es por piezas) y los otros 61 enemigos.
+ascuas en espiral), daño y muerte (el fuego se apaga en humo, cae, rebota y se consume en ascuas). **Lote del 27-11-2026**,
+sobre el kit compartido `Tools/VfxLab/enemies/kit.js` (rasterizado Bayer, contorno, luz de borde, lomos curvos con anchos,
+trazos, regiones, disolución, efectos y la API de fotogramas; el exportador lo antepone al script de la página; `page.js` y
+`page.css` son el visor común): **el Murciélago Vampiro** (`bat.html`, celda 152×104): cuerpo de pelo con gola, cabeza
+grande con orejas, hocico con colmillos y ojos de sangre; cada ala escribe en su fotograma el brazo, la muñeca, tres dedos
+(ángulo, largo, gancho), el pulgar y la membrana festoneada entre ellos; reposo de tres aletazos (ocho dibujos por aletazo),
+Mordisco Vampírico (dos mordiscos, 4 y 6), Chillido (arcos de sonido), daño y muerte boca arriba. **La Seta Explosiva**
+(`bomb.html`): sombrero abombado con verrugas, láminas, pie que se aplasta y se estira con la cara en su sombra y mecha con
+chispa; Salto, Nube de Esporas, ¡Explosión! (terminal: revienta en el 5 y acaba vacía), daño y muerte que se marchita.
+**El Gólem de Musgo** (`golem.html`): torso de roca, cabeza hundida entre dos hombros de peña, visera con ojos, runa verde
+en el pecho, musgo con hebras; brazos como lomos con hombro, antebrazo y puño escritos por fotograma; Puñetazo de Roca,
+Muralla (golpea el suelo y brotan losas), daño y muerte que se desmorona. **El Acólito de Ceniza** (`acolyte.html`):
+capucha puntiaguda con máscara de porcelana, túnica de ceniza con estola y bordado de brasas, manga y cadena con incensario
+(la cadena se curva y arrastra en cada fotograma; detrás de la espalda solo se ve donde no hay nada delante); Incensario,
+Bendición de Ceniza (círculo de brasas), daño y muerte de rodillas en ceniza. **El Diablillo** (`imp.html`): cabeza
+grande con cuernos y sonrisa, alas, brazos con garras, piernas y cola con pala escritas por fotograma; Zarpazos (3, 5 y 7),
+Bola de Fuego (revienta en el 7), Burla, daño y muerte. **El Mímico** (`mimic.html`): arcón cuya tapa es la mandíbula,
+dientes en los dos bordes, ojos dentro de la boca y lengua; Dentellada, Lengüetazo (3, 5 y 7), Fingir, daño y muerte. Una
+página que solo tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe. Pendientes de rehacer
+con el método: la Pícara (su hoja actual es por piezas) y los otros 55 enemigos.
 
 **Lecciones de la Babosa (12-11-2026), para cuerpos sin brazos:** el gel es un lomo con anchos unido al pie con una unión
 suave (sin juntas); una ola demasiado estrecha parecía un gusano: la masa se conserva (los anchos crecen cuando se estira).

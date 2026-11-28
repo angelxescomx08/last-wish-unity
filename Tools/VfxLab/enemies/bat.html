@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite del MurciÃ©lago Vampiro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #ff5a6a; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>MurciÃ©lago Vampiro</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con cÃ³digo, con el mÃ©todo de los hÃ©roes. En cada fotograma la figura entera â€”el cuerpo de pelo, la gola, la cabeza con sus orejas, el hocico con los colmillos y las dos alasâ€” es una sola silueta con un Ãºnico contorno. Cada ala se escribe en su fotograma: el brazo, la muÃ±eca, cada dedo con su Ã¡ngulo y su curva, y la membrana tensa o recogida entre ellos. Mira hacia el hÃ©roe. 12 fotogramas por segundo, celdas de 144Ã—100 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="bat-art">
+/* El MurciÃ©lago Vampiro drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the far wing behind, the furry body and its ruff, the head with both ears, the snout with its fangs, the feet and
+   the near wing in front. A wing is written for its frame like an animator draws it: the arm (shoulder, elbow, wrist as a
+   curved spine), each finger from the wrist with its own angle, length and hook, the thumb claw, and the membrane between
+   them, scalloped between the finger tips (deeper when the wing is folded). Nothing is a separate piece and nothing is
+   tweened or rotated at play time. Two layers: paint and light (only the eyes and its blood magic). 144x100 cells, the
+   shadow line on row 96; it hovers and faces left (towards the hero): cyan rim in front, violet behind. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise } = KIT;
+  const CW = 152, CH = 104, GROUND = 100, ROOT_X = 94, Z = 1.15;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  // ---------------------------------------------------------------------------------------------- palette
+  const RAMP = {
+    fur: ramp(['#130b18', '#22142b', '#331d3d', '#472851', '#5e3669', '#7a4a84']),
+    ruff: ramp(['#241429', '#38213f', '#4f3057', '#6a4272', '#8a5b90']),
+    memb: ramp(['#1a0610', '#2d0a1b', '#46102b', '#64193e', '#862955', '#a93d6c']),
+    skin: ramp(['#2e111f', '#4d1a31', '#76294a', '#a04363', '#c96a85']),
+    bone: RAMPS.bone
+  };
+  // its accent: blood (the eyes, the bite, the drained life), the only thing that glows
+  const BLOOD = ramp(['#3d0a14', '#7a1426', '#c2263a', '#ff5a6a', '#ffd0d6']);
+  const LB = [1.0, 0.18, 0.28];
+  const BL = { core: K.white, col: BLOOD[3], edge: BLOOD[2], light: LB };
+
+  // ---------------------------------------------------------------------------------------------- labels
+  const L_ = {}; ['EMPTY', 'MEMB_B', 'BONE_B', 'EAR_B', 'FOOT', 'BODY', 'RUFF', 'HEAD', 'EAR', 'INNER', 'MUZZLE', 'MOUTH', 'FANG',
+    'MEMB', 'BONE', 'ARM'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x, y: where the body hovers (px, y < 0 rises); lean: the body tips its head towards the hero (degrees); sq: squash
+  // (<1) or stretch (>1) of the body; hd: the head's offset [towards the hero, down] in px; ears: how far they are swept
+  // back (degrees); mouth: 0 closed .. 1 wide open; eyes: glow; feet: how far the feet trail [near, far] (degrees);
+  // flash, fade (death).
+  // wn / wf: the near and the far wing OF THIS FRAME, in "outward" units (x away from the body, y down) from the body
+  // centre: s shoulder, e elbow, w wrist; f: the fingers from the wrist, leading one first, each [angle (0 straight out,
+  // + down), length, hook (how much it bends towards the tip)]; th: the thumb claw's angle; bil: how deep the membrane
+  // scallops between the tips (0 taut .. 1 folded); hip: where the membrane meets the body.
+  const IDLE = { x: 0, y: 0, lean: 0, sq: 1, hd: [0, 0], ears: 0, mouth: 0, eyes: 1, feet: [0, 0], flash: 0, fade: 0, wn: null, wf: null };
+  const BODY_Y = 48;   // the body centre's height on the cell at rest
+
+  const W = (s, e, w, f, th, bil, hip) => ({ s, e, w, f, th, bil, hip });
+  // one wingbeat, eight drawings: every frame its own arm and fingers (the wrist leads, the fingers and the membrane
+  // follow; on the upstroke the wing folds and the tips trail, on the downstroke it opens taut and the tips flick)
+  const BEAT = [
+    W([4, -4], [12, -10], [21, -13], [[-14, 25, 0.22], [22, 21, 0.1], [58, 16, 0.02]], -70, 0.32, [3, 8]),    // downstroke begins
+    W([4, -4], [13, -6], [23, -6], [[2, 26, 0.18], [36, 21, 0.06], [74, 16, 0]], -55, 0.26, [3, 8]),          // spread level, taut
+    W([4, -4], [12, -2], [20, 4], [[38, 25, 0.28], [68, 20, 0.12], [100, 15, 0.02]], -30, 0.3, [3, 8]),       // sweeping down
+    W([4, -3], [11, 1], [16, 9], [[72, 22, 0.42], [100, 18, 0.2], [126, 13, 0.06]], -10, 0.44, [3, 8]),       // bottom, the tips curl
+    W([4, -4], [11, -4], [15, -4], [[98, 21, -0.18], [118, 17, -0.08], [138, 12, 0]], -40, 0.58, [3, 8]),     // upstroke: wrist up, fingers trail
+    W([4, -5], [10, -10], [16, -15], [[60, 23, -0.28], [88, 19, -0.16], [116, 14, -0.04]], -60, 0.52, [3, 8]),
+    W([4, -5], [9, -14], [16, -21], [[-48, 24, 0.16], [-8, 20, 0.08], [34, 15, 0.02]], -95, 0.42, [3, 8]),     // top, the tips flick up
+    W([4, -5], [11, -13], [20, -17], [[-34, 25, 0.26], [6, 21, 0.12], [44, 16, 0.02]], -80, 0.34, [3, 8])      // the wrist leads down
+  ];
+  const BOB = [-1, -2, -2, -1, 0, 1, 1, 0];      // the downstroke lifts it, the upstroke lets it sink (whole pixels)
+  const EARS = [2, 4, 5, 3, 0, -2, -3, -1];       // the air presses the ears back on the downstroke
+  const FEET = [4, 8, 10, 6, 0, -4, -6, -2];      // the feet swing after the body
+  /** The far wing of a beat: the same stroke seen beyond the body, a little later in its fingers. */
+  const farOf = w => W(w.s, w.e, w.w, w.f.map(([a, l, h], j) => [a + 6 + j * 2, l * 0.96, h]), w.th, Math.min(1, w.bil + 0.06), w.hip);
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), DA = new Float32Array(N), DB = new Float32Array(N);
+    const bx = ROOT_X + p.x, by = BODY_Y + p.y;
+    const th = rad(p.lean), cs = Math.cos(th), sn = Math.sin(th);
+    // body space (a: towards the hero, b: up) -> screen; the body tips with `lean` about its centre
+    const toPx = (a, b) => [bx - (a * cs + b * sn) * Z, by - (-a * sn + b * cs) * Z];
+    const local = (x, y) => { const du = (bx - x) / Z, dd = (by - y) / Z; return [du * cs - dd * sn, du * sn + dd * cs]; };
+    const free = i => lab[i] === 0;
+    const freeB = i => lab[i] === 0 || lab[i] === L_.MEMB_B || lab[i] === L_.BONE_B;
+    // the wings: outward units -> screen (the near wing opens towards the hero, the far one beyond the body, foreshortened)
+    function wing(w, near) {
+      const side = near ? -1 : 1, fs = near ? 1 : 0.8, sh = toPx(near ? 4.5 : -4.5, 5);
+      const S = (o) => [sh[0] + side * (o[0] - w.s[0]) * fs * Z, sh[1] + (o[1] - w.s[1]) * Z];
+      const arm = [w.s, [lerp(w.s[0], w.e[0], 0.75), lerp(w.s[1], w.e[1], 0.75)], [lerp(w.e[0], w.w[0], 0.3), lerp(w.e[1], w.w[1], 0.3)], w.w].map(S);
+      const fingers = w.f.map(([a, l, h]) => {
+        const pts = []; let ox = w.w[0], oy = w.w[1];
+        for (let s = 0; s <= l; s += 0.5) { const v = s / l, an = rad(a) + h * 2 * Math.pow(v, 1.4); pts.push(S([ox, oy])); ox += Math.cos(an) * 0.5; oy += Math.sin(an) * 0.5; }
+        return pts;
+      });
+      const wr = S(w.w), hip = toPx(near ? 3.5 : -3.5, -w.hip[1]);
+      const scallop = (A, Bp, depth, toward) => {
+        const mx = (A[0] + Bp[0]) / 2, my = (A[1] + Bp[1]) / 2, cx = mx + (toward[0] - mx) * depth, cy = my + (toward[1] - my) * depth, out = [];
+        for (let k = 1; k <= 12; k++) { const t = k / 12, s = 1 - t; out.push([s * s * A[0] + 2 * s * t * cx + t * t * Bp[0], s * s * A[1] + 2 * s * t * cy + t * t * Bp[1]]); }
+        return out;
+      };
+      const tips = fingers.map(f => f[f.length - 1]);
+      const armS = R.spine(arm, t => (2.3 - 1.0 * t) * Z * (near ? 1 : 0.85), 32);
+      const poly = [sh, ...armS.map(s => [s.x, s.y]), ...fingers[0]];
+      poly.push(...scallop(tips[0], tips[1], w.bil * 0.45, wr), ...scallop(tips[1], tips[2], w.bil * 0.45, wr), ...scallop(tips[2], hip, w.bil * 0.32, wr));
+      const LM = near ? L_.MEMB : L_.MEMB_B, LBn = near ? L_.BONE : L_.BONE_B;
+      const fr = near ? (i => lab[i] === 0 || lab[i] === L_.MEMB_B || lab[i] === L_.BONE_B || lab[i] === L_.EAR_B || lab[i] === L_.FOOT) : free;
+      R.fillRegion(lab, LM, poly, fr, (i, x, y) => { T[i] = Math.hypot(x - wr[0], y - wr[1]) / (w.f[0][1] * Z); V[i] = 0; });
+      // the bones over the membrane: fingers thin, the arm thicker (it is part of the same map, no outline of its own)
+      const fb = i => fr(i) || lab[i] === LM;
+      fingers.forEach((pts, j) => {
+        const S2 = pts.map((q, k) => ({ x: q[0], y: q[1], r: (0.66 + (j === 0 ? 0.5 : 0.22) * (1 - k / pts.length)) * (near ? 1 : 0.9), t: k / pts.length, tx: 0, ty: 0, nx: 0, ny: 1 }));
+        R.fillSpine(lab, LBn, S2, fb, { T });
+      });
+      R.fillSpine(lab, near ? L_.ARM : LBn, armS, fb, { T, V });
+      // the thumb: a small hooked claw at the wrist
+      const ta = rad(w.th), tdir = [side * Math.cos(ta) * fs, Math.sin(ta)];
+      R.stroke(lab, LBn, wr[0], wr[1], Math.atan2(tdir[1], tdir[0]), side * 0.9, 3.2 * Z, 0.75, 0.45, fb, T);
+      return { wrist: wr, tips, shoulder: sh };
+    }
+    const wf = wing(p.wf, false);
+    // the body: a furry egg, ragged at the edge, the ruff of longer fur round its neck; the head with its ears and snout
+    const hx0 = -1.5 + p.hd[0], hy0 = 14.5 - p.hd[1];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, [a, b] = local(x + 0.5, y + 0.5);
+      DA[i] = a; DB[i] = b;
+      const fur = 0.07 * (vnoise(x * 0.9, y * 0.5) - 0.5);
+      let L = lab[i];
+      const eb = b * (b < 0 ? 1 / p.sq : p.sq);
+      if ((a / 7.6) ** 2 + (eb / 9.6) ** 2 <= 1 + fur * 2) L = L_.BODY;
+      // the ruff: a collar wider than the body, its lower edge in tufts
+      const ra = a + 0.6, rb = b - 6.2, tuft = -3.6 + 2.2 * Math.abs(Math.sin(ra * 1.15 + 0.4));
+      if ((ra / 9.4) ** 2 + (rb / 4.4) ** 2 <= 1 && rb > tuft) L = L_.RUFF;
+      // the head, a little wider than tall
+      const ha = a - hx0, hb = b - hy0;
+      if ((ha / 8.8) ** 2 + (hb / 7.9) ** 2 <= 1) L = L_.HEAD;
+      // the snout, out towards the hero, with the leaf of the nose on top
+      const ma = ha - 5.6, mb = hb + 2.2;
+      if ((ma / 3.8) ** 2 + (mb / 2.7) ** 2 <= 1) L = L_.MUZZLE;
+      // the leaf of the nose, a small point standing up at the front of the snout
+      if (mb > 1.0 && mb < 3.9 && Math.abs(ma - 1.3) < (3.9 - mb) * 0.5) L = L_.MUZZLE;
+      // the mouth: a dark line under the snout, opening wide over the fangs when it bites
+      const oa = ha - 5.2, ob = hb + 4.4 + p.mouth * 1.2;
+      if (p.mouth > 0.05 ? (oa / (2.8 + 1.2 * p.mouth)) ** 2 + (ob / (0.5 + 2.2 * p.mouth)) ** 2 <= 1 && ob < 1.2
+        : Math.abs(hb + 4.2) < 0.5 && oa > -2.4 && oa < 3.2) L = L_.MOUTH;
+      lab[i] = L;
+    }
+    const H = (a, b) => toPx(hx0 + a, hy0 + b);
+    // the fangs: two white hooks under the lip, longer when the mouth opens
+    for (const [fa, fl] of [[7.2, 1.6], [4.4, 1.3]]) {
+      const [qx, qy] = H(fa, -4.4 - 0.6 * p.mouth); const len = (fl + 0.9 * p.mouth) * Z;
+      R.stroke(lab, L_.FANG, qx, qy, Math.atan2(cs, sn), 0, len, 0.55, 0.4, null, T);
+    }
+    // the ears: tall, pointed, written as curved spines that taper to a tip; the far one only where nothing is in front
+    const earAt = (near) => {
+      const e = p.ears, sgn = near ? 1 : -1;
+      const base = H(sgn * 4.2, 4.6), tip = H(sgn * 8.0 - 0.24 * e - (near ? 0 : 1.2), 19.0 - 0.08 * Math.abs(e));
+      const mid1 = H(sgn * 6.4, 10.5), mid2 = H(sgn * 7.8 - 0.12 * e, 15.5);
+      return R.spine([base, mid1, mid2, tip], t => Math.max(0.62, (4.1 * (1 - t) ** 0.85) * Z * (near ? 1 : 0.9)), 40);
+    };
+    R.fillSpine(lab, L_.EAR_B, earAt(false), i => lab[i] === 0 || lab[i] === L_.MEMB_B || lab[i] === L_.BONE_B, { T, V });
+    R.fillSpine(lab, L_.EAR, earAt(true), i => lab[i] !== L_.MUZZLE && lab[i] !== L_.FANG, { T, V });
+    // the feet, hanging under the body: a short shin and three hooked toes
+    p.feet.forEach((fa, j) => {
+      const [fx, fy] = toPx(j ? -2.6 : 2.4, -9.4), ang = Math.PI / 2 - rad(fa) * (j ? 0.8 : 1);
+      const end = R.stroke(lab, L_.FOOT, fx, fy, ang, 0.1, 4.2 * Z, 1.0, 0.7, free);
+      for (const d of [-0.9, 0, 0.9]) R.stroke(lab, L_.FOOT, end[0], end[1], ang + d * 0.8, -0.9 * Math.sign(d || 1), 2.0, 0.55, 0.45, free);
+    });
+    const wn = wing(p.wn, true);
+    const lost = R.keep(lab, toPx(0, 0));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 30 - 3 : -99);
+    return { p, lab, lab0, T, V, DA, DB, bx, by, toPx, H, lost, wn, wf, eyes: [H(-3.6, 1.0), H(2.0, 1.4)], mouth: H(6.0, -5.4),
+      chest: toPx(0, 2), body: toPx(0, 0) };
+  }
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  // ---------------------------------------------------------------------------------------------- painting
+  const LDIR = (() => { const v = [-0.55, -0.7, 0.5], l = Math.hypot(...v); return v.map(q => q / l); })();
+  function paint(c, g, F) {
+    const { p, lab, T, V, DA, DB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const toScreen = (na, nb_, nz) => { const th = rad(p.lean), nu = na * Math.cos(th) + nb_ * Math.sin(th), nd = -na * Math.sin(th) + nb_ * Math.cos(th), l = Math.hypot(nu, nd, nz) || 1; return (-nu * LDIR[0] - nd * LDIR[1] + nz * LDIR[2]) / l; };
+    const sph = (i, ra, rb, ca, cb) => { const na = (DA[i] - ca) / ra, nb_ = (DB[i] - cb) / rb; return toScreen(na, nb_, Math.sqrt(Math.max(0.05, 1 - na * na - nb_ * nb_))); };
+    const streak = i => 0.1 * (vnoise((i % CW) * 0.8, ((i / CW) | 0) * 0.32) - 0.5);
+    const hx0 = -1.5 + p.hd[0], hy0 = 14.5 - p.hd[1];
+    // the far wing, in the dark beyond the body
+    const mB = z(L_.MEMB_B), bB = z(L_.BONE_B), eB = z(L_.EAR_B);
+    paintZone(c, mB, RAMP.memb, i => 0.22 - 0.1 * T[i] + 0.05 * Math.sin(T[i] * 9), 0.6);
+    put(c, and(mB, nb(not(m), 0, 1)), RAMP.memb[0]);
+    paintZone(c, bB, RAMP.memb, () => 0.68, 0.4);
+    paintZone(c, eB, RAMP.fur, i => 0.25 + 0.2 * (1 - T[i]), 0.5);
+    put(c, and(eB, R.mask((x, y, i) => Math.abs(V[i]) < 0.4 && T[i] > 0.15 && T[i] < 0.8)), RAMP.skin[0]);
+    // the body: fur lit from the upper left, streaked, darker under the ruff; the ruff's tufts catch the light
+    const body = z(L_.BODY), ruff = z(L_.RUFF), head = z(L_.HEAD);
+    paintZone(c, body, RAMP.fur, i => 0.42 + 0.5 * sph(i, 9.5, 11.5, 0, 0) + streak(i), 0.6);
+    put(c, and(body, up(ruff), R.mask((x, y, i) => B[i] < 0.6)), RAMP.fur[1]);
+    put(c, and(body, R.mask((x, y, i) => DB[i] < -1 && Math.abs(DA[i] - 0.8) < 3.2 && DB[i] > -8)), RAMP.fur[2], i => 0.5);   // the paler belly fur
+    paintZone(c, ruff, RAMP.ruff, i => 0.42 + 0.5 * sph(i, 10, 6, -0.6, 6.2) + 0.22 * (Math.abs(Math.sin((DA[i] + 0.6) * 1.15 + 0.4)) - 0.5), 0.6);
+    put(c, and(ruff, R.mask((x, y, i) => Math.abs(Math.sin((DA[i] + 0.6) * 1.15 + 0.4)) < 0.2 && DB[i] < 5.4)), RAMP.ruff[1]);
+    put(c, and(ruff, not(up(ruff)), not(up(head))), RAMP.ruff[4]);
+    // the head and the ears, fur; the inside of the near ear is bare skin
+    paintZone(c, head, RAMP.fur, i => 0.52 + 0.55 * sph(i, 9.4, 8.6, hx0, hy0) + streak(i) * 0.8, 0.55);
+    put(c, and(head, R.mask((x, y, i) => DB[i] - hy0 > 1.6 && DB[i] - hy0 < 2.8 && DA[i] - hx0 > -6.0 && DA[i] - hx0 < -1.2)), RAMP.fur[5]);   // the brow over the eye
+    const ear = z(L_.EAR);
+    paintZone(c, ear, RAMP.fur, i => 0.38 + 0.4 * (1 - T[i]) - 0.25 * V[i], 0.5);
+    const inner = and(ear, R.mask((x, y, i) => V[i] > -0.35 && V[i] < 0.6 && T[i] > 0.12 && T[i] < 0.82));
+    paintZone(c, inner, RAMP.skin, i => 0.22 + 0.35 * (1 - T[i]), 0.5);
+    put(c, and(ear, not(up(ear)), R.mask((x, y, i) => T[i] > 0.5)), RAMP.fur[5]);
+    // the snout: bare skin, the nose leaf, two nostrils; the mouth dark; the fangs white
+    const muz = z(L_.MUZZLE), mouth = z(L_.MOUTH), fang = z(L_.FANG);
+    paintZone(c, muz, RAMP.skin, i => 0.42 + 0.6 * sph(i, 4.8, 3.9, hx0 + 5.8, hy0 - 2.4), 0.5);
+    put(c, and(muz, R.mask((x, y, i) => DB[i] - hy0 > -1.2)), RAMP.skin[3], i => 0.55);
+    for (const [na, nb_] of [[7.6, -1.6], [5.6, -1.6]]) { const [qx, qy] = F.H(na, nb_); const i = idx(qx, qy); if (i >= 0 && lab[i] === L_.MUZZLE) putPx(c, qx, qy, RAMP.skin[0]); }
+    put(c, and(muz, down(mouth)), RAMP.skin[0]);
+    put(c, mouth, K.void1);
+    put(c, and(mouth, R.mask((x, y, i) => DB[i] - hy0 < -6.4 - p.mouth * 1.4)), RAMP.skin[1]);   // the tongue
+    put(c, fang, RAMP.bone[4]);
+    // the feet
+    const foot = z(L_.FOOT);
+    paintZone(c, foot, RAMP.skin, i => 0.25, 0.5);
+    // the near wing: the membrane taut and lit from the upper left, darker towards the scalloped edge; its bones paler
+    const mem = z(L_.MEMB), bone = z(L_.BONE), arm = z(L_.ARM);
+    const edge = and(mem, dilate(not(m)));
+    paintZone(c, mem, RAMP.memb, i => 0.52 - 0.18 * T[i] + 0.06 * Math.sin(T[i] * 10) - 0.004 * ((i / CW | 0) - F.by), 0.6);
+    put(c, and(edge, nb(not(m), 0, 1)), RAMP.memb[1]);
+    put(c, and(mem, or(nb(bone, 0, -1), nb(arm, 0, -1))), RAMP.memb[1]);   // the bones cast a thin shadow on the skin
+    paintZone(c, bone, RAMP.skin, i => 0.78 - 0.25 * T[i], 0.4);
+    paintZone(c, arm, RAMP.skin, i => 0.62 - 0.3 * V[i] - 0.15 * T[i], 0.5);
+    put(c, and(arm, not(up(arm))), RAMP.skin[4]);
+    // rim light: cyan in front and on top, violet behind; thin parts keep their own highlight
+    const fig = and(m, not(mouth), not(fang), not(z(L_.BONE_B)), not(foot), not(inner));
+    R.rims(c, g, m, fig, { topTo: F.bx + 4, topOnly: or(mem, mB, bone, bB, arm) });
+    // eyes: two embers of blood under the brow
+    const ek = p.eyes * (1 - p.fade);
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => {
+      const pts = k === 0 ? [[0, 0], [-1, 0], [0, -1], [-1, -1], [1, 0]] : [[0, 0], [0, -1], [1, 0]];
+      pts.forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.HEAD) return;
+        putPx(c, ex + dx, ey + dy, j === 0 ? (ek > 1.4 ? BLOOD[4] : BLOOD[3]) : BLOOD[2]);
+        addPx(g, ex + dx, ey + dy, LB, (j === 0 ? 1.1 : 0.6) * ek);
+      });
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, BLOOD[1], BLOOD[2], LB, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- effects
+  const VIO = { core: K.white, col: K.violet3, edge: K.violet2, light: LIGHT.violet };
+  /** Mordisco: two fang crescents snapping shut in front of the snout. */
+  function bite(c, g, x, y, k, open) {
+    R.crescent(c, g, x, y - 1, 6 + 3 * open, Math.PI * 1.15, Math.PI * 0.62, 0, 1, k, { cols: [BLOOD[1], BLOOD[2], BLOOD[3]], light: LB, w: 1.6 });
+    R.crescent(c, g, x, y + 2, 6 + 3 * open, Math.PI * 0.85, Math.PI * 1.38, 0, 1, k, { cols: [BLOOD[1], BLOOD[2], BLOOD[3]], light: LB, w: 1.6 });
+  }
+  /** Drops of drained blood falling from where it bit, `age` frames after the bite. */
+  function drops(c, g, x, y, age, seed = 3, n = 6) {
+    if (age < 0) return;
+    const r = rng(seed);
+    for (let i = 0; i < n; i++) {
+      const vx = uni(r, -1.2, 0.6), vy = uni(r, -1.2, 0.2), lf = uni(r, 4, 6.5); if (age > lf) continue;
+      const px = x + vx * age, py = y + vy * age + 0.28 * age * age, k = 1 - age / (lf + 1);
+      if (py >= GROUND - 1 || !R.inCell(px, py)) continue;
+      putPx(c, px, py, age < 2 ? BLOOD[3] : BLOOD[2]); addPx(g, px, py, LB, 0.5 * k);
+      if (age < 3) { putPx(c, px, py - 1, BLOOD[1], 0.8); }
+    }
+  }
+  /** Chillido: arcs of sound out of its mouth, opening towards the hero and fading as they travel. */
+  function screech(c, g, cx, cy, age, count = 3) {
+    for (let j = 0; j < count; j++) {
+      const a = age - j * 0.9; if (a <= 0) continue;
+      const r = 4 + a * 6.5, k = 1 - a / 5.5; if (k <= 0.05) continue;
+      const n = Math.ceil(r * 2.4);
+      for (let s = 0; s <= n; s++) {
+        const v = s / n, ang = Math.PI * (0.7 + 0.6 * v), edgeK = Math.sin(Math.PI * v);
+        if (edgeK < 0.25) continue;
+        const x = cx + Math.cos(ang) * r, y = cy + Math.sin(ang) * r * 0.85, vio = j % 2 === 1;
+        if (!R.inCell(x, y) || y >= GROUND - 1) continue;
+        putPx(c, x, y, k > 0.6 && edgeK > 0.8 ? BLOOD[4] : vio ? K.violet3 : BLOOD[3], Math.min(1, k * 1.6 * edgeK));
+        addPx(g, x, y, vio ? LIGHT.violet : LB, 0.75 * k * edgeK);
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: where the body is and how it tips, the head, ears, mouth and feet, and
+  // BOTH wings (arm, wrist, every finger's angle, length and hook, how deep the membrane scallops) are written for that
+  // frame; nothing is interpolated or rotated at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  /** The idle: three wingbeats per loop, each frame its own drawing of both wings; the body rides the beat in whole
+      pixels and drifts once per loop, the ears are pressed back on the downstroke and the feet swing after the body. */
+  function idlePose(t, f) {
+    const k = f % 8, drift = Math.round(1.5 * Math.sin(2 * Math.PI * t));
+    return withP(IDLE, { y: BOB[k] + drift, ears: EARS[k], feet: [FEET[k], FEET[(k + 7) % 8]], wn: BEAT[k], wf: farOf(BEAT[k]),
+      eyes: 1 + 0.1 * Math.sin(4 * Math.PI * t), lean: k < 3 ? 2 : 0 });
+  }
+  const H8 = [3, 8];
+  const w2 = (wn, wf) => ({ wn, wf: wf || farOf(wn) });
+  const POSES = {
+    // Mordisco Vampírico / Picado: it rises and draws back with its wings high (anticipation), drives them down in one
+    // long stretched stroke and dives, wings swept back, bites on frame 4; it tugs back braking with its wings forward,
+    // nips again on frame 6, pulls away licking its fangs and beats its way back up to its place
+    attack: [
+      withP({ x: 3, y: -2, lean: -10, mouth: 0.25, ears: 6, eyes: 1.3, feet: [-6, -4] }, w2(W([4, -5], [8, -14], [13, -20], [[-58, 22, 0.2], [-25, 19, 0.1], [10, 15, 0.03]], -110, 0.5, H8))),
+      withP({ x: 5, y: -3, lean: -16, mouth: 0.45, ears: 8, eyes: 1.5, feet: [-10, -8] }, w2(W([4, -5], [7, -14], [10, -19], [[-75, 18, 0.16], [-45, 16, 0.08], [-12, 13, 0.02]], -120, 0.62, H8))),
+      withP({ x: -6, y: 0, lean: 16, mouth: 0.8, ears: 14, eyes: 1.6, feet: [16, 12] }, w2(W([4, -4], [13, -1], [22, 6], [[40, 28, 0.1], [70, 23, 0.05], [100, 17, 0]], -20, 0.16, H8))),
+      withP({ x: -14, y: 6, lean: 26, mouth: 1, ears: 16, eyes: 1.6, feet: [24, 20], hd: [1, 0.5] },
+        w2(W([4, -5], [6, -13], [8, -21], [[-120, 21, -0.2], [-145, 17, -0.12], [-165, 13, -0.04]], -150, 0.66, H8), W([4, -5], [7, -13], [12, -20], [[-80, 22, -0.25], [-50, 18, -0.12], [-20, 14, 0]], -120, 0.62, H8))),
+      withP({ x: -19, y: 10, lean: 30, mouth: 0.3, ears: 18, eyes: 1.9, feet: [26, 22], hd: [1.5, 0.5] },
+        w2(W([4, -5], [7, -12], [10, -19], [[-105, 22, -0.3], [-132, 18, -0.16], [-156, 13, -0.06]], -140, 0.6, H8), W([4, -5], [8, -13], [13, -19], [[-70, 22, -0.3], [-40, 18, -0.15], [-12, 14, 0]], -115, 0.6, H8))),
+      withP({ x: -15, y: 8, lean: 20, mouth: 0.7, ears: 10, eyes: 1.6, feet: [18, 16], hd: [1, 0.5] }, w2(W([4, -4], [11, -9], [19, -13], [[-30, 24, 0.25], [5, 20, 0.12], [42, 15, 0.03]], -80, 0.38, H8))),
+      withP({ x: -20, y: 10, lean: 32, mouth: 0.25, ears: 16, eyes: 1.9, feet: [24, 20], hd: [1.5, 0.5] }, w2(W([4, -4], [12, -3], [20, 4], [[35, 25, 0.3], [65, 20, 0.14], [98, 15, 0.03]], -30, 0.32, H8))),
+      withP({ x: -11, y: 3, lean: 8, mouth: 0.45, ears: 6, eyes: 1.4, feet: [10, 8] }, w2(W([4, -3], [11, 1], [16, 9], [[72, 22, 0.42], [100, 18, 0.2], [126, 13, 0.06]], -10, 0.44, H8))),
+      withP({ x: -5, y: -1, lean: 2, mouth: 0.2, ears: 0, eyes: 1.2, feet: [2, 0] }, w2(BEAT[5])),
+      withP({ x: -1, y: -1, lean: 1, mouth: 0.05, ears: -1, eyes: 1.1, feet: [-2, 0] }, w2(BEAT[7]))
+    ],
+    // struck: the body is knocked back, the wings are flung up and crumple, then it beats its way back
+    hurt: [
+      withP({ x: 6, y: -1, lean: -18, flash: 0.85, mouth: 0.6, eyes: 1.4, ears: -8, feet: [-14, -10] }, w2(W([4, -5], [9, -12], [12, -18], [[-110, 19, 0.3], [-80, 17, 0.2], [-50, 13, 0.1]], -130, 0.7, H8))),
+      withP({ x: 8, y: 0, lean: -22, flash: 0.4, mouth: 0.4, eyes: 1.2, ears: -6, feet: [-18, -12] }, w2(W([4, -4], [9, -8], [13, -12], [[-60, 20, 0.5], [-20, 17, 0.35], [20, 13, 0.15]], -90, 0.85, H8))),
+      withP({ x: 6, y: 2, lean: -10, flash: 0.12, mouth: 0.2, feet: [-8, -6] }, w2(W([4, -4], [13, -4], [22, -1], [[15, 25, 0.2], [48, 20, 0.08], [84, 15, 0]], -45, 0.3, H8))),
+      withP({ x: 4, y: 1, lean: -4, ears: 2, feet: [4, 2] }, w2(BEAT[3])),
+      withP({ x: 2, y: 0, ears: 0, feet: [0, -2] }, w2(BEAT[5])),
+      withP({ x: 1, y: -1, ears: -1, feet: [-2, -1] }, w2(BEAT[7]))
+    ],
+    // Chillido: it draws its head back with the wings high, then throws it forward and screeches, the wings flung wide
+    // and taut; arcs of sound roll out at the hero; it beats back into place
+    cast: [
+      withP({ y: -1, lean: -6, mouth: 0.15, ears: 2, eyes: 1.2 }, w2(BEAT[5])),
+      withP({ y: -1, lean: -12, mouth: 0.3, ears: 6, eyes: 1.4, hd: [-0.5, 0] }, w2(BEAT[6])),
+      withP({ y: -2, lean: -16, mouth: 0.45, ears: 8, eyes: 1.6, hd: [-0.5, 0] }, w2(W([4, -5], [8, -14], [13, -20], [[-58, 22, 0.2], [-25, 19, 0.1], [10, 15, 0.03]], -110, 0.5, H8))),
+      withP({ y: -2, lean: 10, mouth: 1, ears: 16, eyes: 2.0, hd: [1.5, 0] }, w2(W([4, -4], [13, -8], [22, -8], [[-5, 26, 0.25], [30, 21, 0.1], [66, 16, 0]], -60, 0.22, H8))),
+      withP({ y: -1, lean: 14, mouth: 1, ears: 18, eyes: 2.0, hd: [1.5, 0] }, w2(W([4, -4], [13, -6], [23, -5], [[5, 26, 0.2], [40, 21, 0.08], [76, 16, 0]], -55, 0.2, H8))),
+      withP({ y: 0, lean: 12, mouth: 0.95, ears: 16, eyes: 1.8, hd: [1, 0] }, w2(W([4, -4], [12, -3], [21, 1], [[25, 25, 0.25], [56, 20, 0.1], [90, 15, 0]], -40, 0.26, H8))),
+      withP({ y: 1, lean: 8, mouth: 0.7, ears: 10, eyes: 1.5, hd: [0.5, 0] }, w2(BEAT[3])),
+      withP({ y: 0, lean: 4, mouth: 0.4, ears: 4, eyes: 1.3 }, w2(BEAT[5])),
+      withP({ y: -1, lean: 2, mouth: 0.15, eyes: 1.1 }, w2(BEAT[7]))
+    ],
+    // the death: struck, it is thrown back with its wings flung up, they crumple and it falls tumbling, hits the floor
+    // on its back, bounces, the wings fall open on the floor, the eyes go out and it crumbles from the floor up
+    death: [
+      withP({ x: 6, y: -1, lean: -18, flash: 0.9, mouth: 0.7, eyes: 1.6, ears: -8, feet: [-14, -10] }, w2(W([4, -5], [9, -12], [12, -18], [[-110, 19, 0.3], [-80, 17, 0.2], [-50, 13, 0.1]], -130, 0.7, H8))),
+      withP({ x: 8, y: 0, lean: -28, flash: 0.35, mouth: 0.9, eyes: 1.8, ears: -10, feet: [-20, -14] }, w2(W([4, -5], [9, -12], [12, -18], [[-120, 18, 0.3], [-92, 16, 0.2], [-62, 12, 0.1]], -140, 0.75, H8))),
+      withP({ x: 8, y: 5, lean: -45, mouth: 0.8, eyes: 1.0, ears: -6, feet: [-24, -18] }, w2(W([4, -4], [8, -8], [11, -10], [[-40, 19, 0.6], [0, 16, 0.45], [40, 12, 0.2]], -90, 0.9, H8))),
+      withP({ x: 6, y: 14, lean: -65, mouth: 0.6, eyes: 0.6, ears: -4, feet: [-30, -24] }, w2(W([4, -4], [7, -9], [9, -14], [[-90, 20, 0.5], [-55, 16, 0.35], [-15, 12, 0.15]], -110, 0.85, H8))),
+      withP({ x: 3, y: 24, lean: -85, mouth: 0.5, eyes: 0.35, ears: -2, feet: [-34, -28] }, w2(W([4, -4], [8, -10], [10, -16], [[-110, 20, 0.4], [-80, 16, 0.3], [-45, 12, 0.1]], -120, 0.8, H8))),
+      withP({ x: 0, y: 32, lean: -95, mouth: 0.6, eyes: 0.25, ears: 0, feet: [-30, -26] }, w2(W([4, -4], [11, -2], [18, -3], [[-8, 20, 0.25], [8, 17, 0.2], [26, 12, 0.1]], -60, 0.6, H8))),
+      withP({ x: 0, y: 28, lean: -100, mouth: 0.4, eyes: 0.15, ears: 2, feet: [-26, -22] }, w2(W([4, -4], [11, -6], [18, -9], [[-25, 20, 0.3], [-5, 17, 0.25], [20, 12, 0.1]], -70, 0.65, H8))),
+      withP({ x: 0, y: 32, lean: -97, mouth: 0.3, eyes: 0.08, ears: 0, feet: [-28, -24] }, w2(W([4, -4], [12, -1], [19, -2], [[-6, 20, 0.3], [10, 17, 0.25], [28, 12, 0.12]], -55, 0.65, H8))),
+      withP({ x: 0, y: 32, lean: -97, mouth: 0.25, eyes: 0, ears: 0, feet: [-28, -24] }, w2(W([4, -4], [12, -1], [19, -2], [[-5, 20, 0.33], [11, 17, 0.27], [30, 12, 0.14]], -55, 0.68, H8))),
+      withP({ x: 0, y: 32, lean: -97, mouth: 0.2, eyes: 0, ears: 0, feet: [-28, -24] }, w2(W([4, -4], [12, -1], [19, -2], [[-5, 20, 0.33], [11, 17, 0.27], [30, 12, 0.14]], -55, 0.68, H8)))
+    ]
+  };
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[9], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 11, false], ['hurt', 7, false], ['cast', 10, false], ['death', 17, false]];
+  const STRIKES = [4, 6];
+
+  function draw(name, f, p, F, c, g, t) {
+    paint(c, g, F);
+    const [mx, my] = F.mouth;
+    if (name === 'attack') {
+      if (f === 2 || f === 3) R.speedLines(c, g, F.bx, F.by, -0.8, 0.45, f === 2 ? 0.6 : 1, 11 + f, { cols: [BLOOD[2], K.steel3], light: LB, count: 5, spread: 9, start: 14 });
+      const b0 = figure(withP(IDLE, POSES.attack[4])).mouth, b1 = figure(withP(IDLE, POSES.attack[6])).mouth;
+      if (f === 4) { bite(c, g, mx - 3, my, 1, 1); R.star4(c, g, mx - 5, my, 4, BL); }
+      if (f === 5) bite(c, g, b0[0] - 3, b0[1], 0.45, 1.3);
+      if (f === 6) { bite(c, g, mx - 3, my, 1, 0.8); R.star4(c, g, mx - 5, my + 1, 3, BL); }
+      drops(c, g, b0[0] - 5, b0[1] + 2, f - 4, 3, 6);
+      drops(c, g, b1[0] - 5, b1[1] + 3, f - 6, 5, 5);
+    } else if (name === 'cast') {
+      if (f >= 3) screech(c, g, mx - 2, my - 1, f - 2.6, 3);
+      if (f === 3) R.star4(c, g, mx - 3, my - 1, 3, BL);
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).toPx(3, 2);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.15, 0.9, { hot: K.violet4, col: K.violet3, dark: K.violet1, light: LIGHT.violet, grav: 0.16, life: 5.5, solid: [RAMP.fur[3], RAMP.fur[5]] });
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 4, VIO);
+      if (name === 'death') {
+        if (f >= 5 && f <= 8) R.puffs(c, g, F.bx, GROUND - 2, (f - 4.5) * 0.9, [1, 0.8, 0.55, 0.3][f - 5], 77 + f, 7, { lo: K.dust0, hi: K.dust1, rise: 0.9, spread: 14 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 91, 10, [F.bx - 24, GROUND - 30, F.bx + 24, GROUND - 2], { cols: [BLOOD[3], K.violet3], lights: [LB, LIGHT.violet], gain: 0.5 });
+      }
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: STRIKES } }, META: { moves: { bite: 'attack', dive: 'attack', screech: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKES[0]])); return { chest: F.chest, eyes: [(F.eyes[0][0] + F.eyes[1][0]) / 2, F.eyes[0][1]], body: F.body, claw: [S.mouth[0] - 4, S.mouth[1]] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: tres aletazos, cada fotograma con su ala dibujada (la muñeca guía, los dedos y la membrana la siguen); el cuerpo sube con cada bajada del ala, las orejas se aplastan y los pies se balancean.'],
+      attack: ['Mordisco Vampírico', 'Sube y se echa atrás con las alas en alto, las baja de un golpe largo y se lanza en picado con las alas barridas atrás; muerde en el fotograma 5, frena con las alas hacia delante, vuelve a morder en el 7, se aparta relamiéndose los colmillos y vuelve a su sitio aleteando.'],
+      hurt: ['Daño', 'El golpe lo echa atrás con las alas lanzadas hacia arriba; se le arrugan, pierde pelo y recupera el vuelo aleteando.'],
+      cast: ['Chillido', 'Echa la cabeza atrás con las alas en alto, la lanza hacia delante y chilla con las alas abiertas y tensas; los arcos del chillido ruedan hacia el héroe.'],
+      death: ['Muerte', 'El golpe lo lanza atrás, se le arrugan las alas y cae dando vueltas, choca de espaldas contra el suelo, rebota, las alas caen abiertas, se le apagan los ojos y se deshace desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 14 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

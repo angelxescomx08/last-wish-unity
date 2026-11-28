@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite del AcÃ³lito de Ceniza</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #f5973a; }</style>
+
+<div class="page">
+  <header>
+    <h1>El <span>AcÃ³lito de Ceniza</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con cÃ³digo, con el mÃ©todo de los hÃ©roes. En cada fotograma la figura entera â€”la tÃºnica de ceniza con su estola y su cordÃ³n, la esclavina, la capucha con la mÃ¡scara de porcelana, la manga, la mano, la cadena y el incensarioâ€” es una sola silueta con un Ãºnico contorno. La manga y la cadena se escriben en cada fotograma como lomos curvos con su caÃ­da y su arrastre; el incensario va donde la cadena lo deja. Mira hacia el hÃ©roe. 12 fotogramas por segundo, celdas de 144Ã—104 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="acolyte-art">
+/* El AcÃ³lito de Ceniza drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label
+   map: the far sleeve tucked behind, the ash robe that bells to the floor with an ember hem, the stole down its front and
+   the cord at its waist, the capelet, the hood with its point and the porcelain mask inside it (ember eyes in its slits),
+   the near sleeve (a curved spine with its widths, sag and drag written for the frame), the bony hand, and the chain with
+   the censer at its end: the chain is a spine that sags and trails behind the swing, the censer sits where the chain
+   leaves it. One outline; nothing is tweened or rotated at play time. Two layers: paint and light (the embers in the
+   censer, the eyes, the hem's embroidery when it prays). 144x104 cells, it stands on the shadow line (row 100), facing
+   left (towards the hero): cyan rim in front, violet behind. */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp, bez } = KIT;
+  const CW = 144, CH = 104, GROUND = 100, ROOT_X = 90, Z = 1.18;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  const RAMP = {
+    robe: ramp(['#100e16', '#1a1722', '#262230', '#332e3f', '#433d50', '#575066']),
+    cape: ramp(['#14121b', '#211d2a', '#2f2a3a', '#3f394c', '#544c63']),
+    stole: ramp(['#1a0d10', '#2c1418', '#431d1f', '#5e2a26']),
+    mask: ramp(['#5f5864', '#8c8592', '#b9b2bd', '#e0dae2', '#f6f2f7']),
+    hand: ramp(['#3a3340', '#5c5463', '#857b8a', '#ada3b1']),
+    cord: ramp(['#3a2a16', '#5e4423', '#8a6a3a', '#b8924f']),
+    brass: ramp(['#1d1610', '#33271a', '#524026', '#7a6236', '#a68a4e', '#d0b878']),
+    inner: RAMPS.inner
+  };
+  const FIRE = RAMPS.fire;
+  const FX = { core: K.white, col: FIRE[4], edge: FIRE[3], light: LIGHT.ember };
+
+  const L_ = {}; ['EMPTY', 'SLEEVE_B', 'ROBE', 'STOLE', 'CORD', 'CAPE', 'HOOD', 'FACE', 'MASK', 'SLEEVE', 'CUFF', 'HAND', 'CHAIN', 'CENSER'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x: where it stands; bow: it bows towards the hero (the top leans, px at the hood); sway: the robe's hem swings back
+  // (+) or forward; hood: the hood's point blown back; eyes; pray: the embroidery glows (0..1); flash, fade.
+  // fa: the near sleeve OF THIS FRAME: p, the spine's four points [u (towards the hero), d (height)] in body units; w: half
+  // widths [shoulder, middle, cuff]; sag; drag [du, dd]; grip: the fingers' curl (0 open .. 1 closed).
+  // chain: [du, dd] where the censer is from the hand (body units), bend: how far the chain bows behind the swing (+ back),
+  // spin: which way the censer's holes face (it turns as it swings).
+  // kneel: it sinks to its knees (0..1: the whole figure is shorter, the robe pools wider on the floor)
+  const IDLE = { x: 0, bow: 0, sway: 0, hood: 0, eyes: 1, pray: 0, flash: 0, fade: 0, fa: null, chain: [0, -14], bend: 0, spin: 0, smoke: 1, kneel: 0 };
+  const HC = 47.5, HR = 8.2;           // the hood's centre (height) and radius
+  const SH = 37;                        // the shoulders
+
+  function figure(p) {
+    const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
+    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const fwd = d => p.bow * Math.pow(clamp01(d / (HC + HR)), 1.6);            // the top leans towards the hero
+    const cxAt = d => gx - fwd(d) * Z;
+    const KS = 1 - 0.34 * p.kneel;
+    const yAt = d => base - d * Z * KS;
+    const world = (u, d) => [cxAt(d) - u * Z, yAt(d)];
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, d = (base - y - 0.5) / (Z * KS), u = (cxAt(d) - x - 0.5) / Z;
+      D[i] = d; U[i] = u;
+      if (d < -0.5) continue;
+      let L = 0;
+      // the robe: a bell from the shoulders to the floor, the hem swinging back with `sway`
+      if (d < SH + 1) {
+        const k = Math.pow(clamp01((SH - d) / SH), 1.15);
+        const fe = 6.4 + 6.2 * k - p.sway * 1.2 * k * k + 3.5 * p.kneel * k * k, be = 7.0 + 6.6 * k + p.sway * 2.2 * k * k + 3.5 * p.kneel * k * k;
+        const hem = 0.4 * Math.sin(u * 0.9 + p.sway);
+        if (u <= fe && u >= -be && d >= hem) L = L_.ROBE;
+        if (L && u > 1.6 && u < 4.8 - 0.4 * k && d > 3 && d < SH) L = L_.STOLE;
+        if (L && Math.abs(d - 23.5) < 0.9 && u > -be) L = L_.CORD;
+      }
+      // the capelet over the shoulders
+      if (d >= SH - 6 && d < SH + 5) {
+        const sc = smooth(SH - 6, SH + 5, d), w = 10.2 - 4 * sc * sc;
+        if (Math.abs(u - 0.4) <= w && d >= SH - 6 + 0.9 * Math.abs(Math.sin(u * 0.7))) L = L_.CAPE;
+      }
+      // the hood, its point bent back; the face opening towards the hero
+      if (((u - 1.2) / HR) ** 2 + ((d - HC) / (HR * 1.02)) ** 2 <= 1) L = L_.HOOD;
+      if (d >= HC + 2 && d <= HC + 14) {
+        const q = smooth(HC + 2, HC + 14, d), tc = 0.8 - (6 + 3 * p.hood) * q * q;
+        if (Math.abs(u - tc) <= 6.4 * Math.pow(1 - q, 1.1) + 0.62) L = L_.HOOD;
+      }
+      if (L === L_.HOOD && ((u - 5.4) / 4.4) ** 2 + ((d - (HC - 0.9)) / 5.6) ** 2 <= 1) L = L_.FACE;
+      // the porcelain mask, set back in the opening
+      if (L === L_.FACE && ((u - 5.0) / 3.3) ** 2 + ((d - (HC - 1.5)) / 4.6) ** 2 <= 1) L = L_.MASK;
+      lab[i] = L;
+    }
+    // the far sleeve, tucked behind the robe (only where nothing is in front)
+    const sleeve = (a, far) => {
+      const P = a.p.map(([u, d]) => world(u, d)), [w0, w1, w2] = a.w;
+      const S = R.spine(P, t => (w0 * (1 - t) * (1 - t) + 2 * w1 * t * (1 - t) + w2 * t * t) * Z, 40);
+      const dw = [-a.drag[0] * Z, -a.drag[1] * Z];
+      S.forEach(s => { const k = s.t ** 3; s.x += dw[0] * k + s.nx * a.sag * s.t * s.t * 0.5 * Z; s.y += dw[1] * k + s.ny * a.sag * s.t * s.t * 0.5 * Z; s.r += a.sag * s.t * s.t * 0.5 * Z; });
+      const e = S[S.length - 1], q = S[S.length - 4], ex = e.x - q.x, ey = e.y - q.y, el = Math.hypot(ex, ey) || 1;
+      R.fillSpine(lab, far ? L_.SLEEVE_B : L_.SLEEVE, S, far ? (i => lab[i] === 0) : (i => lab[i] !== L_.MASK && lab[i] !== L_.FACE), { T, V });
+      if (!far) for (let i = 0; i < N; i++) if (lab[i] === L_.SLEEVE && T[i] > 0.86) lab[i] = L_.CUFF;
+      return { end: [e.x, e.y], dir: [ex / el, ey / el], r: e.r };
+    };
+    sleeve({ p: [[-4, SH], [-7, SH - 6], [-8, SH - 11], [-6, SH - 15]], w: [3, 3, 3.6], sag: 1.4, drag: [0, 0] }, true);
+    const fs = sleeve(p.fa, false);
+    // the hand out of the cuff, gripping the chain: a bony fist whose fingers curl by `grip`
+    const hand = [fs.end[0] + fs.dir[0] * 2.2 * Z, fs.end[1] + fs.dir[1] * 2.2 * Z];
+    const free = i => lab[i] === 0 || lab[i] === L_.ROBE || lab[i] === L_.STOLE || lab[i] === L_.CORD || lab[i] === L_.CAPE || lab[i] === L_.CUFF || lab[i] === L_.SLEEVE_B;
+    for (let yy = Math.floor(hand[1] - 3); yy <= hand[1] + 3; yy++) for (let xx = Math.floor(hand[0] - 3); xx <= hand[0] + 3; xx++) {
+      const i = idx(xx, yy); if (i < 0) continue;
+      if (Math.hypot((xx + 0.5 - hand[0]) / 1.9, (yy + 0.5 - hand[1]) / 1.7) <= Z && free(i)) lab[i] = L_.HAND;
+    }
+    const fAng = Math.atan2(fs.dir[1], fs.dir[0]);
+    [-0.5, 0.5].forEach((o, j) => R.stroke(lab, L_.HAND, hand[0] + Math.cos(fAng + 1.6) * o * 1.6, hand[1] + Math.sin(fAng + 1.6) * o * 1.6, fAng + 0.4, 1.4 * (0.4 + 0.6 * p.fa.grip), 3.0 * Z, 0.75, 0.5, free, T));
+    // the chain: from the fist to the censer, sagging and bowing behind the swing; its links written as a dotted spine
+    const top = [hand[0], hand[1] + 1.2 * Z], cen = [top[0] - p.chain[0] * Z, top[1] - p.chain[1] * Z];
+    const dx = cen[0] - top[0], dy = cen[1] - top[1], cl = Math.hypot(dx, dy) || 1, nx = -dy / cl, ny = dx / cl;
+    const bend = p.bend * Z;
+    const CP = [top, [top[0] + dx * 0.33 + nx * bend, top[1] + dy * 0.33 + ny * bend + 0.6 * Z], [top[0] + dx * 0.7 + nx * bend * 0.8, top[1] + dy * 0.7 + ny * bend * 0.8 + 0.5 * Z], cen];
+    const CS = R.spine(CP, 0.55, 36);
+    // (`behind`: the censer swings round behind its back, so the chain and the censer only show where nothing is in front)
+    R.fillSpine(lab, L_.CHAIN, CS, p.behind ? (i => lab[i] === 0 || lab[i] === L_.SLEEVE_B) : (i => lab[i] !== L_.HAND && lab[i] !== L_.MASK && lab[i] !== L_.FACE), { T });
+    // the censer: a pierced brass globe with a domed lid and a little finial, hanging off the chain's end
+    const ca = Math.atan2(cen[1] - CS[CS.length - 3].y, cen[0] - CS[CS.length - 3].x), ux = Math.cos(ca), uy = Math.sin(ca);
+    const cc = [cen[0] + ux * 3.6 * Z, cen[1] + uy * 3.6 * Z];
+    for (let yy = Math.floor(cc[1] - 7); yy <= cc[1] + 7; yy++) for (let xx = Math.floor(cc[0] - 7); xx <= cc[0] + 7; xx++) {
+      const i = idx(xx, yy); if (i < 0 || yy >= GROUND - 1) continue;
+      const qx = xx + 0.5 - cc[0], qy = yy + 0.5 - cc[1], a = (qx * ux + qy * uy) / Z, b = (-qx * uy + qy * ux) / Z;   // a: along the chain
+      const globe = (a / 3.3) ** 2 + (b / 3.6) ** 2 <= 1, lid = a < -1.6 && a > -3.9 && Math.abs(b) < 2.7 - (a + 1.6) * -0.5, fin = a <= -3.6 && a > -4.8 && Math.abs(b) < 0.8;
+      if ((globe || lid || fin) && (!p.behind || lab[i] === 0 || lab[i] === L_.SLEEVE_B || lab[i] === L_.CHAIN)) { lab[i] = L_.CENSER; T[i] = a; V[i] = b; }
+    }
+    const lost = R.keep(lab, world(0, 18));
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 52 - 4 : -99);
+    const fcx = cxAt(HC);
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, cxAt, yAt, world, hand, censer: cc, cdir: [ux, uy],
+      eyes: [[fcx - 6.6 * Z, yAt(HC - 0.4)], [fcx - 3.4 * Z, yAt(HC - 0.4)]], chest: world(2, 30), body: world(0, 24) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, D, U, T, V } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const light = i => 0.66 - 0.03 * ((i % CW) + 0.5 - F.gx) / Z - 0.006 * (HC - D[i]) + 0.06 * Math.cos(U[i] * 0.9 + 0.4 + D[i] * 0.12);
+    const slB = z(L_.SLEEVE_B), robe = z(L_.ROBE), stole = z(L_.STOLE), cord = z(L_.CORD), cape = z(L_.CAPE), hood = z(L_.HOOD), face = z(L_.FACE), msk = z(L_.MASK);
+    const sl = z(L_.SLEEVE), cuff = z(L_.CUFF), hand = z(L_.HAND), chain = z(L_.CHAIN), cen = z(L_.CENSER);
+    paintZone(c, slB, RAMP.robe, i => 0.3 - 0.15 * V[i], 0.5);
+    // the robe: deep vertical folds, the hem's ember embroidery
+    paintZone(c, robe, RAMP.robe, i => light(i) + (Math.abs(Math.sin(U[i] * 0.75 + 0.6)) < 0.25 ? 0.1 : 0) - (Math.abs(Math.sin(U[i] * 0.75 + 2.0)) < 0.2 ? 0.14 : 0), 0.6);
+    const hem = and(robe, R.mask((x, y, i) => D[i] < 2.6 && D[i] > 0.8));
+    put(c, hem, RAMP.stole[3]); put(c, and(hem, R.mask((x, y, i) => Math.abs(frac(U[i] / 2.2) - 0.5) < 0.18)), FIRE[2]);
+    add(g, and(hem, R.mask((x, y, i) => Math.abs(frac(U[i] / 2.2) - 0.5) < 0.18)), LIGHT.fire, 0.15 + 0.5 * p.pray);
+    paintZone(c, stole, RAMP.stole, i => light(i) + 0.1, 0.5);
+    put(c, and(stole, R.mask((x, y, i) => Math.abs(U[i] - 3.2) < 0.4 && Math.abs(frac(D[i] / 4) - 0.5) < 0.2)), FIRE[2]);   // ash crosses stitched down it
+    paintZone(c, cord, RAMP.cord, i => light(i) + 0.05, 0.5);
+    put(c, and(robe, up(cord)), RAMP.robe[0]);
+    paintZone(c, cape, RAMP.cape, i => light(i) + 0.08, 0.55);
+    put(c, and(cape, not(down(cape)), not(down(z(L_.HOOD)))), RAMP.cape[0]);
+    put(c, and(or(robe, stole), up(cape)), RAMP.robe[0]);
+    // the hood, the lip round the opening, the dark inside, the mask
+    paintZone(c, hood, RAMP.cape, i => light(i) + 0.14, 0.55);
+    const lip = and(hood, dilate(face, true));
+    put(c, lip, RAMP.cape[4]);
+    put(c, face, K.void1);
+    paintZone(c, msk, RAMP.mask, i => 0.72 + 0.09 * (U[i] - 5.0) + 0.07 * (D[i] - HC + 1.5), 0.45);
+    put(c, and(msk, not(up(msk))), RAMP.mask[1]);
+    put(c, and(msk, R.mask((x, y, i) => (Math.abs(U[i] - 5.2) < 0.45 && D[i] < HC + 2.4 && D[i] > HC + 0.4) || (Math.abs(D[i] - HC - 1.6) < 0.45 && Math.abs(U[i] - 5.2) < 1.2))), RAMP.mask[0]);   // an ash cross on the brow
+    // the near sleeve, the cuff open and dark, its shadow across the body; the bony hand
+    const arm = or(sl, cuff);
+    paintZone(c, arm, RAMP.robe, i => 0.72 - 0.12 * T[i] - 0.25 * V[i], 0.55);
+    put(c, and(arm, not(up(arm)), R.mask((x, y, i) => T[i] > 0.12)), RAMP.robe[5]);
+    put(c, and(cuff, R.mask((x, y, i) => V[i] > 0.1)), RAMP.inner[1]);
+    put(c, and(or(robe, stole, cord, cape), or(nb(arm, 1, 0), nb(arm, -1, 0), nb(arm, 0, -1)), R.mask((x, y, i) => true)), K.ink);
+    paintZone(c, hand, RAMP.hand, i => 0.55, 0.5);
+    put(c, and(hand, not(up(hand))), RAMP.hand[3]);
+    // the chain: alternating links; the censer, brass lit from the upper left, its holes glowing with the embers inside
+    put(c, chain, RAMP.brass[2]); put(c, and(chain, R.mask((x, y, i) => Math.floor(T[i] * 18) % 2 === 0)), RAMP.brass[4]);
+    paintZone(c, cen, RAMP.brass, i => 0.5 - 0.12 * V[i] * F.cdir[0] - 0.1 * T[i], 0.5);
+    put(c, and(cen, not(up(cen))), RAMP.brass[5]);
+    const holes = and(cen, R.mask((x, y, i) => T[i] > -0.9 && T[i] < 1.9 && Math.abs(Math.abs(V[i] - 1.4 * Math.sin(p.spin * 6.28)) - 1.3) < 0.42));
+    const ek = 1 - p.fade;
+    put(c, holes, FIRE[3]); add(g, holes, LIGHT.fire, 0.8 * ek);
+    put(c, and(holes, R.mask((x, y, i) => B[i] < 0.35)), FIRE[4]);
+    put(c, and(cen, R.mask((x, y, i) => Math.abs(T[i] + 1.6) < 0.45)), RAMP.brass[1]);   // the seam under the lid
+    // rim light (thin chain and hand keep their own highlight)
+    const fig = and(m, not(face), not(msk), not(chain), not(hand), not(slB), not(cen));
+    R.rims(c, g, m, fig, { topTo: F.gx + 3 });
+    // eyes: embers in the mask's slits
+    const e = p.eyes * ek;
+    if (e > 0.02) F.eyes.forEach(([ex, ey], k) => {
+      [[0, 0], [1, 0], [-1, 0]].forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.MASK) return;
+        putPx(c, ex + dx, ey + dy, j === 0 ? (e > 1.4 ? FIRE[5] : FIRE[4]) : FIRE[2]);
+        addPx(g, ex + dx, ey + dy, LIGHT.ember, (j === 0 ? 1.0 : 0.5) * e);
+      });
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, FIRE[1], FIRE[2], LIGHT.fire, 0.5);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- effects
+  /** Ash smoke curling up off the censer (solid puffs, no light) and embers. */
+  function incense(c, g, F, t, k = 1) {
+    if (k <= 0.05) return;
+    const [x, y] = F.censer;
+    for (let j = 0; j < 3; j++) { const age = frac(t * 2 + j / 3) * 6; R.puffs(c, g, x + 1, y - 4, age, k * (1 - age / 7), 70 + j, 2, { rise: 2.4, spread: 2, lo: RAMPS.smoke[1], hi: RAMPS.smoke[2] }); }
+    const r = rng(9);
+    for (let i = 0; i < 4; i++) { const u = frac(t * 2 + r()), px = x + uni(r, -3, 3) + Math.sin(u * 6 + i) * 1.5, py = y - 3 - u * 16; if (u > 0.85 || !R.inCell(px, py)) continue; putPx(c, px, py, u < 0.4 ? FIRE[4] : FIRE[3]); addPx(g, px, py, LIGHT.ember, 0.5 * (1 - u)); }
+  }
+  /** A circle of embers on the floor round it while it blesses (back half before the figure, front half after). */
+  function emberCircle(c, g, cx, cy, t, k, front) {
+    if (k <= 0.02) return;
+    const n = 34, rx = 22, ry = 3.2;
+    for (let i = 0; i < n; i++) {
+      const a = i / n * 2 * Math.PI - t * 2 * Math.PI / 3, sy = Math.sin(a);
+      if (front === true && sy < 0 || front === false && sy >= 0 || i / n > k) continue;
+      const hot = i % 4 === 0, x = cx + Math.cos(a) * rx, y = cy + sy * ry;
+      putPx(c, x, y, hot ? FIRE[4] : FIRE[2]); addPx(g, x, y, LIGHT.ember, (hot ? 0.7 : 0.25) * Math.min(1, k * 1.3));
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: the bow of the body, the hem, the hood's point, the near sleeve (its
+  // spine, widths, sag and drag), the grip, and where the chain leaves the censer and how it bows are written for that
+  // frame; nothing is interpolated or rotated at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  const S = (p, w, sag, drag, grip) => ({ p, w, sag, drag, grip });
+  const SW = [3.1, 3.1, 4];
+  const arm = (pts, drag = [0, 0], sag = 1.6, w = SW) => S(pts.map(([u, d]) => [u, SH + d]), w, sag, drag, 0.9);
+  /** The idle: it breathes (the hood bobs in whole pixels), the censer swings once each way per loop: the chain bows
+      behind the swing and the censer lags, the hem sways after it; smoke curls up. */
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, sw = Math.sin(a), vel = Math.cos(a);
+    return withP(IDLE, { bow: Math.round(Math.sin(a - 0.5)) * 0.6, sway: 0.3 * Math.sin(a - 1.2),
+      fa: S([[3.5, SH - 1], [7, SH - 5], [9.5 + 0.6 * sw, SH - 8], [10.5 + 0.8 * sw, SH - 11]], SW, 1.6, [0.4 * vel, 0], 0.9),
+      chain: [3.0 * sw, -9.5 + Math.abs(sw) * 0.5], bend: -1.4 * vel, spin: 0.1 * sw, eyes: 1 + 0.12 * Math.sin(2 * a) });
+  }
+  const POSES = {
+    // Incensario: it draws the censer back and swings it up behind its shoulder, over its head, and brings it down on the
+    // hero in a long arc (frame 4), the chain stretched; the censer swings on under and back and settles
+    attack: [
+      { bow: -1, sway: -0.4, eyes: 1.2, fa: arm([[3.5, -1], [3, -5], [0, -8], [-3, -10]], [1, 0]), chain: [-5, -8], bend: -1.5, spin: -0.2 },
+      { bow: -1.5, sway: -0.6, hood: 0.3, eyes: 1.3, fa: arm([[3.5, -1], [0, -2], [-4, -1], [-6, 2]], [1.2, -0.4]), chain: [-8, 1], bend: -2, spin: -0.3, behind: 1 },
+      { bow: 0.5, sway: -0.2, hood: 0.4, eyes: 1.4, fa: arm([[3.5, -1], [3, 3], [5, 7], [7, 9]], [0.6, -0.8]), chain: [-6, 9], bend: 2, spin: -0.1, behind: 1 },
+      { x: -2, bow: 2.5, sway: 0.8, hood: 0.6, eyes: 1.5, fa: arm([[3.5, -1], [8, 1], [12, -1], [15, -3]], [-1.6, 0.6], 1.0, [3.0, 2.6, 3.8]), chain: [10, 6], bend: 3, spin: 0.3 },
+      { x: -3, bow: 3.5, sway: 1.2, hood: 0.8, eyes: 1.6, fa: arm([[3.5, -1], [9, -2], [14, -4], [17.5, -7]], [-2, 0.8], 0.9, [3.0, 2.6, 3.8]), chain: [17, -4], bend: 2.2, spin: 0.5 },
+      { x: -3, bow: 3, sway: 1.4, hood: 0.7, eyes: 1.4, fa: arm([[3.5, -1], [8, -4], [12, -8], [14, -11]], [-1.2, 0.4], 1.2), chain: [8, -12], bend: -2, spin: 0.4 },
+      { x: -2, bow: 2, sway: 0.8, hood: 0.4, eyes: 1.3, fa: arm([[3.5, -1], [7, -5], [10, -9], [11.5, -12]], [0.6, 0]), chain: [-4, -11], bend: -2.5, spin: 0.1 },
+      { x: -1, bow: 1, sway: 0.2, hood: 0.2, eyes: 1.15, fa: arm([[3.5, -1], [7, -5], [9.5, -8], [10.5, -11]], [-0.3, 0]), chain: [4, -9.5], bend: 1.8, spin: 0.1 },
+      { bow: 0.4, sway: -0.2, eyes: 1.05, fa: arm([[3.5, -1], [7, -5], [9.5, -8], [10.5, -11]], [0.3, 0]), chain: [-2, -9.8], bend: -1, spin: 0 }
+    ],
+    // Bendición de Ceniza: it lifts the censer high and whirls it round over its head, the embroidery of its hem lighting
+    // up, embers raining and a ring of embers kindling on the floor; then it lowers it and the light dies down
+    cast: [
+      { eyes: 1.2, pray: 0.2, fa: arm([[3.5, -1], [6, -2], [8, 1], [9, 4]]), chain: [1, -9], bend: -1, spin: 0 },
+      { bow: -1, hood: 0.3, eyes: 1.3, pray: 0.4, fa: arm([[3.5, -1], [5, 3], [6, 8], [6, 12]], [0, -0.6]), chain: [2, -9], bend: -1.5, spin: 0.1 },
+      { bow: -1, hood: 0.4, eyes: 1.5, pray: 0.6, fa: arm([[3.5, -1], [5, 3], [6, 8], [6.5, 12]], [-0.4, -0.6]), chain: [7, -6], bend: 2, spin: 0.25 },
+      { bow: -1.2, hood: 0.5, eyes: 1.6, pray: 0.8, fa: arm([[3.5, -1], [5, 3], [6.5, 8], [7, 12]], [-0.6, -0.3]), chain: [8, 1], bend: 2.5, spin: 0.4 },
+      { bow: -1.2, hood: 0.6, eyes: 1.8, pray: 1, fa: arm([[3.5, -1], [5, 3], [6, 8], [6, 12.5]], [0, 0.4]), chain: [3, 6], bend: 2, spin: 0.55 },
+      { bow: -1, hood: 0.6, eyes: 1.8, pray: 1, fa: arm([[3.5, -1], [4.5, 3], [5, 8], [4.5, 12]], [0.6, 0.3]), chain: [-5, 4], bend: -2, spin: 0.7, behind: 1 },
+      { bow: -1, hood: 0.5, eyes: 1.8, pray: 1, fa: arm([[3.5, -1], [4.5, 3], [5, 8], [5, 12]], [0.6, -0.3]), chain: [-7, -3], bend: -2.5, spin: 0.85, behind: 1 },
+      { bow: -0.8, hood: 0.4, eyes: 1.6, pray: 0.9, fa: arm([[3.5, -1], [5, 3], [6, 8], [6, 12]], [0.2, -0.6]), chain: [-2, -9], bend: -1.5, spin: 1.0 },
+      { bow: -0.4, hood: 0.3, eyes: 1.4, pray: 0.6, fa: arm([[3.5, -1], [6, -1], [8, 2], [9, 4]], [0, 0.6]), chain: [3, -9], bend: 1, spin: 0.6 },
+      { bow: 0, hood: 0.1, eyes: 1.2, pray: 0.35, fa: arm([[3.5, -1], [7, -4], [9, -6], [10, -9]], [0, 0.3]), chain: [1, -9.5], bend: 0, spin: 0.3 },
+      { eyes: 1.1, pray: 0.1, fa: arm([[3.5, -1], [7, -5], [9.5, -8], [10.5, -11]], [0.3, 0]), chain: [-1, -9.5], bend: -1, spin: 0.1 }
+    ],
+    // struck: the body is knocked back, the hem and the censer fly forward, the hood's point is thrown back; it rights itself
+    hurt: [
+      { x: 3, bow: -3, sway: -1, hood: 1, flash: 0.85, eyes: 1.3, fa: arm([[3.5, -1], [6, -3], [8, -4], [10, -5]], [-1, 0]), chain: [6, -6], bend: 2, spin: 0.3 },
+      { x: 4, bow: -3.5, sway: -1.3, hood: 1.2, flash: 0.4, eyes: 1.2, fa: arm([[3.5, -1], [6, -3], [8.5, -4], [10.5, -5]], [-1.2, 0]), chain: [7, -4], bend: 2.5, spin: 0.4 },
+      { x: 3, bow: -2, sway: -0.5, hood: 0.8, flash: 0.12, fa: arm([[3.5, -1], [6.5, -4.5], [8.5, -7], [10, -10]], [-0.6, 0]), chain: [3, -8], bend: 1, spin: 0.2 },
+      { x: 1, bow: -0.5, sway: 0.4, hood: 0.4, fa: arm([[3.5, -1], [7, -5], [9.5, -8], [10.5, -11]], [0.4, 0]), chain: [-2, -9], bend: -1, spin: 0 },
+      { bow: 0.2, sway: 0.2, hood: 0.1, fa: arm([[3.5, -1], [7, -5], [9.5, -8], [10.5, -11]], [0.3, 0]), chain: [-1.5, -9.5], bend: -1.2, spin: 0 },
+      { sway: 0, fa: arm([[3.5, -1], [7, -5], [9.5, -8], [10.5, -11]], [0.4, 0]), chain: [-0.5, -9.5], bend: -1.3, spin: 0 }
+    ],
+    // the death: struck, it staggers, the eyes go out, it sinks to its knees with the censer hanging from its hand and
+    // bows forward until it burns away into ash from the floor up
+    death: [
+      { x: 3, bow: -3, sway: -1, hood: 1, flash: 0.9, eyes: 1.4, fa: arm([[3.5, -1], [6, -3], [8, -4], [10, -5]], [-1, 0]), chain: [6, -6], bend: 2, spin: 0.3 },
+      { x: 4, bow: -4, sway: -1.5, hood: 1.2, flash: 0.35, eyes: 1.6, fa: arm([[3.5, -1], [6, -3], [8.5, -3.5], [10.5, -4]], [-1.2, 0]), chain: [8, -3], bend: 3, spin: 0.4 },
+      { x: 4, bow: -2, sway: -0.6, hood: 0.9, kneel: 0.1, eyes: 1.0, fa: arm([[3.5, -1], [6, -5], [8, -8], [9, -11]], [-0.4, 0]), chain: [4, -8], bend: 1.5, spin: 0.2 },
+      { x: 3, bow: 1, sway: 0.2, hood: 0.6, kneel: 0.25, eyes: 0.6, fa: arm([[3.5, -1], [6, -5], [7.5, -9], [8, -12]], [0.2, 0]), chain: [1, -8.5], bend: -0.5, spin: 0.1 },
+      { x: 2, bow: 3, sway: 0.6, hood: 0.4, kneel: 0.4, eyes: 0.35, fa: arm([[3.5, -1], [6, -5], [7, -9], [7, -12.5]], [0.3, 0]), chain: [-1, -6.5], bend: -1, spin: 0 },
+      { x: 1, bow: 5, sway: 0.4, hood: 0.3, kneel: 0.55, eyes: 0.2, fa: arm([[3.5, -1], [6, -5], [7, -9], [6.5, -12.5]], [0.2, 0]), chain: [0, -5], bend: 0.5, spin: 0 },
+      { x: 1, bow: 6.5, sway: 0.2, hood: 0.2, kneel: 0.65, eyes: 0.1, fa: arm([[3.5, -1], [6.5, -5], [7.5, -9], [7, -12]], [0.1, 0]), chain: [0.5, -4], bend: 0.2, spin: 0 },
+      { x: 1, bow: 7, sway: 0, hood: 0.2, kneel: 0.7, eyes: 0, fa: arm([[3.5, -1], [6.5, -5], [7.5, -9], [7, -12]], [0, 0]), chain: [0.5, -3.5], bend: 0, spin: 0 },
+      { x: 1, bow: 7, sway: 0, hood: 0.2, kneel: 0.72, eyes: 0, fa: arm([[3.5, -1], [6.5, -5], [7.5, -9], [7, -12]], [0, 0]), chain: [0.5, -3.5], bend: 0, spin: 0 },
+      { x: 1, bow: 7, sway: 0, hood: 0.2, kneel: 0.72, eyes: 0, fa: arm([[3.5, -1], [6.5, -5], [7.5, -9], [7, -12]], [0, 0]), chain: [0.5, -3.5], bend: 0, spin: 0, smoke: 0.6 },
+      { x: 1, bow: 7, sway: 0, hood: 0.2, kneel: 0.72, eyes: 0, fa: arm([[3.5, -1], [6.5, -5], [7.5, -9], [7, -12]], [0, 0]), chain: [0.5, -3.5], bend: 0, spin: 0, smoke: 0.3 }
+    ]
+  };
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade, smoke: 0 })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4;
+
+  function draw(name, f, p, F, c, g, t) {
+    if (name === 'cast') emberCircle(c, g, F.gx, GROUND - 2, t, [0, 0.1, 0.3, 0.55, 0.8, 1, 1, 1, 0.85, 0.55, 0.25][f] || 0, false);
+    paint(c, g, F, t);
+    incense(c, g, F, t, p.smoke);
+    const [x, y] = F.censer;
+    if (name === 'attack') {
+      if (f === 3) R.speedLines(c, g, x + 4, y - 3, -0.8, 0.6, 1, 17, { cols: [FIRE[3], K.steel3], light: LIGHT.ember, count: 5, spread: 4, start: 5 });
+      if (f === STRIKE) { R.star4(c, g, x - 5, y, 5, FX); }
+      const S0 = figure(withP(IDLE, POSES.attack[STRIKE])).censer;
+      R.sparks(c, g, S0[0] - 4, S0[1], f - STRIKE + 0.6, 5, 12, 2.4, Math.PI * 1.05, 1.0, { hot: FIRE[5], col: FIRE[3], dark: FIRE[1], light: LIGHT.ember, life: 4.2, grav: 0.22 });
+      if (f >= STRIKE && f <= STRIKE + 4) R.puffs(c, g, S0[0] - 2, S0[1] - 2, f - STRIKE + 0.5, 1 - (f - STRIKE) * 0.2, 33, 5, { rise: 1.2, spread: 5, lo: RAMPS.smoke[1], hi: RAMPS.smoke[2] });
+    } else if (name === 'cast') {
+      emberCircle(c, g, F.gx, GROUND - 2, t, [0, 0.1, 0.3, 0.55, 0.8, 1, 1, 1, 0.85, 0.55, 0.25][f] || 0, true);
+      if (f >= 2 && f <= 8) R.sparks(c, g, x, y, 1.2 + (f % 2) * 0.8, 50 + f, 6, 1.8, Math.PI / 2, 1.4, { hot: FIRE[5], col: FIRE[3], dark: FIRE[1], light: LIGHT.ember, grav: 0.2 });
+      if (f === 4) R.star4(c, g, x, y, 4, FX);
+      if (f >= 3 && f <= 10) R.motes(c, g, frac(f / 12), 63, 10, [F.gx - 26, 24, F.gx + 22, GROUND - 4], { cols: [FIRE[4], FIRE[3]], lights: [LIGHT.ember, LIGHT.fire], gain: 0.55 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).world(4, 30);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.2, 0.9, { grav: 0.16, life: 5.5, solid: [RAMP.robe[3], RAMP.robe[5]], hot: FIRE[5], col: FIRE[3], dark: FIRE[1], light: LIGHT.ember });
+      if (f === 0) R.star4(c, g, h0[0] - 5, h0[1], 4, FX);
+      if (name === 'death' && f >= 11) {
+        const r = rng(90);
+        for (let i = 0; i < 24; i++) {
+          const born = 11 + uni(r, 0, 4.5), x0 = uni(r, F.gx - 18, F.gx + 18), age = f - born, y0 = GROUND - 3 - uni(r, 0, 26);
+          if (age < 0 || age > 5) continue;
+          const k = 1 - age / 6, px = x0 + Math.sin(age * 1.3 + i) * 1.2, py = y0 - age * 2.6;
+          putPx(c, px, py, i % 3 ? FIRE[3] : FIRE[4], Math.min(1, 1.4 * k)); addPx(g, px, py, LIGHT.ember, 0.6 * k);
+        }
+        R.puffs(c, g, F.gx, GROUND - 8, f - 10.5, 0.8 - (f - 11) * 0.14, 91, 5, { lo: RAMPS.smoke[1], hi: RAMPS.smoke[2] });
+      }
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: [STRIKE] } }, META: { moves: { censer: 'attack', ember: 'attack', bless: 'cast', mend: 'cast', penance: 'cast', vengeance: 'cast' } },
+    points: () => { const F = figure(idlePose(0, 0)), S0 = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: [(F.eyes[0][0] + F.eyes[1][0]) / 2, F.eyes[0][1]], body: F.body, claw: [S0.censer[0] - 5, S0.censer[1]] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: respira, el incensario se balancea una vez a cada lado (la cadena se curva detrás del vaivén y el incensario llega tarde), el bajo de la túnica lo sigue y sube el humo de ceniza.'],
+      attack: ['Incensario', 'Echa el incensario atrás, lo voltea por detrás del hombro y por encima de la cabeza y lo descarga sobre el héroe en un arco largo (fotograma 5) con la cadena tensa; el incensario sigue por debajo, vuelve y se asienta.'],
+      cast: ['Bendición de Ceniza', 'Alza el incensario y lo hace girar sobre la cabeza; se encienden los bordados del bajo, llueven ascuas y prende un círculo de brasas en el suelo; luego lo baja y la luz se apaga.'],
+      hurt: ['Daño', 'El golpe lo echa atrás, el bajo y el incensario salen hacia delante y la punta de la capucha se va atrás; se endereza.'],
+      death: ['Muerte', 'El golpe lo hace tambalearse, se le apagan los ojos, cae de rodillas con el incensario colgando de la mano y se inclina hasta consumirse en ceniza desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 16 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

@@ -248,8 +248,14 @@ propia forma en cada fotograma (barrido, tela que llega tarde), nada de piezas q
 daño, Lamento y muerte que se disuelve, con halo. **La Babosa Ácida** (`slime.html`): gel oscuro con núcleo de ácido y un
 yelmo oxidado hundido en la coronilla; Golpe Viscoso, Escupitajo Ácido, Corroer, daño y muerte que se derrite. **El Gusano
 de Tumba** (`worm.html`, con su mortaja y su boca de lamprea), **el Ojo Vigilante** (`eye.html`, una celada con un ojo
-magenta y tentáculos) y **el Cráneo Ígneo** (`skull.html`, yelmo con cuernos y melena de fuego). Los demás enemigos siguen
-con sus hojas anteriores hasta rehacerlos.
+magenta y tentáculos) y **el Cráneo Ígneo** (`skull.html`, yelmo con cuernos y melena de fuego). Desde el 27-11-2026 las
+páginas nuevas comparten `Tools/VfxLab/enemies/kit.js` (rasterizado, contorno, luz de borde, lomos curvos con anchos,
+efectos y la API de fotogramas que lee el exportador), `page.js` y `page.css` (el visor); cada página sigue dibujando su
+figura entera en cada fotograma. Con el kit: **el Murciélago Vampiro** (`bat.html`, alas con brazo, muñeca y tres dedos por
+fotograma), **la Seta Explosiva** (`bomb.html`, sombrero con verrugas y mecha encendida; su explosión acaba vacía), **el
+Gólem de Musgo** (`golem.html`), **el Acólito de Ceniza** (`acolyte.html`, máscara de porcelana e incensario con cadena),
+**el Diablillo** (`imp.html`) y **el Mímico** (`mimic.html`). Los demás enemigos siguen con sus hojas anteriores hasta
+rehacerlos; una página que solo tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe.
 
 ```powershell
 python Tools/VfxLab/export_enemy_art.py --enemy wraith --preview TestResults/enemy-preview   # necesita Node

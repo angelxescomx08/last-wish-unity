@@ -404,6 +404,12 @@ Nunca toca las hojas originales ni las de héroes.
 | Gusano de Tumba | `Tools/VfxLab/enemies/worm.html` | `worm_sheet.png` + `worm_halo.png`, celda 128×96 | 12-11-2026 |
 | Ojo Vigilante | `Tools/VfxLab/enemies/eye.html` | `eye_sheet.png` + `eye_halo.png`, celda 144×96 | 12-11-2026 |
 | Cráneo Ígneo | `Tools/VfxLab/enemies/skull.html` | `skull_sheet.png` + `skull_halo.png`, celda 128×96 | 12-11-2026 |
+| Murciélago Vampiro | `Tools/VfxLab/enemies/bat.html` | `bat_sheet.png` + `bat_halo.png`, celda 152×104 | 27-11-2026 |
+| Seta Explosiva | `Tools/VfxLab/enemies/bomb.html` | `bomb_sheet.png` + `bomb_halo.png`, celda 144×100 | 27-11-2026 |
+| Gólem de Musgo | `Tools/VfxLab/enemies/golem.html` | `golem_sheet.png` + `golem_halo.png`, celda 144×104 | 27-11-2026 |
+| Acólito de Ceniza | `Tools/VfxLab/enemies/acolyte.html` | `acolyte_sheet.png` + `acolyte_halo.png`, celda 144×104 | 27-11-2026 |
+| Diablillo | `Tools/VfxLab/enemies/imp.html` | `imp_sheet.png` + `imp_halo.png`, celda 144×100 | 27-11-2026 |
+| Mímico | `Tools/VfxLab/enemies/mimic.html` | `mimic_sheet.png` + `mimic_halo.png`, celda 144×100 | 27-11-2026 |
 
 Cada página es a la vez el visor (ábrela en el navegador) y la fuente de la hoja. Los brazos, mangas y dedos se escriben
 fotograma a fotograma (regla del usuario del 12-11-2026); en los que no tienen brazos, la forma de todo el cuerpo (la Babosa:
@@ -412,7 +418,13 @@ esperaba el juego, a 12 fps: reposo 24 (bucle), acciones que acaban en el fotogr
 (Espectro: ataque 10, daño 7, habilidad 12, muerte 17; Babosa: ataque 11 con golpe en el 5, escupitajo 10 con golpe en el 5,
 habilidad 12, daño 7, muerte 17; Gusano: ataque 10 con golpe en el 4, `burrow` 12, habilidad 12, daño 7, muerte 17; Ojo:
 ataque 10 con el rayo en el 4, habilidad 12, daño 7, muerte 17; Cráneo: ataque 10 con la llamarada en el 3, habilidad 12,
-daño 7, muerte 17), con halo. Pruebas: `WraithArtTests` y `HtmlEnemyArtTests` (una entrada por enemigo).
+daño 7, muerte 17; Murciélago: ataque 11 con mordiscos en el 4 y el 6, daño 7, habilidad 10, muerte 17; Seta: ataque 10 con
+golpe en el 3, habilidad 10, `explode` 14 (terminal, revienta en el 5 y acaba vacía), daño 7, muerte 17; Gólem: ataque 10
+con golpe en el 4, habilidad 12, daño 7, muerte 17; Acólito: ataque 10 con golpe en el 4, habilidad 12, daño 7, muerte 17;
+Diablillo: ataque 12 con zarpazos en el 3, 5 y 7, `fireball` 12 con impacto en el 7, habilidad 12, daño 7, muerte 17;
+Mímico: ataque 10 con golpe en el 4, `lick` 12 con latigazos en el 3, 5 y 7, habilidad 12, daño 7, muerte 17), con halo.
+Las seis del 27-11-2026 usan el kit compartido `Tools/VfxLab/enemies/kit.js` (`page.js` y `page.css` para el visor). Pruebas:
+`WraithArtTests` y `HtmlEnemyArtTests` (una entrada por enemigo).
 
 ```powershell
 python Tools/VfxLab/export_enemy_art.py                  # todas las páginas de Tools/VfxLab/enemies (necesita Node)

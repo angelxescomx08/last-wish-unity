@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprite de la Seta Explosiva</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="page.css">
+<style>:root { --accent: #b5e05a; }</style>
+
+<div class="page">
+  <header>
+    <h1>La <span>Seta Explosiva</span></h1>
+    <p class="lede">Enemigo de Last Wish dibujado con cÃ³digo, con el mÃ©todo de los hÃ©roes. En cada fotograma la figura entera â€”el sombrero abombado con sus verrugas, las lÃ¡minas de debajo, el pie con la cara en la sombra del sombrero, las raÃ­ces y la mecha que le sale de la coronillaâ€” es una sola silueta con un Ãºnico contorno. El pie es un lomo curvo con sus anchos escritos en cada fotograma (se aplasta, se estira y se dobla), y la mecha tiene su propia curva en cada uno. Mira hacia el hÃ©roe. 12 fotogramas por segundo, celdas de 144Ã—100 px.</p>
+  </header>
+  <div id="viewer"></div>
+</div>
+
+<script src="kit.js"></script>
+<script id="bomb-art">
+/* La Seta Explosiva drawn by code (docs/art-style.md section 3.1). Every frame computes the WHOLE figure as one label map:
+   the stem (a curved spine whose bend, height and widths are written for the frame: it squashes, stretches and leans,
+   keeping its mass), the roots splayed on the floor, the gills under the brim, the domed cap with its warts (it swells
+   when it is about to blow), the face on the stem in the shadow of the cap (two embers for eyes and a gritted grimace) and
+   the fuse that sprouts from its crown, its curl written per frame. One outline; nothing is tweened or rotated at play
+   time. Two layers: paint and light (the fuse's spark, the eyes, the spores and the cracks of fire before it explodes).
+   144x100 cells, it stands on the shadow line (row 96) and faces left (towards the hero). */
+(function (root) {
+  'use strict';
+  const KIT = root.EnemyKit;
+  const { hex, ramp, mix, clamp01, smooth, frac, rad, K, RAMPS, LIGHT, rng, uni, vnoise, lerp } = KIT;
+  const CW = 144, CH = 100, GROUND = 96, ROOT_X = 84, Z = 1.4;
+  const R = KIT.raster(CW, CH, GROUND);
+  const { N, B, idx, put, add, putPx, addPx, mask, and, or, not, up, down, left, right, dilate, outline, is, solid, paintZone, nb } = R;
+
+  // ---------------------------------------------------------------------------------------------- palette
+  const RAMP = {
+    cap: ramp(['#091017', '#0f1d28', '#16303f', '#1f4254', '#2a576a', '#3b7184']),
+    spot: ramp(['#5e5a52', '#8f8778', '#c2b8a2', '#e4dbc4']),
+    gill: ramp(['#0d0910', '#18111c', '#251b2a', '#33263a']),
+    stem: ramp(['#241f2a', '#3d3545', '#5e5566', '#857a8a', '#ada1b0', '#cdc2cc']),
+    root: ramp(['#241c2a', '#3a2f42', '#54475c', '#6e6076']),
+    fuse: ramp(['#1a120e', '#33241a', '#544028', '#7a5c36'])
+  };
+  // its accents: sickly spores (green) and the fire of its fuse
+  const SPORE = ramp(['#1f3a12', '#3f6a1c', '#76a832', '#b5e05a', '#eaffb0']);
+  const LS = [0.55, 1.0, 0.25];
+  const FIRE = RAMPS.fire;
+  const FX = { core: K.white, col: FIRE[4], edge: FIRE[3], light: LIGHT.ember };
+
+  // ---------------------------------------------------------------------------------------------- labels
+  const L_ = {}; ['EMPTY', 'ROOT', 'GILL', 'STEM', 'FACE', 'MOUTH', 'CAP', 'SPOT', 'FUSE'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // x: where it stands; sq: the stem's height (1 rest, <1 squashed, >1 stretched; its widths keep the mass); bend: how
+  // far the top of the stem leans towards the hero (px); tilt: the cap tips towards the hero (degrees); swell: the cap
+  // inflates (0..1, about to blow); hop: off the floor (px); roots: how far the roots splay; fuse: [sway (px, + towards the
+  // hero), curl (px)]; eyes, blink (0..1), mouth (0 grimace .. 1 shouting); cracks: fire showing through the cap (0..1);
+  // spark: the fuse's spark (0..1.5); flash, fade.
+  const IDLE = { x: 0, sq: 1, bend: 0, tilt: 0, swell: 0, hop: 0, roots: 1, fuse: [0, 2], eyes: 1, blink: 0, mouth: 0, cracks: 0,
+    spark: 1, flash: 0, fade: 0, apart: 0 };
+  const SPOTS = [[-8.5, 8.5, 2.7], [2.5, 12.2, 3.3], [10.5, 6.2, 2.4], [-2.2, 4.4, 1.9], [-14.2, 3.2, 1.6], [14.8, 9.6, 1.7], [6.4, 1.8, 1.4], [-5, 13.4, 1.5]];
+  const CRACKS = [[[0, 14], [-3, 9], [-1, 5], [-5, 1]], [[3, 13], [7, 9], [6, 5], [11, 2]], [[-6, 12], [-11, 9], [-12, 5], [-16, 3]]];
+
+  function figure(p) {
+    const lab = new Int8Array(N), T = new Float32Array(N), V = new Float32Array(N), CA = new Float32Array(N), CB = new Float32Array(N);
+    const bx = ROOT_X + p.x, base = GROUND - 1 - p.hop;
+    const H = 15 * p.sq * Z, ws = 1 / Math.sqrt(p.sq);
+    // the stem of this frame: a spine from the floor to under the cap, leaning by `bend`, widths that keep its mass
+    // (the foot is the round end of the stem: on the floor it is cut flat by it, in a hop it shows)
+    const foot = 5.5 * Z;
+    const P = [[bx, base - foot], [bx, base - foot - (H - foot) * 0.38], [bx - p.bend * 0.55, base - foot - (H - foot) * 0.72], [bx - p.bend, base - H]];
+    const S = R.spine(P, t => (5.9 + 3.1 * Math.pow(1 - t, 1.6) + 1.3 * Math.sin(Math.PI * Math.min(1, t * 2.4)) * (1 - t)) * Z * ws, 40);
+    const top = S[S.length - 1], st = S[S.length - 2];
+    // the cap sits on the stem's top, tipped with the stem and by `tilt`
+    const ang = Math.atan2(top.x - st.x, -(top.y - st.y)) * -1 + rad(p.tilt), cs = Math.cos(ang), sn = Math.sin(ang);
+    const cx = top.x, cy = top.y + 1.5 * Z;
+    const toCap = (a, b) => [cx - (a * cs + b * sn) * Z, cy - (-a * sn + b * cs) * Z];
+    const rx = 18.5 * (1 + 0.14 * p.swell), ry = 13 * (1 + 0.2 * p.swell);
+    // the roots, splayed on the floor (written per frame: how far they reach)
+    const rootsL = [[-1, 4.6, 0.1], [1, 5.2, -0.2], [-1, 2.6, -0.6], [1, 2.4, -0.8]];
+    for (const [side, len, curl] of rootsL) {
+      const sx = bx + side * 6.2 * Z * ws, sy = base - 1.2;
+      R.stroke(lab, L_.ROOT, sx, sy, side < 0 ? Math.PI - 0.25 + curl * 0.4 : 0.25 - curl * 0.4, -side * 0.35, len * p.roots * Z, 1.9, 0.7, null, T);
+    }
+    // the gills under the brim (seen from a little below), the stem in front of them
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, du = (cx - x - 0.5) / Z, dd = (cy - y - 0.5) / Z, a = du * cs - dd * sn, b = du * sn + dd * cs;
+      CA[i] = a; CB[i] = b;
+      if ((a / (rx * 0.86)) ** 2 + ((b + 1.4) / 3.4) ** 2 <= 1 && b < -0.6) lab[i] = L_.GILL;
+    }
+    R.fillSpine(lab, L_.STEM, S, null, { T, V });
+    // the face on the stem, under the cap: a shadowed band where the eyes and mouth sit
+    // the cap: a dome whose brim is lumpy; warts on it; the fuse out of its crown
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x, a = CA[i], b = CB[i];
+      const brim = -1.6 + 0.9 * Math.sin(a * 0.62 + 0.8) + 0.5 * Math.sin(a * 1.4);
+      const k = (a / rx) ** 2 + (Math.max(0, b) / ry) ** 2;
+      if (k <= 1 && b >= brim) {
+        lab[i] = L_.CAP;
+        for (const [sa, sb, sr] of SPOTS) {
+          const qa = sa * (1 + 0.14 * p.swell), qb = sb * (1 + 0.2 * p.swell), r0 = sr * (1 + 0.1 * p.swell);
+          if (((a - qa) / r0) ** 2 + ((b - qb) / (r0 * 0.85)) ** 2 <= 1) { lab[i] = L_.SPOT; T[i] = Math.hypot(a - qa, b - qb) / r0; }
+        }
+      }
+    }
+    // the face: the eyes and the grimace on the stem just under the brim
+    const stemTop = (u, d) => toCap(u, -d);
+    const eyes = [stemTop(3.6, 4.6), stemTop(-1.2, 4.8)];
+    const mouthC = stemTop(1.6, 7.9);
+    for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
+      const i = y * CW + x; if (lab[i] !== L_.STEM) continue;
+      const da = (mouthC[0] - x - 0.5) / Z, db = (mouthC[1] - y - 0.5) / Z;
+      const mh = 0.85 + 1.5 * p.mouth, mw = 3.3 + 0.5 * p.mouth;
+      if (Math.abs(da) < mw && Math.abs(db + 0.3 * da / mw) < mh * (1 - 0.6 * (da / mw) ** 2) + 0.2) { lab[i] = L_.MOUTH; T[i] = db; V[i] = da; }
+    }
+    // the fuse: a cord out of the crown, its curve written for this frame; it burns shorter as it blows
+    const crown = toCap(1.5, ry - 0.8);
+    const fl = 1 - 0.5 * p.swell;
+    const FP = [crown, [crown[0] - p.fuse[0] * 0.2, crown[1] - 3 * Z * fl], [crown[0] - p.fuse[0] - p.fuse[1], crown[1] - 6 * Z * fl], [crown[0] - p.fuse[0] * 0.6 - p.fuse[1] * 1.8, crown[1] - 8 * Z * fl + p.fuse[1] * 0.6]];
+    const FS = R.spine(FP, t => (1.0 - 0.3 * t) * 1.1, 30);
+    R.fillSpine(lab, L_.FUSE, FS, i => lab[i] !== L_.SPOT, { T });
+    const tip = [FS[FS.length - 1].x, FS[FS.length - 1].y];
+    for (let i = GROUND * CW; i < N; i++) lab[i] = 0;   // nothing below the floor (the stem's foot is cut by it)
+    const lost = R.keep(lab, [bx, base - H * 0.5]);
+    if (p.gone) lab.fill(0);   // blown up: nothing left of the figure, only the explosion
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 56 - 4 : -99);
+    return { p, lab, lab0, T, V, CA, CB, bx, base, cx, cy, rx, ry, toCap, S, lost, eyes, mouth: mouthC, tip, chest: stemTop(0, 10), body: toCap(0, 4) };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  const LDIR = (() => { const v = [-0.55, -0.7, 0.5], l = Math.hypot(...v); return v.map(q => q / l); })();
+  function paint(c, g, F, t) {
+    const { p, lab, T, V, CA, CB } = F;
+    const m = solid(lab);
+    R.clearLight(g, m);
+    put(c, outline(m), K.ink);
+    const z = (...ls) => is(lab, ...ls);
+    const ang = rad(p.tilt);
+    const dome = i => { const na = CA[i] / F.rx, nb_ = Math.max(0, CB[i]) / F.ry, nz = Math.sqrt(Math.max(0.04, 1 - na * na - nb_ * nb_)); return (-(-na) * -LDIR[0] * -1 + nb_ * -LDIR[1] * -1 + nz * LDIR[2]); };
+    const capLight = i => { const na = CA[i] / F.rx, nb_ = Math.max(0, CB[i]) / F.ry, nz = Math.sqrt(Math.max(0.04, 1 - na * na - nb_ * nb_)); return 0.5 + 0.5 * (na * 0.55 + nb_ * 0.7 + nz * 0.5) / 1.02; };
+    // roots and gills in the dark under it
+    paintZone(c, z(L_.ROOT), RAMP.root, i => 0.5 - 0.4 * T[i], 0.5);
+    const gill = z(L_.GILL);
+    paintZone(c, gill, RAMP.gill, i => 0.25 + 0.5 * clamp01((CB[i] + 3.6) / 3) + (Math.abs(frac(CA[i] / 1.7) - 0.5) < 0.16 ? -0.3 : 0), 0.4);
+    // the stem: pale, round, lit from the upper left, in the cap's shadow near the top
+    const stem = z(L_.STEM), mouth = z(L_.MOUTH);
+    // (the cap's shadow darkens the top of the stem, where the face is)
+    paintZone(c, stem, RAMP.stem, i => 0.66 - 0.21 * V[i] - 0.4 * smooth(-9, -2.5, CB[i]) + 0.05 * (vnoise((i % CW) * 0.5, ((i / CW) | 0) * 0.9) - 0.5), 0.55);
+    // the grimace: gritted teeth in a dark mouth (when it shouts, the jaw drops under the top row of teeth)
+    put(c, mouth, K.void1);
+    const teeth = and(mouth, R.mask((x, y, i) => (p.mouth > 0.3 ? T[i] > 0.9 + 1.5 * p.mouth - 1.3 : Math.abs(T[i]) < 0.55) && Math.abs(frac(V[i] / 1.45) - 0.5) > 0.16));
+    put(c, and(teeth, not(dilate(not(mouth)))), RAMP.stem[4]);
+    put(c, and(stem, up(mouth)), RAMP.stem[1]);
+    // the cap: a dome lit from the upper left, darker to the brim; the warts pale; fire showing through the cracks
+    const cap = z(L_.CAP), spot = z(L_.SPOT);
+    paintZone(c, cap, RAMP.cap, i => capLight(i) - 0.22 * clamp01((2.5 - CB[i]) / 4) + 0.05 * (vnoise(CA[i] * 0.6, CB[i] * 0.6) - 0.5), 0.6);
+    put(c, and(cap, not(down(cap)), not(down(spot))), RAMP.cap[0]);
+    paintZone(c, spot, RAMP.spot, i => capLight(i) * 0.9 - 0.25 * T[i] + 0.1, 0.5);
+    put(c, and(spot, R.mask((x, y, i) => T[i] > 0.8)), RAMP.spot[0]);
+    if (p.cracks > 0) {
+      const ck = p.cracks;
+      const cr = R.mask((x, y, i) => {
+        if (!cap[i] && !spot[i]) return false;
+        const a = CA[i], b = CB[i];
+        for (const pts of CRACKS) for (let k = 0; k < pts.length - 1; k++) {
+          const [a0, b0] = pts[k], [a1, b1] = pts[k + 1], s = 1 + 0.14 * p.swell, ax = a0 * s, ay = b0 * s, bxx = a1 * s, byy = b1 * s;
+          const L2 = (bxx - ax) ** 2 + (byy - ay) ** 2, u = clamp01(((a - ax) * (bxx - ax) + (b - ay) * (byy - ay)) / L2);
+          const d = Math.hypot(a - ax - u * (bxx - ax), b - ay - u * (byy - ay)), along = (k + u) / (pts.length - 1);
+          if (along <= ck * 1.15 && d < 0.55 + 0.5 * ck * (1 - along)) return true;
+        }
+        return false;
+      });
+      put(c, cr, i => ck > 0.75 ? FIRE[4] : FIRE[3]); add(g, cr, LIGHT.fire, 0.9 * ck);
+      put(c, and(cr, R.mask((x, y, i) => B[i] < ck - 0.5)), FIRE[5]);
+    }
+    // the fuse
+    const fuse = z(L_.FUSE);
+    paintZone(c, fuse, RAMP.fuse, i => 0.55 - 0.3 * T[i], 0.5);
+    // rim light: cyan in front and on top, violet behind (the stem's inner shadow side keeps no rim under the cap)
+    const fig = and(m, not(mouth), not(fuse), not(z(L_.ROOT)), not(gill));
+    R.rims(c, g, m, fig, { topTo: F.cx + 6 });
+    // eyes: two embers under the brim (a slit when it blinks)
+    const ek = p.eyes * (1 - p.fade);
+    if (ek > 0.02) F.eyes.forEach(([ex, ey], k) => {
+      const pts = p.blink > 0.5 ? [[0, 0], [-1, 0], [1, 0]] : k === 0 ? [[0, 0], [-1, 0], [0, -1], [-1, -1], [0, 1], [-1, 1]] : [[0, 0], [0, -1], [0, 1]];
+      pts.forEach(([dx, dy], j) => {
+        const i = idx(ex + dx, ey + dy); if (i < 0 || lab[i] !== L_.STEM) return;
+        putPx(c, ex + dx, ey + dy, j === 0 ? (ek > 1.4 ? FIRE[5] : FIRE[4]) : FIRE[3]);
+        addPx(g, ex + dx, ey + dy, LIGHT.ember, (j === 0 ? 1.1 : 0.6) * ek);
+      });
+    });
+    if (p.fade > 0) R.burnEdge(c, g, F.lab0, m, SPORE[1], SPORE[2], LS, 0.4);
+    R.flash(c, m, p.flash);
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- effects
+  const SP = { core: K.white, col: SPORE[3], edge: SPORE[2], light: LS };
+  /** The burning tip of the fuse: a flickering spark with a few embers jumping off it. */
+  function spark(c, g, F, t, k) {
+    if (k <= 0.02) return;
+    const [x, y] = F.tip, fl = 0.75 + 0.25 * Math.sin(2 * Math.PI * t * 6) + 0.15 * Math.sin(2 * Math.PI * t * 11);
+    R.star4(c, g, x, y - 1, Math.max(1, Math.round((1.5 + 1.6 * k) * fl)), Object.assign({ gain: 0.8 + 0.5 * k }, FX));
+    const r = rng(17);
+    for (let i = 0; i < 5; i++) {
+      const ph = r(), u = frac(t * 3 + ph), a = -Math.PI / 2 + uni(r, -1.2, 1.2), d = 2 + u * 7 * k;
+      const px = x + Math.cos(a) * d, py = y - 1 + Math.sin(a) * d + u * u * 6;
+      if (u > 0.8 || !R.inCell(px, py)) continue;
+      putPx(c, px, py, u < 0.35 ? FIRE[4] : FIRE[2]); addPx(g, px, py, LIGHT.ember, 0.6 * (1 - u));
+    }
+  }
+  /** Spores drifting up off the cap (integer cycles per loop). */
+  const spores = (c, g, t, F, n = 6, gain = 0.5) => R.motes(c, g, t, 41, n, [F.cx - 22, F.cy - 30, F.cx + 20, F.cy + 4], { cols: [SPORE[3], SPORE[2]], lights: [LS, LS], gain, under: solid(F.lab) });
+  /** A cloud of spores: solid green puffs that billow out towards the hero and thin out, motes inside it. */
+  function sporeCloud(c, g, x, y, age, k, seed = 7, n = 9, drift = -1.6) {
+    if (age <= 0 || k <= 0.05) return;
+    const q = rng(seed);
+    for (let j = 0; j < n; j++) {
+      const dx = uni(q, 0.3, 1) * drift * age * 2.6 + uni(q, -5, 5), dy = -uni(q, 0.2, 1.0) * age * 1.5 + uni(q, -4, 3), rr = (2.0 + 0.85 * age) * uni(q, 0.6, 1.1) * k;
+      const cx = x + dx, cy = y + dy;
+      for (let yy = Math.floor(cy - rr); yy <= cy + rr; yy++) for (let xx = Math.floor(cx - rr); xx <= cx + rr; xx++) {
+        const e = Math.hypot(xx + 0.5 - cx, yy + 0.5 - cy) / rr; if (e > 1 || yy >= GROUND - 1 || !R.inCell(xx, yy)) continue;
+        putPx(c, xx + 0.5, yy + 0.5, e < 0.5 && xx < cx ? SPORE[2] : SPORE[1]); addPx(g, xx + 0.5, yy + 0.5, LS, 0.12 * (1 - e) * k);
+      }
+    }
+    const r = rng(seed + 50);
+    for (let i = 0; i < 8; i++) {
+      const px = x + uni(r, -1, 1) * 6 + drift * age * uni(r, 1, 3), py = y - age * uni(r, 0.5, 2) + uni(r, -4, 4);
+      if (!R.inCell(px, py) || py >= GROUND - 1) continue;
+      putPx(c, px, py, SPORE[4], k); addPx(g, px, py, LS, 0.6 * k);
+    }
+  }
+  /** ¡Explosión!: the flash, the fireball, the ring, the smoke, cap fragments flying and falling, spores and embers. */
+  function boom(c, g, x, y, age) {
+    const heat = new Float32Array(N), rF = [10, 20, 23, 21, 16, 10, 5, 0][Math.min(7, Math.floor(age))] || 0;
+    if (age < 0.5) {
+      for (let yy = Math.floor(y - 16); yy <= y + 16; yy++) for (let xx = Math.floor(x - 16); xx <= x + 16; xx++) {
+        const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y) * (1 + 0.12 * Math.sin(Math.atan2(yy - y, xx - x) * 8)); if (d >= 14 || !R.inCell(xx, yy) || yy >= GROUND - 1) continue;
+        const i = idx(xx, yy); putPx(c, xx + 0.5, yy + 0.5, d < 7 ? K.white : d < 10.5 ? FIRE[5] : B[i] < 0.6 ? FIRE[4] : FIRE[3]); addPx(g, xx + 0.5, yy + 0.5, d < 7 ? LIGHT.white : LIGHT.ember, 1.6 * (1 - d / 14));
+      }
+      R.star4(c, g, x, y, 9, Object.assign({ gain: 1.6 }, FX));
+      return;
+    }
+    // smoke first (it is behind the fire), rising and spreading
+    if (age >= 1.5) for (let j = 0; j < 4; j++) R.puffs(c, g, x + (j - 1.5) * 9, y - 2, (age - 1.2) * 1.6, Math.max(0, 1.1 - (age - 1.5) * 0.17), 61 + j, 4, { rise: 2.2, spread: 6, grow: 0.7, lo: RAMPS.smoke[1], hi: RAMPS.smoke[2] });
+    if (rF > 0) {
+      const cool = clamp01((age - 0.5) / 5);
+      for (let yy = Math.floor(y - rF - 2); yy <= y + rF + 2; yy++) for (let xx = Math.floor(x - rF - 2); xx <= x + rF + 2; xx++) {
+        const i = idx(xx, yy); if (i < 0) continue;
+        const d = Math.hypot(xx + 0.5 - x, (yy + 0.5 - y) * 1.15) / rF, n = vnoise(xx * 0.3 + age * 3, yy * 0.3);
+        if (d > 1 + 0.25 * (n - 0.5)) continue;
+        heat[i] = clamp01((1.15 - d) * (1 - cool * 0.85) + 0.25 * (n - 0.5));
+      }
+      for (let i = 0; i < N; i++) if (heat[i] > 0.12) R.firePx(c, g, i % CW + 0.5, ((i / CW) | 0) + 0.5, heat[i], 1.3);
+    }
+    if (age >= 0.5 && age < 3.5) R.ring(c, g, x, y, 10 + age * 10, 1 - age / 3.5, (10 + age * 10) * 0.45, { col: FIRE[4], light: LIGHT.ember, gain: 0.8, above: true });
+    // the cap's fragments, flying out and falling (teal with pale warts)
+    R.sparks(c, g, x, y - 4, age * 1.6, 23, 14, 2.6, -Math.PI / 2, 1.6, { grav: 0.12, life: 14, solid: [RAMP.cap[3], RAMP.spot[2]] });
+    R.sparks(c, g, x, y, age * 1.4, 29, 16, 2.8, -Math.PI / 2, 1.9, { grav: 0.1, life: 9, hot: FIRE[5], col: FIRE[3], dark: FIRE[1], light: LIGHT.ember });
+    if (age >= 2) sporeCloud(c, g, x, y - 6, age - 1.5, Math.max(0, 1 - (age - 2) * 0.16), 81, 8, -0.4);
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  // Every action frame below is its own drawing: the stem's height, bend and widths, the cap's tip and swell, the roots,
+  // the fuse's curve, the face; nothing is interpolated or rotated at play time.
+  const withP = (p, o) => Object.assign({}, p, o);
+  /** The idle: it breathes twice per loop (the stem squashes and stretches in whole pixels, the cap following a frame
+      late), the fuse sways and its spark crackles, spores drift off the cap, it blinks once. */
+  function idlePose(t, f) {
+    const a = 2 * Math.PI * t, s = Math.sin(2 * a), lag = Math.sin(2 * a - 0.9);
+    return withP(IDLE, { sq: 1 + 0.045 * Math.round(s * 2) / 2, bend: Math.round(1.2 * Math.sin(a)), tilt: Math.round(3 * lag),
+      fuse: [Math.round(1.6 * Math.sin(a + 0.6) * 2) / 2, 2 + Math.round(Math.sin(2 * a + 1.6))], blink: f === 15 || f === 16 ? 1 : 0, spark: 1 });
+  }
+  const POSES = {
+    // the hop: it squashes, springs at the hero, slams its cap down on frame 3 in a burst of spores, hops back and settles
+    attack: [
+      { sq: 0.82, bend: -1, tilt: -6, roots: 1.25, mouth: 0.2, eyes: 1.2, fuse: [-1, 2] },
+      { x: -6, hop: 6, sq: 1.18, bend: 2, tilt: 4, roots: 0.6, mouth: 0.6, eyes: 1.3, fuse: [-2, 3] },
+      { x: -14, hop: 9, sq: 1.08, bend: 4, tilt: 14, roots: 0.7, mouth: 0.8, eyes: 1.5, fuse: [-3, 3] },
+      { x: -18, sq: 0.78, bend: 5, tilt: 22, roots: 1.4, mouth: 1, eyes: 1.7, fuse: [3, 1] },
+      { x: -18, sq: 0.84, bend: 3, tilt: 16, roots: 1.3, mouth: 0.6, eyes: 1.4, fuse: [2, 2] },
+      { x: -10, hop: 5, sq: 1.1, bend: -1, tilt: -4, roots: 0.7, mouth: 0.3, eyes: 1.2, fuse: [2, 2] },
+      { x: -4, sq: 0.88, bend: -1, tilt: -6, roots: 1.2, mouth: 0.2, fuse: [-1, 3] },
+      { x: -1, sq: 1.04, tilt: 2, fuse: [-1, 2] },
+      { sq: 0.98, fuse: [0, 2] }
+    ],
+    // Nube de Esporas / Hincharse: it draws in (the cap swells), then puffs a cloud of spores out from under its brim at
+    // the hero and shrinks back with a shudder
+    cast: [
+      { sq: 1.06, swell: 0.15, tilt: -4, mouth: 0.1, eyes: 1.2, fuse: [1, 2] },
+      { sq: 1.1, swell: 0.35, tilt: -6, roots: 1.1, mouth: 0, eyes: 1.3, fuse: [1, 1.5] },
+      { sq: 1.12, swell: 0.55, tilt: -7, roots: 1.15, mouth: 0, eyes: 1.5, fuse: [1, 1] },
+      { sq: 0.84, swell: 0.1, tilt: 8, roots: 1.3, mouth: 0.8, eyes: 1.6, fuse: [-2, 3] },
+      { sq: 0.9, tilt: 5, roots: 1.2, mouth: 0.5, eyes: 1.4, fuse: [-1, 3] },
+      { sq: 1.03, tilt: 1, mouth: 0.3, eyes: 1.2, fuse: [1, 2] },
+      { sq: 0.98, tilt: -2, mouth: 0.1, fuse: [1, 2] },
+      { sq: 1.01, tilt: 0, fuse: [0, 2] },
+      { sq: 1, fuse: [0, 2] }
+    ],
+    // ¡Explosión!: the cap swells and cracks with fire, it shakes, glows white-hot and blows up on frame 5; the fireball,
+    // the ring, the smoke, its fragments and the spores fill the cell and settle; it ends empty
+    explode: [
+      { sq: 1.04, swell: 0.3, cracks: 0.2, spark: 1.3, eyes: 1.4, mouth: 0.4, fuse: [0, 1.5] },
+      { sq: 1.08, swell: 0.5, cracks: 0.4, spark: 1.4, eyes: 1.6, mouth: 0.7, tilt: -3, fuse: [1, 1] },
+      { x: -1, sq: 1.1, swell: 0.7, cracks: 0.65, spark: 1.5, eyes: 1.8, mouth: 1, tilt: 3, roots: 1.2, fuse: [-1, 0.5] },
+      { x: 1, sq: 1.08, swell: 0.85, cracks: 0.85, spark: 1.5, eyes: 2, mouth: 1, tilt: -3, roots: 1.25, fuse: [0, 0.5] },
+      { x: -1, sq: 0.9, swell: 1, cracks: 1, spark: 1.5, eyes: 2, mouth: 1, tilt: 2, roots: 1.3, flash: 0.3, fuse: [0, 0.3] }
+    ],
+    hurt: [
+      { x: 4, sq: 0.86, tilt: -14, bend: -3, mouth: 0.7, eyes: 1.4, flash: 0.85, fuse: [3, 3], spark: 1.3 },
+      { x: 5, sq: 0.92, tilt: -16, bend: -4, mouth: 0.5, eyes: 1.2, flash: 0.4, fuse: [4, 2] },
+      { x: 4, sq: 1.06, tilt: -6, bend: -2, mouth: 0.3, flash: 0.12, fuse: [2, 1] },
+      { x: 2, sq: 1.02, tilt: 4, bend: 1, fuse: [-2, 2] },
+      { x: 1, sq: 0.98, tilt: 2, fuse: [-1, 2] },
+      { sq: 1, fuse: [0, 2] }
+    ],
+    // the death: struck, the fuse sputters out in smoke, it deflates, wilts forward and topples, bounces and rots away
+    // from the floor up in a cloud of spores
+    death: [
+      { x: 4, sq: 0.86, tilt: -14, bend: -3, mouth: 0.8, eyes: 1.6, flash: 0.9, fuse: [3, 3], spark: 1.3 },
+      { x: 5, sq: 0.9, tilt: -18, bend: -4, mouth: 0.9, eyes: 1.4, flash: 0.35, fuse: [4, 3], spark: 0.8 },
+      { x: 5, sq: 0.95, tilt: -10, bend: -2, mouth: 0.6, eyes: 1.0, fuse: [2, 4], spark: 0.4 },
+      { x: 4, sq: 0.92, tilt: -2, mouth: 0.5, eyes: 0.6, fuse: [2, 5], spark: 0.1 },
+      { x: 3, sq: 0.85, bend: 3, tilt: 8, swell: -0.1, mouth: 0.4, eyes: 0.4, fuse: [3, 6], spark: 0 },
+      { x: 2, sq: 0.8, bend: 6, tilt: 16, swell: -0.15, mouth: 0.4, eyes: 0.25, fuse: [4, 6], spark: 0 },
+      { x: 1, sq: 0.74, bend: 8, tilt: 24, swell: -0.2, mouth: 0.3, eyes: 0.1, fuse: [5, 6], spark: 0 },
+      { x: 0, sq: 0.7, bend: 10, tilt: 32, swell: -0.22, mouth: 0.3, eyes: 0, fuse: [6, 6], spark: 0, roots: 1.2 },
+      { x: 0, sq: 0.73, bend: 9, tilt: 28, swell: -0.22, mouth: 0.3, eyes: 0, fuse: [5, 6], spark: 0, roots: 1.2 },
+      { x: 0, sq: 0.7, bend: 10, tilt: 31, swell: -0.24, mouth: 0.3, eyes: 0, fuse: [6, 6], spark: 0, roots: 1.2 },
+      { x: 0, sq: 0.7, bend: 10, tilt: 31, swell: -0.24, mouth: 0.3, eyes: 0, fuse: [6, 6], spark: 0, roots: 1.2 }
+    ]
+  };
+  for (let a = 0; a < 8; a++) POSES.explode.push(withP(POSES.explode[4], { gone: 1, apart: 1, age: a }));
+  [0.14, 0.3, 0.46, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['cast', 10, false], ['explode', 14, false], ['hurt', 7, false], ['death', 17, false]];
+
+  function draw(name, f, p, F, c, g, t) {
+    if (!p.gone) paint(c, g, F, t);
+    if (!p.gone && !(name === 'death' && f >= 4)) spark(c, g, F, t, p.spark);
+    if (name === 'idle') spores(c, g, t, F, 6);
+    else if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[3]));
+      if (f >= 3) sporeCloud(c, g, S.cx - 16, GROUND - 6, f - 2.4, Math.max(0, 1.1 - (f - 3) * 0.15), 7, 12, -1.4);
+      if (f >= 3) sporeCloud(c, g, S.cx - 4, GROUND - 4, f - 2.6, Math.max(0, 1 - (f - 3) * 0.17), 17, 7, -0.6);
+      if (f === 3) { R.star4(c, g, S.cx - 22, GROUND - 8, 5, SP); R.puffs(c, g, S.cx - 4, GROUND - 2, 1, 1, 31, 6, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 16 }); }
+      if (f === 4) R.puffs(c, g, S.cx - 4, GROUND - 2, 2, 0.7, 31, 6, { lo: K.dust0, hi: K.dust1, rise: 0.6, spread: 16 });
+      spores(c, g, t, F, 4);
+    } else if (name === 'cast') {
+      const S = figure(withP(IDLE, POSES.cast[3]));
+      if (f >= 3) sporeCloud(c, g, S.cx - 22, S.cy + 5, f - 2.4, Math.max(0, 1.15 - (f - 3) * 0.14), 9, 14, -2.0);
+      if (f === 3) R.star4(c, g, S.cx - 20, S.cy + 4, 4, SP);
+      spores(c, g, t, F, 8);
+    } else if (name === 'explode') {
+      if (p.gone) { const S = figure(withP(IDLE, POSES.explode[4])); boom(c, g, S.cx, S.cy - 4, p.age); }
+      else { spores(c, g, t, F, 10, 0.7); if (f >= 2) R.sparks(c, g, F.cx, F.cy - 6, 1.2 + (f % 2) * 0.6, 40 + f, 6, 2, -Math.PI / 2, 1.4, { hot: FIRE[5], col: FIRE[3], dark: FIRE[1], light: LIGHT.ember }); }
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).toCap(8, 4);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.2, 0.9, { grav: 0.16, life: 5.5, solid: [RAMP.cap[3], RAMP.spot[2]], hot: SPORE[4], col: SPORE[3], dark: SPORE[1], light: LS });
+      if (f === 0) R.star4(c, g, h0[0] - 4, h0[1], 4, SP);
+      if (name === 'death') {
+        const s0 = figure(withP(IDLE, POSES.death[2]));
+        if (f >= 2 && f <= 8) R.puffs(c, g, s0.tip[0], s0.tip[1] - 1, f - 1.5, Math.max(0, 1 - (f - 2) * 0.13), 51, 4, { rise: 1.6, spread: 2 });
+        if (f >= 7 && f <= 9) R.puffs(c, g, F.cx - 10, GROUND - 2, (f - 6.5) * 0.8, [1, 0.7, 0.4][f - 7], 71 + f, 6, { lo: K.dust0, hi: K.dust1, rise: 0.7, spread: 14 });
+        if (f >= 11) R.motes(c, g, frac(f / 8), 93, 12, [F.cx - 28, GROUND - 30, F.cx + 20, GROUND - 2], { cols: [SPORE[3], SPORE[2]], lights: [LS, LS], gain: 0.6 });
+      }
+    }
+  }
+
+  const api = KIT.animation({
+    R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
+    EVENTS: { attack: { strikes: [3] }, explode: { strikes: [5] } }, META: { moves: { puff: 'cast', swell: 'cast', explode: 'explode', vengeance: 'cast' }, terminal: ['explode'] },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[3])); return { chest: F.chest, eyes: [(F.eyes[0][0] + F.eyes[1][0]) / 2, F.eyes[0][1]], body: F.body, claw: [S.cx - 22, GROUND - 12] }; },
+    INFO: { idle: ['Reposo', 'Bucle de 2 s: respira dos veces (el pie se aplasta y se estira y el sombrero lo sigue un fotograma tarde), la mecha se mece y chisporrotea, suelta esporas y parpadea una vez.'],
+      attack: ['Salto', 'Se aplasta, salta hacia el héroe y descarga el sombrero contra el suelo en el fotograma 4 con una ráfaga de esporas; vuelve de un salto y se asienta.'],
+      cast: ['Nube de Esporas', 'Toma aire (el sombrero se hincha) y suelta por debajo del ala una nube de esporas hacia el héroe; se encoge con un escalofrío.'],
+      explode: ['¡Explosión!', 'El sombrero se hincha y se agrieta de fuego, tiembla, se pone al rojo blanco y revienta en el fotograma 6: bola de fuego, onda, humo, trozos del sombrero y esporas. Termina vacía.'],
+      hurt: ['Daño', 'El golpe la echa atrás aplastada, la mecha se sacude y le saltan trozos del sombrero; recupera la forma.'],
+      death: ['Muerte', 'El golpe apaga la mecha en humo; se desinfla, se marchita hacia delante y cae, rebota y se pudre desde el suelo en una nube de esporas. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 15 }
+  });
+  root.EnemyArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script src="page.js"></script>

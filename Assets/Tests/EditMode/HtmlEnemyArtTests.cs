@@ -53,6 +53,50 @@ namespace LastWish.Tests
                 Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3 } },
                 Moves = new Dictionary<string, string> { ["flame"] = "attack", ["stoke"] = "cast", ["vengeance"] = "cast" },
             };
+            // drawn on the shared Tools/VfxLab/enemies/kit.js
+            yield return new Spec
+            {
+                Name = "Murciélago Vampiro", Id = "bat", CellW = 152, CellH = 104, AnchorX = 94, AnchorY = 100,
+                Clips = new[] { ("idle", 24, true), ("attack", 11, false), ("hurt", 7, false), ("cast", 10, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4, 6 } },
+                Moves = new Dictionary<string, string> { ["bite"] = "attack", ["dive"] = "attack", ["screech"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Seta Explosiva", Id = "bomb", CellW = 144, CellH = 100, AnchorX = 84, AnchorY = 96,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("cast", 10, false), ("explode", 14, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3 }, ["explode"] = new[] { 5 } },
+                Moves = new Dictionary<string, string> { ["puff"] = "cast", ["swell"] = "cast", ["explode"] = "explode", ["vengeance"] = "cast" },
+                Terminal = new[] { "explode" },
+            };
+            yield return new Spec
+            {
+                Name = "Gólem de Musgo", Id = "golem", CellW = 144, CellH = 104, AnchorX = 86, AnchorY = 100,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 } },
+                Moves = new Dictionary<string, string> { ["punch"] = "attack", ["wall"] = "cast", ["harden"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Acólito de Ceniza", Id = "acolyte", CellW = 144, CellH = 104, AnchorX = 90, AnchorY = 100,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 } },
+                Moves = new Dictionary<string, string> { ["censer"] = "attack", ["ember"] = "attack", ["bless"] = "cast", ["mend"] = "cast", ["penance"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Diablillo", Id = "imp", CellW = 144, CellH = 100, AnchorX = 90, AnchorY = 96,
+                Clips = new[] { ("idle", 24, true), ("attack", 12, false), ("fireball", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3, 5, 7 }, ["fireball"] = new[] { 7 } },
+                Moves = new Dictionary<string, string> { ["claws"] = "attack", ["fireball"] = "fireball", ["taunt"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "Mímico", Id = "mimic", CellW = 144, CellH = 100, AnchorX = 84, AnchorY = 96,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("lick", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["lick"] = new[] { 3, 5, 7 } },
+                Moves = new Dictionary<string, string> { ["chomp"] = "attack", ["lick"] = "lick", ["feign"] = "cast", ["vengeance"] = "cast" },
+            };
         }
 
         private sealed class Recorder : IRenderBackend

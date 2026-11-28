@@ -200,9 +200,22 @@ Small domain additions for presentation (rules unchanged, tests green):
   label map; the fire mane is drawn behind it without an outline, every tongue recomputed per frame. Clips idle 24, attack
   10 (Llamarada, strike 3), cast 12 (Avivar), hurt 7, death 17; moves flame/stoke/vengeance. The Styles points of all four
   were re-exported (`--styles`).
+* Shared kit (27-11-2026): `Tools/VfxLab/enemies/kit.js` holds what every page repeated (palette, Bayer raster, outline,
+  rims with a top-only option for membranes and cloth, curved spines with widths, strokes, filled regions, the floor cut,
+  the dissolve, the effects and `animation()`, the frame/export API: idle loop, actions that end on idle frame 0, death and
+  terminal clips that end empty, silhouettes and lost pixels for the one-mass check). `page.js`/`page.css` are the shared
+  viewer. A page that loads `<script src="kit.js">` gets the kit in front of its script when the exporter runs Node; the
+  drawing of every frame stays in the page. A page with `<meta name="draft">` (only the test pose shown to the user) is
+  skipped by the exporter. The exporter now also requires terminal clips (the Seta's `explode`) to end empty.
+* Original normals on the kit (27-11-2026): `bat` (152x104, anchor (94, 100); attack 11 with bites on 4 and 6, hurt 7,
+  cast 10, death 17), `bomb` (144x100, (84, 96); attack 10 strike 3, cast 10, terminal `explode` 14 strike 5 ending empty,
+  hurt 7, death 17), `golem` (144x104, (86, 100); attack 10 strike 4, cast 12, hurt 7, death 17), `acolyte` (144x104,
+  (90, 100); attack 10 strike 4, cast 12, hurt 7, death 17), `imp` (144x100, (90, 96); attack 12 strikes 3/5/7, fireball 12
+  strike 7, cast 12, hurt 7, death 17), `mimic` (144x100, (84, 96); attack 10 strike 4, lick 12 strikes 3/5/7, cast 12,
+  hurt 7, death 17). Their `EnemyAnimator.Styles` points come from `--styles`; palettes and particles kept.
 * Tests: `WraithArtTests` (EditMode, 7) and `HtmlEnemyArtTests` (EditMode, one case per redrawn enemy: sheet, clips,
-  timing, strikes, moves, cells, halo, actions; 4 enemies, 24 cases). `SheetsWithoutAHaloDrawNoLight` now picks any sheet
-  not redrawn yet. EditMode 514/514 and PlayMode 36/36 in the editor (12-11-2026).
+  timing, strikes, moves, cells, halo, actions; 10 enemies, 60 cases). `SheetsWithoutAHaloDrawNoLight` now picks any sheet
+  not redrawn yet. EditMode 550/550 and PlayMode 36/36 in batch mode (27-11-2026).
 * Fix found by the PlayMode run: `CardWidget`'s static card-face cache and `HeroSheet`'s fade layer kept render targets
   made by an earlier backend; in a new boot their ids named other textures (`InvalidCastException` in
   `UnityRenderBackend.EndFrame`). Both now forget their surfaces when the canvas has a different backend.
