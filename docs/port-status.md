@@ -241,8 +241,27 @@ Small domain additions for presentation (rules unchanged, tests green):
   the tail curve written per frame (`lash`), molt 14, cast 12), `gravedigger` (192x124, (116, 120); attack 10/4, requiem 10
   strikes 3/6, dig 12, cast 12, stun 12) and `mourner` (192x124, (116, 120); attack 10 strikes 3/6, wail 12 strikes 4/7, last
   13/7, cast 12, spawn 12: she rises out of the grave). All with hurt 7 and death 17; `boss`/`elite` keys and move maps kept.
+* The whole of floor 2 on the kit (27-11-2026), from test poses shown to the user first: normals and minions `sentinel`
+  (160x116; attack 10/4 two-fist slam, burst 11 strikes 4/7, cast 12 ward rune), `zealot` (144x108; attack 10/4, slash 11
+  strikes 3/6, cast 12, spawn 10 out of an abyss rift), `shade` (144x108, floats; attack 10/4, rend 11 strikes 3/6, cast 12),
+  `leech` (160x108; attack 10/4, drain 12/5, cast 12 clot), `troll` (160x116; attack 11/5 club, claws 11 strikes 3/6, cast 12
+  lick wounds), `illusionist` (144x108; attack 10/4 prism beam, flash 10/4, split 11/6 leaving its image behind, cast 12),
+  `illusion` (128x100; attack 10/4, cast 12 blink, spawn 10; bands of rows slip as a glitching image), `skeleton` (128x100;
+  attack 10/4, bash 10/4 with the shield swung in front, cast 12, spawn 10 clawing out of the floor) and `shard` (128x100,
+  floats; attack 10/4, cast 12, spawn 10); elites `paladin` (208x120; attack 11/5, condemn 11 strikes 3/6, fury 12 strikes
+  3/6/9, oath 12, cast 12 shield in front), `countess` (208x120; attack 10/4, cuts 11 strikes 3/6, bite 11/5, hunger 12, cast
+  12) and `highpriest` (208x120; attack 10/4, flames 11 strikes 4/7, call 11/6, offering 12/7, cast 12 floating); bosses
+  `necromancer` (224x124; attack 10/4, harvest 12/7, raise 12/6, dance 12, cast 12 bone wall), `hydra` (240x124; attack 12
+  strikes 3/5/7, breath 12/6, submerge 12, grow 12, cast 12) and `mirrorqueen` (224x124; attack 10 strikes 3/6, ray 12/7,
+  shatter 12/6, mirror 12, cast 12). All with idle 24, hurt 7 and death 17; clip names, move maps and `boss`/`elite` keys
+  kept from the old sheets. `kit.js` `keep()` now seeds on the nearest pixel when the seed falls on a gap or under the floor
+  (a figure rising out of it); no finished sheet changed (`export_enemy_art.py --check` passes on every page). The old
+  generators (`Tools/GenerateEnemyArt*.py`) skip every enemy with a finished page, so they can no longer overwrite those
+  sheets. `EnemyAnimator.Styles` points and `ShadowW` come from `--styles`; `HtmlEnemyArtTests` has the 15 new specs (50
+  enemies). The Unity tests were not run for this change (user rule 2026-11-27: only when asked).
 * Tests: `WraithArtTests` (EditMode, 7) and `HtmlEnemyArtTests` (EditMode, one case per redrawn enemy: sheet, clips,
-  timing, strikes, moves, cells, halo, actions, boss/elite keys and the knight's blades; 35 enemies, 210 cases). `SheetsWithoutAHaloDrawNoLight` now picks any sheet
+  timing, strikes, moves, cells, halo, actions, boss/elite keys and the knight's blades; 35 enemies, 210 cases; 50
+  enemies and 300 cases with floor 2). `SheetsWithoutAHaloDrawNoLight` now picks any sheet
   not redrawn yet. EditMode 700/700 and PlayMode 36/36 in batch mode (27-11-2026, after the whole floor-1 expansion; the portrait check accepts 16 px tall minions).
 * Fix found by the PlayMode run: `CardWidget`'s static card-face cache and `HeroSheet`'s fade layer kept render targets
   made by an earlier backend; in a new boot their ids named other textures (`InvalidCastException` in

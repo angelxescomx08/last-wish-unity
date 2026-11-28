@@ -271,9 +271,14 @@ juego). De la ampliación del piso 1: **la Rata de Cripta**, **la Larva**, **la 
 esbirros salen del suelo con su clip `spawn`), **el Cieno Mayor** (se divide en dos y acaba vacío), **el Escarabajo
 Acorazado**, **el Erizo de Hueso**, **la Madre Larva**, **el Cuervo Carroñero** y **el Sapo Glotón**, y sus élites y jefes:
 **el Rey Rata**, **el Coloso de la Forja**, **el Duelista Espectral**, **el Gran Inquisidor**, **la Sierpe Mudapiel**, **el
-Sepulturero** y **la Plañidera** (sale de la tumba cuando la desentierra su hermano). Los enemigos de los pisos 2 y 3
-siguen con sus hojas anteriores hasta
-rehacerlos; una página que solo tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe.
+Sepulturero** y **la Plañidera** (sale de la tumba cuando la desentierra su hermano). Del piso 2 (27-11-2026): **el
+Centinela Rúnico**, **el Fanático del Abismo**, **la Sombra Rencorosa**, **la Sanguijuela Gigante**, **el Trol de Cloaca**,
+**el Ilusionista** y **la Ilusión**, **el Esqueleto Alzado** y **la Esquirla de Espejo** (los esbirros con su `spawn`), y sus
+élites y jefes: **el Paladín Caído**, **la Condesa Carmesí**, **el Sumo Sacerdote del Abismo**, **el Nigromante**, **la Hidra
+de la Cisterna** y **la Reina de los Espejos**. Los 15 enemigos del piso 3 siguen con sus hojas anteriores hasta
+rehacerlos; una página que solo tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe. Los
+generadores antiguos (`Tools/GenerateEnemyArt*.py`) se saltan a los enemigos que ya tienen página terminada, para no pisar
+sus hojas.
 
 ```powershell
 python Tools/VfxLab/export_enemy_art.py --enemy wraith --preview TestResults/enemy-preview   # necesita Node
@@ -312,6 +317,8 @@ Las hojas de sprites nuevas se generan así:
 python Tools/GenerateEnemyArt.py           # escribe las 17 hojas (Python 3.11 + Pillow 11)
 python Tools/GenerateEnemyArt.py --check   # comprueba que coinciden con el repositorio
 ```
+Desde el 27-11-2026 las 17 están dibujadas con código en `Tools/VfxLab/enemies/` y las escribe
+`Tools/VfxLab/export_enemy_art.py`; este generador las salta.
 
 ## Enemigos nuevos del piso 2
 
@@ -333,6 +340,8 @@ Detalle y números en `docs/enemies.md`.
 python Tools/GenerateEnemyArtFloor2.py           # escribe las 15 hojas del piso 2 (Python 3.10+ y Pillow 11+)
 python Tools/GenerateEnemyArtFloor2.py --check   # comprueba que coinciden con el repositorio
 ```
+Desde el 27-11-2026 las 15 están dibujadas con código en `Tools/VfxLab/enemies/` (`export_enemy_art.py`); este generador
+las salta.
 
 ## Enemigos nuevos del piso 3
 

@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Hidra de la Cisterna</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -88,7 +87,7 @@
       if (dx * dx + dy * dy <= 1 && y >= GROUND - 7 + 1.2 * Math.abs(Math.sin(x * 0.18 + p.ripple * 6.28 * 2))) lab[i] = L_.WATER;
     }
     const lost = R.keep(lab, [gx + 14, gy - 10 - p.rise]);
-    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 110 - 4 : -99);
+    const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 40 - 3 : -99);
     return { p, lab, lab0, T, V, HU, HV, gx, gy, lost, heads: headPts, chest: [gx, gy - 30], body: [gx + 14, gy - 14] };
   }
   // ---------------------------------------------------------------------------------------------- painting
@@ -131,30 +130,161 @@
   }
   // ---------------------------------------------------------------------------------------------- the frames
   const withP = (p, o) => Object.assign({}, p, o);
+  const H0 = IDLE.heads;
   function idlePose(t, f) {
     const a = 2 * Math.PI * t;
-    const H = IDLE.heads.map(([hx, hy, dir, jaw], k) => {
+    const H = H0.map(([hx, hy, dir, jaw], k) => {
       const ph = a + k * 1.6;
       return [hx + Math.round(2 * Math.sin(ph)), hy + Math.round(2 * Math.sin(ph * (k % 2 ? 1 : 2) + 1)), dir + 4 * Math.sin(ph - 0.5), jaw + 0.25 * Math.max(0, Math.sin(ph * 2))];
     });
     return withP(IDLE, { rise: Math.round(1 + Math.sin(a)), ripple: t * 2, heads: H, eyes: 1 + 0.2 * Math.sin(a * 3) });
   }
+  // the four heads: 0 the middle one, 1 the low one in front, 2 the high one at the back, 3 the lowest in front
+  const MOVE = (d) => H0.map(([hx, hy, dir, jaw], k) => [hx + (d[k] ? d[k][0] : 0), hy + (d[k] ? d[k][1] : 0), d[k] && d[k][2] !== undefined ? d[k][2] : dir, d[k] && d[k][3] !== undefined ? d[k][3] : jaw]);
+  const DIP = (dy, jaw = 0.1) => H0.map(([hx, hy, dir], k) => [hx + k * 2, hy + dy, dir - 10, jaw]);
+  const UPS = [16, 18, 8, 20];
+  const REAR = (k, j = 1, jaw = 1) => H0.map(([hx, hy, dir], i) => [hx + 6 * k, hy - UPS[i] * k + (j && i % 2 ? Math.round(j) : 0), dir + 22 * k, jaw]);
+  // Every action frame is its own drawing: where each head is, which way its snout points and how far its jaw opens,
+  // how high the body rises out of the water and the water's phase are written for that frame.
   const POSES = {
-    // test pose: Mil Mordiscos, three heads lunge at the hero with their jaws wide, the fourth rears back to follow
-    attack: [{ rise: 3, ripple: 0.25, eyes: 1.6, heads: [[-30, -62, 178, 0.9], [-78, -54, 170, 1], [-20, -94, 215, 0.4], [-92, -30, 165, 1]] }]
+    // Mil Mordiscos: the heads strike one after another, the lowest first (frame 3), then the low front one (5), then the
+    // middle one (7), each rearing back before it lunges
+    attack: [
+      { ripple: 0.1, eyes: 1.2, heads: MOVE([[4, -2, 198, 0.2], [6, -2, 188, 0.3], [4, -2, 202, 0.2], [8, -4, 180, 0.4]]) },
+      { ripple: 0.2, eyes: 1.4, heads: MOVE([[4, -2, 198, 0.2], [6, -2, 188, 0.3], [4, -2, 202, 0.2], [16, -12, 200, 0.6]]) },
+      { ripple: 0.3, eyes: 1.6, heads: MOVE([[4, -2, 198, 0.2], [8, -6, 195, 0.5], [4, -2, 202, 0.2], [-16, 4, 170, 1]]) },
+      { ripple: 0.4, eyes: 1.8, rise: 2, heads: MOVE([[4, -2, 198, 0.2], [10, -8, 200, 0.7], [4, -2, 202, 0.2], [-32, 10, 165, 1]]) },
+      { ripple: 0.5, eyes: 1.8, rise: 2, heads: MOVE([[6, -6, 205, 0.5], [-26, 6, 172, 1], [4, -2, 202, 0.2], [-12, 4, 172, 0.5]]) },
+      { ripple: 0.6, eyes: 1.9, rise: 3, heads: MOVE([[8, -8, 210, 0.7], [-44, 8, 168, 1], [4, -2, 202, 0.3], [-2, 0, 175, 0.4]]) },
+      { ripple: 0.7, eyes: 1.9, rise: 3, heads: MOVE([[-28, 8, 180, 1], [-22, 2, 178, 0.5], [4, -2, 202, 0.3], [2, -2, 176, 0.4]]) },
+      { ripple: 0.8, eyes: 2, rise: 3, heads: MOVE([[-48, 14, 172, 1], [-8, 0, 182, 0.4], [2, -2, 202, 0.3], [2, -2, 176, 0.4]]) },
+      { ripple: 0.9, eyes: 1.7, rise: 2, heads: MOVE([[-22, 4, 190, 0.5], [-2, 0, 185, 0.3], [2, -2, 202, 0.3], [0, 0, 176, 0.35]]) },
+      { ripple: 1.0, eyes: 1.4, rise: 1, heads: MOVE([[-6, 0, 196, 0.3], [-2, 0, 186, 0.3], [0, 0, 200, 0.2], [0, 0, 176, 0.35]]) },
+      { ripple: 1.1, eyes: 1.2, rise: 1, heads: MOVE([[-1, 0, 195, 0.15], [0, 0, 185, 0.2], [0, 0, 200, 0.1], [0, 0, 175, 0.3]]) }
+    ],
+    // Aliento Ácido: the lowest head rears back, swells its throat and on frame 6 breathes a spray of acid at the hero
+    breath: [
+      { ripple: 0.1, eyes: 1.2, heads: MOVE([[0, 0, 196, 0.2], [2, -2, 190, 0.2], [0, 0, 202, 0.2], [8, -4, 182, 0.3]]) },
+      { ripple: 0.2, eyes: 1.4, heads: MOVE([[2, -2, 200, 0.2], [4, -4, 194, 0.2], [0, -2, 204, 0.2], [18, -12, 200, 0.5]]) },
+      { ripple: 0.3, eyes: 1.6, heads: MOVE([[2, -2, 200, 0.2], [4, -4, 194, 0.2], [0, -2, 204, 0.2], [22, -18, 210, 0.7]]) },
+      { ripple: 0.4, eyes: 1.7, heads: MOVE([[2, -2, 200, 0.3], [4, -4, 194, 0.3], [0, -2, 204, 0.2], [24, -20, 212, 0.9]]) },
+      { ripple: 0.5, eyes: 1.8, rise: 2, heads: MOVE([[2, -2, 198, 0.3], [4, -4, 192, 0.3], [0, -2, 202, 0.2], [6, -6, 180, 1]]) },
+      { ripple: 0.6, eyes: 1.9, rise: 2, heads: MOVE([[2, -2, 198, 0.3], [4, -4, 192, 0.3], [0, -2, 202, 0.2], [-8, 0, 172, 1]]) },
+      { ripple: 0.7, eyes: 2, rise: 2, heads: MOVE([[2, -2, 198, 0.3], [4, -4, 192, 0.3], [0, -2, 202, 0.2], [-12, 2, 170, 1]]) },
+      { ripple: 0.8, eyes: 2, rise: 2, heads: MOVE([[2, -2, 198, 0.3], [4, -4, 192, 0.3], [0, -2, 202, 0.2], [-12, 2, 170, 1]]) },
+      { ripple: 0.9, eyes: 1.9, rise: 2, heads: MOVE([[2, -2, 198, 0.3], [4, -4, 192, 0.3], [0, -2, 202, 0.2], [-12, 2, 171, 1]]) },
+      { ripple: 1.0, eyes: 1.5, rise: 1, heads: MOVE([[0, 0, 196, 0.2], [2, -2, 188, 0.2], [0, 0, 200, 0.15], [-4, 0, 175, 0.6]]) },
+      { ripple: 1.1, eyes: 1.2, rise: 1, heads: MOVE([[0, 0, 195, 0.15], [0, 0, 185, 0.2], [0, 0, 200, 0.1], [0, 0, 175, 0.35]]) }
+    ],
+    // Sumergirse: it sinks into the cistern, the heads lowering into the water one by one until only ripples are left,
+    // and surges back up
+    submerge: [
+      { rise: 1, ripple: 0.1, eyes: 1.1, heads: DIP(0, 0.2) },
+      { rise: -3, ripple: 0.2, eyes: 1, heads: DIP(6) },
+      { rise: -8, ripple: 0.3, eyes: 0.9, heads: DIP(14) },
+      { rise: -15, ripple: 0.4, eyes: 0.8, heads: DIP(24) },
+      { rise: -22, ripple: 0.5, eyes: 0.7, heads: DIP(34) },
+      { rise: -24, ripple: 0.6, eyes: 0.7, heads: DIP(40) },
+      { rise: -24, ripple: 0.7, eyes: 0.7, heads: DIP(42) },
+      { rise: -24, ripple: 0.8, eyes: 0.8, heads: DIP(40) },
+      { rise: -16, ripple: 0.9, eyes: 1.2, heads: DIP(26, 0.6) },
+      { rise: -8, ripple: 1.0, eyes: 1.5, heads: DIP(12, 0.5) },
+      { rise: -2, ripple: 1.1, eyes: 1.3, heads: DIP(3, 0.3) }
+    ],
+    // Nuevas Cabezas / Furia de la Hidra: every head rears up high with the jaws wide and they roar together
+    grow: [
+      { ripple: 0.1, eyes: 1.2, heads: REAR(0.1, 0, 0.3) },
+      { ripple: 0.2, eyes: 1.4, heads: REAR(0.35, 0, 0.5) },
+      { ripple: 0.3, eyes: 1.6, rise: 2, heads: REAR(0.7, 0, 0.8) },
+      { ripple: 0.4, eyes: 1.8, rise: 3, heads: REAR(1, 0, 1) },
+      { ripple: 0.5, eyes: 2, rise: 4, heads: REAR(1, 1) },
+      { ripple: 0.6, eyes: 2.1, rise: 4, heads: REAR(1, -1) },
+      { ripple: 0.7, eyes: 2.1, rise: 4, heads: REAR(1, 1) },
+      { ripple: 0.8, eyes: 2, rise: 4, heads: REAR(1, -1) },
+      { ripple: 0.9, eyes: 1.8, rise: 3, heads: REAR(0.6, 0, 0.6) },
+      { ripple: 1.0, eyes: 1.5, rise: 2, heads: REAR(0.25, 0, 0.3) },
+      { ripple: 1.1, eyes: 1.2, rise: 1, heads: REAR(0.05, 0, 0.2) }
+    ],
+    // Venganza: the heads draw back and hiss, jaws opening and snapping shut in turn, the acid glowing in their throats
+    cast: Array.from({ length: 11 }, (_, f) => ({ ripple: f / 10, eyes: 1.6 + 0.3 * Math.sin(f), rise: 1,
+      heads: H0.map(([hx, hy, dir], k) => { const on = f >= 1 && f <= 9, d = on ? 8 : f === 0 ? 3 : 2; return [hx + d, hy - (on ? 3 : 1), dir + (on ? 12 : 4), on ? ((f + k) % 3 === 0 ? 1 : 0.3) : 0.2]; }) })),
+    // struck: every head jerks back with a flash, then they sway forward again
+    hurt: [
+      { flash: 0.85, eyes: 1.4, ripple: 0.1, heads: H0.map(([hx, hy, dir], k) => [hx + 8, hy - 4, dir + 14, 0.8]) },
+      { flash: 0.4, eyes: 1.3, ripple: 0.2, heads: H0.map(([hx, hy, dir], k) => [hx + 9, hy - 3, dir + 12, 0.6]) },
+      { flash: 0.12, ripple: 0.3, heads: H0.map(([hx, hy, dir], k) => [hx + 6, hy - 2, dir + 8, 0.4]) },
+      { ripple: 0.4, heads: H0.map(([hx, hy, dir, jaw], k) => [hx + 3, hy - 1, dir + 4, jaw]) },
+      { ripple: 0.5, heads: H0.map(([hx, hy, dir, jaw], k) => [hx + 1, hy, dir + 2, jaw]) },
+      { ripple: 0.6, heads: H0.map(([hx, hy, dir, jaw], k) => [hx + 0.5, hy, dir + 1, jaw]) }
+    ],
+    // the death: struck, the heads scream, then they fall one after another into the water, the body sinks after them
+    // and what is left comes apart from the water up
+    death: [
+      { flash: 0.9, eyes: 1.5, ripple: 0.1, heads: H0.map(([hx, hy, dir], k) => [hx + 8, hy - 4, dir + 14, 0.8]) },
+      { flash: 0.3, eyes: 1.4, ripple: 0.2, rise: 2, heads: REAR(0.8, 0, 1) },
+      { eyes: 1.2, ripple: 0.3, rise: 1, heads: MOVE([[6, -10, 215, 1], [10, -14, 205, 1], [4, -6, 220, 1], [-10, 26, 150, 0.3]]) },
+      { eyes: 1, ripple: 0.4, rise: 0, heads: MOVE([[4, -8, 210, 0.9], [-8, 36, 150, 0.3], [4, -6, 218, 0.9], [-12, 28, 148, 0.2]]) },
+      { eyes: 0.8, ripple: 0.5, rise: -1, heads: MOVE([[-10, 46, 150, 0.3], [-10, 38, 148, 0.2], [2, -4, 214, 0.8], [-12, 28, 148, 0.2]]) },
+      { eyes: 0.6, ripple: 0.6, rise: -2, heads: MOVE([[-12, 50, 148, 0.2], [-10, 38, 148, 0.2], [-14, 60, 150, 0.3], [-12, 28, 148, 0.2]]) },
+      { eyes: 0.4, ripple: 0.7, rise: -6, heads: MOVE([[-12, 52, 148, 0.2], [-10, 40, 148, 0.2], [-16, 64, 150, 0.2], [-12, 30, 148, 0.2]]) },
+      { eyes: 0.2, ripple: 0.8, rise: -10, heads: MOVE([[-12, 54, 148, 0.2], [-10, 42, 148, 0.2], [-16, 66, 150, 0.2], [-12, 32, 148, 0.2]]) },
+      { eyes: 0, ripple: 0.9, rise: -12, heads: MOVE([[-12, 55, 148, 0.2], [-10, 43, 148, 0.2], [-16, 67, 150, 0.2], [-12, 33, 148, 0.2]]) }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(withP(POSES.death[POSES.death.length - 1], { ripple: POSES.death[POSES.death.length - 1].ripple + 0.1 }));
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach((fade, k) => POSES.death.push(withP(POSES.death[10], { fade, ripple: 1.1 + k * 0.1 })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 12, false], ['breath', 12, false], ['submerge', 12, false], ['grow', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const BITES = [[3, 3], [5, 1], [7, 0]], BREATH = 6;
+  const ACIDROP = { cols: [ACID[0], ACID[2], ACID[3]], light: LA, gain: 0.5 };
+  const SPLASH = { hot: WATER[4], col: WATER[3], dark: WATER[2], light: LA, gain: 0, grav: 0.3, solid: [WATER[3], WATER[4]] };
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') F.heads.filter(h => h.jaw > 0.8).forEach(h => R.star4(c, g, h.mouth[0] - 2, h.mouth[1], 4, AX));
+    const headOf = (clip, sf, k) => figure(withP(IDLE, POSES[clip][sf])).heads.find(h => h.k === [2, 0, 1, 3].indexOf(k));
+    if (name === 'attack') BITES.forEach(([sf, k], j) => {
+      const H = headOf('attack', sf, k);
+      if (f === sf) { R.bite(c, g, H.mouth[0] - 2, H.mouth[1], 1, 0.4, { cols: [ACID[1], ACID[2], ACID[3]], light: LA }); R.star4(c, g, H.mouth[0] - 4, H.mouth[1], 5, AX); }
+      R.drops(c, g, H.mouth[0] - 2, H.mouth[1], f - sf, 21 + j, 5, ACIDROP);
+    });
+    else if (name === 'breath') {
+      const H = headOf('breath', BREATH, 3);
+      if (f >= 2 && f <= 5) R.star4(c, g, H.e[0], H.e[1] + 4, 2 + (f - 2), AX);
+      if (f >= BREATH && f <= BREATH + 2) for (let k = 0; k < 26; k++) {
+        const u = k / 26, x = H.mouth[0] - 2 - u * 90, spread = 2 + u * 14, y = H.mouth[1] + 2 + u * 10 + Math.sin(k * 1.7 + f * 2) * spread * 0.5;
+        if (x < 3) continue;
+        for (let j = -1; j <= 1; j++) { putPx(c, x, y + j * spread * 0.4, u < 0.3 ? ACID[4] : ACID[3], 1 - u * 0.5); addPx(g, x, y + j * spread * 0.4, LA, 0.6 * (1 - u)); }
+      }
+      if (f === BREATH) R.star4(c, g, H.mouth[0] - 3, H.mouth[1], 6, AX);
+      R.drops(c, g, 30, GROUND - 20, f - BREATH - 1, 31, 8, ACIDROP);
+    } else if (name === 'submerge') {
+      if (f >= 3 && f <= 8) R.ring(c, g, F.gx + 6, GROUND - 3, 30 + (f - 3) * 6, 1 - (f - 3) / 7, 4 + (f - 3), { col: WATER[4], light: LA, gain: 0.2, above: true });
+      if (f === 8 || f === 9) R.sparks(c, g, F.gx, GROUND - 4, f - 7.4, 41 + f, 14, 2.4, -Math.PI / 2, 1.2, SPLASH);
+    } else if (name === 'grow') {
+      if (f >= 4 && f <= 8) F.heads.forEach((h, j) => R.arcs(c, g, h.mouth[0] - 2, h.mouth[1], (f - 3.6 + j * 0.3) % 3 + 0.5, { count: 2, cols: [ACID[4], ACID[3], ACID[2]], lights: [LA, LA], speed: 5, life: 4 }));
+      if (f === 4) R.ring(c, g, F.gx + 6, GROUND - 3, 40, 1, 6, { col: WATER[4], light: LA, gain: 0.3, above: true });
+    } else if (name === 'cast') {
+      if (f >= 1 && f <= 9) F.heads.forEach((h, j) => { if ((f + j) % 3 === 0) R.star4(c, g, h.mouth[0] - 2, h.mouth[1], 3, AX); });
+      if (f >= 2) R.motes(c, g, frac(f / 10), 51, 10, [F.gx - 80, F.gy - 90, F.gx + 20, F.gy - 20], { cols: [ACID[3], ACID[2]], lights: [LA, LA], gain: 0.5 });
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 7, AX);
+      R.drops(c, g, h0[0], h0[1], f, 13, 10, ACIDROP);
+      if (name === 'death' && f >= 2 && f <= 6) R.sparks(c, g, F.gx - 20 + (f - 2) * 8, GROUND - 4, 1.2, 61 + f, 10, 2.2, -Math.PI / 2, 1.2, SPLASH);
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { many_bites: 'attack', acid_breath: 'breath', submerge: 'submerge', new_heads: 'grow', hydra_fury: 'grow', vengeance: 'cast' }, boss: true },
-    points: () => { const F = figure(idlePose(0, 0)); const h = F.heads[F.heads.length - 1]; return { chest: F.chest, eyes: h.eye, body: F.body, claw: h.mouth }; },
+    EVENTS: { attack: { strikes: BITES.map(b => b[0]) }, breath: { strikes: [BREATH] } },
+    META: { moves: { many_bites: 'attack', acid_breath: 'breath', submerge: 'submerge', new_heads: 'grow', hydra_fury: 'grow', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)), h = F.heads[F.heads.length - 1], S = figure(withP(IDLE, POSES.attack[3])).heads.find(x => x.k === 3); return { chest: F.chest, eyes: h.eye, body: F.body, claw: S.mouth }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: medio hundida en la cisterna; cada cuello se mece a su ritmo, las mandíbulas se entreabren y el agua ondula a su alrededor.'],
-      attack: ['Mil Mordiscos (pose de prueba)', 'Tres cabezas se lanzan hacia el héroe con las fauces abiertas; la cuarta se echa atrás para seguirlas.'] },
-    extra: { TESTS: [['mordiscos', 'attack', 0]], SHADOW_RX: 52 }
+      attack: ['Mil Mordiscos', 'Las cabezas muerden una tras otra, la más baja primero (fotograma 4), luego la de delante (6) y la del medio (8); cada una se echa atrás antes de lanzarse.'],
+      breath: ['Aliento Ácido', 'La cabeza más baja se echa atrás, hincha la garganta y en el fotograma 7 lanza un chorro de ácido hacia el héroe.'],
+      submerge: ['Sumergirse', 'Se hunde en la cisterna y las cabezas bajan al agua hasta que solo quedan las ondas; luego vuelve a salir de golpe.'],
+      grow: ['Nuevas Cabezas', 'Todas las cabezas se alzan con las fauces abiertas y rugen a la vez.'],
+      cast: ['Venganza', 'Las cabezas se echan atrás y sisean, abriendo y cerrando las mandíbulas por turnos, con el ácido brillándoles en la garganta.'],
+      hurt: ['Daño', 'Todas las cabezas dan un respingo hacia atrás con un destello y vuelven a mecerse hacia delante.'],
+      death: ['Muerte', 'Las cabezas chillan, luego caen una tras otra al agua, el cuerpo se hunde detrás y lo que queda se deshace desde el agua. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 52 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

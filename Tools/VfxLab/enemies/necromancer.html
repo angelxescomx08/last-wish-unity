@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite del Nigromante</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -37,12 +36,12 @@
   // ---------------------------------------------------------------------------------------------- the pose
   // x; bow (px at the hood); sway: the hem swings back (+); eyes; fire: the soul-fire (0..1); fa / ba: the sleeves OF THIS
   // FRAME (p: four spine points [u, d], w: half widths, sag, drag); staff: [u, d] of the grip, lean (deg, + the top
-  // towards the hero); fingers: four [angle offset, hook]; flash, fade.
+  // towards the hero) and lift (px of its foot off the floor); fingers: four [angle offset, hook]; flash, fade.
   const IDLE = { x: 0, bow: 4, sway: 0, eyes: 1, fire: 0.3, flash: 0, fade: 0, fa: null, ba: null, staff: [-12, 30, -3], fingers: [[-0.6, 0.9], [-0.2, 1.0], [0.2, 1.1], [0.6, 1.2]] };
   const SH = 42, HC = 50, HR = 7.6;
   function figure(p) {
     const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
-    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const gx = ROOT_X + p.x, base = GROUND - 1 + Math.round((p.sink || 0) * Z);   // sink: sinking into its robes as it dies
     const fwd = d => p.bow * Math.pow(clamp01(d / (HC + HR)), 1.5);
     const cxAt = d => gx - fwd(d) * Z;
     const yAt = d => base - d * Z;
@@ -81,7 +80,7 @@
     };
     // the staff: a long bone shaft from the floor, a skull on top
     const sg = world(p.staff[0], p.staff[1]), sa = rad(90 + p.staff[2]), sux = Math.cos(sa), suy = -Math.sin(sa);
-    const foot = [sg[0] + sux * (GROUND - 2 - sg[1]) / suy, GROUND - 2], top = [sg[0] + sux * 38 * Z, sg[1] + suy * 38 * Z];
+    const lift = p.staff[3] || 0, foot = [sg[0] + sux * (GROUND - 2 - lift - sg[1]) / suy, GROUND - 2 - lift], top = [sg[0] + sux * 38 * Z, sg[1] + suy * 38 * Z];
     R.fillSpine(lab, L_.STAFF, R.spine([foot, [lerp(foot[0], top[0], 0.33), lerp(foot[1], top[1], 0.33)], [lerp(foot[0], top[0], 0.66), lerp(foot[1], top[1], 0.66)], top], 1.15 * Z, 56), i => lab[i] === 0, { T });
     const sk = [top[0] + sux * 4 * Z, top[1] + suy * 4 * Z];
     for (let yy = Math.floor(sk[1] - 8); yy <= sk[1] + 8; yy++) for (let xx = Math.floor(sk[0] - 8); xx <= sk[0] + 8; xx++) {
@@ -103,7 +102,7 @@
     const lost = R.keep(lab, world(0, 16));
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 100 - 4 : -99);
     const fcx = cxAt(HC);
-    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand, tips, staffSkull: sk, palm: [hand[0] + fs.dir[0] * 3, hand[1] - 4],
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand, tips, staffSkull: sk, staffFoot: foot, palm: [hand[0] + fs.dir[0] * 3, hand[1] - 4],
       eyes: [[fcx - 6.4 * Z, yAt(HC - 0.4)], [fcx - 3.8 * Z, yAt(HC - 0.4)]], chest: world(2, 32), body: world(0, 22) };
   }
   // ---------------------------------------------------------------------------------------------- painting
@@ -161,31 +160,177 @@
   // ---------------------------------------------------------------------------------------------- the frames
   const withP = (p, o) => Object.assign({}, p, o);
   const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
-  IDLE.fa = SL([[3, SH - 1], [6, SH - 8], [9, SH - 12], [12, SH - 13]], [3.2, 3.0, 4.0]);
-  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 5], [-10, SH - 9], [-12, SH - 12]], [3.0, 2.8, 3.6]);
+  const WF = [3.2, 3.0, 4.0], WB = [3.0, 2.8, 3.6];
+  IDLE.fa = SL([[3, SH - 1], [6, SH - 8], [9, SH - 12], [12, SH - 13]], WF);
+  IDLE.ba = SL([[-3, SH - 1], [-7, SH - 5], [-10, SH - 9], [-12, SH - 12]], WB);
+  const CURL = [[-0.6, 0.9], [-0.2, 1.0], [0.2, 1.1], [0.6, 1.2]], CLUTCH = [[-0.6, 1.3], [-0.2, 1.4], [0.2, 1.5], [0.6, 1.6]];
+  const SPREAD = [[-0.9, 0.2], [-0.35, 0.3], [0.2, 0.4], [0.75, 0.5]], UPWARD = [[-0.9, -0.3], [-0.35, -0.2], [0.2, -0.1], [0.75, 0]];
   function idlePose(t, f) {
     const a = 2 * Math.PI * t, s = Math.sin(a);
-    return withP(IDLE, { bow: 4 + 0.8 * s, sway: 0.3 * Math.sin(a - 1), eyes: 1 + 0.25 * Math.sin(a * 3), fire: 0.3 + 0.2 * Math.sin(a * 2), staff: [-12, 30, -3 + 0.6 * s],
-      fa: SL([[3, SH - 1], [6, SH - 8], [9, SH - 12 + 0.5 * s], [12, SH - 13 + 0.7 * s]], [3.2, 3.0, 4.0], 1, [0, -0.4 * Math.sin(a - 0.8)]),
+    return withP(IDLE, { bow: 4 + 0.8 * s, sway: 0.3 * Math.sin(a - 1), eyes: 1 + 0.25 * Math.sin(a * 3), fire: 0.3 + 0.2 * Math.sin(a * 2), staff: [-12, 30, -3 + 0.6 * s, 0],
+      fa: SL([[3, SH - 1], [6, SH - 8], [9, SH - 12 + 0.5 * s], [12, SH - 13 + 0.7 * s]], WF, 1, [0, -0.4 * Math.sin(a - 0.8)]),
       fingers: [[-0.6, 0.9 + 0.15 * s], [-0.2, 1.0], [0.2, 1.1 - 0.15 * s], [0.6, 1.2]] });
   }
+  const GRIP = (u, d) => SL([[-3, SH - 1], [-7, lerp(SH - 1, d, 0.4)], [lerp(-7, u, 0.6), lerp(SH - 1, d, 0.75)], [u, d]], WB);
+  const STF = (u, d, lean, lift) => ({ staff: [u, d, lean, lift], ba: GRIP(u, d) });
+  const PALM_UP = SL([[3, SH - 1], [8, SH - 2], [11, SH + 1], [13, SH + 5]], [3.1, 2.7, 3.6], 0.5, [-1, 1]);
+  const DANCE = k => { const a = k * 0.62; return { bow: 2 + 3 * Math.sin(a), sway: 0.7 * Math.sin(a + 1), eyes: 1.6 + 0.3 * Math.sin(a * 2), fire: 0.9 + 0.3 * Math.sin(a * 2),
+    fa: SL([[3, SH - 1], [5, SH + 2 + 2 * Math.sin(a)], [6 + 2 * Math.cos(a), SH + 6 + Math.sin(a * 2)], [6 + 3 * Math.cos(a), SH + 9 + Math.sin(a)]], WF, 1.1, [Math.sin(a), -0.5]),
+    fingers: [[-0.7, 0.4 + 0.4 * Math.sin(a * 3)], [-0.25, 0.5 + 0.4 * Math.sin(a * 3 + 1)], [0.2, 0.6 + 0.4 * Math.sin(a * 3 + 2)], [0.7, 0.7 + 0.4 * Math.sin(a * 3 + 3)]], ...STF(-12, 30, -3 + 6 * Math.sin(a + 0.5), 0) }; };
+  // Every action frame is its own drawing: the hunch, the hem, the near sleeve (spine, widths, sag, drag), each bony
+  // finger, the far sleeve on the staff and where the staff stands (its lean and how far its foot is off the floor) and
+  // the soul-fire are written for that frame.
   const POSES = {
-    // test pose: Alzar Huesos, it raises its bony palm with the soul-fire burning in it, the staff tipped at the hero
-    attack: [{ x: -1, bow: 1, sway: -0.5, eyes: 1.8, fire: 1, staff: [-11, 33, 7], fa: SL([[3, SH - 1], [8, SH - 2], [11, SH + 1], [13, SH + 5]], [3.1, 2.7, 3.6], 0.5, [-1, 1]),
-      ba: SL([[-3, SH - 1], [-7, SH - 2], [-9, SH - 3], [-11, SH - 6]], [3.0, 2.8, 3.6]), fingers: [[-0.9, -0.3], [-0.35, -0.2], [0.2, -0.1], [0.75, 0]] }]
+    // Toque Necrótico: it reaches its bony claw out at the hero and clutches on frame 4, the green fire crawling over it
+    attack: [
+      { bow: 4, fire: 0.5, eyes: 1.2, fa: SL([[3, SH - 1], [5, SH - 6], [7, SH - 9], [9, SH - 9]], WF), fingers: CLUTCH },
+      { bow: 2, fire: 0.7, eyes: 1.4, fa: SL([[3, SH - 1], [4, SH - 4], [4, SH - 6], [3, SH - 5]], WF, 1.1, [0.6, 0]), fingers: CLUTCH },
+      { x: -2, bow: 6, fire: 0.9, eyes: 1.6, fa: SL([[3, SH - 1], [7, SH - 2], [11, SH - 2], [14, SH - 1]], WF, 0.7, [-1, 0.5]), fingers: [[-0.8, 0.4], [-0.3, 0.5], [0.2, 0.6], [0.7, 0.7]] },
+      { x: -4, bow: 9, sway: -0.6, fire: 1, eyes: 1.7, fa: SL([[3, SH - 1], [8, SH - 1], [13, SH], [17, SH + 1]], [3.1, 2.6, 3.4], 0.4, [-1.5, 1]), fingers: SPREAD },
+      { x: -5, bow: 10, sway: -0.8, fire: 1.2, eyes: 1.9, fa: SL([[3, SH - 1], [9, SH - 2], [14, SH - 2], [19, SH - 2]], [3.1, 2.6, 3.4], 0.5, [-0.5, 0.6]), fingers: CLUTCH },
+      { x: -5, bow: 10, sway: -0.8, fire: 1.1, eyes: 1.8, fa: SL([[3, SH - 1], [9, SH - 2], [14, SH - 2.5], [19, SH - 3]], [3.1, 2.7, 3.6], 0.7, [0.6, 0]), fingers: CLUTCH },
+      { x: -3, bow: 7, sway: -0.4, fire: 0.8, eyes: 1.5, fa: SL([[3, SH - 1], [7, SH - 5], [10, SH - 8], [13, SH - 10]], WF, 0.9, [0.6, -0.4]), fingers: CURL },
+      { x: -2, bow: 5, fire: 0.6, eyes: 1.3, fa: SL([[3, SH - 1], [6, SH - 7], [9, SH - 11], [12, SH - 12]], WF), fingers: CURL },
+      { x: -1, bow: 4.5, fire: 0.4, eyes: 1.1 }
+    ],
+    // Cosecha de Almas: it lifts the staff high and holds its claw out at the hero; green souls are torn out of them and
+    // stream into the skull on the staff (frame 7)
+    harvest: [
+      { bow: 3, fire: 0.5, eyes: 1.2 },
+      { bow: 1, fire: 0.7, eyes: 1.4, ...STF(-11, 36, 2, 6), fa: SL([[3, SH - 1], [7, SH - 3], [10, SH - 3], [13, SH - 2]], WF), fingers: SPREAD },
+      { bow: 0, fire: 0.9, eyes: 1.6, ...STF(-10, 39, 4, 9), fa: SL([[3, SH - 1], [8, SH - 2], [12, SH - 1], [15, SH]], WF, 0.7), fingers: SPREAD },
+      { bow: 0, fire: 1, eyes: 1.7, ...STF(-10, 40, 4, 10), fa: SL([[3, SH - 1], [8, SH - 2], [12, SH - 1], [15, SH]], WF, 0.7), fingers: SPREAD },
+      { bow: -0.5, fire: 1.1, eyes: 1.8, ...STF(-10, 40, 4, 10), fa: SL([[3, SH - 1], [8, SH - 2], [12, SH - 1], [15, SH + 0.5]], WF, 0.7), fingers: SPREAD },
+      { bow: -0.5, fire: 1.2, eyes: 1.9, ...STF(-10, 40, 4, 10), fa: SL([[3, SH - 1], [8, SH - 2], [12, SH - 1], [15, SH]], WF, 0.7), fingers: SPREAD },
+      { bow: -1, fire: 1.3, eyes: 2, ...STF(-10, 40, 3, 10), fa: SL([[3, SH - 1], [8, SH - 2], [12, SH - 1], [15, SH + 0.5]], WF, 0.7), fingers: CLUTCH },
+      { bow: -1, fire: 1.5, eyes: 2.2, ...STF(-10, 40, 2, 10), fa: SL([[3, SH - 1], [7, SH - 1], [10, SH + 1], [12, SH + 3]], WF, 0.8), fingers: CLUTCH },
+      { bow: 0, fire: 1.2, eyes: 2, ...STF(-10, 39, 2, 9), fa: SL([[3, SH - 1], [7, SH - 3], [10, SH - 4], [12, SH - 4]], WF), fingers: CURL },
+      { bow: 2, fire: 0.8, eyes: 1.6, ...STF(-11, 36, 1, 6), fa: SL([[3, SH - 1], [6, SH - 6], [9, SH - 9], [12, SH - 10]], WF), fingers: CURL },
+      { bow: 3.5, fire: 0.5, eyes: 1.3, ...STF(-12, 31, -2, 1) }
+    ],
+    // Alzar Huesos: it raises its palm with the soul-fire burning in it, lifts the staff and drives it down; bony hands
+    // claw their way up out of the floor in front of it (frame 6)
+    raise: [
+      { bow: 3, fire: 0.6, eyes: 1.2 },
+      { bow: 1, fire: 0.8, eyes: 1.4, fa: SL([[3, SH - 1], [7, SH - 2], [10, SH + 1], [12, SH + 4]], WF, 0.6), fingers: UPWARD, ...STF(-11, 33, 4, 2) },
+      { bow: 0, fire: 1, eyes: 1.6, fa: PALM_UP, fingers: UPWARD, ...STF(-11, 35, 6, 4) },
+      { bow: -0.5, fire: 1.1, eyes: 1.7, fa: PALM_UP, fingers: UPWARD, ...STF(-10, 38, 7, 7) },
+      { bow: -1, fire: 1.2, eyes: 1.8, fa: PALM_UP, fingers: UPWARD, ...STF(-10, 40, 7, 9) },
+      { bow: 0, fire: 1.2, eyes: 1.9, fa: PALM_UP, fingers: UPWARD, ...STF(-11, 33, 8, 2) },
+      { bow: 2, fire: 1.4, eyes: 2.1, fa: PALM_UP, fingers: UPWARD, ...STF(-11, 30, 8, 0) },
+      { bow: 2, fire: 1.2, eyes: 2, fa: PALM_UP, fingers: UPWARD, ...STF(-11, 30, 7, 0) },
+      { bow: 2, fire: 1, eyes: 1.8, fa: SL([[3, SH - 1], [7, SH - 2], [10, SH + 1], [12, SH + 4]], WF, 0.6), fingers: UPWARD, ...STF(-11, 30, 5, 0) },
+      { bow: 3, fire: 0.7, eyes: 1.5, fa: SL([[3, SH - 1], [6, SH - 6], [9, SH - 9], [12, SH - 10]], WF), fingers: CURL, ...STF(-12, 30, 2, 0) },
+      { bow: 4, fire: 0.5, eyes: 1.2, ...STF(-12, 30, -2, 0) }
+    ],
+    // Danza Macabra: it sways from side to side with its claw raised, the fingers twitching and the staff rocking, while
+    // green fire runs round it on the floor
+    dance: Array.from({ length: 11 }, (_, k) => k < 10 ? DANCE(k) : { bow: 4, fire: 0.5, eyes: 1.2 }),
+    // Muro de Huesos: it lifts the staff and drives it down, and a wall of bones bursts up out of the floor in front of it
+    // (frame 4), holds, and sinks again
+    cast: [
+      { bow: 3, fire: 0.5, eyes: 1.2 },
+      { bow: 1, fire: 0.7, eyes: 1.4, ...STF(-11, 34, 4, 4) },
+      { bow: 0, fire: 0.9, eyes: 1.6, ...STF(-10, 38, 6, 8) },
+      { bow: -0.5, fire: 1, eyes: 1.7, ...STF(-10, 40, 6, 10) },
+      { bow: 2, fire: 1.2, eyes: 1.9, ...STF(-11, 31, 8, 1) },
+      { bow: 2.5, fire: 1.1, eyes: 1.8, ...STF(-11, 30, 6, 0) },
+      { bow: 2.5, fire: 1, eyes: 1.8, ...STF(-11, 30, 6, 0) },
+      { bow: 2.5, fire: 1, eyes: 1.7, ...STF(-11, 30, 6, 0) },
+      { bow: 2.5, fire: 0.9, eyes: 1.6, ...STF(-11, 30, 5, 0) },
+      { bow: 3, fire: 0.7, eyes: 1.4, ...STF(-12, 30, 2, 0) },
+      { bow: 4, fire: 0.5, eyes: 1.2, ...STF(-12, 30, -2, 0) }
+    ],
+    // struck: it rocks back with a flash, the staff tipping back; it hunches again
+    hurt: [
+      { x: 3, bow: 0, sway: -0.6, flash: 0.85, eyes: 1.4, fingers: SPREAD, ...STF(-12, 30, -7, 0), fa: SL([[3, SH - 1], [5, SH - 6], [7, SH - 9], [9, SH - 9]], WF) },
+      { x: 4, bow: 1, sway: -0.4, flash: 0.4, eyes: 1.3, ...STF(-12, 30, -6, 0), fa: SL([[3, SH - 1], [5, SH - 6], [8, SH - 10], [10, SH - 11]], WF) },
+      { x: 3, bow: 2, sway: -0.1, flash: 0.12, ...STF(-12, 30, -5, 0) },
+      { x: 2, bow: 3, sway: 0.1, ...STF(-12, 30, -4, 0) },
+      { x: 1, bow: 3.5, ...STF(-12, 30, -3.5, 0) },
+      { x: 0.5, bow: 3.8, ...STF(-12, 30, -3, 0) }
+    ],
+    // the death: struck, it reels and shrieks, the green fire goes out, its staff tips over and it sinks down into its
+    // robes; its bones come apart from the floor up
+    death: [
+      { x: 3, bow: 0, sway: -0.6, flash: 0.9, eyes: 1.5, ...STF(-12, 30, -7, 0) },
+      { x: 4, bow: -2, sway: -0.8, flash: 0.3, eyes: 1.2, fire: 0.2, fingers: SPREAD, ...STF(-12, 30, -9, 0), fa: SL([[3, SH - 1], [6, SH + 1], [9, SH + 3], [12, SH + 4]], WF) },
+      { x: 4, sink: 3, bow: 3, sway: -0.2, eyes: 0.9, fire: 0, ...STF(-12, 27, 10, 0), fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 14], [4, SH - 18]], WF, 1.2) },
+      { x: 4, sink: 7, bow: 7, sway: 0.2, eyes: 0.6, fire: 0, ...STF(-12, 23, 22, 0), fa: SL([[3, SH - 1], [5, SH - 8], [6, SH - 14], [6, SH - 18]], WF, 1.2) },
+      { x: 4, sink: 11, bow: 11, sway: 0.4, eyes: 0.4, fire: 0, ...STF(-12, 19, 36, 0), fa: SL([[3, SH - 1], [6, SH - 8], [8, SH - 13], [9, SH - 16]], WF, 1.2) },
+      { x: 4, sink: 14, bow: 14, sway: 0.4, eyes: 0.2, fire: 0, ...STF(-12, 16, 48, 0), fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2) },
+      { x: 4, sink: 16, bow: 16, sway: 0.3, eyes: 0, fire: 0, ...STF(-12, 14, 56, 0), fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2) }
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['harvest', 12, false], ['raise', 12, false], ['dance', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const STRIKE = 4, HARVEST = 7, RAISE = 6;
+  const SPARK = { hot: SOUL[4], col: SOUL[3], dark: SOUL[1], light: LG, gain: 0.7, grav: -0.03 };
+  const BONES = { hot: RAMP.bone[4], col: RAMP.bone[3], dark: RAMP.bone[1], light: LG, gain: 0, grav: 0.25, solid: [RAMP.bone[2], RAMP.bone[4]] };
+  function boneHand(c, x, h) {   // a bony hand clawing up out of the floor (effect): a forearm and three hooked fingers
+    if (h < 1) return;
+    const col = RAMP.bone[3], dk = RAMP.bone[1];
+    for (let y = 0; y < h; y++) { putPx(c, x, GROUND - 2 - y, y % 3 ? col : dk); }
+    if (h > 5) for (let k = -1; k <= 1; k++) for (let j = 1; j <= 3; j++) putPx(c, x + k * j * 0.7 + (j === 3 ? -k * 0.5 : 0), GROUND - 2 - h - j + (j === 3 ? 1 : 0), RAMP.bone[4]);
+  }
+  function boneSpike(c, g, x, h, w) {
+    for (let y = 0; y < h; y++) { const ww = w * (1 - y / h); for (let xx = Math.floor(x - ww); xx <= x + ww; xx++) putPx(c, xx + 0.5, GROUND - 2 - y, (xx + y) % 4 === 0 ? RAMP.bone[1] : xx < x ? RAMP.bone[4] : RAMP.bone[2]); }
+    addPx(g, x, GROUND - 2 - h, LG, 0.3);
+  }
   function draw(name, f, p, F, c, g, t) {
+    if (name === 'dance' && f <= 10) { R.ring(c, g, F.gx, GROUND - 2, 30, 0.9, 5, { col: SOUL[3], light: LG, gain: 0.6, above: true, from: frac(f / 10), to: frac(f / 10) + 0.5 }); }
     paint(c, g, F, t);
-    if (name === 'attack') { soulFire(c, g, F.hand[0] - 2, F.hand[1] - 5, t, 1, 14); R.star4(c, g, F.staffSkull[0], F.staffSkull[1] - 5, 5, GX); }
+    if (name === 'attack') {
+      const S = figure(withP(IDLE, POSES.attack[STRIKE]));
+      if (f >= 2 && f <= 6) soulFire(c, g, F.hand[0] - 2, F.hand[1] - 2, t, 0.6, 8);
+      if (f === STRIKE) { R.star4(c, g, S.tips[1][0] - 2, S.tips[1][1], 6, GX); R.ring(c, g, S.tips[1][0] - 4, S.tips[1][1], 7, 1, 7, { col: SOUL[3], light: LG }); }
+      R.sparks(c, g, S.tips[1][0] - 2, S.tips[1][1], f - STRIKE + 0.6, 21, 9, 2.0, Math.PI, 0.9, SPARK);
+    } else if (name === 'harvest') {
+      if (f >= 2 && f <= HARVEST) for (let k = 0; k < 5; k++) {
+        const u = clamp01((f - 2 + k * 0.35) / 5.5), x0 = 14 + k * 3, y0 = GROUND - 40 - k * 4, x = lerp(x0, F.staffSkull[0], u), y = lerp(y0, F.staffSkull[1], u) - Math.sin(u * Math.PI) * 14;
+        R.star4(c, g, x, y, 2, GX); putPx(c, x + 1, y, SOUL[2]); putPx(c, x + 2, y + 0.5, SOUL[1]);
+      }
+      if (f === HARVEST) { R.star4(c, g, F.staffSkull[0], F.staffSkull[1], 6, GX); R.ring(c, g, F.staffSkull[0], F.staffSkull[1], 7, 1, 7, { col: SOUL[3], light: LG, gain: 0.9 }); }
+      if (f >= HARVEST && f <= HARVEST + 2) R.ring(c, g, F.staffSkull[0], F.staffSkull[1], 8 + (f - HARVEST) * 6, 1 - (f - HARVEST) / 3, 8 + (f - HARVEST) * 6, { col: SOUL[2], light: LG });
+    } else if (name === 'raise') {
+      if (f >= 1 && f <= 9) soulFire(c, g, F.hand[0] - 2, F.hand[1] - 5, t + f * 0.04, 1, 14);
+      if (f === RAISE) { R.star4(c, g, F.staffFoot[0], F.staffFoot[1] - 2, 7, GX); R.ring(c, g, F.staffFoot[0], GROUND - 2, 18, 1, 4, { col: SOUL[3], light: LG, gain: 0.8, above: true }); }
+      if (f >= RAISE) [[-48, 1], [-64, 0.8], [-80, 1.1], [-96, 0.9]].forEach(([dx, k], j) => {
+        const h = Math.round(Math.min(1, (f - RAISE + 1 - j * 0.4) / 3) * 13 * k * (f >= 10 ? (12 - f) / 3 : 1));
+        boneHand(c, F.gx + dx, h); if (f === RAISE + j) R.sparks(c, g, F.gx + dx, GROUND - 3, 1.5, 61 + j, 6, 1.6, -Math.PI / 2, 1, BONES);
+      });
+    } else if (name === 'dance') {
+      if (f % 2 === 0) R.star4(c, g, F.hand[0], F.hand[1] - 6, 3, GX);
+      R.motes(c, g, frac(f / 11), 71, 12, [F.gx - 40, F.base - 90, F.gx + 30, F.base - 4], { cols: [SOUL[3], SOUL[4]], lights: [LG, LG], gain: 0.6 });
+    } else if (name === 'cast') {
+      if (f >= 4) [[-34, 14, 3], [-44, 20, 3.5], [-54, 17, 3], [-64, 22, 3.5], [-74, 15, 3]].forEach(([dx, hm, w], j) => {
+        const k = f <= 6 ? Math.min(1, (f - 3 - j * 0.2) / 2.5) : f >= 9 ? (11 - f) / 3 : 1;
+        if (k > 0.05) boneSpike(c, g, F.gx + dx, Math.round(hm * k), w);
+      });
+      if (f === 4) { R.star4(c, g, F.staffFoot[0], F.staffFoot[1] - 2, 6, GX); R.sparks(c, g, F.gx - 54, GROUND - 3, 1.2, 81, 12, 2.2, -Math.PI / 2, 1.2, BONES); }
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 6, GX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.0, -0.3, 0.9, BONES);
+      if (name === 'death' && f === 1) R.arcs(c, g, F.eyes[0][0] - 6, F.eyes[0][1], 1, { count: 3, cols: [SOUL[4], SOUL[3], SOUL[2]], lights: [LG, LG] });
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 91, 10, [F.gx - 30, GROUND - 40, F.gx + 30, GROUND - 2], { cols: [SOUL[3], SOUL[2]], lights: [LG, LG], gain: 0.45 });
+    }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { necrotic_touch: 'attack', soul_harvest: 'harvest', raise_bones: 'raise', danse_macabre: 'dance', bone_wall: 'cast', bone_order: 'cast', vengeance: 'cast' }, boss: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.tips[1] }; },
+    EVENTS: { attack: { strikes: [STRIKE] }, harvest: { strikes: [HARVEST] }, raise: { strikes: [RAISE] } },
+    META: { moves: { necrotic_touch: 'attack', soul_harvest: 'harvest', raise_bones: 'raise', danse_macabre: 'dance', bone_wall: 'cast', bone_order: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[STRIKE])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.tips[1] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: encorvado junto al báculo, con la mano de hueso por delante; los jirones se mecen y el fuego verde de las cuencas parpadea.'],
-      attack: ['Alzar Huesos (pose de prueba)', 'Alza la palma descarnada con el fuego de almas ardiendo en ella e inclina el báculo hacia el héroe.'] },
-    extra: { TESTS: [['alzar', 'attack', 0]], SHADOW_RX: 18 }
+      attack: ['Toque Necrótico', 'Tiende la garra de hueso hacia el héroe y lo agarra en el fotograma 5 mientras el fuego verde le trepa por los dedos.'],
+      harvest: ['Cosecha de Almas', 'Alza el báculo muy alto y tiende la garra hacia el héroe; le arranca almas verdes que vuelan hasta el cráneo del báculo (fotograma 8).'],
+      raise: ['Alzar Huesos', 'Alza la palma con el fuego de almas ardiendo, levanta el báculo y lo clava; delante salen del suelo manos de hueso (fotograma 7).'],
+      dance: ['Danza Macabra', 'Se mece de un lado a otro con la garra en alto, los dedos crispándose y el báculo balanceándose, mientras un fuego verde corre a su alrededor por el suelo.'],
+      cast: ['Muro de Huesos', 'Levanta el báculo y lo clava, y delante revienta del suelo un muro de huesos (fotograma 5) que aguanta y se vuelve a hundir.'],
+      hurt: ['Daño', 'Se balancea hacia atrás con un destello y el báculo se inclina; vuelve a encorvarse.'],
+      death: ['Muerte', 'Chilla tambaleándose, se apaga el fuego verde, el báculo se cae y se hunde en sus ropas; los huesos se deshacen desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 18 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

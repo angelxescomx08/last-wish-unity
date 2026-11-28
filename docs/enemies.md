@@ -379,6 +379,10 @@ Parejas originales:
 - Las 17 hojas nuevas del piso 1 las genera `Tools/GenerateEnemyArt.py`, las 15 del piso 2 `Tools/GenerateEnemyArtFloor2.py`
   y las 15 del piso 3 `Tools/GenerateEnemyArtFloor3.py` (Python 3.10+ y Pillow 11+, siempre con el mismo resultado). Los de
   los pisos 2 y 3 importan las primitivas, la validación y el formato del del piso 1 sin cambiarlo.
+- Las de los pisos 1 y 2 se han rehecho con el método obligatorio (`docs/art-style.md` §3.1): una página por enemigo en
+  `Tools/VfxLab/enemies/<id>.html`, exportada por `Tools/VfxLab/export_enemy_art.py`. Los generadores antiguos se saltan a
+  cualquier enemigo que tenga su página terminada (sin `<meta name="draft">`), así que ya no regeneran esas hojas; solo
+  quedan a su cargo las 15 del piso 3.
 - Usan el mismo formato JSON que las 19 originales.
 - El generador valida cada hoja: claves y filas, alfa del idle, destello de `hurt` 72/53/23 %, contorno oscuro, y que toda acción salvo `death` y las terminales acabe en el frame 0 del idle.
 

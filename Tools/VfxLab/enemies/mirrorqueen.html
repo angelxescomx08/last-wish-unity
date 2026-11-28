@@ -2,7 +2,6 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="draft" content="pose de prueba: falta la hoja completa">
 <title>Sprite de la Reina de los Espejos</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
@@ -47,7 +46,7 @@
   const WAIST = 28, SH = 42, HC = 50;
   function figure(p) {
     const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N), V = new Float32Array(N);
-    const gx = ROOT_X + p.x, base = GROUND - 1;
+    const gx = ROOT_X + p.x, base = GROUND - 1 + Math.round((p.sink || 0) * Z);   // sink: sinking into her gown as she dies
     const fwd = d => p.bow * Math.pow(clamp01(d / (HC + 6)), 1.5);
     const cxAt = d => gx - fwd(d) * Z;
     const yAt = d => base - d * Z;
@@ -55,7 +54,7 @@
     // the fan of shards behind the head: long thin points radiating from the nape
     const nape = world(-1.5, SH + 2), spread = 0.35 + 0.45 * p.fan;
     [-2, -1, 0, 1, 2].forEach(k => {
-      const ang = -Math.PI / 2 + k * spread * 0.55 + 0.25 - rad(p.bow), len = (17 - Math.abs(k) * 2.5) * Z;
+      const ang = -Math.PI / 2 + k * spread * 0.55 + 0.25 - rad(p.bow), len = (17 - Math.abs(k) * 2.5) * Z * (p.fanLen ?? 1);   // fanLen: how much of each shard is left
       R.stroke(lab, L_.FAN, nape[0], nape[1], ang, 0, len, 2.4 - Math.abs(k) * 0.2, 0.4, null);
     });
     for (let y = 0; y < GROUND; y++) for (let x = 0; x < CW; x++) {
@@ -107,7 +106,7 @@
     const lost = R.keep(lab, world(0, 14));
     const lab0 = R.fadeUp(lab, p.fade > 0 ? p.fade * 90 - 4 : -99);
     const fcx = cxAt(HC);
-    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand: fs.hand, mirror: mc, mdir: [ux, uy],
+    return { p, lab, lab0, D, U, T, V, gx, base, lost, world, hand: fs.hand, mirror: mc, mdir: [ux, uy], nape,
       eyes: [[fcx - 4.1 * Z, yAt(HC + 0.4)], [fcx - 1.6 * Z, yAt(HC + 0.4)]], chest: world(1, 36), body: world(0, 20) };
   }
   // ---------------------------------------------------------------------------------------------- painting
@@ -155,34 +154,164 @@
   // ---------------------------------------------------------------------------------------------- the frames
   const withP = (p, o) => Object.assign({}, p, o);
   const SL = (pts, w, sag = 1, drag = [0, 0]) => ({ p: pts, w, sag, drag });
-  IDLE.fa = SL([[3, SH - 1], [5, SH - 8], [8, SH - 11], [10, SH - 10]], [2.6, 2.2, 3.0]);
-  IDLE.ba = SL([[-2, SH - 1], [-6, SH - 4], [-8, SH - 1], [-8, SH + 3]], [2.4, 2.2, 2.8]);
+  const WF = [2.6, 2.2, 3.0], WB = [2.4, 2.2, 2.8];
+  IDLE.fa = SL([[3, SH - 1], [5, SH - 8], [8, SH - 11], [10, SH - 10]], WF);
+  IDLE.ba = SL([[-2, SH - 1], [-6, SH - 4], [-8, SH - 1], [-8, SH + 3]], WB);
+  const BA_UP = SL([[-2, SH - 1], [-5, SH + 3], [-6, SH + 7], [-6, SH + 11]], WB);
+  const MIR_OUT = SL([[3, SH - 1], [8, SH - 1], [12, SH], [16, SH + 1]], [2.5, 2.1, 2.8], 0.4, [-1.5, 0.6]);
   function idlePose(t, f) {
     const a = 2 * Math.PI * t, s = Math.sin(a);
     return withP(IDLE, { bow: 0.5 * s, sway: 0.25 * Math.sin(a - 1), fan: 0.5 + 0.15 * Math.sin(a - 0.5), eyes: 1 + 0.2 * Math.sin(a * 3), shine: 0.35 + 0.25 * Math.sin(a * 2),
-      fa: SL([[3, SH - 1], [5, SH - 8], [8, SH - 11 + 0.5 * s], [10, SH - 10 + 0.7 * s]], [2.6, 2.2, 3.0], 1, [0, -0.4 * Math.sin(a - 0.8)]), mir: [-100 + 4 * s] });
+      fa: SL([[3, SH - 1], [5, SH - 8], [8, SH - 11 + 0.5 * s], [10, SH - 10 + 0.7 * s]], WF, 1, [0, -0.4 * Math.sin(a - 0.8)]), mir: [-100 + 4 * s] });
   }
+  const Q = (o) => Object.assign({ fan: 0.5, eyes: 1.2, shine: 0.4 }, o);
+  // Every action frame is its own drawing: the lean, the hoop's swing, the shards of the fan (how far they open and how
+  // much of them is left), both sleeves (spine, widths, sag, drag), the mirror's angle and its shine are written.
   const POSES = {
-    // test pose: Rayo Especular, she holds the mirror out at the hero, the shards behind her flare open, and it fires
-    attack: [{ x: -2, bow: 3, sway: -0.6, fan: 1, eyes: 1.8, shine: 1, fa: SL([[3, SH - 1], [8, SH - 1], [12, SH], [16, SH + 1]], [2.5, 2.1, 2.8], 0.4, [-1.5, 0.6]),
-      ba: SL([[-2, SH - 1], [-6, SH - 2], [-9, SH + 2], [-10, SH + 6]], [2.4, 2.2, 2.8]), mir: [-160] }]
+    // Corte Prismático: she slashes the mirror's edge down across the hero (frame 3) and back up again (6); each cut throws
+    // splinters of light
+    attack: [
+      Q({ bow: 1, fa: SL([[3, SH - 1], [5, SH - 4], [6, SH - 2], [6, SH + 1]], WF), mir: [-80], eyes: 1.3 }),
+      Q({ bow: 0, fan: 0.7, fa: SL([[3, SH - 1], [4, SH + 2], [4, SH + 6], [3, SH + 9]], WF, 1.1, [0.4, -0.6]), mir: [-60], eyes: 1.5 }),
+      Q({ x: -2, bow: 3, sway: -0.4, fan: 0.8, fa: SL([[3, SH - 1], [8, SH], [12, SH - 2], [15, SH - 5]], [2.5, 2.1, 2.8], 0.4, [-1.5, 1]), mir: [-150], eyes: 1.7 }),
+      Q({ x: -3, bow: 5, sway: -0.7, fan: 0.9, fa: SL([[3, SH - 1], [8, SH - 4], [11, SH - 9], [13, SH - 13]], WF, 0.6, [-0.5, 1]), mir: [160], eyes: 1.9, shine: 0.9 }),
+      Q({ x: -3, bow: 4, sway: -0.6, fan: 0.8, fa: SL([[3, SH - 1], [7, SH - 6], [9, SH - 11], [10, SH - 15]], WF, 0.9, [0.5, 0]), mir: [130], eyes: 1.7 }),
+      Q({ x: -3, bow: 4, sway: -0.6, fan: 0.8, fa: SL([[3, SH - 1], [7, SH - 5], [11, SH - 6], [14, SH - 5]], [2.5, 2.1, 2.8], 0.5, [-1, -0.5]), mir: [170], eyes: 1.8 }),
+      Q({ x: -4, bow: 6, sway: -0.8, fan: 0.9, fa: SL([[3, SH - 1], [8, SH - 1], [12, SH + 2], [15, SH + 6]], [2.5, 2.1, 2.8], 0.5, [-0.5, -1]), mir: [-140], eyes: 2, shine: 0.9 }),
+      Q({ x: -3, bow: 4, sway: -0.4, fan: 0.7, fa: SL([[3, SH - 1], [6, SH + 1], [9, SH + 3], [11, SH + 5]], WF, 0.9, [0.6, 0]), mir: [-110], eyes: 1.6 }),
+      Q({ x: -1, bow: 1, fan: 0.55, fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 10], [10, SH - 9.5]], WF), mir: [-100], eyes: 1.2 })
+    ],
+    // Rayo Especular: she holds the mirror out at the hero, the shards behind her flare open, it gathers the light and
+    // fires a beam on frame 7
+    ray: [
+      Q({ bow: 0, mir: [-100] }),
+      Q({ bow: -1, fan: 0.7, fa: SL([[3, SH - 1], [5, SH - 2], [7, SH], [8, SH + 3]], WF), mir: [-120], shine: 0.6, eyes: 1.4 }),
+      Q({ bow: 1, fan: 0.9, fa: SL([[3, SH - 1], [7, SH - 1], [11, SH], [14, SH + 1]], WF, 0.6), mir: [-150], shine: 0.8, eyes: 1.6 }),
+      Q({ x: -1, bow: 2, sway: -0.4, fan: 1, fa: MIR_OUT, mir: [-160], shine: 1, eyes: 1.7 }),
+      Q({ x: -1, bow: 2, sway: -0.4, fan: 1, fa: MIR_OUT, mir: [-160], shine: 1.1, eyes: 1.8 }),
+      Q({ x: -1, bow: 2, sway: -0.5, fan: 1.05, fa: MIR_OUT, mir: [-160], shine: 1.2, eyes: 1.9 }),
+      Q({ x: -1, bow: 2, sway: -0.5, fan: 1.1, fa: MIR_OUT, mir: [-160], shine: 1.3, eyes: 2 }),
+      Q({ x: -2, bow: 3, sway: -0.6, fan: 1.1, fa: MIR_OUT, mir: [-160], shine: 1.5, eyes: 2.1 }),
+      Q({ x: -2, bow: 3, sway: -0.6, fan: 1, fa: MIR_OUT, mir: [-160], shine: 1.3, eyes: 2 }),
+      Q({ x: -1, bow: 1, sway: -0.3, fan: 0.8, fa: SL([[3, SH - 1], [6, SH - 4], [9, SH - 6], [11, SH - 6]], WF), mir: [-130], shine: 0.8, eyes: 1.5 }),
+      Q({ bow: 0.3, fan: 0.6, mir: [-105], shine: 0.5, eyes: 1.2 })
+    ],
+    // Estallido: the fan of shards behind her flares wide, and on frame 6 she flings them all at the hero; they grow back
+    shatter: [
+      Q({ fan: 0.5 }),
+      Q({ bow: -1, fan: 0.8, eyes: 1.4, ba: BA_UP }),
+      Q({ bow: -1.5, fan: 1.1, eyes: 1.6, ba: BA_UP }),
+      Q({ bow: -2, fan: 1.3, eyes: 1.7, ba: BA_UP, shine: 0.8 }),
+      Q({ bow: -2, fan: 1.4, eyes: 1.8, ba: BA_UP, shine: 1 }),
+      Q({ bow: 1, fan: 1.4, eyes: 1.9, ba: BA_UP, shine: 1.1 }),
+      Q({ x: -2, bow: 3, sway: -0.6, fan: 1.2, fanLen: 0.3, eyes: 2.1, fa: MIR_OUT, mir: [-150], shine: 1.2 }),
+      Q({ x: -2, bow: 3, sway: -0.5, fan: 1, fanLen: 0.35, eyes: 1.9, fa: MIR_OUT, mir: [-140] }),
+      Q({ x: -1, bow: 2, fan: 0.8, fanLen: 0.5, eyes: 1.6 }),
+      Q({ bow: 1, fan: 0.6, fanLen: 0.7, eyes: 1.4 }),
+      Q({ bow: 0.3, fan: 0.5, fanLen: 0.9, eyes: 1.2 })
+    ],
+    // Espejo Maldito: she turns the mirror on the hero and holds it there; their cursed reflection glows violet in it and
+    // a ring of the curse rolls out
+    mirror: [
+      Q({ mir: [-100] }),
+      Q({ bow: 1, fa: SL([[3, SH - 1], [6, SH - 3], [9, SH - 3], [12, SH - 1]], WF), mir: [-130], shine: 0.7, eyes: 1.4 }),
+      Q({ bow: 2, fan: 0.7, fa: SL([[3, SH - 1], [7, SH - 1], [11, SH], [14, SH + 1]], WF, 0.6), mir: [-165], shine: 1, eyes: 1.6 }),
+      Q({ bow: 2, fan: 0.8, fa: SL([[3, SH - 1], [7, SH - 1], [11, SH], [14, SH + 1.5]], WF, 0.6), mir: [-172], shine: 1.2, eyes: 1.8 }),
+      Q({ bow: 2, fan: 0.8, fa: SL([[3, SH - 1], [7, SH - 1], [11, SH], [14, SH + 1.5]], WF, 0.6), mir: [-172], shine: 1.4, eyes: 1.9 }),
+      Q({ bow: 2, fan: 0.9, fa: SL([[3, SH - 1], [7, SH - 1], [11, SH], [14, SH + 1.5]], WF, 0.6), mir: [-172], shine: 1.5, eyes: 2 }),
+      Q({ bow: 2, fan: 0.9, fa: SL([[3, SH - 1], [7, SH - 1], [11, SH], [14, SH + 1.5]], WF, 0.6), mir: [-172], shine: 1.4, eyes: 2 }),
+      Q({ bow: 2, fan: 0.8, fa: SL([[3, SH - 1], [7, SH - 1], [11, SH], [14, SH + 1]], WF, 0.6), mir: [-170], shine: 1.2, eyes: 1.8 }),
+      Q({ bow: 1, fan: 0.7, fa: SL([[3, SH - 1], [6, SH - 3], [9, SH - 3], [12, SH - 1]], WF), mir: [-140], shine: 0.8, eyes: 1.5 }),
+      Q({ bow: 0.5, fan: 0.6, fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 10], [10, SH - 9]], WF), mir: [-110], shine: 0.5, eyes: 1.3 }),
+      Q({ bow: 0.2, fan: 0.5, mir: [-102], shine: 0.4, eyes: 1.1 })
+    ],
+    // Brillo Prismático / Mil Reflejos: she lifts both arms, the shards fan out wide and glints flash all round her
+    cast: [
+      Q({}),
+      Q({ bow: -1, fan: 0.8, ba: BA_UP, fa: SL([[3, SH - 1], [4, SH + 3], [5, SH + 7], [5, SH + 10]], WF, 1.1), mir: [-80], eyes: 1.4 }),
+      Q({ bow: -1.5, fan: 1.1, ba: BA_UP, fa: SL([[3, SH - 1], [4, SH + 4], [5, SH + 9], [5, SH + 12]], WF, 1.1), mir: [-75], eyes: 1.6, shine: 0.8 }),
+      Q({ bow: -2, fan: 1.3, ba: BA_UP, fa: SL([[3, SH - 1], [4, SH + 4], [5, SH + 9], [5, SH + 12.5]], WF, 1.1), mir: [-75], eyes: 1.8, shine: 1 }),
+      Q({ bow: -2, fan: 1.35, ba: BA_UP, fa: SL([[3, SH - 1], [4, SH + 4], [5, SH + 9], [5, SH + 12.5]], WF, 1.1), mir: [-75], eyes: 2, shine: 1.2 }),
+      Q({ bow: -2, fan: 1.35, ba: BA_UP, sway: 0.3, fa: SL([[3, SH - 1], [4, SH + 4], [5, SH + 9], [5, SH + 12.5]], WF, 1.1), mir: [-75], eyes: 2, shine: 1.2 }),
+      Q({ bow: -2, fan: 1.3, ba: BA_UP, sway: 0.4, fa: SL([[3, SH - 1], [4, SH + 4], [5, SH + 9], [5, SH + 12.5]], WF, 1.1), mir: [-75], eyes: 2, shine: 1.1 }),
+      Q({ bow: -1.5, fan: 1.2, ba: BA_UP, sway: 0.2, fa: SL([[3, SH - 1], [4, SH + 4], [5, SH + 9], [5, SH + 12]], WF, 1.1), mir: [-78], eyes: 1.8, shine: 1 }),
+      Q({ bow: -0.5, fan: 0.9, fa: SL([[3, SH - 1], [5, SH + 1], [7, SH + 2], [9, SH + 2]], WF, 1, [0, 0.6]), mir: [-90], eyes: 1.5, shine: 0.7 }),
+      Q({ bow: 0, fan: 0.65, fa: SL([[3, SH - 1], [5, SH - 6], [8, SH - 9], [10, SH - 8]], WF), mir: [-98], eyes: 1.3 }),
+      Q({ bow: 0.2, fan: 0.55, mir: [-100], eyes: 1.1 })
+    ],
+    // struck: she reels back with a flash, the shards ringing open; she straightens
+    hurt: [
+      Q({ x: 3, bow: -2, sway: -0.6, fan: 0.9, flash: 0.85, eyes: 1.4, mir: [-85], fa: SL([[3, SH - 1], [5, SH - 6], [7, SH - 8], [9, SH - 7]], WF) }),
+      Q({ x: 4, bow: -2, sway: -0.4, fan: 0.8, flash: 0.4, eyes: 1.3, mir: [-90], fa: SL([[3, SH - 1], [5, SH - 7], [8, SH - 9], [10, SH - 8]], WF) }),
+      Q({ x: 3, bow: -1, sway: -0.1, fan: 0.65, flash: 0.12, mir: [-95] }),
+      Q({ x: 2, bow: 0, sway: 0.1, fan: 0.55, mir: [-98] }),
+      Q({ x: 1, bow: 0.2, fan: 0.5, mir: [-99] }),
+      Q({ x: 0.5, bow: 0.1, fan: 0.5, mir: [-100] })
+    ],
+    // the death: struck, she cries out with the shards flung wide, the mirror goes dark, the shards fall away and she
+    // sinks into her gown; she shatters into glittering dust from the floor up
+    death: [
+      Q({ x: 3, bow: -2, sway: -0.6, fan: 1, flash: 0.9, eyes: 1.5 }),
+      Q({ x: 4, bow: -4, sway: -0.8, fan: 1.4, flash: 0.3, eyes: 1.2, shine: 0, ba: BA_UP }),
+      Q({ x: 4, sink: 3, bow: 2, sway: -0.2, fan: 1.1, fanLen: 0.7, eyes: 0.9, shine: 0, fa: SL([[3, SH - 1], [4, SH - 8], [5, SH - 13], [5, SH - 17]], WF, 1.2), mir: [100] }),
+      Q({ x: 4, sink: 7, bow: 6, sway: 0.2, fan: 0.9, fanLen: 0.5, eyes: 0.6, shine: 0, fa: SL([[3, SH - 1], [5, SH - 8], [6, SH - 14], [6, SH - 18]], WF, 1.2), mir: [95] }),
+      Q({ x: 4, sink: 11, bow: 10, sway: 0.4, fan: 0.7, fanLen: 0.35, eyes: 0.4, shine: 0, fa: SL([[3, SH - 1], [6, SH - 8], [8, SH - 13], [9, SH - 16]], WF, 1.2), mir: [92] }),
+      Q({ x: 4, sink: 14, bow: 13, sway: 0.4, fan: 0.6, fanLen: 0.25, eyes: 0.2, shine: 0, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2), mir: [90] }),
+      Q({ x: 4, sink: 16, bow: 15, sway: 0.3, fan: 0.6, fanLen: 0.2, eyes: 0, shine: 0, fa: SL([[3, SH - 1], [7, SH - 7], [10, SH - 11], [12, SH - 14]], WF, 1.2), mir: [90] })
+    ]
   };
-  const ANIMATIONS = [['idle', 24, true], ['attack', 2, false]];
+  while (POSES.death.length < 11) POSES.death.push(POSES.death[POSES.death.length - 1]);
+  [0.15, 0.3, 0.45, 0.62, 0.8].forEach(fade => POSES.death.push(withP(POSES.death[10], { fade })));
+  const ANIMATIONS = [['idle', 24, true], ['attack', 10, false], ['ray', 12, false], ['shatter', 12, false], ['mirror', 12, false], ['cast', 12, false], ['hurt', 7, false], ['death', 17, false]];
+  const CUTS = [3, 6], RAY = 7, SHATTER = 6;
+  const SPARK = { hot: K.white, col: RAMP.gown[5], dark: RAMP.gown[3], light: LIGHT.white, gain: 0.7 };
+  const PSPARK = { hot: PRISM[4], col: PRISM[3], dark: PRISM[1], light: LV, gain: 0.7 };
+  function shardFly(c, g, x, y, ang, len) {
+    const ux = Math.cos(ang), uy = Math.sin(ang);
+    for (let s = 0; s < len; s += 0.5) { const w = s < len * 0.3 ? 1 : 0; for (let j = -w; j <= w; j++) { putPx(c, x + ux * s - uy * j, y + uy * s + ux * j, s > len * 0.7 ? RAMP.gown[6] : RAMP.gown[5]); addPx(g, x + ux * s, y + uy * s, LV, 0.3); } }
+  }
   function draw(name, f, p, F, c, g, t) {
     paint(c, g, F, t);
-    if (name === 'attack') {
+    if (name === 'attack') CUTS.forEach((sf, j) => {
+      const S = figure(withP(IDLE, POSES.attack[sf]));
+      if (f === sf) { R.crescent(c, g, S.hand[0] + 4, S.hand[1], 16, j ? Math.PI * 0.75 : Math.PI * 1.35, j ? Math.PI * 1.3 : Math.PI * 0.7, 0, 1, 1, { cols: [PRISM[1], PRISM[2], PRISM[3]], light: LV, w: 2 }); R.star4(c, g, S.mirror[0], S.mirror[1], 6, VX); }
+      R.sparks(c, g, S.mirror[0], S.mirror[1], f - sf + 0.6, 21 + j, 9, 2.4, Math.PI, 0.9, SPARK);
+    });
+    else if (name === 'ray') {
       const [mx, my] = F.mirror;
-      for (let x = Math.floor(mx - 5); x > 3; x--) for (let j = -1; j <= 1; j++) { const k = 1 - (mx - x) / (mx + 8); putPx(c, x + 0.5, my + j, j === 0 ? K.white : PRISM[3], k * 1.4); addPx(g, x + 0.5, my + j, LV, 0.5 * k); }
-      R.star4(c, g, mx - 4, my, 7, VX);
+      if (f >= 3 && f < RAY) R.motes(c, g, frac((f - 3) / 4), 31, 8, [mx - 14, my - 12, mx + 14, my + 12], { cols: [K.white, PRISM[3]], lights: [LIGHT.white, LV], gain: 0.7 });
+      if (f >= RAY && f <= RAY + 1) { for (let x = Math.floor(mx - 5); x > 3; x--) for (let j = -1; j <= 1; j++) { const k = 1 - (mx - x) / (mx + 8); putPx(c, x + 0.5, my + j, j === 0 ? K.white : PRISM[3], k * 1.4); addPx(g, x + 0.5, my + j, LV, 0.5 * k); } R.star4(c, g, mx - 4, my, 7, VX); }
+      if (f === RAY + 2) for (let x = Math.floor(mx - 5); x > 3; x -= 2) putPx(c, x + 0.5, my, PRISM[3], 0.6);
+    } else if (name === 'shatter') {
+      if (f >= SHATTER && f <= SHATTER + 3) for (let k = 0; k < 6; k++) { const a = Math.PI + (k - 2.5) * 0.12, d = (f - SHATTER + 0.5) * 22 + k * 3, x = F.nape[0] - Math.cos(a) * -d - 4, y = F.nape[1] - 6 + (k - 2.5) * 5 + (f - SHATTER) * (k - 2.5) * 2; shardFly(c, g, x, y, a, 8); }
+      if (f === SHATTER) R.star4(c, g, F.nape[0], F.nape[1] - 8, 7, VX);
+      if (f >= 3 && f <= 5) R.star4(c, g, F.nape[0] + (f - 4) * 4, F.nape[1] - 14, 3, VX);
+    } else if (name === 'mirror') {
+      if (f >= 3 && f <= 8) { const [mx, my] = F.mirror; R.ring(c, g, mx - 2, my, 6 + ((f - 3) % 3) * 6, 1 - ((f - 3) % 3) / 3, 7 + ((f - 3) % 3) * 6, { col: PRISM[2], light: LV, gain: 0.7 }); if (f === 5) R.star4(c, g, mx, my, 6, { core: K.white, col: PRISM[3], edge: PRISM[2], light: LV }); }
+    } else if (name === 'cast') {
+      if (f >= 2 && f <= 8) { const r = rng(41 + f); for (let k = 0; k < 4; k++) R.star4(c, g, F.gx + uni(r, -40, 30), F.base - uni(r, 20, 90), 2 + (k % 2) * 2, VX); }
+    } else if (name === 'hurt' || name === 'death') {
+      const h0 = figure(withP(IDLE, POSES.hurt[0])).chest;
+      if (f === 0) R.star4(c, g, h0[0] - 6, h0[1], 6, VX);
+      R.sparks(c, g, h0[0], h0[1], f + 0.8, 13, 10, 2.2, -0.3, 0.9, SPARK);
+      if (name === 'death' && f >= 2 && f <= 6) R.sparks(c, g, F.nape[0], F.nape[1] - 10, f - 1.4, 51 + f, 6, 1.4, -Math.PI / 2, 1.2, { ...SPARK, grav: 0.3 });
+      if (name === 'death' && f >= 11) R.motes(c, g, frac(f / 8), 61, 12, [F.gx - 30, GROUND - 40, F.gx + 30, GROUND - 2], { cols: [K.white, PRISM[3]], lights: [LIGHT.white, LV], gain: 0.5 });
     }
   }
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
-    EVENTS: {}, META: { moves: { prism_cut: 'attack', mirror_ray: 'ray', shatter: 'shatter', cursed_mirror: 'mirror', prism_glow: 'cast', thousand_reflections: 'cast', vengeance: 'cast' }, boss: true },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.mirror }; },
+    EVENTS: { attack: { strikes: CUTS }, ray: { strikes: [RAY] }, shatter: { strikes: [SHATTER] } },
+    META: { moves: { prism_cut: 'attack', mirror_ray: 'ray', shatter: 'shatter', cursed_mirror: 'mirror', prism_glow: 'cast', thousand_reflections: 'cast', vengeance: 'cast' }, boss: true },
+    points: () => { const F = figure(idlePose(0, 0)), S = figure(withP(IDLE, POSES.attack[3])); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: S.mirror }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: erguida con el espejo en alto; los destellos corren por las facetas del vestido, el abanico de esquirlas respira y el espejo brilla.'],
-      attack: ['Rayo Especular (pose de prueba)', 'Tiende el espejo hacia el héroe, el abanico de esquirlas se abre y del cristal sale un rayo de luz violeta.'] },
-    extra: { TESTS: [['rayo', 'attack', 0]], SHADOW_RX: 22 }
+      attack: ['Corte Prismático', 'Pasa el canto del espejo de arriba abajo por el héroe (fotograma 4) y de vuelta hacia arriba (7); cada corte suelta astillas de luz.'],
+      ray: ['Rayo Especular', 'Tiende el espejo hacia el héroe, el abanico de esquirlas se abre, recoge la luz y dispara un rayo en el fotograma 8.'],
+      shatter: ['Estallido', 'El abanico de esquirlas se abre de par en par y en el fotograma 7 las lanza todas contra el héroe; luego le vuelven a crecer.'],
+      mirror: ['Espejo Maldito', 'Vuelve el espejo hacia el héroe y lo sostiene; su reflejo maldito brilla violeta en el cristal y sale un anillo de la maldición.'],
+      cast: ['Mil Reflejos', 'Alza los dos brazos, las esquirlas se abren y destellan reflejos a su alrededor.'],
+      hurt: ['Daño', 'Se tambalea hacia atrás con un destello y las esquirlas tintinean al abrirse; se endereza.'],
+      death: ['Muerte', 'Grita con las esquirlas abiertas, el espejo se apaga, las esquirlas se caen y se hunde en el vestido; se deshace en polvo brillante desde el suelo. Termina en un fotograma vacío.'] },
+    extra: { SHADOW_RX: 22 }
   });
   root.EnemyArt = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

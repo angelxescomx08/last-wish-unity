@@ -361,6 +361,27 @@ namespace LastWish.Tests
                 Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["flames"] = new[] { 4, 7 }, ["call"] = new[] { 6 }, ["offering"] = new[] { 7 } },
                 Moves = new Dictionary<string, string> { ["ceremonial_dagger"] = "attack", ["abyss_punish"] = "attack", ["abyss_flames"] = "flames", ["abyss_call"] = "call", ["dark_offering"] = "offering", ["abyss_blessing"] = "cast", ["ascension"] = "cast", ["vengeance"] = "cast" },
             };
+            yield return new Spec
+            {
+                Name = "El Nigromante", Id = "necromancer", CellW = 224, CellH = 124, AnchorX = 150, AnchorY = 120, Boss = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("harvest", 12, false), ("raise", 12, false), ("dance", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 4 }, ["harvest"] = new[] { 7 }, ["raise"] = new[] { 6 } },
+                Moves = new Dictionary<string, string> { ["necrotic_touch"] = "attack", ["soul_harvest"] = "harvest", ["raise_bones"] = "raise", ["danse_macabre"] = "dance", ["bone_wall"] = "cast", ["bone_order"] = "cast", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "La Hidra de la Cisterna", Id = "hydra", CellW = 240, CellH = 124, AnchorX = 160, AnchorY = 120, Boss = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 12, false), ("breath", 12, false), ("submerge", 12, false), ("grow", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3, 5, 7 }, ["breath"] = new[] { 6 } },
+                Moves = new Dictionary<string, string> { ["many_bites"] = "attack", ["acid_breath"] = "breath", ["submerge"] = "submerge", ["new_heads"] = "grow", ["hydra_fury"] = "grow", ["vengeance"] = "cast" },
+            };
+            yield return new Spec
+            {
+                Name = "La Reina de los Espejos", Id = "mirrorqueen", CellW = 224, CellH = 124, AnchorX = 150, AnchorY = 120, Boss = true,
+                Clips = new[] { ("idle", 24, true), ("attack", 10, false), ("ray", 12, false), ("shatter", 12, false), ("mirror", 12, false), ("cast", 12, false), ("hurt", 7, false), ("death", 17, false) },
+                Strikes = new Dictionary<string, int[]> { ["attack"] = new[] { 3, 6 }, ["ray"] = new[] { 7 }, ["shatter"] = new[] { 6 } },
+                Moves = new Dictionary<string, string> { ["prism_cut"] = "attack", ["mirror_ray"] = "ray", ["shatter"] = "shatter", ["cursed_mirror"] = "mirror", ["prism_glow"] = "cast", ["thousand_reflections"] = "cast", ["vengeance"] = "cast" },
+            };
         }
 
         private sealed class Recorder : IRenderBackend

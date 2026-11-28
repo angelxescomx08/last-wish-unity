@@ -796,12 +796,32 @@ cuando la desentierra su hermano). Los jefes conservan `boss` (y `elite` el Rey 
 cabeza que se alza con el pose (`hd` hacia arriba) se despega del cuello si la figura no lo tiene; el Sepulturero lleva un
 cuello flaco en el mapa y el Inquisidor no alza la cabeza más de un píxel. Los jirones del bajo de la Plañidera que la onda
 deja sueltos se recortan al dibujar el vestido (son parte del deshilachado, no una pieza perdida). Una página que solo
-tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe. Pendientes de rehacer con el método: la
-Pícara (su hoja actual es por piezas) y los 30 enemigos de los pisos 2 y 3. Los 15 del piso 2 tienen ya su página con
-la pose de prueba (27-11-2026, `<meta name="draft">`, pendiente del visto bueno del usuario): Centinela Rúnico,
-Fanático del Abismo, Sombra Rencorosa, Sanguijuela Gigante, Trol de Cloaca, Ilusionista, Ilusión, Esqueleto Alzado,
-Esquirla de Espejo, Paladín Caído, Condesa Carmesí, Sumo Sacerdote del Abismo, Nigromante, Hidra de la Cisterna y Reina
-de los Espejos.
+tiene la pose de prueba lleva `<meta name="draft">` y el exportador no la escribe. **El piso 2 entero (27-11-2026)**,
+desde las poses de prueba que se enseñaron al usuario: **el Centinela Rúnico** (`sentinel.html`: torso de sillares con la
+runa del pecho, brazos de piedra con las runas a lo largo; Mazo Rúnico con los dos puños contra el suelo, Estallido Rúnico,
+Runa de Guarda dibujada en el aire), **el Fanático del Abismo** (`zealot.html`: Daga Ritual, Tajo de Sangre, Rito Oscuro;
+sale de una grieta del abismo y se hunde en ella al morir), **la Sombra Rencorosa** (`shade.html`, flota: Garra Umbría,
+Desgarrar con un brazo y luego el otro, Rencor Creciente con el corazón que late), **la Sanguijuela Gigante**
+(`leech.html`: Ventosa, Drenar con la sangre que le corre hasta la cola, Coágulo con la piel encostrada), **el Trol de
+Cloaca** (`troll.html`: Garrotazo, Doble Zarpazo, Lamer Heridas), **el Ilusionista** (`illusionist.html`: Rayo Prismático,
+Destello Cegador, Dividirse dejando atrás su imagen, Brillo Hipnótico), **la Ilusión** (`illusion.html`: su copia lavanda
+con franjas que se desplazan como una imagen que falla), **el Esqueleto Alzado** (`skeleton.html`: Tajo Oxidado, Golpe de
+Escudo con la rodela por delante, Venganza; sale del suelo arañando y se desploma en un montón de huesos), **la Esquirla de
+Espejo** (`shard.html`, flota y gira: Destello Cortante, Refractar), **el Paladín Caído** (`paladin.html`: Martillo del
+Juicio, Condenar, Furia Impía con tres golpes, Juramento Roto, Escudo de Fe con el escudo por delante; muere hincado sobre
+el martillo), **la Condesa Carmesí** (`countess.html`: Beso Carmesí, Corte Sangrante, Mordisco Carmesí con los colmillos,
+Hambre Eterna con la capa abierta como alas, Velo de Niebla), **el Sumo Sacerdote del Abismo** (`highpriest.html`: Castigo,
+Llamas del Abismo, Llamada del Abismo levantando el báculo del suelo, Ofrenda Oscura, Bendición flotando), **el Nigromante**
+(`necromancer.html`: Toque Necrótico, Cosecha de Almas, Alzar Huesos con manos que salen del suelo, Danza Macabra, Muro de
+Huesos), **la Hidra de la Cisterna** (`hydra.html`: Mil Mordiscos con tres cabezas por turnos, Aliento Ácido, Sumergirse,
+Nuevas Cabezas, Venganza; las cabezas caen al agua una a una al morir) y **la Reina de los Espejos** (`mirrorqueen.html`:
+Corte Prismático, Rayo Especular, Estallido lanzando las esquirlas del abanico, Espejo Maldito, Mil Reflejos). Lecciones:
+un yelmo o una cabeza que se alza con la pose necesita un gorjal o un cuello en el mapa (el Paladín perdía el yelmo); los
+jirones que cuelgan de un cuerpo empiezan dentro de él, no en su borde; una barra fina inclinada (las costillas) necesita
+1,5 unidades de grueso para seguir unida; una figura que sale del suelo o se hunde en él (`sink`, `buried`) entierra también
+los pies; `keep()` siembra en el píxel más cercano si la semilla cae en un hueco o bajo el suelo. Pendientes de rehacer con
+el método: la Pícara (su hoja actual dibuja el brazo y la daga encima del cuerpo, `rogue_hero_art.py`) y los 15 enemigos del
+piso 3.
 
 **Lecciones de la Babosa (12-11-2026), para cuerpos sin brazos:** el gel es un lomo con anchos unido al pie con una unión
 suave (sin juntas); una ola demasiado estrecha parecía un gusano: la masa se conserva (los anchos crecen cuando se estira).
