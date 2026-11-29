@@ -51,12 +51,20 @@ namespace LastWish.Presentation
         public static bool Known(string id) => id != null && Effects.ContainsKey(id);
         public static long Multiplier(int copies) => 1L << Math.Min(Math.Max(0, copies), CombatState.MaxComboDoublings);
         /// <summary>The power acts by itself at the start of each of your turns.</summary>
-        public static bool ActsAtTurnStart(CardDefinition card) => card?.Effects != null && card.Effects.Any(e => e.TurnCommands.Count > 0);
+        public static bool ActsAtTurnStart(CardDefinition card) => card?.TurnPart != null || card?.Effects != null && card.Effects.Any(e => e.TurnCommands.Count > 0);
 
         /// <summary>The effect line with the numbers of <paramref name="copies"/> copies.</summary>
         public static string Effect(GameContext game, CardDefinition card, int copies, CombatState state)
         {
             var n = Math.Max(1, copies);
+            if (card.IsFusion)
+            {
+                // a fused power: the line of each power part, then what its attack or skill part does every turn
+                var lines = card.Parts.Where(p => p.Kind == CardKind.Power).Select(p => Effect(game, p, n, state)).ToList();
+                var turn = game?.Data != null ? CardWidget.TurnPartLine(game.Data.Card(card), card) : null;
+                if (turn != null) lines.Add(n > 1 ? turn + " (×" + n + ")" : turn);
+                return string.Join(" ", lines);
+            }
             if (Effects.TryGetValue(card.Id, out var line)) return line(n, state);
             var texts = game?.Data?.Card(card).Texts?.Where(t => !string.IsNullOrEmpty(t)).ToList() ?? new List<string>();
             var text = texts.Count > 0 ? string.Join(" ", texts.Select(t => char.ToUpperInvariant(t[0]) + t.Substring(1) + (t.EndsWith(".") ? "" : "."))) : "Efecto permanente.";
@@ -92,7 +100,7 @@ namespace LastWish.Presentation
                     var played = state.CardsPlayedThisTurn; var next = (played / 5 + 1) * 5;
                     return "Cartas jugadas este turno: " + played + ". La carta número " + next + " se lanzará " + Times(copies) + " más.";
             }
-            if (AtTurnEnd.Contains(card.Id)) return "Se activa al final de cada turno.";
+            if (AtTurnEnd.Contains(card.Id) || card.IsFusion && card.Parts.Any(p => AtTurnEnd.Contains(p.Id))) return "Se activa al final de cada turno.";
             return ActsAtTurnStart(card) ? "Se activa al inicio de cada turno." : "Activo durante todo el combate.";
         }
 

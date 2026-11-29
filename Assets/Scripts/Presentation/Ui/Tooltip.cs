@@ -145,6 +145,14 @@ namespace LastWish.Presentation
             if (dmg == 0 && blk == 0 && draw == 0 && !anyText && info.Chips.Length == 0)
                 lines.Add(type == "POWER" ? "Poder permanente: efecto especial." : "Efecto especial.");
             if (PowerText.Multiplies.Contains(card.Id)) lines.Add("Cada copia lo vuelve a duplicar: ×2, ×4, ×8… (una dorada cuenta como 2 copias).");
+            if (card.TurnPart != null)
+            {
+                // a fused power: what its attack or skill parts do, and when
+                var turn = CardWidget.TurnPartLine(info, card);
+                lines.Add(turn.Replace(CardWidget.TurnPartPrefix, "Al jugarla y al empezar cada turno, a un enemigo al azar: "));
+                lines.Add("  No cuenta como carta jugada; le suman tu Fuerza y tu Ataque.");
+            }
+            if (card.IsFusion) lines.Add("  Fusión de: " + string.Join(", ", card.Parts.Select(p => p.Name)) + ".");
             if (type == "POWER") lines.Add("  Poder: al jugarla queda activa todo el combate, junto a tu héroe.");
 
             foreach (var (key, cond) in KeywordOrder)
@@ -564,6 +572,22 @@ namespace LastWish.Presentation
             return content;
         }
         public static TooltipContent Relic(GameContext game, OwnedRelic relic) => Relic(game, relic.Definition, relic.Chroma, relic.Active);
+
+        /// <summary>A relic of the list: one relic, or relics fused together (every part with its effect and state).</summary>
+        public static TooltipContent Relic(GameContext game, RelicSlot slot)
+        {
+            if (!slot.Fused) return Relic(game, slot.Main);
+            var lines = new List<string>();
+            foreach (var p in slot.Parts)
+            {
+                lines.Add(ChromaFx.Title(p.Definition.Name, p.Chroma) + ": " + p.Definition.Description + (p.Active ? "" : " (Agotada)"));
+            }
+            if (slot.Chroma != ChromaKind.None) lines.Add(ChromaFx.Style(slot.Chroma).RelicNote);
+            lines.Add(""); lines.Add("Fusionadas por La Alquimista: cuentan como una sola reliquia.");
+            var content = new TooltipContent(slot.Name) { Lines = lines, Subtitle = "Reliquia fusionada" };
+            AddGlossary(game.Data.Glossary, content);
+            return content;
+        }
 
         public static TooltipContent Pile(string label, int count, bool isDraw, IList<string> nextCards = null)
         {

@@ -850,6 +850,14 @@ namespace LastWish.Presentation
                     fx.AddText(rect.CenterX, rect.CenterY, "¡Congelado!", g.IceInk, 1.4f, 0.3f, "frozen");
                 }
             AnnounceReactions(1.4f);
+            // fused powers whose attack or skill part acted on a random enemy as the turn began
+            foreach (var s in state.FusionStrikes)
+            {
+                var vi = before.FindIndex(e => e.Id == s.EnemyId);
+                if (vi >= 0 && vi < enemyRects.Count) { var rect = enemyRects[vi]; fx.AddText(rect.CenterX, rect.Y - 6, s.Power.Name, FusionText, 1.1f, 1.25f); }
+                log.Effect(state.Turn, "ritual", s.Power.Name, new[] { "Al empezar tu turno actúa sobre " + s.EnemyName + (s.HpLost > 0 ? ": −" + s.HpLost + " de vida" : "") + (s.Killed ? ". Cae." : ".") }, null);
+            }
+            if (state.FusionStrikes.Count > 0) powerBar.FlashWhere(c => c.TurnPart != null);
             var frost = state.FrostbiteLost;
             if (frost > 0)
             {

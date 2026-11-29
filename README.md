@@ -328,6 +328,36 @@ python Tools/VfxLab/synergy_relic_icons.py         # iconos de las reliquias en 
 python Tools/VfxLab/synergy_relic_icons.py --check
 ```
 
+## La Alquimista: fusiones de cartas y reliquias
+
+La partida del menú tiene en cada piso una sala nueva, **la Alquimista** (icono del matraz rosa en el mapa). Allí se fusionan
+dos cartas del mazo en una o dos reliquias en una, pagando oro:
+
+- **Cartas:** la carta fusionada hace todo lo que hacían las dos, en orden y como una sola jugada (un golpe con la Fuerza
+  una vez). Cuesta lo que la más cara, tiene la mayor rareza y la mejor croma, y se mejora entera en el Brujo. Un poder fusionado
+  con ataques o habilidades queda como poder y su parte de ataque o habilidad actúa **sobre un enemigo al azar** al jugarla y al
+  empezar cada turno, después de robar.
+- **Reliquias:** las dos siguen funcionando y suben un grado de croma sobre la mejor (Normal → Dorada ×2 → Diamante ×3, el
+  tope). Las que no escalan (Panacea, Antídoto…) quedan igual y la tienda lo avisa; un Ankh gastado recupera usos.
+- **Límites:** una fusión de cartas y una de reliquias por piso, y lo ya fusionado no se vuelve a fusionar. Dos reliquias
+  legendarias nuevas los quitan: **Piedra Filosofal** (fusiones sin límite) y **Uróboros** (se puede fusionar lo fusionado,
+  para siempre).
+- **Precio:** cartas 75 + 25 por cada punto de rareza de todas sus partes; reliquias 100 por cada punto. Le afectan la Máscara
+  del Ladrón y la Tarjeta de Socio, y la Hucha cuenta la sala como tienda.
+
+Una jugada nunca resuelve más de 4096 capas (lanzamientos × repeticiones de Combo y Despojo × partes de turno), para que las
+combinaciones extremas (Sombra Gemela ×1024, Corona del Solitario, fusiones de todo el mazo) quepan en un fotograma.
+Reglas en `Domain/CardFusion.cs`, `RunState.Fusion.cs`, `CombatState.Fusion.cs` y `FusionContent.cs`; la sala en
+`Presentation/Scenes/FusionScene.cs`. En Pruebas, «Todas las salas: la Alquimista» la abre en cada combate. Arte:
+
+```powershell
+python Tools/VfxLab/export_alchemist_art.py [--check] [--preview DIR]   # La Alquimista, dibujada con código en alchemist.html (Node)
+python Tools/VfxLab/map_icons.py [--check]                              # el icono de la sala en el mapa
+python Tools/VfxLab/synergy_relic_icons.py [--check]                    # los iconos de la Piedra Filosofal y el Uróboros
+```
+
+Pruebas: `FusionTests` (EditMode): todas las parejas de cartas y de reliquias, fusiones profundas, límites, la sala y tiempos.
+
 ## Enemigos nuevos del piso 1
 
 La partida del menú añade al piso 1 diecisiete enemigos que no existen en el original:

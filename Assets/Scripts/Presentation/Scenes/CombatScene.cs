@@ -30,7 +30,8 @@ namespace LastWish.Presentation
         private const float EnemyPhaseTime = 1.3f, DrawAfterCast = 0.28f, DrawAfterGoldenCast = 0.22f, DrawAfterEnemyTurn = 1.1f;
 
         private static readonly Dictionary<string, string> CardNamesEs = new Dictionary<string, string> { ["status_espora"] = "Espora", ["status_moho"] = "Moho" };
-        private static readonly Rgba Toxic = new Rgba(170, 230, 70), HealText = new Rgba(120, 236, 120), VengeanceText = new Rgba(255, 90, 70), DebuffText = new Rgba(220, 120, 240);
+        private static readonly Rgba Toxic = new Rgba(170, 230, 70), HealText = new Rgba(120, 236, 120), VengeanceText = new Rgba(255, 90, 70), DebuffText = new Rgba(220, 120, 240),
+            FusionText = new Rgba(255, 150, 206);
         private const float VengeanceDelay = 1.0f, ReactionDelay = 0.35f;
         public const float LongPress = 0.5f;
         private static readonly Rgba TargetingColor = new Rgba(255, 190, 50);
@@ -50,6 +51,8 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ state
         private readonly CombatState state;
         private readonly IReadOnlyList<OwnedRelic> relics;
+        /// <summary>The relics as the run lists them (fused relics share a box).</summary>
+        private readonly IReadOnlyList<RelicSlot> slots;
         private readonly IBackdrop backdrop;
         private float idleTime;
         private string heroAction;           // attack | guard | hurt | cast | death
@@ -141,10 +144,11 @@ namespace LastWish.Presentation
         private readonly LogDetail logDetail = new LogDetail();
         private readonly Dictionary<string, Sprite?> portraits = new Dictionary<string, Sprite?>();
 
-        public CombatScene(GameContext game, CombatState state, IReadOnlyList<OwnedRelic> relics, bool isBoss = false) : base(game)
+        public CombatScene(GameContext game, CombatState state, IReadOnlyList<OwnedRelic> relics, bool isBoss = false, IReadOnlyList<RelicSlot> slots = null) : base(game)
         {
             this.state = state ?? throw new ArgumentNullException(nameof(state));
             this.relics = relics ?? Array.Empty<OwnedRelic>();
+            this.slots = slots ?? this.relics.Select(r => new RelicSlot(new[] { r })).ToList();
             backdrop = Backdrops.ForFloor(game.Art, state.Enemies.Count > 0 ? state.Enemies.Max(e => e.Floor) : 1);   // floor 1: La Cripta
             var heroName = state.Hero.Name;
             heroId = Art.HeroIdFor(heroName) ?? "warrior";
@@ -397,7 +401,7 @@ namespace LastWish.Presentation
             if (ElementsRelevant() && ElementsButtonRect.Contains(pos.x, pos.y)) { OpenElementWheel(); return; }
             var onRelic = relicCollectionRect.Contains(pos.x, pos.y);
             foreach (var r in relicRects) onRelic |= r.Contains(pos.x, pos.y);
-            if (onRelic) { overlay = new RelicViewer(Game, relics); Sound.PlayConfirm(); return; }
+            if (onRelic) { overlay = new RelicViewer(Game, slots); Sound.PlayConfirm(); return; }
             if (handCollectionRect.Contains(pos.x, pos.y)) { overlay = new PileViewer(Game, "Tu mano", state.Hand, CombatBonus()); Sound.PlayCard(); return; }
             if (drawPileRect.HasValue && drawPileRect.Value.Contains(pos.x, pos.y)) { overlay = new PileViewer(Game, "Pila de Robo", state.DrawPile, CombatBonus()); Sound.PlayCard(); return; }
             if (discPileRect.HasValue && discPileRect.Value.Contains(pos.x, pos.y)) { overlay = new PileViewer(Game, "Pila de Descarte", state.DiscardPile, CombatBonus()); Sound.PlayCard(); return; }

@@ -41,6 +41,7 @@ namespace LastWish.Presentation
             t.ForcedElite = (int)Num(data.Get("forced_elite"), 0, 0, EnemyCatalog.EliteList(EnemyRoster.Expanded).Count, true);
             t.EliteRooms = data.Get("elite_rooms") is bool d && d;
             t.GachaRooms = data.Get("gacha_rooms") is bool e && e;
+            t.FusionRooms = data.Get("fusion_rooms") is bool f && f;
         }
         public static void Load(IStorage storage)
         {
@@ -56,7 +57,7 @@ namespace LastWish.Presentation
                 { "extra_mana", t.ExtraMana }, { "extra_draw", t.ExtraDraw }, { "extra_max_hp", t.ExtraMaxHp }, { "extra_luck", t.ExtraLuck },
                 { "extra_damage", t.ExtraDamage }, { "extra_dexterity", t.ExtraDexterity }, { "forced_boss", t.ForcedBoss },
                 { "forced_encounter", t.ForcedEncounter }, { "boss_rooms", t.BossRooms }, { "forced_elite", t.ForcedElite },
-                { "elite_rooms", t.EliteRooms }, { "gacha_rooms", t.GachaRooms } }));
+                { "elite_rooms", t.EliteRooms }, { "gacha_rooms", t.GachaRooms }, { "fusion_rooms", t.FusionRooms } }));
         }
     }
 
@@ -95,6 +96,7 @@ namespace LastWish.Presentation
                 new Row { Label = "Oro inicial (nueva partida)", Kind = Kind.Number, Attr = "starting_gold", Step = 250, Lo = 0, Hi = 99750 },
                 new Row { Label = "Multiplicador de oro", Kind = Kind.Number, Attr = "gold_multiplier", Step = 0.5, Lo = 0, Hi = 20, Fmt = "x{g}" },
                 new Row { Label = "Invencible", Kind = Kind.Toggle, Attr = "invincible" },
+                new Row { Label = "Todas las salas: la Alquimista", Kind = Kind.Toggle, Attr = "fusion_rooms" },
                 new Row { Label = "Suerte extra", Kind = Kind.Number, Attr = "extra_luck", Step = 1, Lo = 0, Hi = 200, Fmt = "+{}", Column = 1 },
                 new Row { Label = "Daño extra", Kind = Kind.Number, Attr = "extra_damage", Step = 1, Lo = 0, Hi = 999, Fmt = "+{}", Column = 1 },
                 new Row { Label = "Destreza extra", Kind = Kind.Number, Attr = "extra_dexterity", Step = 1, Lo = 0, Hi = 999, Fmt = "+{}", Column = 1 },
@@ -119,7 +121,7 @@ namespace LastWish.Presentation
             switch (attr)
             {
                 case "all_class_cards": return t.AllClassCards; case "invincible": return t.Invincible; case "boss_rooms": return t.BossRooms;
-                case "elite_rooms": return t.EliteRooms; case "gacha_rooms": return t.GachaRooms; default: return false;
+                case "elite_rooms": return t.EliteRooms; case "gacha_rooms": return t.GachaRooms; case "fusion_rooms": return t.FusionRooms; default: return false;
             }
         }
         private static void SetBool(string attr, bool v)
@@ -128,7 +130,7 @@ namespace LastWish.Presentation
             switch (attr)
             {
                 case "all_class_cards": t.AllClassCards = v; break; case "invincible": t.Invincible = v; break; case "boss_rooms": t.BossRooms = v; break;
-                case "elite_rooms": t.EliteRooms = v; break; case "gacha_rooms": t.GachaRooms = v; break;
+                case "elite_rooms": t.EliteRooms = v; break; case "gacha_rooms": t.GachaRooms = v; break; case "fusion_rooms": t.FusionRooms = v; break;
             }
         }
         private static double GetNumber(string attr)

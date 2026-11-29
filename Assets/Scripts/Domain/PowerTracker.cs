@@ -208,7 +208,7 @@ namespace LastWish.Domain
             }
             return !t.AllClassCards && t.StartingGold == Tuning.DefaultStartingGold && t.GoldMultiplier == 1.0 && !t.Invincible
                 && t.ExtraMana == 0 && t.ExtraDraw == 0 && t.ExtraMaxHp == 0 && t.ExtraLuck == 0 && t.ExtraDamage == 0 && t.ExtraDexterity == 0
-                && t.ForcedBoss == 0 && t.ForcedEncounter == 0 && t.ForcedElite == 0 && !t.BossRooms && !t.EliteRooms && !t.GachaRooms;
+                && t.ForcedBoss == 0 && t.ForcedEncounter == 0 && t.ForcedElite == 0 && !t.BossRooms && !t.EliteRooms && !t.GachaRooms && !t.FusionRooms;
         }
 
         private static string contentHash;

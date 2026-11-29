@@ -7,8 +7,16 @@ namespace LastWish.Domain
     public sealed class OwnedRelic
     {
         public RelicDefinition Definition { get; }
-        public ChromaKind Chroma { get; }
+        public ChromaKind Chroma { get; private set; }
         public int Multiplier => (int)Chroma + 1;
+        /// <summary>A relic fusion raises its chroma (never lowers it). A spent Ankh or Escudo Espectral gets back the uses the new
+        /// chroma adds; a spent Vale de Descuento stays spent.</summary>
+        internal void Promote(ChromaKind chroma)
+        {
+            if ((int)chroma <= (int)Chroma) return;
+            Chroma = chroma;
+            if (!Active && TimesTriggered < Multiplier && (Definition.Tag == "ankh" || Definition.Tag == "spectral_shield")) Active = true;
+        }
         public bool Active { get; private set; } = true;
         public int TimesTriggered { get; private set; }
         public OwnedRelic(RelicDefinition definition, ChromaKind chroma = ChromaKind.None)

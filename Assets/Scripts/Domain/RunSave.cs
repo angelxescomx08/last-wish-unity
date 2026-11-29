@@ -22,17 +22,22 @@ namespace LastWish.Domain
         public int kind, chroma;
         public bool playOnDraw, innate;
         public SavedEffect[] effects;
+        /// <summary>A fused card: its plain cards (it is rebuilt from them; chroma and innate are the fused card's own).</summary>
+        public SavedCard[] parts;
     }
-    [Serializable] public sealed class SavedRelic { public string id; public int chroma, uses; public bool active = true; }
+    /// <summary><c>group</c>: relics fused together share a number above 0.</summary>
+    [Serializable] public sealed class SavedRelic { public string id; public int chroma, uses, group; public bool active = true; }
     [Serializable] public sealed class SavedChoice { public string kind; public int count; }
     [Serializable] public sealed class RunSave
     {
-        public int version = 2;
+        /// <summary>3 adds fusions (version 2 checkpoints still load).</summary>
+        public int version = 3;
         public int hero, floor, gold, hp, pulls, removed;
         public long seed;
         public int bonusHp, bonusLuck, freeGachaFloor, interestEarned, lastInterest;
         /// <summary><see cref="EnemyRoster"/> of the run (0 = Original in older checkpoints).</summary>
         public int roster;
+        public int cardFusionFloor, relicFusionFloor, fusionsMade;
         public SavedRelic[] ownedRelics;
         public SavedChoice[] pendingChoices;
         public string currentRoom;
@@ -45,17 +50,20 @@ namespace LastWish.Domain
         public RunSave CreateSave()
         {
             if (IsDead) throw new InvalidOperationException("A dead hero cannot be saved");
+            var groups = FusionGroups();
             return new RunSave {
                 hero = (int)HeroKind, seed = Seed, roster = (int)Roster, floor = Floor, gold = Gold, hp = Hp, pulls = Pulls, removed = Removed,
                 bonusHp = BonusMaxHp, bonusLuck = BonusLuck, freeGachaFloor = FreeGachaFloor, interestEarned = InterestEarned, lastInterest = LastInterest,
-                ownedRelics = ownedRelics.Select(r => new SavedRelic { id = r.Definition.Id, chroma = (int)r.Chroma, uses = r.TimesTriggered, active = r.Active }).ToArray(),
+                ownedRelics = ownedRelics.Select((r, i) => new SavedRelic { id = r.Definition.Id, chroma = (int)r.Chroma, uses = r.TimesTriggered, active = r.Active, group = groups[i] }).ToArray(),
+                cardFusionFloor = CardFusionFloor, relicFusionFloor = RelicFusionFloor, fusionsMade = FusionsMade,
                 pendingChoices = choices.Select(c => new SavedChoice { kind = c.Kind, count = c.Count }).ToArray(),
                 currentRoom = CurrentRoomId, visited = Map.Nodes.Where(n => n.Visited).Select(n => n.Id).ToArray(),
                 available = Map.Nodes.Where(n => n.Available).Select(n => n.Id).ToArray(),
                 cards = deck.Select(SaveCard).ToArray()
             };
         }
-        public static SavedCard SaveCard(CardDefinition c) => new SavedCard { id = c.Id, name = c.Name, cost = c.Cost, damage = c.Damage.Value.ToString(),
+        public static SavedCard SaveCard(CardDefinition c) => c.IsFusion ? new SavedCard { id = c.Id, name = c.Name, damage = "0", rarity = c.Rarity,
+            classId = c.ClassId, theme = c.Theme, kind = (int)c.Kind, chroma = (int)c.Chroma, innate = c.Innate, parts = c.Parts.Select(SaveCard).ToArray() } : new SavedCard { id = c.Id, name = c.Name, cost = c.Cost, damage = c.Damage.Value.ToString(),
             block = c.Block, draw = c.Draw, mana = c.ManaGain, upgraded = c.Upgraded, rarity = c.Rarity, classId = c.ClassId, theme = c.Theme, comboBlock = c.ComboBlock, endureStrength = c.EndureStrength, fireStacks = c.FireStacks, kind = (int)c.Kind, chroma = (int)c.Chroma, playOnDraw = c.PlayOnDraw, innate = c.Innate,
             effects = c.Effects == null ? null : c.Effects.Select(e => new SavedEffect { condition = (int)e.Condition, damage = e.Damage.ToString(), block = e.Block,
                 draw = e.Draw, mana = e.Mana, element = e.Element.HasValue ? (int)e.Element.Value : -1, stacks = e.Stacks, allEnemies = e.AllEnemies, text = e.Text, commands = SaveCommands(e.Commands), turnCommands = SaveCommands(e.TurnCommands) }).ToArray() };
@@ -69,13 +77,13 @@ namespace LastWish.Domain
         }
         public static RunState FromSave(RunSave save)
         {
-            if (save == null || save.version != 2 || !Enum.IsDefined(typeof(HeroKind), save.hero) || save.seed < 0
+            if (save == null || save.version != 2 && save.version != 3 || !Enum.IsDefined(typeof(HeroKind), save.hero) || save.seed < 0
                 || save.floor < 1 || save.floor > 100000 || save.gold < 0 || save.hp < 1 || save.pulls < 0 || save.pulls > 100000
                 || save.removed < 0 || save.removed > 10000 || save.cards == null || save.cards.Length < 1 || save.cards.Length > 10000
                 || save.visited == null || save.visited.Length > 200 || save.available == null || save.available.Length > 200
                 || save.ownedRelics == null || save.ownedRelics.Length > 1000 || !Enum.IsDefined(typeof(EnemyRoster), save.roster)) throw new ArgumentException("Invalid checkpoint");
             var run = new RunState((HeroKind)save.hero, save.seed, (EnemyRoster)save.roster);
-            run.Floor = save.floor; run.Map = RunMap.Generate(save.seed, save.floor);
+            run.Floor = save.floor; run.Map = run.GenerateMap();
             run.deck.Clear();
             foreach (var card in save.cards) run.deck.Add(LoadCard(card));
             if (save.bonusHp < 0 || save.bonusLuck < 0 || save.freeGachaFloor < 0 || save.interestEarned < 0 || save.lastInterest < 0) throw new ArgumentException("Invalid saved bonuses");
@@ -95,12 +103,19 @@ namespace LastWish.Domain
             run.Hp = save.hp; run.Gold = save.gold; run.Pulls = save.pulls; run.Removed = save.removed;
             if (!string.IsNullOrEmpty(save.currentRoom) && run.Map.Find(save.currentRoom) == null) throw new ArgumentException("Unknown current room");
             run.CurrentRoomId = string.IsNullOrEmpty(save.currentRoom) ? null : save.currentRoom;
+            run.RestoreFusions(save);
             run.Map.Restore(save.visited, save.available);
             return run;
         }
 
         public static CardDefinition LoadCard(SavedCard card)
         {
+            if (card?.parts != null && card.parts.Length > 0)
+            {
+                if (card.parts.Length < 2 || card.parts.Length > 10000 || card.parts.Any(p => p == null || p.parts != null && p.parts.Length > 0)
+                    || !Enum.IsDefined(typeof(ChromaKind), card.chroma)) throw new ArgumentException("Invalid saved fusion");
+                return CardFusion.FromLeaves(card.parts.Select(LoadCard), (ChromaKind)card.chroma, card.innate);
+            }
             if (card == null || string.IsNullOrWhiteSpace(card.id) || card.id.Length > 128 || string.IsNullOrWhiteSpace(card.name)
                 || card.name.Length > 160 || card.damage == null || card.damage.Length > 4096
                 || !BigInteger.TryParse(card.damage, out var damage) || damage < 0 || card.block < 0 || card.draw < 0 || card.draw > 100

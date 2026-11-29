@@ -97,7 +97,7 @@ namespace LastWish.Domain
             HeroKind = hero; Seed = seed; Roster = roster;
             Deck = deck.AsReadOnly(); OwnedRelics = ownedRelics.AsReadOnly(); PendingChoices = choices.AsReadOnly();
             Gold = Tuning.Current.StartingGold; Hp = Hero.MaxHp + Tuning.Current.ExtraMaxHp;
-            deck.AddRange(RunContent.StarterDeck(hero)); Map = RunMap.Generate(seed, Floor);
+            deck.AddRange(RunContent.StarterDeck(hero)); Map = GenerateMap();
         }
 
         private static int Clamp(long value) => (int)Math.Min(int.MaxValue, Math.Max(0, value));
@@ -188,7 +188,7 @@ namespace LastWish.Domain
         public int EnterRoomRelics(RoomKind kind)
         {
             long gold = RelicEffect("leaky_purse", 5);
-            if (kind == RoomKind.Shop) gold += Math.Min(RelicEffect("piggy_bank", 15), (long)(Gold / 10) * RelicEffect("piggy_bank"));
+            if (kind == RoomKind.Shop || kind == RoomKind.Fusion) gold += Math.Min(RelicEffect("piggy_bank", 15), (long)(Gold / 10) * RelicEffect("piggy_bank"));
             if (kind == RoomKind.Treasure) gold += (long)RelicEffect("miner_pick", 25) + RelicEffect("lockpick", 20);
             if (gold > 0) GainGold(Clamp(gold));
             return Clamp(gold);
@@ -197,7 +197,7 @@ namespace LastWish.Domain
         public void AdvanceFloor()
         {
             if (Floor == int.MaxValue) return;
-            Floor++; Map = RunMap.Generate(Seed, Floor); CurrentRoomId = null;
+            Floor++; Map = GenerateMap(); CurrentRoomId = null;
         }
 
         // ------------------------------------------------------------ enemies
@@ -329,7 +329,7 @@ namespace LastWish.Domain
 
         /// <summary>The Unity cards and relics (<see cref="SynergyContent"/>) are offered only on the expanded roster (the menu run);
         /// the original roster keeps the Python pools.</summary>
-        public bool Offers(string id) => Roster == EnemyRoster.Expanded || !SynergyContent.IsCard(id) && !SynergyContent.IsRelic(id);
+        public bool Offers(string id) => Roster == EnemyRoster.Expanded || !SynergyContent.IsCard(id) && !SynergyContent.IsRelic(id) && !FusionContent.IsRelic(id);
 
         private IEnumerable<CardDefinition> PoolForClasses(HashSet<string> allowed) => RunContent.Cards.Where(c => allowed.Contains(c.ClassId) && Offers(c.Id));
 

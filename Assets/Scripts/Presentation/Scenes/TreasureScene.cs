@@ -389,7 +389,7 @@ namespace LastWish.Presentation
             var bag = Art.Icon("bag");
             if (bag.Valid) canvas.BlitRect(bag, new RectF(plate.X + 10, plate.CenterY - bag.H, bag.W * 2, bag.H * 2), Rgba.White);
             PixelUi.InkText(canvas, Art, "Reliquias", 13, Anchor.MidLeft, plate.X + 44, plate.CenterY - 1, Dim);
-            var count = (run?.OwnedRelics.Count ?? 0) + (landed && !Cleared ? 1 : 0);
+            var count = (run?.RelicSlots.Count ?? 0) + (landed && !Cleared ? 1 : 0);
             PixelUi.InkText(canvas, Art, count.ToString(), 20, Anchor.MidRight, plate.Right - 12, plate.CenterY - 1, Gilt);
         }
 

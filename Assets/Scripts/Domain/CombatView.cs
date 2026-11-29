@@ -177,6 +177,7 @@ namespace LastWish.Domain
             copy.deathEvents = new List<EnemyDeathEvent>(deathEvents);
             copy.thirstFeeds = new List<(string, int)>(thirstFeeds); copy.dispelled = new HashSet<string>(dispelled);
             copy.gilded = new List<(CardDefinition, CardDefinition)>(gilded);
+            copy.strikes = new List<FusionStrike>(strikes);
             copy.purse = DetachedPurse();   // a preview's gold never reaches the run
             return copy;
         }

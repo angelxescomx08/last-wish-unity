@@ -77,7 +77,7 @@ namespace LastWish.Domain
             }
             DamageFromCard(target, damage, damageBonus);
             GainCardBlock(block);
-            Mana = (int)Math.Min(ManaMaximum, Mana + mana);
+            Mana = (int)Math.Min(ManaCap, Mana + mana);
             foreach (var effect in card.Effects)
             {
                 if (!Active(effect, mask) || !effect.Element.HasValue || effect.Stacks == 0) continue;

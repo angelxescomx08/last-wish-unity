@@ -964,7 +964,7 @@ namespace LastWish.Presentation
             if (bag.Valid) canvas.BlitRect(bag, new RectF(plate.X + 10, plate.CenterY - bag.H, bag.W * 2, bag.H * 2), Rgba.White);
             Text(canvas, "Reliquias", 13, Anchor.MidLeft, plate.X + 44, plate.CenterY - 1, Dim);
             // the kept relic counts once it lands
-            var count = run.OwnedRelics.Count - (phase == "collect" && result != null && result.Accepted ? 1 : 0);
+            var count = run.RelicSlots.Count - (phase == "collect" && result != null && result.Accepted ? 1 : 0);
             Text(canvas, count.ToString(), 20, Anchor.MidRight, plate.Right - 12, plate.CenterY - 1, Gilt);
         }
 

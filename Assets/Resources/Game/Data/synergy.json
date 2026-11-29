@@ -15,6 +15,8 @@
   "juggler_sheath": {"id": "r_juggler_sheath", "name": "Funda de Malabarista", "description": "Al empezar cada combate, mete 2 Dagas Ocultas en tu pila de robo. Tus Dagas Ocultas cuentan como carta jugada.", "rarity": 4, "class": "rogue", "sprite": "Funda de Malabarista"},
   "leather_purse": {"id": "r_leather_purse", "name": "Monedero de Cuero", "description": "Al final de cada turno de combate, ganas 3 de oro.", "rarity": 2, "class": "neutral", "sprite": "Monedero de Cuero"},
   "crucible": {"id": "r_crucible", "name": "Crisol", "description": "Tu primera carta robada en cada combate es dorada. Cuando juegas una carta dorada, la siguiente que robes también lo es.", "rarity": 5, "class": "neutral", "sprite": "Crisol"},
-  "solitaire_crown": {"id": "r_solitaire_crown", "name": "Corona del Solitario", "description": "Tu primera carta de cada turno se lanza una vez más. Si tu mazo tiene 8 cartas o menos, todas.", "rarity": 5, "class": "neutral", "sprite": "Corona del Solitario"}
+  "solitaire_crown": {"id": "r_solitaire_crown", "name": "Corona del Solitario", "description": "Tu primera carta de cada turno se lanza una vez más. Si tu mazo tiene 8 cartas o menos, todas.", "rarity": 5, "class": "neutral", "sprite": "Corona del Solitario"},
+  "philosopher_stone": {"id": "r_philosopher_stone", "name": "Piedra Filosofal", "description": "En la tienda de La Alquimista puedes fusionar todas las veces que quieras (cada fusión se paga).", "rarity": 5, "class": "neutral", "sprite": "Piedra Filosofal"},
+  "ouroboros": {"id": "r_ouroboros", "name": "Uróboros", "description": "Puedes volver a fusionar cartas y reliquias que ya estén fusionadas, sin límite.", "rarity": 5, "class": "neutral", "sprite": "Uróboros"}
  }
 }

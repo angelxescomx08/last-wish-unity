@@ -146,6 +146,28 @@ namespace LastWish.Presentation
             }
         }
 
+        /// <summary>The relic list with fused relics as one box: the first relic's icon, the next ones small in the corner
+        /// over a pink seam.</summary>
+        public static void DrawRelics(Canvas canvas, Art art, IReadOnlyList<RelicSlot> slots, int x, int y, int? hoveredIndex, float t, List<IRect> rects)
+        {
+            var mains = new List<OwnedRelic>(slots.Count);
+            foreach (var s in slots) mains.Add(s.Main);
+            DrawRelics(canvas, art, mains, x, y, hoveredIndex, t, rects);
+            for (var i = 0; i < slots.Count && i < rects.Count; i++)
+            {
+                var slot = slots[i]; if (!slot.Fused) continue;
+                var shown = i == hoveredIndex ? rects[i].Move(0, -2) : rects[i];
+                if (slot.Chroma != slot.Main.Chroma) ChromaFx.DrawBox(canvas, art, shown, slot.Chroma, t, 6);
+                for (var k = 1; k < Math.Min(3, slot.Parts.Count); k++)
+                {
+                    var icon = art.Relic(slot.Parts[k].Definition.Name); if (!icon.Valid) continue;
+                    var r = new IRect(shown.Right - 20 - (k - 1) * 14, shown.Bottom - 20, 18, 18);
+                    canvas.Rect(r.Inflate(1, 1), CardWidget.FusionSeamEdge, 0, 4);
+                    canvas.BlitRect(icon, r, Rgba.White);
+                }
+            }
+        }
+
         public static IRect DrawPile(Canvas canvas, Art art, bool draw, int count, int x, int y, bool hovered = false)
         {
             var rect = new IRect(x, y, PileW, PileH);

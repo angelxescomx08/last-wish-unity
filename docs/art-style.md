@@ -715,7 +715,14 @@ runas, frasco verde y bastón nudoso (lo sostiene la mano lejana, que es parte d
 y una llama fantasma verde. Reposo 24, hablar 12, saludar (llamita en la palma), conjurar 18 (alza el bastón; el destello
 del fotograma 8 es el evento `cast` que la sala usa para lanzar el rayo), negar y pensar (se acaricia la barba). El
 exportador mide los pies con las babuchas y el bajo, no con el bastón. Se enseñó la pose de prueba al usuario antes de la
-hoja. **El Espectro** (12-11-2026, el primer enemigo): `Tools/VfxLab/enemies/wraith.html` +
+hoja. **La Alquimista** (sala de fusiones, 28-11-2026): `Tools/VfxLab/alchemist.html` + `export_alchemist_art.py` →
+`Resources/Game/Alchemist/alchemist*`; turbante verde azulado con gafas de latón y un nudo cuya cola cuelga atrás, trenza
+ciruela, cara en sombra con ojos rosados, abrigo índigo de cuello alto, mandil de cuero con bolsillo, cinturón con hebilla y
+frasco, botas; la manga es un lomo curvo escrito por pose (hombro → codo → mano, con sus anchos y la tela que cuelga bajo el
+antebrazo) y la mano sujeta por el cuello un matraz de brebaje rosa (su acento, el rosa de las reacciones), que se mantiene a
+nivel cuando el matraz se inclina. Mismas seis animaciones que El Brujo; fusionar 18 (dos motas, cian y violeta, caen al
+matraz, lo alza sobre la cabeza y estalla en el fotograma 9, el evento `cast`). Su alambique se dibuja con código
+(`AlchemistAlembic`). Pose de prueba revisada antes de exportar la hoja entera. **El Espectro** (12-11-2026, el primer enemigo): `Tools/VfxLab/enemies/wraith.html` +
 `export_enemy_art.py` → `Resources/Game/Enemies/wraith_sheet|halo.png` y `wraith_sheet.json` (sustituye a la hoja vieja de
 la versión Python). Capucha con la punta doblada hacia atrás, vacío con ojos de ectoplasma, esclavina rasgada, capa que se
 deshace en siete jirones que gotean, llama del alma en el pecho, mangas de campana y garras de hueso; mira al héroe (borde

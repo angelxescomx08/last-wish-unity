@@ -18,7 +18,7 @@ namespace LastWish.Presentation
         {
             [RoomKind.Combat] = "Combate", [RoomKind.Elite] = "Élite", [RoomKind.Boss] = "Jefe", [RoomKind.Treasure] = "Tesoro",
             [RoomKind.Shop] = "Tienda", [RoomKind.Event] = "Evento", [RoomKind.Warlock] = "Brujo", [RoomKind.Gacha] = "Gachapón",
-            [RoomKind.Purge] = "Purga",
+            [RoomKind.Purge] = "Purga", [RoomKind.Fusion] = "Alquimista",
         };
         public static readonly Dictionary<RoomKind, string> Descriptions = new Dictionary<RoomKind, string>
         {
@@ -31,10 +31,11 @@ namespace LastWish.Presentation
             [RoomKind.Warlock] = "El Brujo mejora tus cartas a cambio de oro.",
             [RoomKind.Gacha] = "Paga, gira la manivela y abre una cápsula con una reliquia.",
             [RoomKind.Purge] = "Un altar donde quemar una carta de tu mazo.",
+            [RoomKind.Fusion] = "La Alquimista fusiona dos cartas o dos reliquias en una a cambio de oro.",
         };
         /// <summary>The order of the legend (only the kinds on this floor are listed).</summary>
         public static readonly RoomKind[] LegendOrder =
-            { RoomKind.Combat, RoomKind.Elite, RoomKind.Event, RoomKind.Treasure, RoomKind.Shop, RoomKind.Warlock, RoomKind.Gacha, RoomKind.Purge, RoomKind.Boss };
+            { RoomKind.Combat, RoomKind.Elite, RoomKind.Event, RoomKind.Treasure, RoomKind.Shop, RoomKind.Warlock, RoomKind.Fusion, RoomKind.Gacha, RoomKind.Purge, RoomKind.Boss };
 
         private static readonly Rgba Bg = new Rgba(8, 6, 14), BackLight = new Rgba(24, 14, 40), ReachLight = new Rgba(30, 150, 200),
             BossLight = new Rgba(120, 20, 20), TorchLight = new Rgba(200, 110, 40), MarkerLight = new Rgba(40, 140, 190),
@@ -292,7 +293,7 @@ namespace LastWish.Presentation
             var heart = Art.Icon("heal");
             if (heart.Valid) canvas.BlitRect(heart, RectF.CenteredInt(bar.X - 2, bar.CenterY, heart.W, heart.H), Rgba.White);
             Txt.OutlinedAt(canvas, Fonts.Get(11), run.Hp + "/" + run.MaxHp, Anchor.Center, bar.CenterX, bar.CenterY, Colors.Cream);
-            PixelUi.Button(canvas, Art, relicRect, "Reliquias (" + run.OwnedRelics.Count + ")", icon: "bag", state: PixelUi.StateOf(relicRect, mouse, false), size: 15, t: Game.Time);
+            PixelUi.Button(canvas, Art, relicRect, "Reliquias (" + run.RelicSlots.Count + ")", icon: "bag", state: PixelUi.StateOf(relicRect, mouse, false), size: 15, t: Game.Time);
             PixelUi.Button(canvas, Art, deckRect, "Mazo (" + run.Deck.Count + ")", icon: "deck", state: PixelUi.StateOf(deckRect, mouse, false), size: 15, t: Game.Time);
         }
 
@@ -439,7 +440,7 @@ namespace LastWish.Presentation
         private void Click(float x, float y)
         {
             if (SelectedNode != null) return;
-            if (relicRect.Contains(x, y)) { overlay = new RelicViewer(Game, run.OwnedRelics); Sound.PlayConfirm(); return; }
+            if (relicRect.Contains(x, y)) { overlay = new RelicViewer(Game, run.RelicSlots); Sound.PlayConfirm(); return; }
             if (deckRect.Contains(x, y)) { overlay = new PileViewer(Game, "Tu mazo", run.Deck, CardBonus.ForRun(run)); Sound.PlayCard(); return; }
             EnsurePlan();
             var gm = run.Map; if (gm == null) return;

@@ -272,6 +272,28 @@ def purge():
     return ic.finish()
 
 
+def fusion():
+    """La Alquimista: a round flask of pink brew; two motes (cyan and violet) meet over its mouth in a star."""
+    ic = Icon()
+    bulb = ic.ell(8, 10.6, 4.6, 4.4)
+    neck = ic.rect(6.6, 4.2, 9.4, 7.4)
+    lip = ic.rect(5.8, 3.4, 10.2, 4.4)
+    glass = bulb | neck | lip
+    ic.zone(glass, STEEL, light=0.62 - 0.03 * (ic.x - 4) - 0.02 * (ic.y - 6))
+    inner = ic.ell(8, 10.6, 3.3, 3.1)
+    ic.put(inner, IRON[1])
+    brew = inner & (ic.y > 9.6)
+    ic.zone(brew, PINK, light=0.85 - 0.05 * (ic.y - 10) - 0.03 * np.abs(ic.x - 7.5), amp=0.3)
+    ic.emit(brew, (1.0, 0.32, 0.68), 0.9)
+    ic.put(ic.pixel(6, 9), STEEL[4])
+    for (px_, py_, col, light) in ((3, 2, CYAN[3], (0.25, 0.85, 1.0)), (13, 2, VIOLET[3], (0.6, 0.3, 1.0))):
+        m = ic.pixel(px_, py_)
+        ic.put(m, col); ic.emit(m, light, 1.0)
+    star = ic.pixel(8, 0) | ic.pixel(7, 1) | ic.pixel(9, 1) | ic.pixel(8, 2)
+    ic.put(star, PINK[3]); ic.put(ic.pixel(8, 1), (1.0, 1.0, 1.0)); ic.emit(star, (1.0, 0.62, 0.86), 1.0)
+    return ic.finish()
+
+
 def marker():
     ic = Icon(11, 13)
     gem = ic.poly([(5.5, 0.4), (10.4, 5.2), (5.5, 12.6), (0.6, 5.2)])
@@ -284,10 +306,10 @@ def marker():
 
 
 ICONS = {'Combat': combat, 'Elite': elite, 'Boss': boss, 'Treasure': treasure, 'Shop': shop, 'Event': event,
-         'Warlock': warlock, 'Gacha': gacha, 'Purge': purge, 'Marker': marker}
+         'Warlock': warlock, 'Gacha': gacha, 'Purge': purge, 'Fusion': fusion, 'Marker': marker}
 GLOW = {'Combat': [140, 170, 230], 'Elite': [230, 60, 50], 'Boss': [235, 50, 40], 'Treasure': [235, 190, 90],
         'Shop': [230, 190, 90], 'Event': [170, 100, 255], 'Warlock': [110, 230, 90], 'Gacha': [80, 210, 255],
-        'Purge': [255, 140, 50], 'Marker': [80, 210, 255]}
+        'Purge': [255, 140, 50], 'Fusion': [255, 120, 196], 'Marker': [80, 210, 255]}
 
 
 def build():

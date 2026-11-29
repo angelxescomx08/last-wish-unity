@@ -1,0 +1,745 @@
+<title>La Alquimista</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Source+Sans+3:wght@400;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+  /* Layout: one stage (the sprite at 4x on the dungeon night), the animation picker beside it, the frame strip below. */
+  :root {
+    --bg: #0f0d1a; --panel: #17142a; --line: #2b2648; --fg: #e8e4f8; --muted: #9d97bd;
+    --accent: #ff8ac4; --gold: #d9b26a; --stage: #1c1932; --stage-floor: #120f22;
+    --font-display: "Pixelify Sans", "Silkscreen", ui-monospace, monospace;
+    --font-body: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+    --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+    color-scheme: dark;
+  }
+  html, body { background: var(--bg); color: var(--fg); }
+  body { font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+  .page { max-width: 980px; margin: 0 auto; padding-block: 28px 40px; display: grid; gap: 22px; }
+  header { display: grid; gap: 6px; }
+  h1 { font-family: var(--font-display); font-weight: 700; font-size: clamp(30px, 6vw, 44px); line-height: 1; margin: 0;
+    letter-spacing: 0.02em; text-wrap: balance; }
+  h1 span { color: var(--accent); }
+  .lede { color: var(--muted); max-width: 64ch; margin: 0; }
+  .work { display: grid; grid-template-columns: minmax(0, 384px) minmax(0, 1fr); gap: 22px; align-items: start; }
+  @media (max-width: 720px) { .work { grid-template-columns: minmax(0, 1fr); } }
+  .stage { position: relative; width: 100%; max-width: 384px; aspect-ratio: 1; border: 1px solid var(--line);
+    background: var(--stage); }
+  .stage canvas { width: 100%; height: 100%; display: block; image-rendering: pixelated; }
+  .side { display: grid; gap: 16px; min-width: 0; }
+  .label { font-family: var(--font-display); font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .picker { display: flex; flex-wrap: wrap; gap: 8px; }
+  .picker button, .controls button { font: 600 14px/1 var(--font-body); color: var(--fg); background: var(--panel);
+    border: 1px solid var(--line); padding: 10px 12px; cursor: pointer; }
+  .picker button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); box-shadow: inset 0 -2px 0 var(--accent); }
+  .picker button:hover, .controls button:hover { border-color: var(--muted); }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .controls label { display: inline-flex; gap: 6px; align-items: center; color: var(--muted); font-size: 14px; }
+  .readout { font-family: var(--font-mono); font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .readout b { color: var(--fg); font-weight: 500; }
+  .note { border-left: 2px solid var(--gold); padding: 2px 0 2px 12px; color: var(--muted); font-size: 14px; margin: 0; }
+  .note strong { color: var(--fg); font-weight: 600; }
+  .strip-wrap { display: grid; gap: 8px; }
+  .strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; }
+  .strip figure { margin: 0; display: grid; gap: 4px; flex: 0 0 auto; }
+  .strip canvas { width: 192px; height: 192px; image-rendering: pixelated; background: var(--stage); border: 1px solid var(--line); cursor: pointer; display: block; }
+  .strip figure[data-on="true"] canvas { border-color: var(--accent); }
+  .strip figcaption { font-family: var(--font-mono); font-size: 12px; color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
+  .strip figcaption .ev { color: var(--gold); }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+
+<div class="page">
+  <header>
+    <h1>La <span>Alquimista</span></h1>
+    <p class="lede">La Alquimista, que fusiona dos cartas o dos reliquias en una a cambio de oro, dibujada con código como los héroes: el turbante verde azulado con sus gafas de latón y el nudo cuya cola cuelga atrás, la trenza ciruela que se mece, la cara en sombra con ojos rosados, el cuello alto del abrigo índigo, el mandil de cuero con su bolsillo, el cinturón con la hebilla y el frasco, las botas, la manga que se dobla en el codo y la mano que sujeta el matraz por el cuello, con su brebaje rosa que brilla, son una sola silueta con un único contorno. Celdas de 96 px, mira hacia el mostrador. Cada fotograma es una pose completa; la manga y la trenza tienen su forma escrita en cada uno; todas las animaciones empiezan y terminan en el primer fotograma del reposo.</p>
+  </header>
+  <div class="work">
+    <div class="stage"><canvas id="stage" width="384" height="384" aria-label="La Alquimista"></canvas></div>
+    <div class="side">
+      <div class="label">Animación</div>
+      <div class="picker" id="picker" role="group" aria-label="Animación"></div>
+      <div class="controls">
+        <button id="play" type="button">Pausa</button>
+        <button id="prev" type="button" aria-label="Fotograma anterior">◀</button>
+        <button id="next" type="button" aria-label="Fotograma siguiente">▶</button>
+        <label><input id="halo" type="checkbox" checked> Halo de luz</label>
+      </div>
+      <div class="readout" id="readout"></div>
+      <p class="note" id="note"></p>
+    </div>
+  </div>
+  <div class="strip-wrap">
+    <div class="label">Fotogramas a tamaño de juego</div>
+    <div class="strip" id="strip"></div>
+  </div>
+</div>
+
+<script id="alchemist-art">
+/* La Alquimista, who fuses two cards or two relics into one for gold, drawn by code (docs/art-style.md section 3.1: the
+   mandatory method for characters). Every frame computes the WHOLE figure as one silhouette: the teal head wrap with its
+   brass goggles and the knot whose tail hangs behind, the plum braid, the shadowed face with pink eyes, the high collar of
+   the indigo coat, the leather apron and its pocket, the belt with its buckle and a vial, the boots, the sleeve that bends
+   at the elbow and the hand that holds the round flask by its neck, with the pink brew glowing inside, are zones of the
+   same label map, with one outline around everything. Nothing is drawn as a separate piece on top and nothing is rotated
+   between frames: every frame has its own complete pose, and the sleeve is written per frame as a curved spine with its
+   widths and the cloth that drags under it (user rule 2026-11-12), the braid as its own curve. Two layers per frame: paint
+   (readable alone) and emissive light (only the brew, its vapour, the vial and the eyes). 96x96 cells, soles on row 93,
+   facing right (towards the counter). Animations: idle (breathing, the brew swirls and steams, the braid sways, a blink),
+   talk (the flask bobs with her words, the head nods), greet (she raises the flask, a puff of pink vapour), cast (the
+   fusion: two motes of light fall into the flask, she lifts it high and it bursts), no (eyes closed, she shakes her
+   head) and ponder (now and then she swirls the flask and looks into it; a bubble pops). Every animation starts and ends
+   on the idle's first frame, so the room can switch between them without a jump. */
+(function (root) {
+  'use strict';
+  const CELL = 96, N = CELL * CELL, GROUND = 93, ROOT_X = 46, FPS = 12, LOOP = 24;
+  const H_HIP = 24, D_TOP = 66;
+  const ANIMATIONS = [['idle', 24, true], ['talk', 12, true], ['greet', 14, false], ['cast', 18, false], ['no', 14, false], ['ponder', 24, false]];
+  const CAST_FRAME = 9;
+
+  // ---------------------------------------------------------------------------------------------- palette
+  const hex = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+  const K = {};
+  for (const [k, v] of Object.entries({
+    ink: '#07050c', body0: '#0c0814', rimc: '#58dcff', rimv: '#3a2163', cyan1: '#137ea3', void1: '#05030a', white: '#ffffff',
+    bounce: '#3a1830', glass0: '#121a2c'
+  })) K[k] = hex(v);
+  const ramp = a => a.map(hex);
+  const RAMP = {
+    coat: ramp(['#0e0c1e', '#18152f', '#241f45', '#332b5e', '#463c7c']),
+    apron: ramp(['#1a0e0c', '#2c1813', '#41241a', '#5a3424', '#784833']),
+    wrap: ramp(['#0a1719', '#12272a', '#1c3b3d', '#295452', '#3a7068']),
+    hair: ramp(['#1a0a16', '#2c1126', '#421a38', '#5c264c', '#7a3462']),
+    skin: ramp(['#1e141e', '#35242e', '#503840', '#6e5256', '#8e6e6c']),
+    boot: ramp(['#120c10', '#21151a', '#352429', '#4f383b']),
+    strap: ramp(['#1e120c', '#33201a', '#4c3326']),
+    glass: ramp(['#26324a', '#4a5a7a', '#7d8fb0', '#b8c8e0', '#eef6ff']),
+    brew: ramp(['#3a0e2a', '#7a1f55', '#c8408a', '#ff8ac4', '#ffe0f0'])
+  };
+  const GOLD = ramp(['#5e4626', '#8a6a3a', '#d9b26a', '#f4dc9c']);
+  const LIGHT = { cyan: [0.25, 0.85, 1.0], white: [1, 1, 1], pink: [1.0, 0.32, 0.68], rose: [1.0, 0.62, 0.86], violet: [0.6, 0.3, 1.0] };
+
+  // ---------------------------------------------------------------------------------------------- tiny raster kit
+  const BAY = [[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]];
+  const B = new Float32Array(N);
+  for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) B[y * CELL + x] = (BAY[y % 4][x % 4] + 0.5) / 16;
+  const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
+  const smooth = (e0, e1, d) => clamp01((d - e0) / (e1 - e0));
+  const frac = v => v - Math.floor(v);
+
+  class Cv { constructor() { this.px = new Float32Array(N * 4); } }
+  const val = (a, i) => typeof a === 'number' ? a : typeof a === 'function' ? a(i) : a[i];
+  function put(c, m, col, a = 1) {
+    for (let i = 0; i < N; i++) {
+      if (!m[i]) continue;
+      if (B[i] < val(a, i)) { const o = i * 4; c.px[o] = col[0]; c.px[o + 1] = col[1]; c.px[o + 2] = col[2]; c.px[o + 3] = 1; }
+    }
+  }
+  function add(g, m, light, a = 1) {
+    for (let i = 0; i < N; i++) {
+      if (!m[i]) continue;
+      const al = val(a, i), o = i * 4;
+      g.px[o] += light[0] * al; g.px[o + 1] += light[1] * al; g.px[o + 2] += light[2] * al; g.px[o + 3] = 1;
+    }
+  }
+  const idx = (x, y) => { x = Math.floor(x); y = Math.floor(y); return x < 0 || y < 0 || x >= CELL || y >= CELL ? -1 : y * CELL + x; };
+  const inside = (x, y) => x >= 1 && y >= 1 && x < CELL - 1 && y < CELL - 1;
+  function putPx(c, x, y, col, a = 1) {
+    const i = idx(x, y); if (i < 0 || B[i] >= a || !inside(x, y)) return;
+    const o = i * 4; c.px[o] = col[0]; c.px[o + 1] = col[1]; c.px[o + 2] = col[2]; c.px[o + 3] = 1;
+  }
+  function addPx(g, x, y, light, a = 1) {
+    const i = idx(x, y); if (i < 0 || !inside(x, y)) return;
+    const o = i * 4; g.px[o] += light[0] * a; g.px[o + 1] += light[1] * a; g.px[o + 2] += light[2] * a; g.px[o + 3] = 1;
+  }
+  const mask = fn => { const m = new Uint8Array(N); for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) { const i = y * CELL + x; if (fn(x + 0.5, y + 0.5, i, x, y)) m[i] = 1; } return m; };
+  const at = (m, x, y) => x >= 0 && y >= 0 && x < CELL && y < CELL ? m[y * CELL + x] : 0;
+  function dilate(m, diag = false) {
+    const o = new Uint8Array(N);
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
+      const i = y * CELL + x;
+      o[i] = m[i] || at(m, x - 1, y) || at(m, x + 1, y) || at(m, x, y - 1) || at(m, x, y + 1) ||
+        (diag && (at(m, x - 1, y - 1) || at(m, x + 1, y - 1) || at(m, x - 1, y + 1) || at(m, x + 1, y + 1))) ? 1 : 0;
+    }
+    return o;
+  }
+  const outline = m => { const d = dilate(m); for (let i = 0; i < N; i++) d[i] = d[i] && !m[i] ? 1 : 0; return d; };
+  const nb = (m, dx, dy) => { const o = new Uint8Array(N); for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) o[y * CELL + x] = at(m, x + dx, y + dy); return o; };
+  const and = (...ms) => { const o = new Uint8Array(N); for (let i = 0; i < N; i++) { let v = 1; for (const m of ms) if (!m[i]) { v = 0; break; } o[i] = v; } return o; };
+  const or = (...ms) => { const o = new Uint8Array(N); for (let i = 0; i < N; i++) { for (const m of ms) if (m[i]) { o[i] = 1; break; } } return o; };
+  const not = m => { const o = new Uint8Array(N); for (let i = 0; i < N; i++) o[i] = m[i] ? 0 : 1; return o; };
+  function rng(seed) { let s = seed >>> 0 || 1; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  const uni = (r, a, b) => a + (b - a) * r();
+  function toneIdx(i, light, n, amp) { return Math.max(0, Math.min(n - 1, Math.floor(light * (n - 1) + 0.5 + (B[i] - 0.5) * amp))); }
+  function paintZone(c, m, rp, light, amp = 0.55) {
+    for (let i = 0; i < N; i++) {
+      if (!m[i]) continue;
+      const col = rp[toneIdx(i, val(light, i), rp.length, amp)], o = i * 4;
+      c.px[o] = col[0]; c.px[o + 1] = col[1]; c.px[o + 2] = col[2]; c.px[o + 3] = 1;
+    }
+  }
+  function bezier(P, t) {
+    const u = 1 - t;
+    return [u * u * u * P[0][0] + 3 * u * u * t * P[1][0] + 3 * u * t * t * P[2][0] + t * t * t * P[3][0],
+      u * u * u * P[0][1] + 3 * u * u * t * P[1][1] + 3 * u * t * t * P[2][1] + t * t * t * P[3][1]];
+  }
+
+  // ---------------------------------------------------------------------------------------------- labels
+  const L_ = {}; ['EMPTY', 'BRAID', 'TIE', 'BOOT_B', 'BOOT_F', 'COAT', 'BELT', 'BUCKLE', 'APRON', 'POCKET', 'VIAL', 'COLLAR', 'HAIR',
+    'WRAP', 'KNOT', 'STRAP', 'LENS', 'FACE', 'SLEEVE', 'CUFF', 'HAND', 'FLASK', 'NECK'].forEach((k, i) => { L_[k] = i; });
+
+  // ---------------------------------------------------------------------------------------------- the pose
+  // hand/elbow: [u, d] in body coordinates (u from the body's centre line at height d). The sleeve is a curve from the
+  // shoulder through the elbow to the hand with its widths (ws shoulder, we elbow, wc cuff) and the cloth that drags under
+  // the forearm (drag), all written per pose. tilt: the flask's angle (its brew stays level), swirl: how much the brew
+  // moves, glow/flare: the brew's light. braid: how far the braid swings back. hs turns the head, gaze moves the eyes.
+  const IDLE = { x: 0, y: 0, sink: 1, lean: 2.4, nod: 1.0, ff: 5.6, bf: -3.4, phase: 0, wind: 1,
+    hand: [9.2, 30.6], elbow: [1.6, 31.2], ws: 2.7, we: 2.4, wc: 3.0, drag: 1.0,
+    tilt: 0, swirl: 0.5, glow: 1, flare: 0, braid: 0,
+    hs: 0, eyes: 1, blink: 0, gaze: [0, 0] };
+
+  function geometry(p) {
+    const gx = ROOT_X + p.x, base = GROUND + p.y, hip = H_HIP - p.sink;
+    const cxAt = dd => gx + p.lean * Math.pow(clamp01((dd - H_HIP) / (D_TOP - H_HIP)), 1.15) + p.nod * clamp01((dd - 44) / (D_TOP - 44)) +
+      (p.hs || 0) * clamp01((dd - 44) / 5);
+    const yAt = dd => base - (dd >= H_HIP ? hip + (dd - H_HIP) : dd * hip / H_HIP);
+    return { gx, base, hip, cxAt, yAt };
+  }
+
+  /** The flask held by its neck at the hand: neck axis, bulb centre and radius. */
+  function flaskOf(p, H) {
+    const ax = Math.sin(p.tilt), ay = Math.cos(p.tilt);
+    return { ax, ay, top: [H[0] - ax * 3.8, H[1] - ay * 3.8], bulb: [H[0] + ax * 7.2, H[1] + ay * 7.2], r: 4.5, neckEnd: 3.4 };
+  }
+
+  /** The whole figure of a pose as ONE label map. */
+  function figure(p) {
+    const lab = new Int8Array(N), D = new Float32Array(N), U = new Float32Array(N), T = new Float32Array(N);
+    const { gx, base, hip, cxAt, yAt } = geometry(p), ph = p.phase, wind = p.wind;
+    const hc = 51.8, hr = 8.1, fcx = cxAt(51) + 3.2;
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
+      const i = y * CELL + x, px = x + 0.5, py = y + 0.5, hl = base - py;
+      const d = hl >= hip ? H_HIP + (hl - hip) : hl * H_HIP / Math.max(hip, 1);
+      const u = px - cxAt(d);
+      D[i] = d; U[i] = u;
+      if (hl <= 0) continue;
+      let L = 0;
+      // boots under the coat's hem
+      for (const [foot, lb] of [[p.bf, L_.BOOT_B], [p.ff, L_.BOOT_F]]) {
+        const v = px - (ROOT_X + foot);
+        if (hl < 4.6 && v >= -2.4 && v <= (hl < 2.0 ? 3.9 : 2.6)) L = lb;
+      }
+      // the long coat, one profile per row, flaring to the hem (the hem waves a little)
+      if (d >= 3.6 && d < 42) {
+        const ks = Math.pow(smooth(41, 3, d), 1.1);
+        const fe = 5.4 + 3.4 * ks, be = 6.0 + 5.4 * ks + wind * 0.8 * Math.sin(ph * 2 + d * 0.3) * ks;
+        const hemT = 3.8 + 1.0 * Math.abs(frac(u / 3.4 + 0.2 * Math.sin(ph)) - 0.5) * 2;
+        if (u <= fe && u >= -be && d >= hemT) {
+          L = d >= 21.6 && d < 23.4 ? (u > 2.2 && u < 4.6 ? L_.BUCKLE : L_.BELT) : L_.COAT;
+          // the leather apron over the front: a skirt under the belt, a bib over it, a pocket
+          const apronHem = 6.8 + 0.7 * Math.sin(u * 0.8 + ph);
+          if (L === L_.COAT && d < 21.6 && d >= apronHem && u >= -0.8 && u <= fe - 0.4) L = d >= 11.6 && d < 16.4 && u > 1.2 && u < 4.8 ? L_.POCKET : L_.APRON;
+          if (L === L_.COAT && d >= 23.4 && d < 36.6 && u >= 0.9 && u <= fe - 0.9 - 0.05 * (d - 23.4)) L = L_.APRON;
+        }
+      }
+      // the coat's high collar
+      if (d >= 38.4 && d < 44.4 && u <= 5.2 && u >= -(5.6 + 0.12 * (d - 38.4))) L = L_.COLLAR;
+      // the head (hair by default), the face in front, the wrap over the top
+      const hu = u - 0.6, hd = d - hc;
+      if (hu * hu + hd * hd <= hr * hr) L = L_.HAIR;
+      if (d >= 53.2 && (u - 0.2) ** 2 + (d - hc - 0.6) ** 2 <= (hr + 0.8) ** 2) L = L_.WRAP;
+      if (((u + 6.0) / 2.7) ** 2 + ((d - 58.4) / 2.3) ** 2 <= 1) L = L_.KNOT;
+      lab[i] = L;
+    }
+    // the wrap's tail: hangs from the knot behind the head, swaying
+    const tail = [[-6.4, 57.4], [-8.4, 55.6], [-9.6 - 0.6 * p.braid + 0.5 * Math.sin(ph + 0.4) * wind, 52.0], [-9.2 - 1.0 * p.braid + 0.7 * Math.sin(ph + 1.2) * wind, 48.6]]
+      .map(([u, d]) => [cxAt(d) + u, yAt(d)]);
+    const tailPts = []; for (let k = 0; k <= 24; k++) { const t = k / 24; tailPts.push([...bezier(tail, t), 1.6 - 0.5 * t]); }
+    // the braid: from the back of the head down to the waist, plaited (its width pulses), a gold tie and a tuft at the end
+    const braid = [[-5.4, 49.6], [-8.0, 44.4], [-8.8 - 1.2 * p.braid + 0.5 * Math.sin(ph) * wind, 36.0], [-7.6 - 2.0 * p.braid + 0.9 * Math.sin(ph + 0.8) * wind, 28.0]]
+      .map(([u, d]) => [cxAt(Math.max(d, 44)) + u, yAt(d)]);
+    const braidPts = []; for (let k = 0; k <= 40; k++) { const t = k / 40; braidPts.push([...bezier(braid, t), 1.9 - 0.55 * t + 0.35 * Math.abs(Math.sin(t * Math.PI * 9)), t]); }
+    const end = braidPts[braidPts.length - 1];
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
+      const i = y * CELL + x, px = x + 0.5, py = y + 0.5;
+      if (lab[i] && lab[i] !== L_.COAT) continue;              // behind the head and collar, over the coat's back
+      if (lab[i] === L_.COAT && U[i] > -5.6) continue;
+      let hit = 0;
+      for (const [qx, qy, r] of braidPts) if ((px - qx) ** 2 + (py - qy) ** 2 <= r * r) { hit = L_.BRAID; break; }
+      if (!hit && !lab[i]) for (const [qx, qy, r] of tailPts) if ((px - qx) ** 2 + (py - qy) ** 2 <= r * r) { hit = L_.KNOT; break; }
+      if ((px - end[0]) ** 2 + (py - end[1] + 0.6) ** 2 <= 1.4 * 1.4) hit = L_.TIE;
+      if (!hit && (px - end[0] - 0.3) ** 2 + (py - end[1] - 2.0) ** 2 <= 1.3 * 1.3 && !lab[i]) hit = L_.BRAID;
+      if (hit) lab[i] = hit;
+    }
+    // face: the shadow under the wrap's front (the bangs stay hair over it)
+    for (let i = 0; i < N; i++) {
+      const x = i % CELL, px = x + 0.5;
+      if (lab[i] === L_.HAIR && D[i] < 52.9 && ((px - fcx) / 3.9) ** 2 + ((D[i] - 50.4) / 3.9) ** 2 <= 1) lab[i] = L_.FACE;
+    }
+    // the goggles: a leather strap round the wrap, two brass-rimmed lenses at the front (the far one sticks out)
+    const lens = [[fcx + 0.2, yAt(55.6)], [fcx + 3.9, yAt(55.9)]];
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
+      const i = y * CELL + x, px = x + 0.5, py = y + 0.5;
+      if (lab[i] === L_.WRAP && D[i] > 54.7 && D[i] < 56.5 && U[i] > -4.2) lab[i] = L_.STRAP;
+      for (const [lx, ly] of lens) if ((px - lx) ** 2 + (py - ly) ** 2 <= 1.85 * 1.85 && (lab[i] === L_.WRAP || lab[i] === L_.STRAP || lab[i] === L_.HAIR || (lab[i] === 0 && px > fcx))) lab[i] = L_.LENS;
+    }
+    // the vial on the belt at her back hip
+    const Vc = [cxAt(19) - 4.8, yAt(18.8)];
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
+      const i = y * CELL + x, dx = x + 0.5 - Vc[0], dy = y + 0.5 - Vc[1];
+      if (((dx / 1.6) ** 2 + (dy / 2.1) ** 2 <= 1) || (Math.abs(dx) <= 0.6 && dy < -1.4 && dy > -3.8)) if (lab[i] === L_.COAT || lab[i] === L_.BELT) lab[i] = L_.VIAL;
+    }
+    // ---- the arm: a curved spine from the shoulder through the elbow to the hand, with its widths and the cloth that
+    // drags under the forearm (one sleeve shape per pose, never a bar swinging round the shoulder)
+    const S = [cxAt(40.6) - 1.0, yAt(40.6)];
+    const E = [cxAt(p.elbow[1]) + p.elbow[0], yAt(p.elbow[1])];
+    const H = [cxAt(p.hand[1]) + p.hand[0], yAt(p.hand[1])];
+    const C = [2 * E[0] - (S[0] + H[0]) / 2, 2 * E[1] - (S[1] + H[1]) / 2];
+    const spine = [];
+    for (let k = 0; k <= 36; k++) {
+      const t = k / 36 * 0.93, v = 1 - t;
+      const q = [v * v * S[0] + 2 * v * t * C[0] + t * t * H[0], v * v * S[1] + 2 * v * t * C[1] + t * t * H[1]];
+      const w = t < 0.5 ? p.ws + (p.we - p.ws) * (t / 0.5) : p.we + (p.wc - p.we) * ((t - 0.5) / 0.5);
+      spine.push([q[0], q[1], w, t]);
+      const sag = p.drag * smooth(0.45, 0.95, t);
+      if (sag > 0.05) spine.push([q[0] - 0.3 * sag, q[1] + 1.2 * sag, w * 0.72, t]);
+    }
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
+      const i = y * CELL + x, px = x + 0.5, py = y + 0.5;
+      let best = -1;
+      for (const [qx, qy, r, t] of spine) if ((px - qx) ** 2 + (py - qy) ** 2 <= r * r) best = Math.max(best, t);
+      if (best < 0) continue;
+      if (lab[i] === L_.FACE || lab[i] === L_.LENS) continue;   // the face stays in front of a raised sleeve
+      lab[i] = best > 0.8 ? L_.CUFF : L_.SLEEVE; T[i] = best;
+    }
+    // ---- the flask, held in front of everything by its neck; the brew stays level when it tilts
+    const F = flaskOf(p, H);
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
+      const i = y * CELL + x, px = x + 0.5, py = y + 0.5;
+      const vx = px - F.top[0], vy = py - F.top[1], along = vx * F.ax + vy * F.ay, side = vx * F.ay - vy * F.ax;
+      if (along >= 0 && along <= 3.8 + F.neckEnd + 1.2 && Math.abs(side) <= (along < 0.9 ? 1.6 : 1.1)) lab[i] = L_.NECK;
+      if ((px - F.bulb[0]) ** 2 + (py - F.bulb[1]) ** 2 <= F.r * F.r) lab[i] = L_.FLASK;
+    }
+    // the hand closes round the neck: a mitten over it, the thumb on top
+    const px0 = -F.ay, py0 = F.ax;   // across the neck
+    for (let y = 0; y < CELL; y++) for (let x = 0; x < CELL; x++) {
+      const i = y * CELL + x, px = x + 0.5, py = y + 0.5;
+      const a = (px - H[0]) ** 2 + (py - H[1]) ** 2;
+      const b = (px - (H[0] + F.ax * 1.2)) ** 2 + (py - (H[1] + F.ay * 1.2)) ** 2;
+      const th = (px - (H[0] - px0 * 1.7 - F.ax * 0.8)) ** 2 + (py - (H[1] - py0 * 1.7 - F.ay * 0.8)) ** 2;
+      if (a <= 1.9 * 1.9 || b <= 1.5 * 1.5 || th <= 0.95 * 0.95) lab[i] = L_.HAND;
+    }
+    // one figure: anything not 4-connected to the middle of the coat is dropped
+    const reach = new Uint8Array(N), stack = [];
+    const seed = idx(cxAt(28), yAt(28));
+    if (seed >= 0 && lab[seed]) { reach[seed] = 1; stack.push(seed); }
+    else for (let i = 0; i < N; i++) if (lab[i] === L_.COAT) { reach[i] = 1; stack.push(i); }
+    while (stack.length) {
+      const i = stack.pop(), x = i % CELL, y = (i / CELL) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const j = idx(x + dx, y + dy); if (j >= 0 && !reach[j] && lab[j]) { reach[j] = 1; stack.push(j); }
+      }
+    }
+    let lost = 0;
+    for (let i = 0; i < N; i++) if (!reach[i]) { if (lab[i]) lost++; lab[i] = 0; }
+    return {
+      lost, p, lab, D, U, T, gx, base, hand: H, elbow: E, shoulder: S, cxAt, yAt, flask: F, vial: Vc, lens, tie: end,
+      eyes: [[fcx - 0.6 + p.gaze[0], yAt(51.0) + p.gaze[1]], [fcx + 2.6 + p.gaze[0], yAt(51.0) + p.gaze[1]]],
+      mouth: [fcx + 3.2, yAt(48.4)], fcx
+    };
+  }
+
+  // ---------------------------------------------------------------------------------------------- painting
+  function paint(c, g, F, t) {
+    const { p, lab, D, U, T } = F;
+    const is = (...ls) => { const s = new Set(ls); const m = new Uint8Array(N); for (let i = 0; i < N; i++) if (s.has(lab[i])) m[i] = 1; return m; };
+    const m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = lab[i] ? 1 : 0;
+    put(c, outline(m), K.ink);
+    const light = new Float32Array(N);
+    for (let i = 0; i < N; i++) light[i] = 0.62 - 0.03 * U[i] - 0.005 * (D_TOP - D[i]) + 0.06 * Math.cos(U[i] * 1.1 + D[i] * 0.17 + 0.4 * Math.sin(p.phase));
+    const up = mm => nb(mm, 0, -1), down = mm => nb(mm, 0, 1), left = mm => nb(mm, -1, 0), right = mm => nb(mm, 1, 0);
+    const fk = p.glow + p.flare, fl = F.flask;
+    const near = (i, q, r) => { const x = i % CELL + 0.5, y = ((i / CELL) | 0) + 0.5; return Math.hypot(x - q[0], y - q[1]) / r; };
+    // boots, toes rounded and a dark sole
+    for (const lb of [L_.BOOT_B, L_.BOOT_F]) {
+      const sm = is(lb);
+      paintZone(c, sm, RAMP.boot, i => 0.62 - (lb === L_.BOOT_B ? 0.25 : 0) - 0.04 * U[i]);
+      put(c, and(sm, not(down(sm))), RAMP.boot[0]);
+    }
+    put(c, and(is(L_.BOOT_B), dilate(is(L_.BOOT_F))), K.ink);
+    // the coat: indigo cloth lit from the upper left with long folds; a darker band at the hem
+    const coat = is(L_.COAT), collar = is(L_.COLLAR);
+    paintZone(c, coat, RAMP.coat, i => light[i] + (Math.abs(Math.sin(U[i] * 0.75 + 0.5)) < 0.22 ? 0.1 : 0) - (Math.abs(Math.sin(U[i] * 0.75 + 2.1)) < 0.2 ? 0.1 : 0));
+    put(c, and(coat, mask((x, y, i) => D[i] < 6.6)), RAMP.coat[1], 0.7);
+    put(c, and(coat, not(down(coat)), not(down(is(L_.BOOT_B, L_.BOOT_F)))), RAMP.coat[0]);
+    paintZone(c, collar, RAMP.coat, i => light[i] + 0.16, 0.45);
+    put(c, and(collar, not(down(collar))), RAMP.coat[0]);
+    put(c, and(collar, mask((x, y, i) => U[i] > 3.6)), RAMP.coat[4], 0.6);
+    // the belt and its buckle, the vial of pink brew
+    const belt = is(L_.BELT), buckle = is(L_.BUCKLE);
+    paintZone(c, belt, RAMP.strap, i => 0.6 - 0.03 * U[i], 0.3);
+    paintZone(c, buckle, GOLD, i => 0.7 - 0.06 * U[i], 0.3);
+    put(c, and(buckle, mask((x, y, i) => Math.abs(D[i] - 22.5) < 0.5 && U[i] > 2.9 && U[i] < 3.9)), RAMP.strap[0]);
+    const vial = is(L_.VIAL);
+    put(c, vial, RAMP.glass[1]);
+    const vbrew = and(vial, mask((x, y) => y > F.vial[1] - 0.8));
+    paintZone(c, vbrew, RAMP.brew, i => 0.55 + 0.2 * Math.sin(t * 2 * Math.PI * 2), 0.5);
+    put(c, and(vial, mask((x, y) => Math.abs(x - (F.vial[0] - 0.7)) < 0.5 && Math.abs(y - (F.vial[1] - 0.6)) < 0.5)), K.white);
+    add(g, vbrew, LIGHT.pink, 0.3);
+    // the apron: dark leather, stitched edges, a pocket with its flap
+    const apron = is(L_.APRON), pocket = is(L_.POCKET);
+    paintZone(c, apron, RAMP.apron, i => light[i] + 0.06, 0.6);
+    put(c, and(apron, or(not(left(or(apron, pocket, belt, buckle))), not(down(or(apron, pocket))))), RAMP.apron[0]);
+    put(c, and(apron, mask((x, y, i, X, Y) => (X + Y) % 3 === 0 && (D[i] < 8.2 || U[i] < 0.2))), RAMP.apron[3], 0.8);
+    paintZone(c, pocket, RAMP.apron, i => light[i] - 0.08, 0.4);
+    put(c, and(pocket, mask((x, y, i) => D[i] > 15.4)), RAMP.apron[4]);
+    put(c, and(pocket, not(down(pocket))), RAMP.apron[0]);
+    // the braid: plum strands, darker in the crossings, the gold tie
+    const braid = is(L_.BRAID), tie = is(L_.TIE);
+    paintZone(c, braid, RAMP.hair, i => 0.55 - 0.03 * U[i] + 0.22 * Math.sin((((i / CELL) | 0) + (i % CELL) * 0.6) * 1.1), 0.5);
+    paintZone(c, tie, GOLD, 0.62, 0.3);
+    // the head: hair (bangs over the face), the teal wrap with folds, the knot and its tail
+    const hair = is(L_.HAIR), wrap = is(L_.WRAP), knot = is(L_.KNOT), strap = is(L_.STRAP), lens = is(L_.LENS), face = is(L_.FACE);
+    paintZone(c, hair, RAMP.hair, i => light[i] + 0.05 - 0.03 * Math.max(0, 50 - D[i]), 0.5);
+    put(c, and(hair, mask((x, y, i) => Math.abs(Math.sin(U[i] * 1.6 + D[i] * 0.4)) < 0.2)), RAMP.hair[1], 0.8);
+    paintZone(c, wrap, RAMP.wrap, i => light[i] + 0.16 + 0.05 * Math.sin(D[i] * 1.3 - U[i] * 0.7), 0.6);
+    put(c, and(wrap, mask((x, y, i) => Math.abs(Math.sin(D[i] * 1.25 - U[i] * 0.55 + 0.4)) < 0.17)), RAMP.wrap[1]);
+    put(c, and(wrap, not(up(or(wrap, knot, lens)))), RAMP.wrap[4], 0.8);
+    paintZone(c, knot, RAMP.wrap, i => light[i] + 0.02, 0.6);
+    put(c, and(knot, mask((x, y, i) => Math.abs(Math.sin((x + y) * 0.7)) < 0.2)), RAMP.wrap[1], 0.8);
+    paintZone(c, strap, RAMP.strap, 0.55, 0.3);
+    // goggles: brass rims, dark glass with a glint (and the brew's pink caught in it)
+    const rim = and(lens, not(and(up(lens), down(lens), left(lens), right(lens))));
+    paintZone(c, rim, GOLD, i => 0.75 - 0.05 * U[i], 0.4);
+    const glassIn = and(lens, not(rim));
+    put(c, glassIn, K.glass0);
+    for (const [lx, ly] of F.lens) { putPx(c, lx - 0.6, ly - 0.6, RAMP.glass[3]); putPx(c, lx + 0.6, ly + 0.5, RAMP.brew[2], 0.8 * Math.min(1, fk)); }
+    // face: the shadow under the wrap; the brew lights her chin pink
+    put(c, face, K.body0);
+    put(c, and(face, mask((x, y, i) => D[i] > 52.0)), K.void1);
+    put(c, and(face, mask((x, y, i) => D[i] < 48.4)), K.bounce, i => 0.4 + 0.4 * Math.min(1.5, fk) * (1 - near(i, fl.bulb, 26)));
+    // the sleeve: indigo, lit along its top; the rolled cuff a step lighter; the hand
+    const sl = is(L_.SLEEVE), cuff = is(L_.CUFF), hand = is(L_.HAND), arm = or(sl, cuff, hand);
+    paintZone(c, sl, RAMP.coat, i => 0.78 - 0.2 * T[i] + 0.05 * Math.cos(T[i] * 9) - 0.015 * U[i]);
+    put(c, and(sl, not(up(arm))), RAMP.coat[4]);
+    put(c, and(sl, not(down(arm))), RAMP.coat[0], 0.8);
+    paintZone(c, cuff, RAMP.coat, i => 0.92 - 0.02 * U[i], 0.5); put(c, and(cuff, not(up(arm))), RAMP.coat[4]);
+    put(c, and(cuff, nb(sl, -1, 0)), RAMP.coat[1]);
+    const bodyM = is(L_.COAT, L_.APRON, L_.POCKET, L_.BELT, L_.BUCKLE, L_.COLLAR, L_.HAIR);
+    put(c, and(bodyM, or(up(sl), left(sl), right(sl), down(sl))), K.ink);
+    paintZone(c, hand, RAMP.skin, i => 0.72 - 0.12 * (((i / CELL) | 0) + 0.5 - F.hand[1]) - 0.03 * (i % CELL + 0.5 - F.hand[0]));
+    put(c, and(hand, not(up(hand))), RAMP.skin[4]);
+    // the flask: pale glass edges, dark inside above the brew, the pink brew (level), bubbles, a glint
+    const flask = is(L_.FLASK), neck = is(L_.NECK);
+    const ph = p.phase, level = fl.bulb[1] - 0.1 * fl.r + 0.5 * Math.sin(ph * 2) * p.swirl;
+    const surface = x => level + p.swirl * 0.7 * Math.sin(x * 0.9 + ph * 3) - Math.max(0, p.tilt) * 0.0;
+    const inFlask = and(flask, mask((x, y) => (x - fl.bulb[0]) ** 2 + (y - fl.bulb[1]) ** 2 <= (fl.r - 0.95) ** 2));
+    const edge = and(flask, not(inFlask));
+    paintZone(c, edge, RAMP.glass, i => 0.7 - 0.12 * ((i % CELL + 0.5 - fl.bulb[0]) + (((i / CELL) | 0) + 0.5 - fl.bulb[1])) / fl.r, 0.4);
+    const brew = and(inFlask, mask((x, y) => y > surface(x)));
+    put(c, and(inFlask, not(brew)), K.glass0);
+    paintZone(c, brew, RAMP.brew, i => clamp01(0.82 - 0.42 * near(i, [fl.bulb[0] - 0.6, fl.bulb[1] + 1.2], fl.r) + 0.14 * p.flare), 0.5);
+    put(c, and(brew, not(up(brew))), RAMP.brew[3], 0.9);
+    add(g, brew, LIGHT.pink, i => (0.26 + 0.18 * p.flare) * clamp01(1.2 - 0.7 * near(i, [fl.bulb[0], fl.bulb[1] + 1.2], fl.r)) * Math.min(1.3, fk));
+    const bub = rng(57);
+    for (let k = 0; k < 3; k++) {
+      const ph0 = bub(), u0 = frac(t * 2 + ph0), bx = fl.bulb[0] + uni(bub, -2, 2), by = fl.bulb[1] + 2.5 - u0 * 5;
+      if (by > surface(bx) + 0.5) { putPx(c, bx, by, RAMP.brew[4], 0.9); addPx(g, bx, by, LIGHT.rose, 0.4); }
+    }
+    paintZone(c, neck, RAMP.glass, i => 0.66 - 0.06 * (i % CELL + 0.5 - fl.top[0]), 0.4);
+    put(c, and(neck, mask((x, y) => Math.hypot(x - fl.top[0], y - fl.top[1]) < 1.4)), RAMP.glass[4]);
+    putPx(c, fl.bulb[0] - fl.r * 0.45, fl.bulb[1] - fl.r * 0.5, K.white);
+    putPx(c, fl.bulb[0] - fl.r * 0.55, fl.bulb[1] - fl.r * 0.2, RAMP.glass[4]);
+    // rim light: cyan on the front and top edges, violet behind; the brew lights the nearby edges pink
+    const fig = and(m, not(or(face, hand, lens, flask, neck, tie, buckle, vial)));
+    const topEdge = and(not(up(m)), left(m));
+    const rimC = and(fig, or(not(right(m)), topEdge), mask((x, y, i) => U[i] > -6));
+    const rimV = and(fig, not(left(m)), not(rimC));
+    put(c, rimV, K.rimv, 0.8);
+    const low = mask((x, y, i) => D[i] < 20);
+    put(c, and(rimC, not(low)), K.rimc); add(g, and(rimC, not(low)), LIGHT.cyan, 0.4);
+    put(c, and(rimC, low), K.cyan1); add(g, and(rimC, low), LIGHT.cyan, 0.08);
+    const pinkSide = and(or(fig, hand), mask((x, y, i) => near(i, fl.bulb, 14) < 1), or(not(left(m)), not(right(m)), not(up(m)), not(down(m)), nb(flask, 1, 0), nb(flask, -1, 0), nb(flask, 0, -1)), not(rimC));
+    put(c, pinkSide, RAMP.brew[2], i => Math.min(1.3, fk) * 0.9 * (1 - near(i, fl.bulb, 14)));
+    add(g, pinkSide, LIGHT.pink, i => Math.min(1.3, fk) * 0.18 * (1 - near(i, fl.bulb, 14)));
+    // eyes
+    const ek = p.eyes;
+    if (ek > 0.02) for (const [ex, ey] of F.eyes) {
+      const h = p.blink > 0.5 ? 1 : 2;
+      for (let j = 0; j < h; j++) {
+        const i = idx(ex, ey + j - (h === 2 ? 1 : 0));
+        if (i >= 0 && lab[i] === L_.FACE) { const one = new Uint8Array(N); one[i] = 1; put(c, one, j === 0 && h === 2 ? RAMP.brew[3] : RAMP.brew[2]); add(g, one, LIGHT.pink, 0.55 * ek); }
+      }
+    }
+    return m;
+  }
+
+  // ---------------------------------------------------------------------------------------------- effects
+  function star4(c, g, x, y, arm, o = {}) {
+    const core = o.core || K.white, col = o.col || RAMP.brew[3], edge = o.edge || RAMP.brew[2], light = o.light || LIGHT.pink, gain = o.gain ?? 1;
+    x = Math.floor(x); y = Math.floor(y);
+    for (let i = 1; i <= arm; i++) {
+      const k = i / (arm + 0.5), colr = k < 0.55 ? col : edge;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { putPx(c, x + dx * i + 0.5, y + dy * i + 0.5, colr); addPx(g, x + dx * i + 0.5, y + dy * i + 0.5, light, gain * (1 - k) * 0.9); }
+      if (arm >= 3 && i === 1) for (const [dx, dy] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) { putPx(c, x + dx + 0.5, y + dy + 0.5, edge, 0.8); addPx(g, x + dx + 0.5, y + dy + 0.5, light, gain * 0.3); }
+    }
+    putPx(c, x + 0.5, y + 0.5, core); addPx(g, x + 0.5, y + 0.5, LIGHT.white, gain * 1.2);
+  }
+  /** Vapour rising out of the flask's mouth: 1-px pink motes that sway up and fade. */
+  function vapour(c, g, t, F, count = 4, gain = 1) {
+    const r = rng(73), [mx, my] = F.flask.top;
+    for (let i = 0; i < count; i++) {
+      const phase = r(), u = frac(t + phase), x = mx + uni(r, -1.5, 1.5) + Math.sin((u * 2 + phase) * Math.PI * 2) * 1.3, y = my - 2 - u * 10;
+      const a = Math.sin(u * Math.PI) * gain; if (a < 0.25) continue;
+      putPx(c, x, y, i % 2 ? RAMP.brew[3] : RAMP.brew[2], Math.min(1, a * 1.4)); addPx(g, x, y, LIGHT.pink, 0.5 * a);
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------- the frames
+  const withP = (p, o) => Object.assign({}, p, o);
+  /** Idle: she breathes (the body settles one pixel), the brew swirls and steams, the braid and the wrap's tail sway in
+   *  the draught, a blink. Frame 0 is the rest pose every other animation starts and ends on. */
+  function idlePose(t) {
+    const w = t * 2 * Math.PI;
+    return withP(IDLE, { phase: w, sink: IDLE.sink + Math.round(0.5 - 0.5 * Math.cos(w)), glow: 1 + 0.1 * Math.sin(3 * w) });
+  }
+  const ease = k => k * k * (3 - 2 * k);
+  const NEUTRAL = idlePose(0);
+  function keyed(keys, f) {
+    let i = 0; while (i < keys.length - 1 && keys[i + 1][0] <= f) i++;
+    const [fa, A] = keys[i], [fb, Bk] = keys[Math.min(i + 1, keys.length - 1)], k = fb === fa ? 0 : ease(clamp01((f - fa) / (fb - fa)));
+    const out = {};
+    for (const key of new Set([...Object.keys(A), ...Object.keys(Bk)])) {
+      const a = key in A ? A[key] : NEUTRAL[key], b = key in Bk ? Bk[key] : NEUTRAL[key];
+      out[key] = Array.isArray(a) ? a.map((v, j) => v + (b[j] - v) * k) : a + (b - a) * k;
+    }
+    return withP(NEUTRAL, out);
+  }
+  // talk (loops, 1 s): the flask bobs with her words, the cuff swings late, the head nods twice
+  const TALK = [[0, {}],
+    [2, { hand: [9.8, 32.4], elbow: [2.0, 31.6], nod: 2.0, tilt: 0.14, drag: 1.4, we: 2.5 }],
+    [4, { hand: [10.2, 31.2], elbow: [2.2, 31.4], nod: 1.3, tilt: -0.06, drag: 0.7 }],
+    [6, { hand: [9.9, 32.8], elbow: [2.0, 31.7], nod: 2.2, tilt: 0.16, drag: 1.5, we: 2.5 }],
+    [8, { hand: [10.1, 31.4], elbow: [2.1, 31.4], nod: 1.4, tilt: -0.05, drag: 0.8 }],
+    [10, { hand: [9.5, 30.8], elbow: [1.8, 31.2], nod: 1.2, tilt: 0.04, drag: 1.1 }],
+    [12, {}]];
+  // greet (when you walk in): she raises the flask to you, bows her head, a puff of pink vapour, the flask comes down
+  const GREET = [[0, {}],
+    [3, { hand: [10.8, 36.4], elbow: [3.4, 33.0], tilt: -0.12, lean: 3.4, nod: 2.0, drag: 1.6, ws: 2.8, we: 2.6, flare: 0.4 }],
+    [5, { hand: [11.4, 38.2], elbow: [3.8, 33.6], tilt: -0.18, lean: 4.4, nod: 3.2, sink: 2, blink: 1, drag: 1.2, flare: 0.8, braid: 0.6 }],
+    [8, { hand: [11.4, 38.0], elbow: [3.8, 33.5], tilt: -0.16, lean: 4.6, nod: 3.4, sink: 2, blink: 1, drag: 1.0, flare: 0.7, braid: 0.8 }],
+    [10, { hand: [10.4, 34.4], elbow: [2.8, 32.4], tilt: -0.05, lean: 3.2, nod: 2.0, drag: 1.8, flare: 0.3, braid: 0.4 }],
+    [13, {}]];
+  // cast (the fusion): two motes of light fall into the flask, she lifts it high, it flares and bursts on CAST_FRAME,
+  // then she brings it down while the cuff and the braid catch up
+  const CAST = [[0, {}],
+    [3, { hand: [9.8, 37.6], elbow: [3.4, 33.8], flare: 0.5, lean: 1.8, sink: 2, drag: 1.6, tilt: 0.12, swirl: 1.0 }],
+    [6, { hand: [9.0, 50.4], elbow: [5.8, 43.0], ws: 2.9, we: 2.2, wc: 2.7, drag: 0.4, tilt: 0.28, flare: 1.3, nod: 0.2, lean: 1.2, eyes: 1.4, swirl: 1.4, braid: 0.8 }],
+    [9, { hand: [9.6, 55.2], elbow: [6.4, 45.6], ws: 3.0, we: 2.1, wc: 2.6, drag: 0.1, tilt: -0.18, flare: 2.6, nod: -0.4, lean: 1.6, sink: 0, eyes: 1.9, swirl: 1.6, braid: 1.2 }],
+    [12, { hand: [10.0, 46.0], elbow: [5.2, 40.6], we: 2.3, drag: 1.4, tilt: 0.1, flare: 1.0, lean: 2.8, nod: 1.6, sink: 2, eyes: 1.3, swirl: 1.0, braid: 1.4 }],
+    [15, { hand: [9.6, 34.0], elbow: [2.4, 32.4], drag: 1.8, flare: 0.3, swirl: 0.8, braid: 0.5 }],
+    [17, {}]];
+  // no (gold short, nothing left to fuse, the limit of the floor): eyes closed, she shakes her head, the flask lowered
+  const NO = [[0, {}],
+    [2, { hand: [8.6, 28.4], elbow: [1.4, 30.8], blink: 1, lean: 1.8, nod: 0.8, drag: 1.4, tilt: 0.06 }],
+    [4, { hand: [8.4, 28.2], elbow: [1.3, 30.8], blink: 1, hs: -1, lean: 1.8, nod: 0.8, drag: 0.9, tilt: -0.08, braid: 0.5 }],
+    [6, { hand: [8.8, 28.4], elbow: [1.5, 30.8], blink: 1, hs: 1, lean: 1.8, nod: 0.8, drag: 1.5, tilt: 0.1, braid: -0.3 }],
+    [8, { hand: [8.4, 28.2], elbow: [1.3, 30.8], blink: 1, hs: -1, lean: 1.8, nod: 0.8, drag: 0.9, tilt: -0.08, braid: 0.5 }],
+    [10, { hand: [8.7, 28.6], elbow: [1.5, 30.9], blink: 1, hs: 0.5, lean: 2.0, nod: 0.9, drag: 1.2, tilt: 0.04 }],
+    [13, {}]];
+  // ponder (now and then, when nobody talks to her): she brings the flask to her face, swirls it three times looking into
+  // it, a bubble pops in a pink spark
+  const PONDER = [[0, {}],
+    [4, { hand: [8.4, 40.0], elbow: [3.6, 34.8], gaze: [0.6, 1.0], nod: 2.4, lean: 3.2, tilt: 0.22, drag: 1.2, swirl: 1.2, we: 2.5 }],
+    [7, { hand: [8.6, 40.6], elbow: [3.7, 34.9], gaze: [0.6, 1.0], nod: 2.4, lean: 3.2, tilt: -0.26, drag: 0.8, swirl: 1.5 }],
+    [10, { hand: [8.4, 40.2], elbow: [3.6, 34.8], gaze: [0.6, 1.0], nod: 2.4, lean: 3.2, tilt: 0.26, drag: 1.3, swirl: 1.5 }],
+    [13, { hand: [8.6, 40.6], elbow: [3.7, 34.9], gaze: [0.6, 1.0], nod: 2.4, lean: 3.2, tilt: -0.24, drag: 0.8, swirl: 1.4 }],
+    [16, { hand: [8.5, 40.4], elbow: [3.6, 34.8], gaze: [0.4, -0.6], nod: 2.0, lean: 3.0, tilt: 0, flare: 0.8, swirl: 0.6 }],
+    [19, { hand: [9.0, 34.2], elbow: [2.2, 32.2], nod: 1.4, flare: 0.3, drag: 1.6 }],
+    [23, {}]];
+  const CLIPS = { talk: TALK, greet: GREET, cast: CAST, no: NO, ponder: PONDER };
+  const lengthOf = name => ANIMATIONS.find(a => a[0] === name)[1];
+  /** The draught's clock: the idle loops once in 2 s; an action runs one full cycle, so it ends where the idle begins. */
+  const clipT = (name, f) => name === 'idle' ? f / LOOP : name === 'talk' ? f / lengthOf('talk') : f / (lengthOf(name) - 1);
+  function poseOf(name, f) {
+    const t = clipT(name, f);
+    if (name === 'idle') return withP(idlePose(t), { blink: f === 17 || f === 18 ? 1 : 0 });
+    const p = keyed(CLIPS[name], f);
+    return withP(p, { phase: t * 2 * Math.PI, glow: p.glow + 0.1 * Math.sin(6 * Math.PI * t) });
+  }
+  /** Greet: a puff of pink vapour out of the flask's mouth and a little star. */
+  function greetPuff(c, g, F, f) {
+    if (f < 4 || f > 10) return;
+    const k = f - 4, [mx, my] = F.flask.top;
+    const r = 1.5 + k * 0.9, fade = 1 - k / 7;
+    for (let j = 0; j < 8; j++) {
+      const a = j / 8 * 2 * Math.PI + k * 0.3, x = mx + Math.cos(a) * r, y = my - 3 - k * 1.1 + Math.sin(a) * r * 0.7;
+      putPx(c, x, y, j % 2 ? RAMP.brew[3] : RAMP.brew[2], fade + 0.15); addPx(g, x, y, LIGHT.pink, 0.6 * fade);
+    }
+    if (f === 6) star4(c, g, mx + 0.5, my - 9.5, 2, { gain: 0.7 });
+  }
+  /** The fusion: two motes (one cyan, one violet) fall into the flask, then the flash and a ring of pink light. */
+  function fusionBurst(c, g, F, f) {
+    const [bx, by] = F.flask.bulb, [mx, my] = F.flask.top;
+    if (f >= 2 && f < CAST_FRAME) {
+      const u = (f - 2) / (CAST_FRAME - 2), e = u * u;
+      for (const [side, col, lt] of [[-1, K.rimc, LIGHT.cyan], [1, RAMP.brew[3], LIGHT.violet]]) {
+        const x = mx + side * (11 - 10 * e), y = my - 12 + 9 * e;
+        putPx(c, x, y, K.white); addPx(g, x, y, lt, 1.1);
+        putPx(c, x - side, y - 1, col, 0.8); addPx(g, x - side, y - 1, lt, 0.5);
+        putPx(c, x - 2 * side, y - 2, col, 0.5); addPx(g, x - 2 * side, y - 2, lt, 0.25);
+      }
+    }
+    const k = f - CAST_FRAME;
+    if (k < 0 || k > 5) return;
+    if (k <= 1) star4(c, g, bx + 0.5, by - 0.5, k === 0 ? 7 : 4, { gain: 1.5 });
+    const r = 6 + 2.4 * k, n = 12, fade = 1 - k / 6;
+    for (let j = 0; j < n; j++) {
+      const a = j / n * 2 * Math.PI + k * 0.2, x = bx + Math.cos(a) * r, y = by + Math.sin(a) * r * 0.85;
+      const col = j % 2 ? RAMP.brew[3] : RAMP.brew[2];
+      putPx(c, x, y, col, fade + 0.2); addPx(g, x, y, LIGHT.pink, 0.8 * fade);
+    }
+    const rr = rng(29 + k);
+    for (let j = 0; j < 7; j++) { const a = rr() * 2 * Math.PI, d = 3 + k * 2.6 + rr() * 3; const x = bx + Math.cos(a) * d, y = by + Math.sin(a) * d - k; putPx(c, x, y, RAMP.brew[4], fade); addPx(g, x, y, LIGHT.rose, 0.6 * fade); }
+  }
+  function frameOf(name, f) {
+    const p = poseOf(name, f), t = clipT(name, f);
+    const c = new Cv(), g = new Cv(), F = figure(p);
+    paint(c, g, F, t);
+    vapour(c, g, t, F, 4, 1 + 0.5 * p.flare);
+    if (name === 'greet') greetPuff(c, g, F, f);
+    if (name === 'cast') fusionBurst(c, g, F, f);
+    if (name === 'ponder' && (f === 16 || f === 17)) star4(c, g, F.flask.top[0] + 1.5, F.flask.top[1] - 4.5 - (f - 16) * 2, f === 16 ? 2 : 1, { gain: 0.8 });
+    return [c, g];
+  }
+  const silhouette = p => { const F = figure(p); const m = new Uint8Array(N); for (let i = 0; i < N; i++) m[i] = F.lab[i] ? 1 : 0; return m; };
+  const FRAME = {}; for (const [name] of ANIMATIONS) FRAME[name] = f => frameOf(name, f);
+  const durationsMs = n => Array.from({ length: n }, (_, i) => Math.round((i + 1) * 1000 / FPS) - Math.round(i * 1000 / FPS));
+  const silhouetteOf = (name, f) => silhouette(poseOf(name, f));
+  const lostOf = (name, f) => figure(poseOf(name, f)).lost;
+  /** Where the room anchors things: mouth (speech bubble), flask (the brew's glow), hand, top (the highest row the figure
+   *  reaches in any frame, the flask raised in the cast included, so her bubble never hides it). */
+  const anchors = () => {
+    const F = figure(idlePose(0)); let top = CELL;
+    for (const [name, n] of ANIMATIONS) for (let f = 0; f < n; f++) {
+      const G = figure(poseOf(name, f));
+      for (let i = 0; i < N; i++) if (G.lab[i]) { top = Math.min(top, (i / CELL) | 0); break; }
+    }
+    return { mouth: F.mouth, flask: F.flask.bulb, hand: F.hand, top: Math.max(0, top - 3) };
+  };
+  const feetOf = (name, f) => {
+    const F = figure(poseOf(name, f)); let lo = CELL, hi = -1;
+    for (let y = GROUND - 3; y < GROUND; y++) for (let x = 0; x < CELL; x++) { const L = F.lab[y * CELL + x]; if (L === L_.BOOT_B || L === L_.BOOT_F || L === L_.COAT) { lo = Math.min(lo, x); hi = Math.max(hi, x); } }
+    return [Math.round((lo + hi + 1) / 2 * 10) / 10, hi + 1 - lo];
+  };
+  const events = () => ({ cast: { frame: CAST_FRAME, point: figure(poseOf('cast', CAST_FRAME)).flask.bulb } });
+  const api = { feetOf, CELL, GROUND, FPS, LOOP, ANIMATIONS, FRAME, durationsMs, silhouetteOf, lostOf, anchors, events, poseOf };
+  root.AlchemistArt = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+(function () {
+  'use strict';
+  const A = window.AlchemistArt;
+  const INFO = {
+    idle: ['Reposo', 'Respira (el cuerpo baja un píxel), el brebaje rosa del matraz se mece y echa vapor, la trenza y la cola del turbante se mueven con la corriente, y parpadea. El fotograma 1 es la pose de la que parten y a la que vuelven todas las demás.'],
+    talk: ['Hablar', 'Mientras se escribe su frase: el matraz sube y baja con sus palabras, la vuelta de la manga llega tarde y la cabeza asiente dos veces. Se repite y siempre termina la vuelta antes de volver al reposo.'],
+    greet: ['Saludar', 'Al entrar: te ofrece el matraz alzándolo, inclina la cabeza y del cuello sale una bocanada de vapor rosa con una estrellita.'],
+    cast: ['Fusionar', 'Al fusionar: dos motas de luz (cian y violeta) caen en el matraz, lo alza por encima de la cabeza, el brebaje estalla en un destello con un anillo de luz rosa (el momento en que las dos cosas se vuelven una) y lo baja; la manga y la trenza llegan tarde.'],
+    no: ['Negar', 'Cuando no te alcanza el oro, ya fusionaste en este piso o no queda nada que fusionar: cierra los ojos y niega con la cabeza con el matraz bajado.'],
+    ponder: ['Pensar', 'De vez en cuando, si nadie le habla: acerca el matraz a la cara y lo hace girar tres veces mirándolo; una burbuja revienta en una chispa rosa.']
+  };
+  const EVENTS = { cast: { 9: 'destello' } };
+  const cache = {};
+  function toCanvases(c, g) {
+    const lit = document.createElement('canvas'), glow = document.createElement('canvas');
+    lit.width = glow.width = lit.height = glow.height = A.CELL;
+    const L = lit.getContext('2d').createImageData(A.CELL, A.CELL), G = glow.getContext('2d').createImageData(A.CELL, A.CELL);
+    for (let i = 0; i < A.CELL * A.CELL; i++) {
+      const o = i * 4;
+      let r = c.px[o] + Math.min(4, g.px[o]) * 0.6, gg = c.px[o + 1] + Math.min(4, g.px[o + 1]) * 0.6, b = c.px[o + 2] + Math.min(4, g.px[o + 2]) * 0.6;
+      const hot = Math.max(0, Math.max(r, gg, b) - 1) * 0.5;
+      r = Math.min(1, Math.min(1, r) + hot); gg = Math.min(1, Math.min(1, gg) + hot); b = Math.min(1, Math.min(1, b) + hot);
+      L.data[o] = r * 255 + 0.5; L.data[o + 1] = gg * 255 + 0.5; L.data[o + 2] = b * 255 + 0.5; L.data[o + 3] = c.px[o + 3] > 0.01 ? 255 : 0;
+      G.data[o] = Math.min(1, g.px[o] / 2.5) * 255; G.data[o + 1] = Math.min(1, g.px[o + 1] / 2.5) * 255; G.data[o + 2] = Math.min(1, g.px[o + 2] / 2.5) * 255; G.data[o + 3] = 255;
+    }
+    lit.getContext('2d').putImageData(L, 0, 0); glow.getContext('2d').putImageData(G, 0, 0);
+    return { lit, glow };
+  }
+  function frames(name) {
+    if (!cache[name]) { const n = A.ANIMATIONS.find(a => a[0] === name)[1]; cache[name] = Array.from({ length: n }, (_, f) => toCanvases(...A.FRAME[name](f))); }
+    return cache[name];
+  }
+  const stage = document.getElementById('stage');
+  const strip = document.getElementById('strip'), readout = document.getElementById('readout'), note = document.getElementById('note');
+  const playBtn = document.getElementById('play'), haloBox = document.getElementById('halo');
+  let name = 'idle', frame = 0, playing = !window.matchMedia('(prefers-reduced-motion: reduce)').matches, acc = 0, last = 0, rest = 0;
+  function paint(target, fr, scale, withHalo) {
+    const t = target.getContext('2d'), s = A.CELL * scale, css = getComputedStyle(document.documentElement);
+    t.fillStyle = css.getPropertyValue('--stage').trim() || '#1c1932'; t.fillRect(0, 0, s, s);
+    t.fillStyle = css.getPropertyValue('--stage-floor').trim() || '#120f22'; t.fillRect(0, A.GROUND * scale, s, s - A.GROUND * scale);
+    t.imageSmoothingEnabled = false; t.drawImage(fr.lit, 0, 0, s, s);
+    if (!withHalo) return;
+    t.save(); t.globalCompositeOperation = 'lighter'; t.imageSmoothingEnabled = true;
+    t.filter = `blur(${1.4 * scale}px)`; t.globalAlpha = 0.55 * 0.9; t.drawImage(fr.glow, 0, 0, s, s);
+    t.filter = `blur(${4 * scale}px)`; t.globalAlpha = 0.55 * 1.1; t.drawImage(fr.glow, 0, 0, s, s);
+    t.restore();
+  }
+  function render() {
+    const fr = frames(name);
+    paint(stage, fr[frame], 4, haloBox.checked);
+    const n = fr.length, ev = (EVENTS[name] || {})[frame];
+    readout.innerHTML = `Fotograma <b>${frame + 1}</b> / ${n} · ${A.durationsMs(n)[frame]} ms${ev ? ` · <b>${ev}</b>` : ''}`;
+    strip.querySelectorAll('figure').forEach((el, i) => { el.dataset.on = String(i === frame); });
+  }
+  function buildStrip() {
+    strip.textContent = '';
+    frames(name).forEach((fr, i) => {
+      const fig = document.createElement('figure'), cv = document.createElement('canvas'), cap = document.createElement('figcaption');
+      cv.width = cv.height = 192; paint(cv, fr, 2, true);
+      cv.addEventListener('click', () => { frame = i; setPlaying(false); render(); });
+      const ev = (EVENTS[name] || {})[i];
+      cap.innerHTML = String(i + 1) + (ev ? ` <span class="ev">${ev}</span>` : '');
+      fig.append(cv, cap); strip.append(fig);
+    });
+  }
+  function select(n) {
+    name = n; frame = 0; acc = 0; rest = 0;
+    picker.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.anim === n)));
+    note.innerHTML = `<strong>${INFO[n][0]}.</strong> ${INFO[n][1]}`;
+    buildStrip(); render();
+  }
+  function setPlaying(v) { playing = v; playBtn.textContent = v ? 'Pausa' : 'Reproducir'; }
+  const picker = document.getElementById('picker');
+  A.ANIMATIONS.forEach(([n]) => {
+    const b = document.createElement('button'); b.type = 'button'; b.dataset.anim = n; b.textContent = INFO[n][0];
+    b.addEventListener('click', () => select(n)); picker.append(b);
+  });
+  playBtn.addEventListener('click', () => setPlaying(!playing));
+  document.getElementById('prev').addEventListener('click', () => { setPlaying(false); const n = frames(name).length; frame = (frame - 1 + n) % n; render(); });
+  document.getElementById('next').addEventListener('click', () => { setPlaying(false); frame = (frame + 1) % frames(name).length; render(); });
+  haloBox.addEventListener('change', render);
+  function tick(now) {
+    const dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now;
+    if (playing) {
+      const fr = frames(name), n = fr.length, loop = A.ANIMATIONS.find(a => a[0] === name)[2];
+      if (rest > 0) { rest -= dt; if (rest <= 0) { frame = 0; acc = 0; render(); } }
+      else {
+        acc += dt;
+        const dur = A.durationsMs(n)[frame] / 1000;
+        if (acc >= dur) {
+          acc -= dur;
+          if (frame === n - 1 && !loop) { rest = 0.6; }
+          else { frame = (frame + 1) % n; render(); }
+        }
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  setPlaying(playing);
+  select('idle');
+  requestAnimationFrame(tick);
+})();
+</script>

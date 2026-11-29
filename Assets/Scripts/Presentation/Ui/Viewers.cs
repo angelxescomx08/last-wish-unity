@@ -161,11 +161,13 @@ namespace LastWish.Presentation
     }
 
     /// <summary>ui/relic_viewer.py: every owned relic, its effect and state.</summary>
-    public sealed class RelicViewer : CollectionViewer<OwnedRelic>
+    public sealed class RelicViewer : CollectionViewer<RelicSlot>
     {
         protected override int TileWidth => 530;
         protected override int TileHeight => 154;
-        public RelicViewer(GameContext game, IEnumerable<OwnedRelic> relics) : base(game, "Tus reliquias", relics, "reliquias") { }
+        public RelicViewer(GameContext game, IEnumerable<OwnedRelic> relics) : this(game, System.Linq.Enumerable.Select(relics, r => new RelicSlot(new[] { r }))) { }
+        /// <summary>The run's relic list (<see cref="RunState.RelicSlots"/>): fused relics share one tile.</summary>
+        public RelicViewer(GameContext game, IEnumerable<RelicSlot> slots) : base(game, "Tus reliquias", slots, "reliquias") { }
 
         public static void DrawRelicIcon(Canvas canvas, Art art, string name, int size, float cx, float cy, float alpha = 1f)
         {
@@ -173,8 +175,10 @@ namespace LastWish.Presentation
             canvas.BlitRect(s, RectF.CenteredInt(cx, cy, size, size), Rgba.White.WithAlpha((int)(255 * alpha)));
         }
 
-        protected override void DrawItem(Canvas canvas, OwnedRelic item, IRect rect, int index)
+        protected override void DrawItem(Canvas canvas, RelicSlot slot, IRect rect, int index)
         {
+            if (slot.Fused) { DrawFused(canvas, slot, rect); return; }
+            var item = slot.Main;
             var f = Game.Fonts; var def = item.Definition;
             var box = rect.Inflate(-8, -12);
             canvas.Rect(box, Colors.BgDark, 0, 8);
@@ -191,7 +195,31 @@ namespace LastWish.Presentation
             f.Get(12).Draw(canvas, status, box.X + 96, box.Bottom - 24, Colors.TextSecondary);
             if (item.Chroma != ChromaKind.None) ChromaFx.DrawBox(canvas, Game.Art, box, item.Chroma, Game.Time, 8);
         }
-        protected override TooltipContent TooltipOf(OwnedRelic item) => Tooltip.Relic(Game, item);
+        /// <summary>Fused relics: their icons side by side over a pink seam, the fused name and every part's effect.</summary>
+        private void DrawFused(Canvas canvas, RelicSlot slot, IRect rect)
+        {
+            var f = Game.Fonts;
+            var box = rect.Inflate(-8, -12);
+            canvas.Rect(box, Colors.BgDark, 0, 8);
+            canvas.Rect(box, CardWidget.FusionSeamEdge, 1, 8);
+            var n = Math.Min(3, slot.Parts.Count);
+            for (var k = 0; k < n; k++)
+            {
+                var size = n == 1 ? 64 : 40;
+                DrawRelicIcon(canvas, Game.Art, slot.Parts[k].Definition.Name, size, box.X + 28 + k * 22, box.CenterY - 14 + k * 14);
+            }
+            f.Get(18).Draw(canvas, TextFit.Fit(f.Get(18), ChromaFx.Title(slot.Name, slot.Chroma), box.W - 115), box.X + 96, box.Y + 12, Colors.TextAccent);
+            var font = f.Get(14);
+            var text = string.Join(" ", System.Linq.Enumerable.Select(slot.Parts, p => p.Definition.Description));
+            var lines = CardWrap(text, font, box.W - 115);
+            var room = Math.Max(1, (box.Bottom - 28 - (box.Y + 43)) / 19);
+            if (lines.Count > room) { lines = lines.GetRange(0, room); lines[lines.Count - 1] = TextFit.Fit(font, lines[lines.Count - 1] + "…", box.W - 115); }
+            for (var i = 0; i < lines.Count; i++) font.Draw(canvas, lines[i], box.X + 96, box.Y + 43 + i * 19, Colors.TextPrimary);
+            var status = "Fusionadas (" + slot.Parts.Count + ")" + (slot.Chroma != ChromaKind.None ? "  ·  " + ChromaFx.Style(slot.Chroma).ShortNote : "");
+            f.Get(12).Draw(canvas, status, box.X + 96, box.Bottom - 24, Colors.TextSecondary);
+            if (slot.Chroma != ChromaKind.None) ChromaFx.DrawBox(canvas, Game.Art, box, slot.Chroma, Game.Time, 8);
+        }
+        protected override TooltipContent TooltipOf(RelicSlot item) => Tooltip.Relic(Game, item);
 
         /// <summary>card_widget._wrap: word wrap that truncates only a single over-long word.</summary>
         public static List<string> CardWrap(string text, FontFace font, int maxW)

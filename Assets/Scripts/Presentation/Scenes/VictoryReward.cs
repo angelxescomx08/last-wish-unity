@@ -570,7 +570,7 @@ namespace LastWish.Presentation
         /// <summary>The numbers on the deck and relic plates: taken cards and relics join the run when the scene closes (the
         /// scene manager adds them), so they are counted as soon as they land on their plate.</summary>
         public int ShownDeckCount => (run?.Deck.Count ?? 0) + (Cleared ? 0 : cardsLanded);
-        public int ShownRelicCount => (run?.OwnedRelics.Count ?? 0) + (Cleared ? 0 : relicsLanded);
+        public int ShownRelicCount => (run?.RelicSlots.Count ?? 0) + (Cleared ? 0 : relicsLanded);
 
         private void DrawCounters(Canvas canvas)
         {

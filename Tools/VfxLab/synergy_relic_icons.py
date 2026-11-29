@@ -243,7 +243,59 @@ def solitaire_crown(c):
     c.put(gem & (c.x > 17) & (c.y > 15), K['cyan1'])
 
 
+# ---------------------------------------------------------------------------------------- Piedra Filosofal
+def philosopher_stone(c):
+    """The red stone of the alchemists: a faceted crimson-pink gem in a gold sigil (a ring and a triangle), a white glint."""
+    ring = (np.abs(np.hypot(c.x - 15.5, c.y - 16.5) - 12.5) < 0.9)
+    tri = (c.line(15.5, 4.5, 26, 23) | c.line(26, 23, 5, 23) | c.line(5, 23, 15.5, 4.5))
+    sigil = ring | tri
+    ink(c, sigil)
+    c.put(sigil, KG['gold1'])
+    c.put(sigil & (c.x + c.y < 30), KG['gold2'])
+    c.put(sigil & (c.x < 10) & (c.y < 14), KG['gold3'])
+    gem = c.poly([(15.5, 9), (21.5, 13.5), (19.5, 21.5), (11.5, 21.5), (9.5, 13.5)])
+    ink(c, gem)
+    c.put(gem, KG['crim2'])
+    c.put(gem & (c.y < 14.5), KG['crim3'])
+    c.put(gem & (c.x < 15.5) & (c.y >= 14.5), KG['pink2'])
+    c.put(gem & (c.x > 17.5) & (c.y > 16), hexc('#3d0f14'))
+    table = c.poly([(15.5, 11), (19, 13.8), (15.5, 16.5), (12, 13.8)])
+    c.put(table, KG['pink3'])
+    c.put(table & (c.x < 15.5) & (c.y < 13.8), KG['pink4'])
+    c.put(c.pixel(13, 12) | c.pixel(14, 11), K['white'])
+    for x, y in ((4, 5), (27, 6), (26, 28)):                         # sparks of the work
+        c.put(c.pixel(x, y), KG['pink4'])
+
+
+# ---------------------------------------------------------------------------------------- Uróboros
+def ouroboros(c):
+    """A serpent coiled in a ring, biting its own tail: green-gold scales, a pale belly, a pink eye."""
+    r = np.hypot(c.x - 15.5, c.y - 16.5)
+    ang = np.arctan2(c.y - 16.5, c.x - 15.5)
+    body = (np.abs(r - 9.5) < 3.0 - 0.9 * np.clip((ang + 1.2) / 2.0, 0, 1) * (ang > -1.2))
+    gap = (ang < -0.75) & (ang > -1.25)                             # where the head swallows the tail
+    body &= ~gap
+    head = ((c.x - 22.5) / 3.6) ** 2 + ((c.y - 7.2) / 2.8) ** 2 <= 1
+    snake = body | head
+    ink(c, snake)
+    c.put(snake, hexc('#2e4a22'))
+    c.put(snake & (r < 9.3), hexc('#4f6e2c'))
+    scales = snake & (np.abs(((ang * 6.0 + r * 0.5) % 1.0) - 0.5) < 0.18)
+    c.put(scales, KG['gold1'])
+    c.put(snake & (r > 10.6) & (c.x + c.y < 28), KG['gold2'])
+    c.put(head, hexc('#3f5f28'))
+    c.put(head & (c.y < 6.6), hexc('#6b8a3a'))
+    c.put(c.pixel(23, 6), KG['pink4'])
+    c.put(c.pixel(24, 6), KG['pink2'])
+    jaw = c.rect(19, 8, 21, 9)
+    c.put(jaw, hexc('#1c2a14'))
+    c.put(c.pixel(18, 9), K['white'])                                # a fang on the tail
+    c.put(c.pixel(15, 16) | c.pixel(16, 17), KG['pink3'])           # the spark of the endless work in the middle
+
+
 ICONS = {
+    'Piedra Filosofal': philosopher_stone,
+    'Uróboros': ouroboros,
     'Sanguijuela': leech,
     'Fuente de Hierro': iron_fount,
     'Piedra de Eco': echo_stone,

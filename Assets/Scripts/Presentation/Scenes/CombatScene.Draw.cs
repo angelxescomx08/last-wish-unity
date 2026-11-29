@@ -62,10 +62,10 @@ namespace LastWish.Presentation
         {
             PixelUi.Topbar(canvas, Art, TopBarH);
             var t = idleTime;
-            var shownRelics = new List<OwnedRelic>(5);
-            for (var i = 0; i < Math.Min(5, relics.Count); i++) shownRelics.Add(relics[i]);
+            var shownRelics = new List<RelicSlot>(5);
+            for (var i = 0; i < Math.Min(5, slots.Count); i++) shownRelics.Add(slots[i]);
             Hud.DrawRelics(canvas, Art, shownRelics, 184, 10, hoveredRelic, fxTime, relicRects);
-            PixelUi.Button(canvas, Art, relicCollectionRect, "Reliquias (" + relics.Count + ")", "bronze", PixelUi.StateOf(relicCollectionRect, mouse, mouseDown), "bag", null, t, 0, 14);
+            PixelUi.Button(canvas, Art, relicCollectionRect, "Reliquias (" + slots.Count + ")", "bronze", PixelUi.StateOf(relicCollectionRect, mouse, mouseDown), "bag", null, t, 0, 14);
             PixelUi.Panel(canvas, Art, drawInfoRect);
             var count = Math.Min(state.CardsPerTurn, CombatState.HandMaxSize);
             float x = drawInfoRect.X + 12;
@@ -343,7 +343,7 @@ namespace LastWish.Presentation
                 var enemy = E(hoveredEnemy.Value);
                 return Tooltip.EnemyQuick(Game, enemy, enemy.HitDamage(state.HeroStatuses));
             }
-            if (hoveredRelic.HasValue && hoveredRelic.Value < relics.Count) return Tooltip.Relic(Game, relics[hoveredRelic.Value]);
+            if (hoveredRelic.HasValue && hoveredRelic.Value < slots.Count) return Tooltip.Relic(Game, slots[hoveredRelic.Value]);
             if (drawInfoRect.Contains(mouse.x, mouse.y))
                 return new TooltipContent("Cartas por turno")
                 {

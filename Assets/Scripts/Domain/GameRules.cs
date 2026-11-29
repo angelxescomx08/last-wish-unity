@@ -80,22 +80,66 @@ namespace LastWish.Domain
         public int ComboBlock { get; }
         public int EndureStrength { get; }
         public int FireStacks { get; }
-        public ChromaKind Chroma { get; }
+        public ChromaKind Chroma { get; private set; }
         public int CastCount => (int)Chroma + 1;
         public bool PlayOnDraw { get; }
-        public bool Innate { get; }
-        public CardDefinition Upgrade() => Upgraded ? this : new CardDefinition(Id, Name + "+", Damage.Value == 0 && Block == 0 && Cost > 0 ? Cost - 1 : Cost,
-            Damage.Value > 0 ? Damage.Value + BigInteger.Max(3, Damage.Value / 3) : Damage.Value,
-            Block > 0 ? (int)Math.Min(int.MaxValue, Block + (long)Math.Max(3, Block / 3)) : 0,
-            Draw + (Damage.Value == 0 && Block == 0 && Cost == 0 ? 1 : 0), ManaGain, true, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, UpgradedEffects(), Kind, Chroma, PlayOnDraw, Innate);
+        public bool Innate { get; private set; }
+
+        // ------------------------------------------------------------------ fusion (CardFusion)
+        private CardDefinition[] parts;
+        private CardDefinition turnPart, upgradedMemo;
+        private EffectLayer[][] byCondition;
+        /// <summary>The plain cards a fused card was made of, in order (null for a card that is not a fusion). Fusing a fusion
+        /// again adds its parts, so the list is always flat.</summary>
+        public IReadOnlyList<CardDefinition> Parts => parts;
+        public bool IsFusion => parts != null;
+        /// <summary>A power fused with attacks or skills: those parts, as one card that resolves on a random enemy when the
+        /// power is played and again at the start of each turn (null otherwise).</summary>
+        public CardDefinition TurnPart => turnPart;
+        internal void AttachFusion(CardDefinition[] leaves, CardDefinition turn) { parts = leaves; turnPart = turn; }
+
+        /// <summary>The layers of one condition, in order (computed once: Sombra Gemela and Daga Partida repeat them).</summary>
+        internal EffectLayer[] LayersFor(EffectCondition condition)
+        {
+            if (Effects == null) return Array.Empty<EffectLayer>();
+            var table = byCondition;
+            if (table == null)
+            {
+                table = new EffectLayer[Enum.GetValues(typeof(EffectCondition)).Length][];
+                for (var c = 0; c < table.Length; c++) table[c] = Effects.Where(e => (int)e.Condition == c).ToArray();
+                byCondition = table;
+            }
+            return table[(int)condition];
+        }
+
+        public CardDefinition Upgrade()
+        {
+            if (Upgraded) return this;
+            if (upgradedMemo != null) return upgradedMemo;   // the card never changes, so neither does its upgrade
+            return upgradedMemo = parts != null ? CardFusion.Upgrade(this) : new CardDefinition(Id, Name + "+", Damage.Value == 0 && Block == 0 && Cost > 0 ? Cost - 1 : Cost,
+                Damage.Value > 0 ? Damage.Value + BigInteger.Max(3, Damage.Value / 3) : Damage.Value,
+                Block > 0 ? (int)Math.Min(int.MaxValue, Block + (long)Math.Max(3, Block / 3)) : 0,
+                Draw + (Damage.Value == 0 && Block == 0 && Cost == 0 ? 1 : 0), ManaGain, true, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, UpgradedEffects(), Kind, Chroma, PlayOnDraw, Innate);
+        }
 
         public CardDefinition WithChroma(ChromaKind chroma) => Copy(chroma, Innate);
         public CardDefinition WithInnate() => Copy(Chroma, true);
-        /// <summary>The same card as another type (design changes such as a one-shot power turned into a skill).</summary>
-        public CardDefinition WithKind(CardKind kind) => new CardDefinition(Id, Name, Cost, Damage.Value, Block, Draw, ManaGain,
+        /// <summary>The same card as another type (design changes such as a one-shot power turned into a skill). A fusion keeps
+        /// the type its parts give it.</summary>
+        public CardDefinition WithKind(CardKind kind) => parts != null ? this : new CardDefinition(Id, Name, Cost, Damage.Value, Block, Draw, ManaGain,
             Upgraded, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, Effects?.ToArray(), kind, Chroma, PlayOnDraw, Innate);
-        private CardDefinition Copy(ChromaKind chroma, bool innate) => new CardDefinition(Id, Name, Cost, Damage.Value, Block, Draw, ManaGain,
-            Upgraded, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, Effects?.ToArray(), Kind, chroma, PlayOnDraw, innate);
+        private CardDefinition Copy(ChromaKind chroma, bool innate)
+        {
+            if (parts != null)
+            {
+                // a fusion keeps its parts and its merged layers (they never change): only the chroma or innate flag differs
+                if (!Enum.IsDefined(typeof(ChromaKind), chroma)) throw new ArgumentOutOfRangeException(nameof(chroma));
+                var copy = (CardDefinition)MemberwiseClone(); copy.Chroma = chroma; copy.Innate = innate; copy.upgradedMemo = null;
+                return copy;
+            }
+            return new CardDefinition(Id, Name, Cost, Damage.Value, Block, Draw, ManaGain,
+                Upgraded, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, Effects?.ToArray(), Kind, chroma, PlayOnDraw, innate);
+        }
 
         private EffectLayer[] UpgradedEffects()
         {

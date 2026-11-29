@@ -17,6 +17,9 @@ namespace LastWish.Presentation
         public (string element, int stacks, bool all)[] Chips;
         public bool NeedsTarget, HitsAll, Unplayable, Exhaust, Ethereal, PlayOnDraw, PowerTurn;
         public string[] Keywords;
+        /// <summary>A fused card: the names of its parts, and the texts of the attack or skill parts of a fused power (they act
+        /// on a random enemy when it is played and at the start of each turn). Null for other cards.</summary>
+        public string[] Parts, TurnTexts;
         public bool IsStatus => Type == "STATUS";
         public bool HasKeyword(string k) => KeywordText.ContainsKey(k);
     }
@@ -42,6 +45,7 @@ namespace LastWish.Presentation
     public sealed class GameData
     {
         public Dictionary<string, CardInfo> Cards { get; } = new Dictionary<string, CardInfo>();
+        private readonly Dictionary<string, CardInfo> fusedCards = new Dictionary<string, CardInfo>();
         public Dictionary<string, RelicInfo> RelicsByTag { get; } = new Dictionary<string, RelicInfo>();
         public Dictionary<string, EnemyInfo> Enemies { get; } = new Dictionary<string, EnemyInfo>();
         public Dictionary<string, (string name, string synergy)> Pairs { get; } = new Dictionary<string, (string, string)>();
@@ -117,6 +121,12 @@ namespace LastWish.Presentation
         /// <summary>Face data of a deck card (status cards and starter cards included).</summary>
         public CardInfo Card(CardDefinition card)
         {
+            if (card != null && card.IsFusion)
+            {
+                // made once per fused card (the hand, chips and targeting ask every frame)
+                if (!fusedCards.TryGetValue(card.Id, out var fused)) fusedCards[card.Id] = fused = FusionFaces.Build(this, card);
+                return fused;
+            }
             if (card != null && Cards.TryGetValue(card.Id, out var info)) return info;
             return new CardInfo { Id = card?.Id ?? "?", Name = card?.Name ?? "?", Type = card != null && card.IsAttack ? "ATTACK" : "SKILL", Rarity = card?.Rarity ?? 1,
                 Texts = Array.Empty<string>(), Badges = Array.Empty<string>(), Chips = Array.Empty<(string, int, bool)>(), Keywords = Array.Empty<string>(), Target = "SELF" };

@@ -168,6 +168,7 @@ namespace LastWish.Presentation
                 case EventScene s: TEvent(s); break;
                 case BossRewardScene s: TBossReward(s); break;
                 case WarlockScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
+                case FusionScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case GachaScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case PurgeScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case DeckChoiceScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
@@ -208,7 +209,7 @@ namespace LastWish.Presentation
         {
             var run = Run; var state = run.CreateCombat(enemies);
             game.Track(p => p.BeginCombat(run, state, room, enemies));
-            Push(new CombatScene(game, state, run.OwnedRelics, room == RoomKind.Boss));
+            Push(new CombatScene(game, state, run.OwnedRelics, room == RoomKind.Boss, run.RelicSlots));
         }
 
         private void TMap(MapScene scene)
@@ -222,6 +223,7 @@ namespace LastWish.Presentation
             switch (node.Kind)
             {
                 case RoomKind.Combat when Tuning.Current.GachaRooms: Push(new GachaScene(game, run)); break;
+                case RoomKind.Combat when Tuning.Current.FusionRooms: Push(new FusionScene(game, run)); break;
                 case RoomKind.Combat: PushCombat(run.GenerateEnemies(node.Id), RoomKind.Combat); break;
                 case RoomKind.Elite: PushCombat(run.GenerateElite(node.Id), RoomKind.Elite); break;
                 case RoomKind.Boss: PushCombat(run.GenerateBoss(), RoomKind.Boss); break;
@@ -232,6 +234,7 @@ namespace LastWish.Presentation
                 case RoomKind.Shop: Push(new ShopScene(game, run)); break;
                 case RoomKind.Event: Push(new EventScene(game, run, node.Id)); break;
                 case RoomKind.Warlock: Push(new WarlockScene(game, run)); break;
+                case RoomKind.Fusion: Push(new FusionScene(game, run)); break;
                 case RoomKind.Gacha: Push(new GachaScene(game, run)); break;
                 case RoomKind.Purge: Push(new PurgeScene(game, run)); break;
             }

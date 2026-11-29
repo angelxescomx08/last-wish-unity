@@ -105,9 +105,9 @@ namespace LastWish.Domain
             if (!CanPlay(index)) return false;
             var snapshot = ExpansionSnapshot();
             var card = hand[index]; var target = SelectedEnemy; var endure = Block > 0;
-            var mask = ActiveConditions(card); resolvingCard = card; resolvingMask = mask; var paidCost = CardCost(card); reactions.Clear(); gilded.Clear();
+            var mask = ActiveConditions(card); resolvingCard = card; resolvingMask = mask; var paidCost = CardCost(card); reactions.Clear(); gilded.Clear(); strikes.Clear();
             Mana -= CardCost(card); nextDiscount = 0; hand.RemoveAt(index);
-            (card.Kind == CardKind.Power ? powers : card.Id == "status_espora" || SynergyContent.Exhausts(card.Id) ? exhausted : discard).Add(card);
+            (card.Kind == CardKind.Power ? powers : card.Id == "status_espora" || CardFusion.Exhausts(card) ? exhausted : discard).Add(card);
             if (card.Chroma != ChromaKind.None) crucibleCharges = Saturate((long)crucibleCharges + RelicPower("crucible"));   // Crisol: the next card drawn turns golden
             var extraCombo = card.Effects != null && (mask & 1u << (int)EffectCondition.Combo) != 0 && card.Effects.Any(e => e.Condition == EffectCondition.Combo) && !doubleComboUsed ? ComboMultiplier - 1 : 0;
             if (extraCombo > 0) doubleComboUsed = true;
@@ -118,16 +118,20 @@ namespace LastWish.Domain
             var result = lastPlay = new PlayResult { Success = true, Casts = casts, ComboTimes = 1 + extraCombo };
             result.Combo = KeywordResolved(EffectCondition.Combo); result.Singular = KeywordResolved(EffectCondition.Singular); result.Void = KeywordResolved(EffectCondition.Void);
             result.Spoil = KeywordResolved(EffectCondition.Spoil); result.Reaction = KeywordResolved(EffectCondition.Reaction); result.Fury = KeywordResolved(EffectCondition.Fury); result.Endure = KeywordResolved(EffectCondition.Endure);
+            var budget = MaxResolutionsPerPlay;   // the ceiling on what one play may resolve (CombatState.Fusion)
             for (var cast = 0; cast < casts; cast++)
             {
                 var castHpBefore = enemies.Select(e => e.Hp).ToArray(); var castDrawnBefore = drawnToHand;
+                if (budget <= 0) { RecordCast(result, castHpBefore, castDrawnBefore); continue; }
                 var before = executeWounded && card.IsAttack ? enemies.Select(e => e.Hp).ToArray() : null;
                 if (!enemies[target].Alive) { EnsureTarget(); target = SelectedEnemy; }
                 if (card.Effects != null)
-                { ResolveNumeric(card, target, mask, damageBonus); for (var repeat = 0; repeat < extraCombo; repeat++) RepeatCondition(card, target, EffectCondition.Combo);
-                    if (KeywordResolved(EffectCondition.Spoil)) for (var repeat=0;repeat<RelicPower("split_dagger");repeat++) RepeatCondition(card,target,EffectCondition.Spoil); }
+                { budget--; ResolveNumeric(card, target, mask, damageBonus); for (var repeat = 0; repeat < extraCombo && budget > 0; repeat++) { budget--; RepeatCondition(card, target, EffectCondition.Combo); }
+                    if (KeywordResolved(EffectCondition.Spoil)) for (var repeat=0;repeat<RelicPower("split_dagger") && budget > 0;repeat++) { budget--; RepeatCondition(card,target,EffectCondition.Spoil); }
+                    if (card.TurnPart != null && budget > 0) { budget--; ResolveTurnPart(card); } }   // a fused power's attack or skill part: on a random enemy
                 else
                 {
+                    budget--;
                     if (card.Id == "t_daga_oculta") DaggerHit();
                     DamageFromCard(target, card.Damage.Value, damageBonus);
                     GainCardBlock((long)card.Block + (cardsPlayed > 0 ? card.ComboBlock : 0));
@@ -158,7 +162,7 @@ namespace LastWish.Domain
         public bool EndTurn()
         {
             if (Finished) return false;
-            enemyLog.Clear();
+            enemyLog.Clear(); strikes.Clear();
             SettlePickpocket();
             AddBlock(endTurnBlock); EndTurnRelics();
             nextDiscount = 0; nextDamage = 0; pickpocketGold = 0;
@@ -186,7 +190,7 @@ namespace LastWish.Domain
                 reactions.Clear(); var relicDraw = StartTurnRelics();
                 var poison = Invincible ? 0 : Math.Min(Hp, HeroStatuses[StatusKind.Poison]); Hp -= poison; OnHpLost(poison, true); Revive(); HeroStatuses.Tick(StatusKind.Poison);
                 var drawCount = Math.Max(0, handSize - HeroStatuses[StatusKind.Entangled]); HeroStatuses.Remove(StatusKind.Entangled);
-                { TriggerPowers(); var extra = pendingDraws; pendingDraws = 0; DrawCards(drawCount + extra + relicDraw); AfterHandDrawn(); }
+                { TriggerPowers(); var extra = pendingDraws; pendingDraws = 0; DrawCards(drawCount + extra + relicDraw); AfterHandDrawn(); FusedTurnParts(); }
             }
             EnemyPatterns.ExpansionReact(enemies); HandleEnemyDeaths();   // deaths and broken Carga at the start of the hero's turn
             FeedThirst(); EnemyPatterns.ExpansionReact(enemies);          // Ansia de Sangre: poison at the start of the turn counts

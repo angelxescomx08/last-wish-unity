@@ -128,6 +128,7 @@ namespace LastWish.Presentation
 
         public static string TypeOf(GameContext g, CardDefinition card)
         {
+            if (card.IsFusion) return CardDesign.TypeName(card.Kind);
             var info = g.Data?.Cards.TryGetValue(card.Id, out var i) == true ? i : null;
             if (info != null) return info.Type;
             switch (card.Kind) { case CardKind.Power: return "POWER"; case CardKind.Status: return "STATUS"; case CardKind.Attack: return "ATTACK"; default: return "SKILL"; }
@@ -160,14 +161,38 @@ namespace LastWish.Presentation
                     anyText = true;
                     lines.Add(char.ToUpperInvariant(text[0]) + text.Substring(1) + (text.EndsWith(".") ? "" : "."));
                 }
-            if (type == "POWER" && !anyText) lines.Add("Poder permanente.");
+            var turnLine = TurnPartLine(info, card);
+            if (type == "POWER" && !anyText && turnLine == null) lines.Add("Poder permanente.");
             foreach (var (key, cond, active, label) in KeywordLines)
             {
                 if (info == null || !info.KeywordText.TryGetValue(key, out var kt)) continue;
                 lines.Add((mask & CardTotals.Bit(cond)) != 0 ? active : label + ": " + kt + ".");
             }
-            if (lines.Count > 4) lines.RemoveRange(4, lines.Count - 4);
+            if (turnLine != null) lines.Add(turnLine);
+            var cap = card.IsFusion ? MaxFusedLines : 4;   // a fused card says what all its parts do (smaller letters if needed)
+            if (lines.Count > cap) lines.RemoveRange(cap, lines.Count - cap);
             return lines;
+        }
+
+        /// <summary>Lines a fused card may show (the explanation always has everything).</summary>
+        public const int MaxFusedLines = 10;
+
+        /// <summary>A fused power's attack or skill part, on a random enemy: "Al jugarla y cada turno, al azar: …".</summary>
+        public const string TurnPartPrefix = "Al jugarla y cada turno, al azar: ";
+        public static string TurnPartLine(CardInfo info, CardDefinition card)
+        {
+            var part = card?.TurnPart; if (part == null) return null;
+            var bits = new List<string>();
+            var damage = CardTotals.Damage(part); var block = CardTotals.Block(part); var draw = CardTotals.Draw(part); var mana = CardTotals.Mana(part);
+            if (damage > 0) bits.Add("inflige " + Numbers.FormatInt(damage) + " de daño");
+            if (block > 0) bits.Add("gana " + Numbers.FormatInt(block) + " de escudo");
+            if (draw > 0) bits.Add("roba " + draw);
+            if (mana > 0) bits.Add("+" + mana + " de maná");
+            foreach (var l in part.Effects)
+                if (l.Condition == EffectCondition.Always && l.Element.HasValue && l.Stacks > 0)
+                    bits.Add("aplica " + l.Stacks + " de " + ElementPreview.Name(l.Element.Value) + (l.AllEnemies ? " a todos" : ""));
+            if (info?.TurnTexts != null) bits.AddRange(info.TurnTexts);
+            return TurnPartPrefix + (bits.Count > 0 ? string.Join("; ", bits) : "su efecto") + ".";
         }
 
         // ------------------------------------------------------------------ face cache
@@ -305,7 +330,8 @@ namespace LastWish.Presentation
                 DrawTypeBackdrop(canvas, type, artRect);
                 var ownArt = art.HasCardArt(card.Id) || CardArtAnimations.For(art, card.Id) != null;
                 var badges = info?.Badges ?? Array.Empty<string>();
-                if (badges.Length > 0 && !ownArt) DrawElementArt(canvas, art, badges, type, artRect);
+                if (card.IsFusion) DrawFusedIllustration(canvas, art, card, artRect);
+                else if (badges.Length > 0 && !ownArt) DrawElementArt(canvas, art, badges, type, artRect);
                 else DrawIllustration(canvas, art, card.Id, type, artRect);
             }
 
@@ -359,6 +385,14 @@ namespace LastWish.Presentation
                 var font = fonts.Bold(Math.Max(8, MathX.Round(h * 0.052)));
                 var wrapped = new List<RichLine>();
                 foreach (var raw in lines) wrapped.AddRange(RichText.Lines(data.Glossary, raw, font, textRect.W, InkLight));
+                if (card.IsFusion && wrapped.Count > Math.Max(1, textRect.H / font.LineSize))
+                {
+                    // a fused card with more to say than fits: the narrow pixel face of the same size
+                    var small = fonts.Tiny(Math.Max(8, MathX.Round(h * 0.052)));
+                    var again = new List<RichLine>();
+                    foreach (var raw in lines) again.AddRange(RichText.Lines(data.Glossary, raw, small, textRect.W, InkLight));
+                    if (again.Count * small.LineSize < wrapped.Count * font.LineSize) { font = small; wrapped = again; }
+                }
                 var lineH = font.LineSize;
                 var maxLines = Math.Max(1, textRect.H / lineH);
                 var truncated = wrapped.Count > maxLines;
@@ -437,6 +471,52 @@ namespace LastWish.Presentation
             int iw = icon.W * scale, ih = icon.H * scale;
             canvas.BlitRect(icon, new RectF(r.CenterX - iw / 2, r.CenterY - ih / 2, iw, ih), Rgba.White);
         }
+
+        /// <summary>A fused card's window: the still illustrations of its parts side by side (up to four bands, each centred on
+        /// its own picture), split by seams of the fusion's pink light (docs/art-style.md: a white core, colour at the edges).</summary>
+        private static void DrawFusedIllustration(Canvas canvas, Art art, CardDefinition card, IRect r)
+        {
+            var parts = card.Parts; var n = Math.Min(4, parts.Count);
+            for (var k = 0; k < n; k++)
+            {
+                int x0 = r.X + r.W * k / n, x1 = r.X + r.W * (k + 1) / n;
+                var band = new IRect(x0, r.Y, x1 - x0, r.H);
+                var id = parts[k].Id;
+                var anim = CardArtAnimations.For(art, id);
+                PushFaceClip(canvas, new RectF(band.X, band.Y, band.W, band.H));
+                if (anim != null || art.HasCardArt(id))
+                {
+                    var s = anim != null ? anim.Frame(anim.Still) : art.CardArt(id);
+                    var scale = Math.Max(r.W / (double)s.W, r.H / (double)s.H);
+                    int bw = Math.Max(r.W, MathX.Round(s.W * scale)), bh = Math.Max(r.H, MathX.Round(s.H * scale));
+                    canvas.BlitRect(s, new RectF(band.CenterX - bw / 2, r.Y - (bh - r.H) / 2, bw, bh), Rgba.White);
+                }
+                else
+                {
+                    DrawTypeBackdrop(canvas, DesignType(parts[k]), band);
+                    var icon = art.CardPlaceholder(DesignType(parts[k]));
+                    if (icon.Valid) canvas.BlitRect(icon, new RectF(band.CenterX - icon.W, band.CenterY - icon.H, icon.W * 2, icon.H * 2), Rgba.White);
+                }
+                canvas.PopClip();
+            }
+            for (var k = 1; k < n; k++)
+            {
+                var x = r.X + r.W * k / n;
+                canvas.Fill(new RectF(x - 2, r.Y, 4, r.H), FusionSeamEdge);
+                canvas.Fill(new RectF(x - 1, r.Y, 2, r.H), FusionSeamCore);
+                for (var y = r.Y + 3; y < r.Bottom - 2; y += 7) canvas.Fill(new RectF(x - 1, y, 2, 2), Rgba.White);
+            }
+            if (parts.Count > n)
+            {
+                var more = "+" + (parts.Count - n);
+                var f = Fonts8(art);
+                if (f != null) Txt.OutlinedCross(canvas, f, more, r.Right - f.Width(more) - 4, r.Y + 3, FusionSeamCore);
+            }
+        }
+
+        public static readonly Rgba FusionSeamEdge = new Rgba(200, 64, 138), FusionSeamCore = new Rgba(255, 196, 228);
+        private static string DesignType(CardDefinition c) => CardDesign.TypeName(c.Kind);
+        private static FontFace Fonts8(Art art) => art.Fonts?.Get(8);
 
         private static void DrawIcon(Canvas canvas, Art art, string name, int scale, int cx, int cy)
         {

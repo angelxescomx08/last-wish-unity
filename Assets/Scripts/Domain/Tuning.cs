@@ -21,6 +21,8 @@ namespace LastWish.Domain
         public int ExtraMana, ExtraDraw, ExtraMaxHp, ExtraLuck, ExtraDamage, ExtraDexterity;
         public int ForcedBoss, ForcedEncounter, ForcedElite;
         public bool BossRooms, EliteRooms, GachaRooms;
+        /// <summary>Pruebas: every combat room of the map opens La Alquimista's fusions.</summary>
+        public bool FusionRooms;
 
         public static void Reset() => Current = new Tuning();
         public static void Replace(Tuning value) => Current = value ?? throw new ArgumentNullException(nameof(value));

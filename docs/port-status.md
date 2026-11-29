@@ -816,6 +816,64 @@ relics they open infinite or exponential combos. Only the menu run (`EnemyRoster
   `Tools/ImportPythonAssets.py` rebuilds the atlas from the originals only: run the icon script after it.
 * Tests: `SynergyComboTests` (EditMode, 15): each piece, the loops and multipliers, gold and interest, previews, pools.
 
+## La Alquimista: card and relic fusions (beyond the original, 2026-11-28)
+
+User: fuse cards and relics so their power fuses, in a special shop, for gold; every fusion must work; a power fused with
+an attack or a skill makes that part act on a random enemy (when played and every turn); one card fusion and one relic fusion
+per floor; two relics lift the limits; relic grades stop at Diamante; a ceiling on what one play resolves; a new merchant
+drawn like the others, with her map icon and the relic icons.
+
+* **Room:** `RoomKind.Fusion` (appended). Only the menu run (`EnemyRoster.Expanded`) has it: after `RunMap.Generate`,
+  `RunState.GenerateMap` turns one combat room of the middle rows (preferably not on the shop's or the warlock's row) into it,
+  chosen by its own `PyRandom("fusion:seed:floor")`, so every other room and every seed of the floor are unchanged and the
+  original roster (parity tests) never sees it. Pruebas `FusionRooms` opens it from every combat room.
+* **Cards** (`Domain/CardFusion.cs`): a fused card keeps its plain parts (`CardDefinition.Parts`, always flat: fusing a fusion
+  adds its parts) and plays all their layers in order as one card; the starter cards without layers get equivalent ones
+  (`LayersOf`). Cost = the highest part, rarity = the highest, class = the first not neutral, chroma = the best of the two
+  (kept on the fused card; Cartas de Diamante applies), innate if either was, upgraded when every part is (`Upgrade` upgrades
+  every part; El Brujo's price is the fused card's rarity). Id = `fusion:` + 64-bit FNV-1a of the parts' ids (fixed length,
+  the same for the same parts). Type: Power if any part is a power, else Attack if any part is an attack, else Skill.
+* **Fused powers with attacks or skills:** those parts become `CardDefinition.TurnPart` (one card made of them, cost 0).
+  `CombatState.ResolveTurnPart` resolves it on a random living enemy once per cast when the power is played (inside the play,
+  so the cast replay shows it) and at the start of every turn after the hand is drawn (`FusedTurnParts`, after
+  `AfterHandDrawn`, so hand-reading effects work). It is not a card played (no Combo, no "first attack" relics:
+  `resolvingCard` is null, so only Orbe de Fuego, Brasero and Escalera add), Fuerza/Débil/Vulnerable apply, Void never
+  activates, mana it gains at the turn start may exceed the maximum (`manaOverflow`, like the Batería Arcana). Deaths go
+  through `CheckRelicDeaths`, `SpreadPoison`, `ReactToDeaths`, `HandleEnemyDeaths`. `FusionStrikes` lists the hits for the scene.
+* **Fixes the fusions needed:** Juego de Manos skips any card with the `SleightOfHand` command (a fused one would fetch itself
+  back for free); Agotar is decided by the parts (`CardFusion.Exhausts`; a fused power never exhausts); fused ids never end in
+  `_base`, so the Lima de Hierro never takes one.
+* **Relics** (`Domain/RunState.Fusion.cs`): the parts stay in `OwnedRelics` (every effect asks for its own tag) and are
+  promoted to one grade over the best of the two (`OwnedRelic.Promote`, Diamante at most); `RelicSlots` groups them for the
+  lists (`RelicSlot`: counters, viewer, combat HUD, tooltip). A spent Ankh / Escudo Espectral gets the uses of its new chroma, a
+  used Vale stays used. `FusionUnchangedTags` lists the 33 relics whose effect does not grow (on/off, pickup-only, the Vale and
+  the two fusion relics); `RelicFusionGain` says "×2", "2 usos" or "sin cambio".
+* **Limits and prices:** one card fusion and one relic fusion per floor (`CardFusionFloor`, `RelicFusionFloor`); fused things
+  only again with the Uróboros; the Piedra Filosofal lifts the floor limit (`FusionContent`, legendary, neutral, menu run only,
+  faces in `Data/synergy.json`, icons in `Relics/relics.png` by `synergy_relic_icons.py`). Prices: cards 75 + 25 × the rarity of
+  every part, relics 100 × it; Máscara del Ladrón, Tarjeta de Socio (first fusion of the room), Hucha (counts as a shop).
+* **Ceiling:** `CombatState.MaxResolutionsPerPlay` = 4096 layer resolutions per play (casts × Combo/Despojo repeats × turn
+  parts) and the same per turn start; `RepeatCondition` reads only the layers of its condition (`CardDefinition.LayersFor`,
+  computed once); `Upgrade()` is memoized on the (immutable) card; fused faces are built once per id (`GameData.Card`).
+* **Checkpoint:** `RunSave` version 3 (2 still loads): fused cards save their parts, relics their fusion group, the floors of
+  the last fusions.
+* **Faces** (`Presentation/Data/FusionFaces.cs`, `CardWidget`): texts of the parts in order, keyword lines merged ("+5 de daño"
+  + "+6 de daño" = "+11 de daño"), the target of the part that aims, the parts' still illustrations side by side with pink seams
+  (up to four, "+N" for more), up to 10 lines with the narrow pixel face when they do not fit; a fused power adds
+  "Al jugarla y cada turno, al azar: …" (`TurnPartLine`). The tooltip lists the parts; `PowerText` describes fused powers.
+* **La Alquimista** (`Tools/VfxLab/alchemist.html` → `export_alchemist_art.py` → `Resources/Game/Alchemist`): drawn with the
+  mandatory method (one label map per frame, one outline): teal head wrap with brass goggles and a knot whose tail hangs behind,
+  plum braid, shadowed face with pink eyes, indigo coat with a high collar, leather apron and pocket, belt with a buckle and a
+  vial, boots, the sleeve written per frame as a curved spine with its widths and the cloth that drags under it, the hand
+  holding a round flask of glowing pink brew. Six clips like El Brujo: idle 24, talk 12, greet 14, cast 18 (the fusion, burst
+  on frame 9), no 14, ponder 24; halo sheet. Her alembic is code-drawn (`AlchemistAlembic`). Lines, speech and pose in
+  `AlchemistNpc.cs`; the room in `FusionScene.cs` (tabs Cartas / Reliquias, pick two, "A + B → result" with notes and price,
+  the fusion show). Map icon "Fusion" in `map_icons.py`.
+* Tests: `FusionTests` (EditMode, 13): every card pair (16 471, plain and upgraded) fuses, keeps every effect and plays in a
+  fight; deep fusions; fused powers on play and at the turn start; the exploits closed; every relic pair (13 530) fuses one
+  grade up, saves and fights; Diamante is the top; limits and the two relics; prices; the room on every floor and never on
+  the original roster; time budgets for the worst stacks; every fused face; the room's flow; her lines fit.
+
 ## Active powers on screen (beyond the original)
 
 The "PODERES ACTIVOS" row of tiny cards is replaced by Slay the Spire-style badges under

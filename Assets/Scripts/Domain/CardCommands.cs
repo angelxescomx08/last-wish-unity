@@ -49,7 +49,7 @@ namespace LastWish.Domain
         private static int Saturate(long value) => (int)Math.Min(int.MaxValue, Math.Max(0, value));
         private void AddBlock(long amount) => Block = Saturate(Block + amount);
         private void GainEffectBlock(long amount) => AddBlock(HeroStatuses[StatusKind.Frail] > 0 ? amount * 3 / 4 : amount);
-        private void GainMana(long amount) => Mana = (int)Math.Min(ManaMaximum, Mana + amount);
+        private void GainMana(long amount) => Mana = (int)Math.Min(ManaCap, Mana + amount);
         private void GainStrength(int amount)
         {
             Strength = Saturate((long)Strength + amount);
@@ -173,7 +173,8 @@ namespace LastWish.Domain
                     case CommandKind.EmptyPockets:
                         pendingDraws += hand.Count; while (hand.Count > 0) DiscardAt(hand.Count - 1); break;
                     case CommandKind.SleightOfHand:
-                        for (var i = discard.Count - 1; i >= 0 && hand.Count < 10; i--) if (discard[i].Id != "r_juego_de_manos") { hand.Add(discard[i]); discard.RemoveAt(i); break; } break;
+                        // never another Juego de Manos, nor a fused card that holds one (it would fetch itself back for free)
+                        for (var i = discard.Count - 1; i >= 0 && hand.Count < 10; i--) if (!HasCommand(discard[i], CommandKind.SleightOfHand)) { hand.Add(discard[i]); discard.RemoveAt(i); break; } break;
                     case CommandKind.Mark: if (enemy.Alive) enemy.Statuses.Add(StatusKind.Marked, 3); break;
                     case CommandKind.DiscardRandom: DiscardRandom(); break;
                     case CommandKind.RandomHit: HitRandom(n); break;
@@ -235,15 +236,16 @@ namespace LastWish.Domain
         private void RepeatCondition(CardDefinition card, int target, EffectCondition condition)
         {
             BigInteger damage = 0; long block = 0, mana = 0; var draws = 0;
-            foreach (var layer in card.Effects) if (layer.Condition == condition)
+            var layers = card.LayersFor(condition);   // only that condition's layers (a fused card can hold many)
+            foreach (var layer in layers)
             { damage += layer.Damage; block += layer.Block; mana += layer.Mana; draws += layer.Draw; }
             enemies[target].Damage(damage); GainEffectBlock(block); GainMana(mana);
-            foreach (var layer in card.Effects) if (layer.Condition == condition)
+            foreach (var layer in layers)
             {
                 if (layer.Element.HasValue && layer.Stacks > 0)
                 { if (layer.AllEnemies) for (var i = 0; i < enemies.Count; i++) ApplyElement(i, layer.Element.Value, layer.Stacks); else ApplyElement(target, layer.Element.Value, layer.Stacks); }
             }
-            foreach (var layer in card.Effects) if (layer.Condition == condition) ExecuteCommands(layer.Commands, target);
+            foreach (var layer in layers) ExecuteCommands(layer.Commands, target);
             var total = Saturate((long)draws + pendingDraws); pendingDraws = 0; DrawCards(total);
         }
         private static void Combust(EnemyState enemy)
