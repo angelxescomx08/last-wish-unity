@@ -81,6 +81,7 @@ namespace LastWish.Domain
             EnemyPatterns.Floor3Auras(enemies);   // Pendón and Inmortal from the first turn
             if (initialHp < -1 || initialHp > hero.MaxHp || extraDraw < 0 || extraDraw > 100) throw new ArgumentOutOfRangeException();
             singularDeck = draw.Select(c => c.Id).Distinct().Count() == draw.Count;
+            startingDeckSize = draw.Count;
             random = new SeededRandom(seed); handSize = 5 + extraDraw + RelicPower("broken_totem") + RelicPower("energy_stone");
             turnStartAlive = enemies.Count;
             Hp = initialHp == -1 ? hero.MaxHp : initialHp; Mana = ManaMaximum;
@@ -104,15 +105,16 @@ namespace LastWish.Domain
             if (!CanPlay(index)) return false;
             var snapshot = ExpansionSnapshot();
             var card = hand[index]; var target = SelectedEnemy; var endure = Block > 0;
-            var mask = ActiveConditions(card); resolvingCard = card; resolvingMask = mask; var paidCost = CardCost(card); reactions.Clear();
+            var mask = ActiveConditions(card); resolvingCard = card; resolvingMask = mask; var paidCost = CardCost(card); reactions.Clear(); gilded.Clear();
             Mana -= CardCost(card); nextDiscount = 0; hand.RemoveAt(index);
-            (card.Kind == CardKind.Power ? powers : card.Id == "status_espora" ? exhausted : discard).Add(card);
+            (card.Kind == CardKind.Power ? powers : card.Id == "status_espora" || SynergyContent.Exhausts(card.Id) ? exhausted : discard).Add(card);
+            if (card.Chroma != ChromaKind.None) crucibleCharges = Saturate((long)crucibleCharges + RelicPower("crucible"));   // Crisol: the next card drawn turns golden
             var extraCombo = card.Effects != null && (mask & 1u << (int)EffectCondition.Combo) != 0 && card.Effects.Any(e => e.Condition == EffectCondition.Combo) && !doubleComboUsed ? ComboMultiplier - 1 : 0;
             if (extraCombo > 0) doubleComboUsed = true;
-            var casts = card.CastCount + (echoFifth > 0 && (cardsPlayed + 1) % 5 == 0 ? echoFifth : 0);
+            var casts = card.CastCount + (echoFifth > 0 && (cardsPlayed + 1) % 5 == 0 ? echoFifth : 0) + CrownCasts();
             var printedDamage = card.Damage.Value;
             if (card.Effects != null) { printedDamage = 0; foreach (var layer in card.Effects) if (Active(layer, mask)) printedDamage += layer.Damage; }
-            var damageBonus = printedDamage > 0 ? nextDamage : 0; if (printedDamage > 0) nextDamage = 0;
+            var damageBonus = printedDamage > 0 ? Saturate((long)nextDamage + GoldDamage(card)) : 0; if (printedDamage > 0) nextDamage = 0;
             var result = lastPlay = new PlayResult { Success = true, Casts = casts, ComboTimes = 1 + extraCombo };
             result.Combo = KeywordResolved(EffectCondition.Combo); result.Singular = KeywordResolved(EffectCondition.Singular); result.Void = KeywordResolved(EffectCondition.Void);
             result.Spoil = KeywordResolved(EffectCondition.Spoil); result.Reaction = KeywordResolved(EffectCondition.Reaction); result.Fury = KeywordResolved(EffectCondition.Fury); result.Endure = KeywordResolved(EffectCondition.Endure);
@@ -289,6 +291,7 @@ namespace LastWish.Domain
             var repeats = catalyst > 0 ? 2 : 1; if (catalyst > 0) catalyst--;
             if (!lensUsed && HasRelic("prismatic_lens")) { lensUsed = true; repeats++; }
             for (var repeat = 0; repeat < repeats; repeat++) ResolveReaction(enemy, previous, incoming, total, spread);
+            EchoElement(enemy, incoming);
             return true;
         }
         private void ResolveReaction(EnemyState enemy, StatusKind previous, StatusKind incoming, int total, bool spread)
@@ -339,8 +342,8 @@ namespace LastWish.Domain
             {
                 if (draw.Count == 0) { if (discard.Count == 0) break; draw.AddRange(discard); discard.Clear(); Shuffle(); pendingDraws += OnReshuffle(); }
                 var index = draw.Count - 1; var card = draw[index]; draw.RemoveAt(index);
-                if (card.PlayOnDraw) { for (var cast = 0; cast < card.CastCount; cast++) DaggerHit(); }
-                else { hand.Add(card); drawnToHand++; OnDraw(card); }
+                if (card.PlayOnDraw) { for (var cast = 0; cast < card.CastCount; cast++) DaggerHit(); CountDrawnDagger(); }
+                else { card = CrucibleDraw(card); hand.Add(card); drawnToHand++; OnDraw(card); }
             }
             var extra = pendingDraws - previousPending; if (extra > 0) { pendingDraws = previousPending; DrawCards(extra); }
         }

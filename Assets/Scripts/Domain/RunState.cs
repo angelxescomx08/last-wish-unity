@@ -48,7 +48,7 @@ namespace LastWish.Domain
     /// (run_manager, card_rewards, gacha, warlock, purge, deck_choice), ported with the
     /// original seeded generator so a seed replays the same run.
     /// </summary>
-    public sealed partial class RunState
+    public sealed partial class RunState : IGoldPurse
     {
         public const int MinDeck = 1, PurgeBase = 75, PurgeStep = 25, RewardCount = 3, PackSize = 5, EliteCardLuck = 5;
         private static readonly BigInteger Mask64 = (BigInteger.One << 64) - 1;
@@ -248,7 +248,9 @@ namespace LastWish.Domain
             var t = Tuning.Current;
             var hero = Hero.WithBonuses(t.ExtraDamage, t.ExtraMana, MaxHp - Hero.MaxHp, Luck - Hero.Luck, t.ExtraDexterity);
             var seed = combatSeed ?? unchecked((int)(uint)(EnemySeed(CurrentRoomId ?? "combat") & uint.MaxValue));
-            return new CombatState(hero, deck, seed, Math.Min(Hp, hero.MaxHp), enemies, Math.Max(0, t.ExtraDraw), ownedRelics) { Invincible = t.Invincible };
+            var state = new CombatState(hero, deck, seed, Math.Min(Hp, hero.MaxHp), enemies, Math.Max(0, t.ExtraDraw), ownedRelics) { Invincible = t.Invincible };
+            state.UsePurse(this);   // Soborno and Monedero de Cuero pay into the run at once
+            return state;
         }
 
         // ------------------------------------------------------------ victory, gold, events
@@ -325,7 +327,11 @@ namespace LastWish.Domain
             return cards.Select(c => new OfferedCard(c.WithChroma(RollChroma(rng, "card", luck)), lucky)).ToList();
         }
 
-        private IEnumerable<CardDefinition> PoolForClasses(HashSet<string> allowed) => RunContent.Cards.Where(c => allowed.Contains(c.ClassId));
+        /// <summary>The Unity cards and relics (<see cref="SynergyContent"/>) are offered only on the expanded roster (the menu run);
+        /// the original roster keeps the Python pools.</summary>
+        public bool Offers(string id) => Roster == EnemyRoster.Expanded || !SynergyContent.IsCard(id) && !SynergyContent.IsRelic(id);
+
+        private IEnumerable<CardDefinition> PoolForClasses(HashSet<string> allowed) => RunContent.Cards.Where(c => allowed.Contains(c.ClassId) && Offers(c.Id));
 
         public List<OfferedCard> PickRewardCards(string roomId, int count = RewardCount, int luckBonus = 0)
         {
@@ -343,7 +349,7 @@ namespace LastWish.Domain
             var seed = RewardSeed("pack_" + themeId + "_" + Floor + (reroll != 0 ? "_r" + reroll : ""));
             var rng = new PyRandom(seed);
             var allowed = AllowedCardClasses();
-            var chosen = PickCards(RunContent.Cards.Where(c => c.Theme == themeId && allowed.Contains(c.ClassId)), count, rng, Luck);
+            var chosen = PickCards(RunContent.Cards.Where(c => c.Theme == themeId && allowed.Contains(c.ClassId) && Offers(c.Id)), count, rng, Luck);
             if (chosen.Count < count)
             {
                 var extra = PoolForClasses(allowed).Where(c => c.Theme != themeId && !chosen.Contains(c));
@@ -379,7 +385,7 @@ namespace LastWish.Domain
         public List<RelicDefinition> RelicPool(int minimum = 1)
         {
             var own = RunContent.ClassOf(HeroKind);
-            var allowed = RunContent.Relics.Where(r => r.ClassId == "neutral" || r.ClassId == own).ToList();
+            var allowed = RunContent.Relics.Where(r => (r.ClassId == "neutral" || r.ClassId == own) && Offers(r.Id)).ToList();
             if (HasRelic("antiquary_seal")) { var high = allowed.Where(r => r.Rarity >= 3).ToList(); if (high.Count > 0) allowed = high; }
             var owned = new HashSet<string>(ownedRelics.Select(r => r.Definition.Tag));
             var pool = allowed.Where(r => !owned.Contains(r.Tag)).ToList();

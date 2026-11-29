@@ -8,16 +8,16 @@ Cada ilustración animada mide 88×64 a 12 fps (24 fotogramas, bucle sin costura
 
 | Clase | Animadas | Iniciales animadas |
 |---|---|---|
-| Guerrera | 50 / 50 | 3 / 3 |
-| Mago | 45 / 45 | 3 / 3 |
-| Pícara | 66 / 66 | 3 / 3 |
-| Neutral | 13 / 13 | — |
+| Guerrera | 51 / 51 | 3 / 3 |
+| Mago | 46 / 46 | 3 / 3 |
+| Pícara | 69 / 69 | 3 / 3 |
+| Neutral | 15 / 15 | — |
 | Estados y fichas | 4 / 4 | — |
-| **Total** | **178 / 178** | |
+| **Total** | **185 / 185** | |
 
-Ilustración fija: 178 / 178 cartas.
+Ilustración fija: 178 / 185 cartas. Las demás usan un fotograma de su animación.
 
-## Guerrera (50 / 50 animadas)
+## Guerrera (51 / 51 animadas)
 
 | # | Carta | Id | Tipo | Rareza | Origen | Animada |
 |---|---|---|---|---|---|---|
@@ -48,31 +48,32 @@ Ilustración fija: 178 / 178 cartas.
 | 25 | Golpe Pesado | `a_golpe_pesado` | Ataque | Rara | Acero | ✅ |
 | 26 | Golpe Total | `a_golpe_total` | Ataque | Rara | Acero | ✅ |
 | 27 | Golpe de Escudo | `wr_golpe_escudo` | Ataque | Rara | Acero | ✅ |
-| 28 | Martillo Sísmico | `wr_martillo_sismico` | Ataque | Rara | Acero | ✅ |
-| 29 | Pacto de Hierro | `wr_pacto_hierro` | Habilidad | Rara | Magia | ✅ |
-| 30 | Regeneración | `wr_regeneracion` | Poder | Rara | Magia | ✅ |
-| 31 | Represalia | `wr_represalia` | Ataque | Rara | Acero | ✅ |
-| 32 | Sacrificio | `wr_sacrificio` | Ataque | Rara | Acero | ✅ |
-| 33 | Segunda Piel | `wr_segunda_piel` | Poder | Rara | Escudo | ✅ |
-| 34 | Torbellino de Acero | `wr_torbellino_acero` | Ataque | Rara | Acero | ✅ |
-| 35 | Torre | `e_torre` | Habilidad | Rara | Escudo | ✅ |
-| 36 | Transfusión | `wr_transfusion` | Habilidad | Rara | Magia | ✅ |
-| 37 | Baluarte | `e_baluarte` | Habilidad | Épica | Escudo | ✅ |
-| 38 | Furia Desatada | `wr_furia_desatada` | Ataque | Épica | Épico | ✅ |
-| 39 | Gran Golpe | `a_gran_golpe` | Ataque | Épica | Acero | ✅ |
-| 40 | Gran Muralla | `e_gran_muralla` | Habilidad | Épica | Escudo | ✅ |
-| 41 | Ira Carmesí | `wr_ira_carmesi` | Ataque | Épica | Épico | ✅ |
-| 42 | Piel de Acero | `wr_piel_acero` | Poder | Épica | Épico | ✅ |
-| 43 | Bastión | `ep_bastion` | Habilidad | Legendaria | Épico | ✅ |
-| 44 | Berserker | `wr_berserker` | Poder | Legendaria | Épico | ✅ |
-| 45 | Doblar Escudo | `wr_doblar_escudo` | Habilidad | Legendaria | Épico | ✅ |
-| 46 | Ejecución | `ep_ejecucion` | Ataque | Legendaria | Épico | ✅ |
-| 47 | Escudo Impenetrable | `ep_escudo_impenet` | Habilidad | Legendaria | Épico | ✅ |
-| 48 | Golpe Vampírico | `wr_golpe_vampirico` | Ataque | Legendaria | Épico | ✅ |
-| 49 | Muralla Infranqueable | `wr_muralla_infranqueable` | Habilidad | Legendaria | Épico | ✅ |
-| 50 | Voluntad de Hierro | `wr_voluntad_hierro` | Poder | Legendaria | Épico | ✅ |
+| 28 | Herida que no Cierra | `wr_herida_que_no_cierra` | Habilidad | Rara | Magia | ✅ |
+| 29 | Martillo Sísmico | `wr_martillo_sismico` | Ataque | Rara | Acero | ✅ |
+| 30 | Pacto de Hierro | `wr_pacto_hierro` | Habilidad | Rara | Magia | ✅ |
+| 31 | Regeneración | `wr_regeneracion` | Poder | Rara | Magia | ✅ |
+| 32 | Represalia | `wr_represalia` | Ataque | Rara | Acero | ✅ |
+| 33 | Sacrificio | `wr_sacrificio` | Ataque | Rara | Acero | ✅ |
+| 34 | Segunda Piel | `wr_segunda_piel` | Poder | Rara | Escudo | ✅ |
+| 35 | Torbellino de Acero | `wr_torbellino_acero` | Ataque | Rara | Acero | ✅ |
+| 36 | Torre | `e_torre` | Habilidad | Rara | Escudo | ✅ |
+| 37 | Transfusión | `wr_transfusion` | Habilidad | Rara | Magia | ✅ |
+| 38 | Baluarte | `e_baluarte` | Habilidad | Épica | Escudo | ✅ |
+| 39 | Furia Desatada | `wr_furia_desatada` | Ataque | Épica | Épico | ✅ |
+| 40 | Gran Golpe | `a_gran_golpe` | Ataque | Épica | Acero | ✅ |
+| 41 | Gran Muralla | `e_gran_muralla` | Habilidad | Épica | Escudo | ✅ |
+| 42 | Ira Carmesí | `wr_ira_carmesi` | Ataque | Épica | Épico | ✅ |
+| 43 | Piel de Acero | `wr_piel_acero` | Poder | Épica | Épico | ✅ |
+| 44 | Bastión | `ep_bastion` | Habilidad | Legendaria | Épico | ✅ |
+| 45 | Berserker | `wr_berserker` | Poder | Legendaria | Épico | ✅ |
+| 46 | Doblar Escudo | `wr_doblar_escudo` | Habilidad | Legendaria | Épico | ✅ |
+| 47 | Ejecución | `ep_ejecucion` | Ataque | Legendaria | Épico | ✅ |
+| 48 | Escudo Impenetrable | `ep_escudo_impenet` | Habilidad | Legendaria | Épico | ✅ |
+| 49 | Golpe Vampírico | `wr_golpe_vampirico` | Ataque | Legendaria | Épico | ✅ |
+| 50 | Muralla Infranqueable | `wr_muralla_infranqueable` | Habilidad | Legendaria | Épico | ✅ |
+| 51 | Voluntad de Hierro | `wr_voluntad_hierro` | Poder | Legendaria | Épico | ✅ |
 
-## Mago (45 / 45 animadas)
+## Mago (46 / 46 animadas)
 
 | # | Carta | Id | Tipo | Rareza | Origen | Animada |
 |---|---|---|---|---|---|---|
@@ -99,30 +100,31 @@ Ilustración fija: 178 / 178 cartas.
 | 21 | Muro de Maná | `e_muro_de_mana` | Habilidad | Poco común | Escudo | ✅ |
 | 22 | Ola | `mg_ola` | Ataque | Poco común | Acero | ✅ |
 | 23 | Piel de Granito | `mg_piel_granito` | Poder | Poco común | Escudo | ✅ |
-| 24 | Vapor Hirviente | `mg_vapor_hirviente` | Ataque | Poco común | Acero | ✅ |
-| 25 | Arremetida | `a_arremetida` | Ataque | Rara | Acero | ✅ |
-| 26 | Avivar | `mg_avivar` | Habilidad | Rara | Magia | ✅ |
-| 27 | Barrera Mágica | `m_barrera_magica` | Habilidad | Rara | Magia | ✅ |
-| 28 | Capa de Hierro | `e_capa_hierro` | Habilidad | Rara | Escudo | ✅ |
-| 29 | Corriente Ascendente | `mg_corriente` | Habilidad | Rara | Magia | ✅ |
-| 30 | Diluvio | `mg_diluvio` | Ataque | Rara | Acero | ✅ |
-| 31 | Embestida | `a_embestida` | Ataque | Rara | Acero | ✅ |
-| 32 | Ojo del Huracán | `mg_ojo_huracan` | Poder | Rara | Magia | ✅ |
-| 33 | Rayo | `m_rayo` | Ataque | Rara | Magia | ✅ |
-| 34 | Remolino | `mg_remolino` | Habilidad | Rara | Magia | ✅ |
-| 35 | Terremoto | `mg_terremoto` | Ataque | Rara | Acero | ✅ |
-| 36 | Avalancha | `mg_avalancha` | Ataque | Épica | Épico | ✅ |
-| 37 | Catalizador | `mg_catalizador` | Habilidad | Épica | Magia | ✅ |
-| 38 | Combustión | `mg_combustion` | Ataque | Épica | Épico | ✅ |
-| 39 | Corazón Ígneo | `mg_corazon_igneo` | Poder | Épica | Épico | ✅ |
-| 40 | Furia | `a_furia` | Ataque | Épica | Acero | ✅ |
-| 41 | Archimago | `mg_archimago` | Poder | Legendaria | Épico | ✅ |
-| 42 | Convergencia | `mg_convergencia` | Ataque | Legendaria | Épico | ✅ |
-| 43 | Descarga | `ep_descarga` | Ataque | Legendaria | Épico | ✅ |
-| 44 | Escudo Arcano | `ep_escudo_arcano` | Habilidad | Legendaria | Épico | ✅ |
-| 45 | Tormenta | `ep_tormenta` | Ataque | Legendaria | Épico | ✅ |
+| 24 | Vaivén | `mg_vaiven` | Ataque | Poco común | Acero | ✅ |
+| 25 | Vapor Hirviente | `mg_vapor_hirviente` | Ataque | Poco común | Acero | ✅ |
+| 26 | Arremetida | `a_arremetida` | Ataque | Rara | Acero | ✅ |
+| 27 | Avivar | `mg_avivar` | Habilidad | Rara | Magia | ✅ |
+| 28 | Barrera Mágica | `m_barrera_magica` | Habilidad | Rara | Magia | ✅ |
+| 29 | Capa de Hierro | `e_capa_hierro` | Habilidad | Rara | Escudo | ✅ |
+| 30 | Corriente Ascendente | `mg_corriente` | Habilidad | Rara | Magia | ✅ |
+| 31 | Diluvio | `mg_diluvio` | Ataque | Rara | Acero | ✅ |
+| 32 | Embestida | `a_embestida` | Ataque | Rara | Acero | ✅ |
+| 33 | Ojo del Huracán | `mg_ojo_huracan` | Poder | Rara | Magia | ✅ |
+| 34 | Rayo | `m_rayo` | Ataque | Rara | Magia | ✅ |
+| 35 | Remolino | `mg_remolino` | Habilidad | Rara | Magia | ✅ |
+| 36 | Terremoto | `mg_terremoto` | Ataque | Rara | Acero | ✅ |
+| 37 | Avalancha | `mg_avalancha` | Ataque | Épica | Épico | ✅ |
+| 38 | Catalizador | `mg_catalizador` | Habilidad | Épica | Magia | ✅ |
+| 39 | Combustión | `mg_combustion` | Ataque | Épica | Épico | ✅ |
+| 40 | Corazón Ígneo | `mg_corazon_igneo` | Poder | Épica | Épico | ✅ |
+| 41 | Furia | `a_furia` | Ataque | Épica | Acero | ✅ |
+| 42 | Archimago | `mg_archimago` | Poder | Legendaria | Épico | ✅ |
+| 43 | Convergencia | `mg_convergencia` | Ataque | Legendaria | Épico | ✅ |
+| 44 | Descarga | `ep_descarga` | Ataque | Legendaria | Épico | ✅ |
+| 45 | Escudo Arcano | `ep_escudo_arcano` | Habilidad | Legendaria | Épico | ✅ |
+| 46 | Tormenta | `ep_tormenta` | Ataque | Legendaria | Épico | ✅ |
 
-## Pícara (66 / 66 animadas)
+## Pícara (69 / 69 animadas)
 
 | # | Carta | Id | Tipo | Rareza | Origen | Animada |
 |---|---|---|---|---|---|---|
@@ -165,35 +167,38 @@ Ilustración fija: 178 / 178 cartas.
 | 37 | Tajo | `a_tajo` | Ataque | Poco común | Acero | ✅ |
 | 38 | Veneno | `m_veneno` | Habilidad | Poco común | Magia | ✅ |
 | 39 | Capa de Sombras | `r_capa_de_sombras` | Habilidad | Rara | Escudo | ✅ |
-| 40 | Corte Afortunado | `r_corte_afortunado` | Ataque | Rara | Acero | ✅ |
-| 41 | Dagas Ocultas | `r_dagas_ocultas` | Habilidad | Rara | Magia | ✅ |
-| 42 | Hoja Única | `r_hoja_unica` | Ataque | Rara | Acero | ✅ |
-| 43 | Rebuscar | `r_rebuscar` | Habilidad | Rara | Magia | ✅ |
-| 44 | Ráfaga de Cortes | `r_rafaga_de_cortes` | Ataque | Rara | Acero | ✅ |
-| 45 | Tirar los Dados | `r_tirar_los_dados` | Habilidad | Rara | Magia | ✅ |
-| 46 | Torbellino | `m_torbellino` | Ataque | Rara | Magia | ✅ |
-| 47 | Vaciar Bolsillos | `r_vaciar_bolsillos` | Habilidad | Rara | Magia | ✅ |
-| 48 | Abanico de Cuchillas | `r_abanico_de_cuchillas` | Ataque | Épica | Acero | ✅ |
-| 49 | Astucia | `r_astucia` | Habilidad | Épica | Magia | ✅ |
-| 50 | Danza de Sombras | `r_danza_de_sombras` | Poder | Épica | Magia | ✅ |
-| 51 | Estilo Propio | `r_estilo_propio` | Habilidad | Épica | Escudo | ✅ |
-| 52 | Estocada Oportuna | `r_estocada_oportuna` | Ataque | Épica | Acero | ✅ |
-| 53 | Fortuna Audaz | `r_fortuna_audaz` | Poder | Épica | Épico | ✅ |
-| 54 | Maestra de Dagas | `r_maestra_de_dagas` | Poder | Épica | Épico | ✅ |
-| 55 | Preparación | `r_preparacion` | Habilidad | Épica | Magia | ✅ |
-| 56 | Rapiña | `r_rapina` | Poder | Épica | Épico | ✅ |
-| 57 | Sombra Gemela | `r_sombra_gemela` | Poder | Épica | Épico | ✅ |
-| 58 | Asesina | `r_asesina` | Poder | Legendaria | Épico | ✅ |
-| 59 | Cadena Perfecta | `r_cadena_perfecta` | Poder | Legendaria | Épico | ✅ |
-| 60 | Lluvia de Golpes | `ep_lluvia_de_golpes` | Ataque | Legendaria | Épico | ✅ |
-| 61 | Mazo Impecable | `ep_mazo_impecable` | Ataque | Legendaria | Épico | ✅ |
-| 62 | Mil Cortes | `r_mil_cortes` | Ataque | Legendaria | Épico | ✅ |
-| 63 | Nada que Perder | `r_nada_que_perder` | Poder | Legendaria | Épico | ✅ |
-| 64 | Ritmo Letal | `r_ritmo_letal` | Poder | Legendaria | Épico | ✅ |
-| 65 | Tormenta de Acero | `r_tormenta_de_acero` | Poder | Legendaria | Épico | ✅ |
-| 66 | Tormenta de Veneno | `ep_tormenta_veneno` | Habilidad | Legendaria | Épico | ✅ |
+| 40 | Contagio | `r_contagio` | Habilidad | Rara | Magia | ✅ |
+| 41 | Corte Afortunado | `r_corte_afortunado` | Ataque | Rara | Acero | ✅ |
+| 42 | Dagas Ocultas | `r_dagas_ocultas` | Habilidad | Rara | Magia | ✅ |
+| 43 | Desenvainar | `r_desenvainar` | Habilidad | Rara | Magia | ✅ |
+| 44 | Hoja Única | `r_hoja_unica` | Ataque | Rara | Acero | ✅ |
+| 45 | Rebuscar | `r_rebuscar` | Habilidad | Rara | Magia | ✅ |
+| 46 | Ráfaga de Cortes | `r_rafaga_de_cortes` | Ataque | Rara | Acero | ✅ |
+| 47 | Tirar los Dados | `r_tirar_los_dados` | Habilidad | Rara | Magia | ✅ |
+| 48 | Torbellino | `m_torbellino` | Ataque | Rara | Magia | ✅ |
+| 49 | Toxina Madura | `r_toxina_madura` | Habilidad | Rara | Magia | ✅ |
+| 50 | Vaciar Bolsillos | `r_vaciar_bolsillos` | Habilidad | Rara | Magia | ✅ |
+| 51 | Abanico de Cuchillas | `r_abanico_de_cuchillas` | Ataque | Épica | Acero | ✅ |
+| 52 | Astucia | `r_astucia` | Habilidad | Épica | Magia | ✅ |
+| 53 | Danza de Sombras | `r_danza_de_sombras` | Poder | Épica | Magia | ✅ |
+| 54 | Estilo Propio | `r_estilo_propio` | Habilidad | Épica | Escudo | ✅ |
+| 55 | Estocada Oportuna | `r_estocada_oportuna` | Ataque | Épica | Acero | ✅ |
+| 56 | Fortuna Audaz | `r_fortuna_audaz` | Poder | Épica | Épico | ✅ |
+| 57 | Maestra de Dagas | `r_maestra_de_dagas` | Poder | Épica | Épico | ✅ |
+| 58 | Preparación | `r_preparacion` | Habilidad | Épica | Magia | ✅ |
+| 59 | Rapiña | `r_rapina` | Poder | Épica | Épico | ✅ |
+| 60 | Sombra Gemela | `r_sombra_gemela` | Poder | Épica | Épico | ✅ |
+| 61 | Asesina | `r_asesina` | Poder | Legendaria | Épico | ✅ |
+| 62 | Cadena Perfecta | `r_cadena_perfecta` | Poder | Legendaria | Épico | ✅ |
+| 63 | Lluvia de Golpes | `ep_lluvia_de_golpes` | Ataque | Legendaria | Épico | ✅ |
+| 64 | Mazo Impecable | `ep_mazo_impecable` | Ataque | Legendaria | Épico | ✅ |
+| 65 | Mil Cortes | `r_mil_cortes` | Ataque | Legendaria | Épico | ✅ |
+| 66 | Nada que Perder | `r_nada_que_perder` | Poder | Legendaria | Épico | ✅ |
+| 67 | Ritmo Letal | `r_ritmo_letal` | Poder | Legendaria | Épico | ✅ |
+| 68 | Tormenta de Acero | `r_tormenta_de_acero` | Poder | Legendaria | Épico | ✅ |
+| 69 | Tormenta de Veneno | `ep_tormenta_veneno` | Habilidad | Legendaria | Épico | ✅ |
 
-## Neutral (13 / 13 animadas)
+## Neutral (15 / 15 animadas)
 
 | # | Carta | Id | Tipo | Rareza | Origen | Animada |
 |---|---|---|---|---|---|---|
@@ -208,8 +213,10 @@ Ilustración fija: 178 / 178 cartas.
 | 9 | Patada | `a_patada` | Ataque | Poco común | Acero | ✅ |
 | 10 | Retribución | `e_retribucion` | Habilidad | Poco común | Escudo | ✅ |
 | 11 | Fortaleza | `e_fortaleza` | Habilidad | Rara | Escudo | ✅ |
-| 12 | Golpe Mortal | `ep_golpe_mortal` | Ataque | Legendaria | Épico | ✅ |
-| 13 | Poder Oculto | `ep_poder_oculto` | Habilidad | Legendaria | Épico | ✅ |
+| 12 | Soborno | `a_soborno` | Ataque | Rara | Acero | ✅ |
+| 13 | Baño de Oro | `m_bano_de_oro` | Habilidad | Épica | Magia | ✅ |
+| 14 | Golpe Mortal | `ep_golpe_mortal` | Ataque | Legendaria | Épico | ✅ |
+| 15 | Poder Oculto | `ep_poder_oculto` | Habilidad | Legendaria | Épico | ✅ |
 
 ## Estados y fichas (4 / 4 animadas)
 

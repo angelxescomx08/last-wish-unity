@@ -215,6 +215,12 @@ namespace LastWish.Presentation
             hoveredCard = null;
             Sound.PlayCard();
             if (played != null) { motion.Remove(played); deals.Remove(played); }
+            foreach (var (from, to) in state.CardsGilded)   // Baño de Oro: the golden card takes the place of the plain one, with a gold burst
+                if (motion.TryGetValue(from, out var gildPose))
+                {
+                    motion.Remove(from); deals.Remove(from); motion[to] = gildPose;
+                    bursts.Burst(gildPose.X, gildPose.Y - 40, 14, CardDeal.TrailGold, (40f, 160f), null, (0.25f, 0.55f), (1.5f, 2.5f), ParticleStyle.Spark, 3.0f, 0f, 30f);
+                }
             var blockGained = state.Block - oldBlock;
             Game.Track(p => p.CardPlayed(played, cost, result, blockGained));
             var action = isAttack ? "attack" : blockGained > 0 ? "guard" : "cast";

@@ -302,6 +302,32 @@ proyecto: capa de píxeles 640×360 HDR, bloom propio separado del núcleo níti
 - **Last Wish > VFX Lab > Construir y capturar fotogramas** — capturas en `TestResults/vfxlab/`.
 - Arte: `python Tools/VfxLab/generate_vfxlab_art.py`. Detalle, parámetros y pendientes: `docs/vfx-lab.md`.
 
+## Cartas y reliquias de combos
+
+La partida del menú ofrece 7 cartas y 7 reliquias que no existen en el original. Cada pieza sirve sola, y combinadas
+entre sí o con cartas y reliquias que ya había abren combos infinitos o exponenciales:
+
+| Combo | Piezas nuevas | Con qué rompe |
+|---|---|---|
+| Sangría infinita | Herida que no Cierra, Sanguijuela | Voluntad de Hierro, Guantelete de Púas, Berserker |
+| Desbordamiento | Fuente de Hierro | Corazón de Titán, Cáliz Carmesí, Rodela Gastada |
+| Eco elemental | Piedra de Eco, Vaivén | Ojo del Huracán, Orbe de Tormenta, Archimago |
+| Plaga | Toxina Madura, Contagio | Veneno de Escorpión, Colmillo de Víbora |
+| Tormenta de dagas | Funda de Malabarista, Desenvainar | Maestra de Dagas, Ráfaga de Cortes, Cadena Perfecta |
+| El Usurero | Soborno, Monedero de Cuero | Interés Compuesto |
+| Toque de Midas | Baño de Oro, Crisol | Cartas de Diamante, Prisma |
+| El Solitario | Corona del Solitario | un mazo de 8 cartas o menos |
+
+Las reglas están en `Assets/Scripts/Domain/SynergyContent.cs` y `CombatState.Synergy.cs`; las caras, en
+`Assets/Resources/Game/Data/synergy.json`. Las pruebas de paridad siguen con el contenido original (`EnemyRoster.Original`),
+que no las ofrece. Detalle en `docs/port-status.md`. Arte:
+
+```powershell
+python Tools/VfxLab/export_game_card_art.py        # ilustraciones animadas (synergy_art.py incluido)
+python Tools/VfxLab/synergy_relic_icons.py         # iconos de las reliquias en Relics/relics.png
+python Tools/VfxLab/synergy_relic_icons.py --check
+```
+
 ## Enemigos nuevos del piso 1
 
 La partida del menú añade al piso 1 diecisiete enemigos que no existen en el original:

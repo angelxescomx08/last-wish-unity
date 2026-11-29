@@ -786,6 +786,36 @@ checking them), and `RunContent.Cards` / `GameData` apply the changes on top.
   (`CombatState.ComboMultiplier`, capped at 2^`MaxComboDoublings`). `PlayResult.ComboTimes`
   feeds "¡COMBO ×4!" and the history. Face text: "Tu primer Combo de cada turno se duplica."
 
+## Combo cards and relics (beyond the original, 2026-11-28)
+
+Seven cards and seven relics made for the Unity game (`Domain/SynergyContent.cs`, rules in
+`Domain/CombatState.Synergy.cs`). Each piece is worth taking alone; combined with each other or with existing cards and
+relics they open infinite or exponential combos. Only the menu run (`EnemyRoster.Expanded`) offers them
+(`RunState.Offers`); the original roster keeps the Python pools, so the parity tests roll the same cards and relics.
+`RunContent.Cards` / `RunContent.Relics` list them after the exported ones; their faces are in
+`Resources/Game/Data/synergy.json` (same format as the export, loaded by `GameData`).
+
+| Combo | New pieces | Existing pieces it feeds on |
+|---|---|---|
+| Sangría infinita | **Herida que no Cierra** (warrior skill, 0: lose 2, draw 1; Furia: back to the hand), **Sanguijuela** (warrior relic: each HP lost to your cards heals 1) | Voluntad de Hierro (net 0 per loop), Guantelete de Púas, Berserker, Escudo del Mártir, Copa de Sangre |
+| Desbordamiento | **Fuente de Hierro** (warrior relic: end of turn, heal half your block) | Corazón de Titán (overheal → double block), Cáliz Carmesí, Rodela Gastada, Doblar Escudo |
+| Eco elemental | **Piedra de Eco** (mage relic: after a reaction the enemy keeps 1 of the element that set it off), **Vaivén** (mage attack, 0: 3 damage, 1 of the element that reacts — Water on Fire, else Fire; Reacción: draw 1) | Ojo del Huracán, Orbe de Tormenta, Piel de Granito, Archimago, Convergencia |
+| Plaga | **Toxina Madura** (rogue skill: apply as much Veneno as the target has), **Contagio** (rogue skill: 3 Veneno, then copy it to another enemy) | Veneno de Escorpión on Marcado (×3 per Toxina), Colmillo de Víbora, Corona del Rey Ladrón, summoners |
+| Tormenta de dagas | **Funda de Malabarista** (rogue relic: 2 Dagas Ocultas each fight; drawn daggers count as cards played), **Desenvainar** (rogue skill: draw 2, +1 per Daga Oculta drawn, at most 10 more) | Maestra de Dagas, Ráfaga de Cortes, Cadena Perfecta, Guante de Seda, Reloj de Bolsillo Robado |
+| El Usurero | **Soborno** (neutral attack: 3 + 1 per 100 gold carried; gain 2 gold), **Monedero de Cuero** (neutral relic: 3 gold at the end of each turn) | Interés Compuesto (10 % of all your gold on every gain) |
+| Toque de Midas | **Baño de Oro** (neutral skill, Agotar: the priciest plain card of the hand turns golden for the fight), **Crisol** (neutral relic: first card drawn each fight is golden; each golden play gilds the next draw) | Cartas de Diamante (diamond instead), Prisma, Dado de Veinte Caras |
+| El Solitario | **Corona del Solitario** (neutral relic: the first card of each turn is cast once more; with a deck of 8 or fewer, every card) | altar de purga, Tijeras del Sastre, Lima de Hierro, Espejo Singular |
+
+* Gold won during a fight by these pieces is paid at once into the run (`IGoldPurse`, implemented by `RunState`), so
+  Interés Compuesto pays on each gain and the gold counter moves in combat. Previews (`CombatState.Clone`) get a detached
+  purse. The rest of the fight's gold (Carterista, Guante de Ladrón, victory) is still paid at the end, as before.
+* Baño de Oro replaces the hand card with its golden copy (`CombatState.CardsGilded`); the combat scene moves the old
+  card's pose to the new one with a gold burst. Herida que no Cierra returns from the discard to the hand.
+* Art: animated illustrations in `Tools/VfxLab/synergy_art.py` (exported by `export_game_card_art.py`) and relic icons
+  in `Tools/VfxLab/synergy_relic_icons.py`, which adds them to `Relics/relics.png` (512×352 now) and `relics.json`.
+  `Tools/ImportPythonAssets.py` rebuilds the atlas from the originals only: run the icon script after it.
+* Tests: `SynergyComboTests` (EditMode, 15): each piece, the loops and multipliers, gold and interest, previews, pools.
+
 ## Active powers on screen (beyond the original)
 
 The "PODERES ACTIVOS" row of tiny cards is replaced by Slay the Spire-style badges under

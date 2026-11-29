@@ -2,7 +2,7 @@
 """Writes docs/card-art.md: every card of the game with whether it already has an animated illustration.
 
 The list is generated, so it never goes stale: the cards come from Assets/Resources/Game/Data/cards.json (with the kind
-changes of Assets/Scripts/Domain/CardDesign.cs) and "animated" means the card has an entry in
+changes of Assets/Scripts/Domain/CardDesign.cs) and the Unity cards of Assets/Resources/Game/Data/synergy.json, and "animated" means the card has an entry in
 Assets/Resources/Game/Cards/Anim/anim.json (written by export_game_card_art.py). Run it after exporting new card
 animations.
 
@@ -30,6 +30,8 @@ KIND_NAMES = {'Attack': 'ATTACK', 'Skill': 'SKILL', 'Power': 'POWER', 'Status': 
 def load(root):
     with open(os.path.join(root, 'Assets', 'Resources', 'Game', 'Data', 'cards.json'), encoding='utf-8') as f:
         cards = json.load(f)
+    with open(os.path.join(root, 'Assets', 'Resources', 'Game', 'Data', 'synergy.json'), encoding='utf-8') as f:
+        cards.update(json.load(f)['cards'])
     with open(os.path.join(root, 'Assets', 'Resources', 'Game', 'Cards', 'Anim', 'anim.json'), encoding='utf-8') as f:
         animated = set(json.load(f)['cards'])
     design = os.path.join(root, 'Assets', 'Scripts', 'Domain', 'CardDesign.cs')
@@ -82,9 +84,11 @@ def render(cards, animated, still):
     others = [c for c, v in cards.items() if group_of(c, v) == 'other']
     lines.append('| Estados y fichas | {} / {} | — |'.format(sum(1 for c in others if c in animated), len(others)))
     lines.append('| **Total** | **{} / {}** | |'.format(done, total))
-    missing = sorted(c for c in cards if c not in still)
-    lines += ['', 'Ilustración fija: {} / {} cartas.{}'.format(
-        total - len(missing), total, ' Sin ninguna: ' + ', '.join('`{}`'.format(m) for m in missing) if missing else ''),
+    missing = sorted(c for c in cards if c not in still and c not in animated)
+    stills = sum(1 for c in cards if c in still)
+    lines += ['', 'Ilustración fija: {} / {} cartas.{}{}'.format(
+        stills, total, ' Las demás usan un fotograma de su animación.' if stills + len(missing) < total else '',
+        ' Sin ninguna: ' + ', '.join('`{}`'.format(m) for m in missing) if missing else ''),
         '']
     header = ['| # | Carta | Id | Tipo | Rareza | Origen | Animada |', '|---|---|---|---|---|---|---|']
     for cls, label in CLASSES:

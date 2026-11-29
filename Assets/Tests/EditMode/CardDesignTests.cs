@@ -32,8 +32,8 @@ namespace LastWish.Tests
                 Assert.That(Run(id).Kind, Is.EqualTo(CardKind.Skill), id);
                 Assert.That(NumericCards.All.Single(c => c.Id == id).Kind, Is.EqualTo(CardKind.Power), id + ": the exported original is untouched");
             }
-            Assert.That(RunContent.Cards.Count, Is.EqualTo(NumericCards.All.Count));
-            Assert.That(RunContent.Cards.Where(c => !CardDesign.KindChanges.ContainsKey(c.Id)).All(c => NumericCards.All.Contains(c)), "other cards are the same objects");
+            Assert.That(RunContent.Cards.Count, Is.EqualTo(NumericCards.All.Count + SynergyContent.Cards.Count), "the exported cards and the Unity ones");
+            Assert.That(RunContent.Cards.Where(c => !CardDesign.KindChanges.ContainsKey(c.Id) && !SynergyContent.IsCard(c.Id)).All(c => NumericCards.All.Contains(c)), "other cards are the same objects");
         }
 
         [Test] public void PoderOcultoDrawsFourOnceAndGoesToTheDiscard()

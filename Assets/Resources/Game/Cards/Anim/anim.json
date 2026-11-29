@@ -2494,6 +2494,104 @@
         226,
         255
       ]
+    },
+    "wr_herida_que_no_cierra": {
+      "frames": 24,
+      "still": 0,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_vaiven": {
+      "frames": 24,
+      "still": 4,
+      "spark": [
+        255,
+        150,
+        220
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "r_toxina_madura": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        226,
+        255,
+        176
+      ],
+      "mote": [
+        143,
+        224,
+        74
+      ]
+    },
+    "r_contagio": {
+      "frames": 24,
+      "still": 13,
+      "spark": [
+        226,
+        255,
+        176
+      ],
+      "mote": [
+        143,
+        224,
+        74
+      ]
+    },
+    "r_desenvainar": {
+      "frames": 24,
+      "still": 6,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        150,
+        240,
+        255
+      ]
+    },
+    "a_soborno": {
+      "frames": 24,
+      "still": 8,
+      "spark": [
+        244,
+        220,
+        156
+      ],
+      "mote": [
+        255,
+        176,
+        74
+      ]
+    },
+    "m_bano_de_oro": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        244,
+        220,
+        156
+      ],
+      "mote": [
+        255,
+        208,
+        138
+      ]
     }
   },
   "cell": [

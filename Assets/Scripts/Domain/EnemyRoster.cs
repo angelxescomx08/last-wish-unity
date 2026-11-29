@@ -4,8 +4,9 @@ using System.Collections.Generic;
 namespace LastWish.Domain
 {
     /// <summary>
-    /// Which enemy content a run rolls. <see cref="Original"/> reproduces the Python game exactly (parity tests);
-    /// <see cref="Expanded"/> adds the new floor-1, floor-2 and floor-3 enemies, groups and bosses (only the enemy rolls of floors 1-3 differ).
+    /// Which content a run rolls. <see cref="Original"/> reproduces the Python game exactly (parity tests);
+    /// <see cref="Expanded"/> adds the new floor-1, floor-2 and floor-3 enemies, groups and bosses (only the enemy rolls of floors 1-3 differ)
+    /// and offers the Unity cards and relics of <see cref="SynergyContent"/> in rewards, packs, shops, treasures and the gachapón.
     /// </summary>
     public enum EnemyRoster { Original, Expanded }
 

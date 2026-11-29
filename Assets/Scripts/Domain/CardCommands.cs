@@ -17,7 +17,9 @@ namespace LastWish.Domain
         FirstDiscount, NextDamage, ComboAlways, Dexterity, DrawTypes, TurnBlades,
         BreakGuard, Flurry, EmptyPockets, SleightOfHand, Mark, DiscardRandom, RandomHit, TwoRandomHits,
         HideDaggers, LuckyCut, Decoy, Counter, Pickpocket, PoisonBlade, RollDice, Scavenge,
-        DaggerMaster, TwinShadow, BoldFortune, NothingToLose, PerfectChain, Assassin, ThousandCuts, MageArea
+        DaggerMaster, TwinShadow, BoldFortune, NothingToLose, PerfectChain, Assassin, ThousandCuts, MageArea,
+        // Unity cards (SynergyContent)
+        ReturnToHand, ElementSwing, PoisonDouble, Contagion, DrawBlades, Bribe, Gild
     }
     public readonly struct CardCommand
     {
@@ -69,7 +71,7 @@ namespace LastWish.Domain
             if (Invincible) return;
             var lost = Math.Max(0, Math.Min(selfDamageCap ? Math.Min(1, amount) : amount, Hp - 1));
             Hp -= lost; OnHpLost(lost, true);
-            if (lost > 0) { HitRandom(RelicPower("spiked_gauntlet", 2)); AddBlock(2L * lost * RelicPower("martyr_shield")); }
+            if (lost > 0) { HitRandom(RelicPower("spiked_gauntlet", 2)); AddBlock(2L * lost * RelicPower("martyr_shield")); HealHero(RelicPower("leech")); }
         }
         private void HealHero(long amount)
         {
@@ -197,6 +199,13 @@ namespace LastWish.Domain
                     case CommandKind.PerfectChain: echoFifth++; break;
                     case CommandKind.Assassin: executeWounded = true; break;
                     case CommandKind.ThousandCuts: for (var i = 0; i < discard.Count; i++) HitRandom(3); break;
+                    case CommandKind.ReturnToHand: ReturnToHand(); break;
+                    case CommandKind.ElementSwing: SwingElement(target, n); break;
+                    case CommandKind.PoisonDouble: if (enemy.Alive) PoisonEnemy(enemy, enemy.Statuses[StatusKind.Poison]); break;
+                    case CommandKind.Contagion: Contagion(enemy); break;
+                    case CommandKind.DrawBlades: DrawBlades(n); break;
+                    case CommandKind.Bribe: GainGold(n); break;
+                    case CommandKind.Gild: GildPriciest(); break;
                     default: throw new InvalidOperationException("Unhandled card command");
                 }
             }

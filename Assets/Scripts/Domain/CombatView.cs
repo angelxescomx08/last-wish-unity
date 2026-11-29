@@ -112,7 +112,7 @@ namespace LastWish.Domain
             resolvingCard = card; resolvingMask = ActiveConditions(card);
             try
             {
-                BigInteger damage = (BigInteger)Hero.AttackBonus + Strength + nextDamage + MainRelicDamage(-1);
+                BigInteger damage = (BigInteger)Hero.AttackBonus + Strength + nextDamage + MainRelicDamage(-1) + GoldDamage(card);
                 long block = (long)Hero.Dexterity + bonusDexterity + MainRelicBlock();
                 return (damage, block);
             }
@@ -176,6 +176,8 @@ namespace LastWish.Domain
             copy.deathsHandled = new HashSet<string>(deathsHandled); copy.arrivals = new List<QueuedArrival>();
             copy.deathEvents = new List<EnemyDeathEvent>(deathEvents);
             copy.thirstFeeds = new List<(string, int)>(thirstFeeds); copy.dispelled = new HashSet<string>(dispelled);
+            copy.gilded = new List<(CardDefinition, CardDefinition)>(gilded);
+            copy.purse = DetachedPurse();   // a preview's gold never reaches the run
             return copy;
         }
     }

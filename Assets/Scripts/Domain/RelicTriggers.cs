@@ -74,6 +74,7 @@ namespace LastWish.Domain
             var curse=RelicPower("cursed_contract");
             if (curse > 0) { manaMaximum=Saturate((long)manaMaximum+curse); Mana=ManaMaximum; SpawnStatusCards(new StatusCardSpawn("status_herida",curse,"draw")); }
             HideDaggers(RelicPower("dagger_pouch",2));
+            HideDaggers(RelicPower("juggler_sheath",2)); crucibleCharges=RelicPower("crucible");
             var innate=draw.Where(c=>c.Innate).ToArray();draw.RemoveAll(c=>c.Innate);draw.AddRange(innate);
         }
         private void DaggerHit()
@@ -107,11 +108,12 @@ namespace LastWish.Domain
             if (Mana > 0) storedMana=Math.Min(Mana,RelicPower("arcane_battery"));
             if (HpLostThisTurn > 0) HealHero(RelicPower("field_bandage",2));
             if (Block == 0) AddBlock(RelicPower("ragged_cape",3));
+            EndTurnSynergyRelics();
         }
         private void ResetRelicTurn()
         {
             attacksPlayed=skillsPlayed=combosPlayed=spoilsPlayed=voidsTurn=turnAttackBonus=stairLength=elementMask=0;
-            stairCost=-1; furyAttackDone=stairDone=manaVialUsed=watchUsed=healDrawUsed=ringUsed=mistUsed=hpLossDrawUsed=luckyCoinUsed=false;
+            stairCost=-1; furyAttackDone=stairDone=manaVialUsed=watchUsed=healDrawUsed=ringUsed=mistUsed=hpLossDrawUsed=luckyCoinUsed=crownUsed=false;
             lastRandomTarget=null;
         }
         private int StartTurnRelics()

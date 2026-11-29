@@ -62,30 +62,13 @@ namespace LastWish.Presentation
 
         public GameData(IAssetSource source)
         {
-            foreach (var pair in Json.Obj(Json.Parse(source.ReadText("Data/cards"))))
-            {
-                var c = Json.Obj(pair.Value);
-                var info = new CardInfo
-                {
-                    Id = Json.Str(c.Get("id")), Name = Json.Str(c.Get("name")), Type = Json.Str(c.Get("type")), Rarity = Json.Int(c.Get("rarity")),
-                    Cost = Json.Int(c.Get("cost")), Class = Json.Str(c.Get("class")), Theme = Json.Str(c.Get("theme")), Target = Json.Str(c.Get("target")),
-                    Texts = Json.Arr(c.Get("texts")).Select(Json.Str).ToArray(), Badges = Json.Arr(c.Get("badges")).Select(Json.Str).ToArray(),
-                    Chips = Json.Arr(c.Get("chips")).Select(x => { var a = Json.Arr(x); return (Json.Str(a[0]), Json.Int(a[1]), (bool)a[2]); }).ToArray(),
-                    NeedsTarget = (bool)c.Get("needs_target"), HitsAll = (bool)c.Get("hits_all"), Unplayable = (bool)c.Get("unplayable"),
-                    Exhaust = (bool)c.Get("exhaust"), Ethereal = (bool)c.Get("ethereal"), PlayOnDraw = (bool)c.Get("play_on_draw"), PowerTurn = (bool)c.Get("power_turn"),
-                    Keywords = Json.Arr(c.Get("keywords")).Select(Json.Str).ToArray(),
-                };
-                foreach (var k in new[] { "combo", "singular", "void", "spoil", "reaction", "fury", "endure" })
-                    if (c.Get(k) is string text) info.KeywordText[k] = text;
-                Cards[pair.Key] = info;
-            }
+            foreach (var pair in Json.Obj(Json.Parse(source.ReadText("Data/cards")))) Cards[pair.Key] = ParseCard(pair.Value);
             ApplyCardDesign();
-            foreach (var pair in Json.Obj(Json.Parse(source.ReadText("Data/relics"))))
-            {
-                var r = Json.Obj(pair.Value);
-                RelicsByTag[pair.Key] = new RelicInfo { Tag = pair.Key, Id = Json.Str(r.Get("id")), Name = Json.Str(r.Get("name")), Description = Json.Str(r.Get("description")),
-                    Rarity = Json.Int(r.Get("rarity")), Class = Json.Str(r.Get("class")), Sprite = Json.Str(r.Get("sprite")) };
-            }
+            foreach (var pair in Json.Obj(Json.Parse(source.ReadText("Data/relics")))) RelicsByTag[pair.Key] = ParseRelic(pair.Key, pair.Value);
+            // The Unity cards and relics (Domain SynergyContent): faces written by hand in the same format as the export.
+            var synergy = Json.Obj(Json.Parse(source.ReadText("Data/synergy")));
+            foreach (var pair in Json.Obj(synergy.Get("cards"))) Cards[pair.Key] = ParseCard(pair.Value);
+            foreach (var pair in Json.Obj(synergy.Get("relics"))) RelicsByTag[pair.Key] = ParseRelic(pair.Key, pair.Value);
             var enemies = Json.Obj(Json.Parse(source.ReadText("Data/enemies")));
             foreach (var pair in Json.Obj(enemies.Get("enemies")))
             {
@@ -95,6 +78,31 @@ namespace LastWish.Presentation
             foreach (var pair in Json.Obj(enemies.Get("pairs")))
             { var p = Json.Obj(pair.Value); Pairs[pair.Key] = (Json.Str(p.Get("name")), Json.Str(p.Get("synergy"))); }
             Glossary = new Glossary(Json.Obj(Json.Parse(source.ReadText("Data/glossary"))));
+        }
+
+        private static CardInfo ParseCard(object value)
+        {
+            var c = Json.Obj(value);
+            var info = new CardInfo
+            {
+                Id = Json.Str(c.Get("id")), Name = Json.Str(c.Get("name")), Type = Json.Str(c.Get("type")), Rarity = Json.Int(c.Get("rarity")),
+                Cost = Json.Int(c.Get("cost")), Class = Json.Str(c.Get("class")), Theme = Json.Str(c.Get("theme")), Target = Json.Str(c.Get("target")),
+                Texts = Json.Arr(c.Get("texts")).Select(Json.Str).ToArray(), Badges = Json.Arr(c.Get("badges")).Select(Json.Str).ToArray(),
+                Chips = Json.Arr(c.Get("chips")).Select(x => { var a = Json.Arr(x); return (Json.Str(a[0]), Json.Int(a[1]), (bool)a[2]); }).ToArray(),
+                NeedsTarget = (bool)c.Get("needs_target"), HitsAll = (bool)c.Get("hits_all"), Unplayable = (bool)c.Get("unplayable"),
+                Exhaust = (bool)c.Get("exhaust"), Ethereal = (bool)c.Get("ethereal"), PlayOnDraw = (bool)c.Get("play_on_draw"), PowerTurn = (bool)c.Get("power_turn"),
+                Keywords = Json.Arr(c.Get("keywords")).Select(Json.Str).ToArray(),
+            };
+            foreach (var k in new[] { "combo", "singular", "void", "spoil", "reaction", "fury", "endure" })
+                if (c.Get(k) is string text) info.KeywordText[k] = text;
+            return info;
+        }
+
+        private static RelicInfo ParseRelic(string tag, object value)
+        {
+            var r = Json.Obj(value);
+            return new RelicInfo { Tag = tag, Id = Json.Str(r.Get("id")), Name = Json.Str(r.Get("name")), Description = Json.Str(r.Get("description")),
+                Rarity = Json.Int(r.Get("rarity")), Class = Json.Str(r.Get("class")), Sprite = Json.Str(r.Get("sprite")) };
         }
 
         /// <summary>The Unity design changes (<see cref="CardDesign"/>) on the exported faces: new types and texts.</summary>

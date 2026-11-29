@@ -2,7 +2,8 @@
 """Exports the animated card illustrations to the game (Last Wish, Unity port): the rogue's basic cards (rogue_art.py,
 the VFX Lab art) and all her loot cards (rogue_pool_art.py .. rogue_pool_art_6.py), the mage's (mage_art.py) and the
 warrior's (warrior_art.py) basic cards, the warrior's and the mage's loot cards (warrior_pool_art.py ..,
-mage_pool_art.py ..), the neutral cards (neutral_art.py) and the status cards and tokens (status_art.py).
+mage_pool_art.py ..), the neutral cards (neutral_art.py), the status cards and tokens (status_art.py) and the Unity
+combo cards (synergy_art.py).
 
 The game draws cards on its own canvas without HDR or bloom, so each illustration is baked into two sheets:
   Assets/Resources/Game/Cards/Anim/<card id>.png       colour frames, already lit (base + emissive, hot cores to white), x2
@@ -48,6 +49,7 @@ import warrior_pool_art_2  # noqa: E402
 import warrior_pool_art_3  # noqa: E402
 import warrior_pool_art_4  # noqa: E402
 import status_art  # noqa: E402
+import synergy_art  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 FPS = 12
@@ -237,6 +239,13 @@ CARDS = [
     (status_art, 'espora', 'status_espora', 12, (226, 255, 176), (143, 224, 74)),
     (status_art, 'herida', 'status_herida', 0, (255, 116, 100), (200, 58, 64)),
     (status_art, 'moho', 'status_moho', 9, (164, 176, 82), (150, 226, 255)),
+    (synergy_art, 'herida_que_no_cierra', 'wr_herida_que_no_cierra', 0, (255, 116, 100), (199, 155, 255)),
+    (synergy_art, 'vaiven', 'mg_vaiven', 4, (255, 150, 220), (110, 176, 255)),
+    (synergy_art, 'toxina_madura', 'r_toxina_madura', 12, (226, 255, 176), (143, 224, 74)),
+    (synergy_art, 'contagio', 'r_contagio', 13, (226, 255, 176), (143, 224, 74)),
+    (synergy_art, 'desenvainar', 'r_desenvainar', 6, (199, 155, 255), (150, 240, 255)),
+    (synergy_art, 'soborno', 'a_soborno', 8, (244, 220, 156), (255, 176, 74)),
+    (synergy_art, 'bano_de_oro', 'm_bano_de_oro', 14, (244, 220, 156), (255, 208, 138)),
 ]
 
 def lit(base, glow):

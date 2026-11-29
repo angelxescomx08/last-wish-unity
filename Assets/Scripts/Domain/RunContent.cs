@@ -55,9 +55,11 @@ namespace LastWish.Domain
 
     public static class RunContent
     {
-        public static readonly IReadOnlyList<RelicDefinition> Relics = RelicCatalog.All;
-        /// <summary>The exported original cards with the Unity design changes applied (<see cref="CardDesign"/>).</summary>
-        public static readonly IReadOnlyList<CardDefinition> Cards = CardDesign.Apply(NumericCards.All);
+        /// <summary>The exported original relics, then the Unity ones (<see cref="SynergyContent"/>).</summary>
+        public static readonly IReadOnlyList<RelicDefinition> Relics = RelicCatalog.All.Concat(SynergyContent.Relics).ToList().AsReadOnly();
+        /// <summary>The exported original cards with the Unity design changes applied (<see cref="CardDesign"/>), then the Unity
+        /// cards (<see cref="SynergyContent"/>). Runs on the original roster never offer the Unity ones (<see cref="RunState.Offers(string)"/>).</summary>
+        public static readonly IReadOnlyList<CardDefinition> Cards = CardDesign.Apply(NumericCards.All).Concat(SynergyContent.Cards).ToList().AsReadOnly();
         public static readonly IReadOnlyList<PackDefinition> Packs = Array.AsReadOnly(new[] {
             new PackDefinition(PackTheme.Acero, "acero", "Sobre de Acero", "Cartas de ataque", 75),
             new PackDefinition(PackTheme.Escudo, "escudo", "Sobre de Escudo", "Cartas defensivas", 75),

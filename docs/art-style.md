@@ -549,6 +549,20 @@ daga y vuela al elegido), Espora (una seta del pantano revienta en esporas verde
 Herida (una carta inerte con un tajo que late y sangra despacio) y Moho (el moho cubre su cristal de maná, apaga su luz,
 se seca y se deshace; el cristal vuelve a encenderse).
 
+**Cartas y reliquias de combos** (`synergy_art.py`, `synergy_relic_icons.py`, 28-11-2026: las 7 cartas y 7 reliquias de
+`Domain/SynergyContent.cs`). Las cartas usan el mismo vocabulario que el botín: Herida que no Cierra (una carta con un tajo
+sangra dos gotas en su corazón de cristal y sale una carta; con el aura de Furia la carta da una vuelta dejando gotas y
+vuelve a su sitio), Vaivén (un péndulo de runas cuyo peso es Fuego al ir y Agua al volver; cada paso sobre el sigilo
+provoca una reacción y una carta, y el sigilo se queda con el elemento que la provocó), Toxina Madura (un frasco grande
+vierte una gota madura y cada burbuja del sigilo se parte en dos), Contagio (una gota envenena un sigilo y un zarcillo
+verde lleva el veneno al otro), Desenvainar (las cartas saltan del mazo una tras otra; cada Daga Oculta vuela al sigilo y
+levanta la siguiente, hasta que una carta normal corta la cadena), Soborno (una moneda pesada con corona sale de su bolsa
+contra el sigilo y dos monedas pequeñas vuelven a la bolsa) y Baño de Oro (un crisol vierte oro fundido sobre una carta,
+que brilla y sube dorada a la mano; otra carta ocupa su sitio). Las reliquias son iconos de 32×32 como los originales
+(un objeto, contorno de tinta, luz arriba a la izquierda, fondo transparente): una sanguijuela con sangre, una fuente de
+hierro con un chorro verde, una piedra con espiral y ondas de eco rosas, una funda con tres empuñaduras, un monedero con
+monedas, un crisol con una carta dorada y una corona de plata con una sola gema.
+
 ---
 
 ### 3.1 Personajes, enemigos y sus animaciones: método y diseño obligatorios
@@ -971,6 +985,7 @@ python Tools/VfxLab/export_hero_art.py --hero mage                              
 # Tools/VfxLab/mage_hero.html: ábrelo en el navegador para ver el Mago animado; es la fuente de su hoja
 python Tools/VfxLab/export_hero_art.py --check                                 # hoja = generador; una sola masa
 python Tools/VfxLab/map_icons.py --check                                       # iconos del mapa = generador
+python Tools/VfxLab/synergy_relic_icons.py --check                             # iconos de las reliquias de combos en el atlas
 python Tools/VfxLab/export_enemy_art.py --enemy wraith --preview TestResults/enemy-preview   # enemigos HTML (Node)
 python Tools/VfxLab/export_enemy_art.py --check                                # hojas = páginas; una sola masa
 python Tools/VfxLab/export_enemy_art.py --styles                               # puntos para EnemyAnimator.Styles

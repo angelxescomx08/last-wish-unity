@@ -299,6 +299,18 @@
   32,
   32
  ],
+ "Corona del Solitario": [
+  64,
+  320,
+  32,
+  32
+ ],
+ "Crisol": [
+  32,
+  320,
+  32,
+  32
+ ],
  "Cristal de Escarcha": [
   96,
   96,
@@ -440,6 +452,18 @@
  "Fuente Menor": [
   288,
   128,
+  32,
+  32
+ ],
+ "Fuente de Hierro": [
+  416,
+  288,
+  32,
+  32
+ ],
+ "Funda de Malabarista": [
+  480,
+  288,
   32,
   32
  ],
@@ -605,6 +629,12 @@
   32,
   32
  ],
+ "Monedero de Cuero": [
+  0,
+  320,
+  32,
+  32
+ ],
  "Muñequera": [
   224,
   192,
@@ -698,6 +728,12 @@
  "Piedra de Afilar": [
   128,
   224,
+  32,
+  32
+ ],
+ "Piedra de Eco": [
+  448,
+  288,
   32,
   32
  ],
@@ -806,6 +842,12 @@
  "Saco de Trapos": [
   192,
   256,
+  32,
+  32
+ ],
+ "Sanguijuela": [
+  384,
+  288,
   32,
   32
  ],

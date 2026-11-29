@@ -62,6 +62,7 @@ namespace LastWish.Domain
                                 mask |= 1u << (int)EffectCondition.Reaction;
                     }
                 }
+            if (SwingReacts(card, aimed)) mask |= 1u << (int)EffectCondition.Reaction;   // Vaivén always picks an element that reacts
             return mask;
         }
         private static bool Active(EffectLayer effect, uint mask) => (mask & 1u << (int)effect.Condition) != 0;
@@ -126,7 +127,7 @@ namespace LastWish.Domain
             if (card.Effects != null)
             { damage = 0; foreach (var effect in card.Effects) if (Active(effect, mask)) damage += effect.Damage; }
             if (damage <= 0) return 0;
-            damage += Hero.AttackBonus + (BigInteger)Strength;
+            damage += Hero.AttackBonus + (BigInteger)Strength + GoldDamage(card);
             if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4;
             if (Target.Statuses[StatusKind.Vulnerable] > 0) damage = damage * 3 / 2;
             return damage + Target.Statuses[StatusKind.Earth] + Target.Statuses[StatusKind.Marked];
