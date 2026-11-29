@@ -134,6 +134,13 @@ namespace LastWish.Presentation
         private float feedbackTime;
         private readonly ActionBanners banners = new ActionBanners();
         private readonly ReactionShow reactionShow;
+        /// <summary>Blows, shields, kills and reactions sound on the frame they land on screen.</summary>
+        private readonly SoundCues cues;
+        /// <summary>Who does what to whom: bolts, slashes, the hero's shield, buff and curse arrows, the power sigil, the wound pulse.</summary>
+        private readonly CombatFx combatFx;
+        /// <summary>HP that fused powers take at the start of the hero's turn, held on the enemies' bars until their bolt lands.</summary>
+        private readonly List<(string id, int lost, float at)> heldLoss = new List<(string, int, float)>();
+        private float heldClock; private bool heldShown;
         private readonly Dictionary<ReactionKind, int> reactionsExplained = new Dictionary<ReactionKind, int>();
         private int previewSig; private bool previewValid; private PlayPreview previewCached;
         private readonly Dictionary<int, ReactionKind> reactHints = new Dictionary<int, ReactionKind>();
@@ -196,6 +203,8 @@ namespace LastWish.Presentation
                     authored ? heroSheets.Seconds("guard") * 0.4f : (float?)null, authored ? heroSheets.Seconds("death") * 0.6f : (float?)null);
             AnnouncePair();
             reactionShow = new ReactionShow(bursts, 17);
+            cues = new SoundCues(Sound);
+            combatFx = new CombatFx(Art);
             log.Turn(state.Turn);
             logStrip.Sync(log);
         }
@@ -328,6 +337,9 @@ namespace LastWish.Presentation
             holdTime = Math.Max(0f, holdTime - pdt);
             AdvanceSequence(pdt);
             reactionShow.Update(dt);
+            cues.Update(pdt);
+            combatFx.Update(pdt);
+            UpdateHeldLoss(pdt);
             if (longPress.HasValue && overlay == null)
             {
                 var lp = longPress.Value; lp.held += pdt; longPress = lp;

@@ -224,6 +224,15 @@ namespace LastWish.Presentation
             var blockGained = state.Block - oldBlock;
             Game.Track(p => p.CardPlayed(played, cost, result, blockGained));
             var action = isAttack ? "attack" : blockGained > 0 ? "guard" : "cast";
+            // a cast that hits (a spell, a fused power's attack part): its bolt leaves her hand on the cast's release and lands later
+            var struck = false; var afflicted = new bool[EnemyCount];   // afflicted: the card gave it a status (Veneno, Débil, an element…)
+            for (var i = 0; i < Math.Min(oldHp.Length, EnemyCount); i++)
+            {
+                afflicted[i] = i < oldSets.Length && Gained(oldSets[i], E(i).Statuses);
+                struck |= E(i).Hp < oldHp[i] || i < oldBlk.Length && E(i).Block < oldBlk[i] || afflicted[i];
+            }
+            var spell = !isAttack && action == "cast" && struck && heroFx != null;
+            var spellAt = spell ? heroFx.CastSeconds + SpellFlight : 0f;
             PlanDraws(result, action);
             if (result.Combo && playerRect.HasValue)
                 fx.AddText(playerRect.Value.CenterX, playerRect.Value.Y - 10, result.ComboTimes > 1 ? "¡COMBO ×" + result.ComboTimes + "!" : "¡COMBO!", new Rgba(90, 235, 180), result.ComboTimes > 1 ? 1.5f : 1.1f);
@@ -232,12 +241,19 @@ namespace LastWish.Presentation
             foreach (var (flag, label, color) in new[] { (result.Singular, "¡SINGULAR!", new Rgba(185, 140, 255)), (result.Void, "¡VACÍO!", new Rgba(90, 170, 255)),
                 (result.Spoil, "¡DESPOJO!", new Rgba(240, 150, 60)), (result.Reaction, "¡REACCIÓN!", new Rgba(255, 130, 205)) })
                 if (flag && playerRect.HasValue) { fx.AddText(playerRect.Value.CenterX, playerRect.Value.Y - 10 - 24 * shownCount, label, color, 1.1f); shownCount++; }
-            AnnounceReactions(isAttack ? ReactionDelay : 0.1f);
-            ShowExpansionPlay(result, isAttack && heroFx != null ? heroSheets.StrikeSeconds : 0.1f);
+            AnnounceReactions(isAttack ? ReactionDelay : spell ? spellAt : 0.1f);
+            ShowExpansionPlay(result, isAttack && heroFx != null ? heroSheets.StrikeSeconds : spell ? spellAt : 0.1f);
             if (played != null)
             {
                 var viewResult = ViewResult(result);
                 log.Add(CombatLog.HeroEntry(Game, state.Turn, played, viewResult, names, before, blockGained, state.Reactions, oldStatus, targetView, state.Hero.Name));
+            }
+            if (played != null && played.Kind == CardKind.Power)
+            {
+                // a power on herself: a rune circle at her feet, a column of light and its name over her
+                var fused = played.TurnPart != null;
+                combatFx.Sigil(HeroFeet, 0.08f, fused ? CombatFx.Fusion : CombatFx.Violet);
+                fx.AddText(HeroCenter.x, HeroCenter.y - 50, "Poder: " + played.Name, fused ? FusionText : PowerInk, 1.4f, 0.1f);
             }
 
             if (result.Casts > 1 && played != null)
@@ -254,12 +270,23 @@ namespace LastWish.Presentation
             if (played != null && playedPose != null)
                 leaving.Add(new Leaving { Card = played, Pose = new CardPose(playedPose.X, playedPose.Y, playedPose.Scale, playedPose.Angle), Dmg = bonuses.Item1, Blk = bonuses.Item2 });
             PlayHeroAction(action);
-            if (blockGained > 0 && playerRect.HasValue) { fx.AddBlockFlash(playerRect.Value, blockGained, heroFx == null); Sound.PlayBlock(); }
-            var delay = heroAction == "attack" && heroFx != null ? heroSheets.StrikeSeconds : 0f;
+            if (blockGained > 0 && playerRect.HasValue)
+            {
+                fx.AddBlockFlash(playerRect.Value, blockGained, heroFx == null);
+                combatFx.Shield(HeroFront, 0.06f, CombatFx.ShieldMode.Gain);   // the block is hers: a shield rises in front of her
+                Sound.PlayBlock();
+            }
+            var delay = heroAction == "attack" && heroFx != null ? heroSheets.StrikeSeconds : spell ? spellAt : 0f;
             for (var i = 0; i < Math.Min(oldHp.Length, EnemyCount); i++)
             {
                 var dmg = oldHp[i] - E(i).Hp;
-                if (dmg > 0 && i < enemyRects.Count) EnemyHit(i, dmg, !E(i).Alive, true, delay);
+                if (dmg > 0 && i < enemyRects.Count) { HeroStrike(enemyRects[i], delay, isAttack, false); EnemyHit(i, dmg, !E(i).Alive, E(i).MaxHp, true, delay); }
+                else if ((isAttack || spell) && i < oldBlk.Length && E(i).Block < oldBlk[i])   // its block took it all
+                {
+                    if (i < enemyRects.Count) HeroStrike(enemyRects[i], delay, isAttack, true);
+                    cues.Add(CombatCue.EnemyGuard, delay);
+                }
+                else if (spell && afflicted[i] && i < enemyRects.Count) HeroStrike(enemyRects[i], delay, false, false);   // a curse she throws
             }
             AnnounceStatusGains(oldSets, StatusesNow(), delay);
             AnnounceHeroGains(oldHero, state.HeroStatuses, delay);
@@ -267,6 +294,13 @@ namespace LastWish.Presentation
 
         // ------------------------------------------------------------------ statuses a card adds
         private static StatusSet CopyOf(StatusSet set) { var copy = new StatusSet(); copy.CopyFrom(set); return copy; }
+        /// <summary>Whether any status of <paramref name="after"/> is higher than in <paramref name="before"/>.</summary>
+        private static bool Gained(StatusSet before, StatusSet after)
+        {
+            if (after == null) return false;
+            foreach (var kind in after.Active) if (after[kind] > (before != null ? before[kind] : 0)) return true;
+            return false;
+        }
         /// <summary>Copies of every shown enemy's statuses (display order).</summary>
         private StatusSet[] StatusesNow() { var a = new StatusSet[EnemyCount]; for (var i = 0; i < a.Length; i++) a[i] = CopyOf(E(i).Statuses); return a; }
         /// <summary>A cast's per-enemy statuses (engine order) in display order.</summary>
@@ -302,7 +336,7 @@ namespace LastWish.Presentation
             {
                 var now = after[i]; if (now == null) continue;
                 var was = before != null && i < before.Length ? before[i] : null;
-                var rect = enemyRects[i]; var row = 0;
+                var rect = enemyRects[i]; var row = 0; var poisoned = false;
                 foreach (var kind in now.Active)
                 {
                     var gain = (long)now[kind] - (was != null ? was[kind] : 0);
@@ -310,8 +344,9 @@ namespace LastWish.Presentation
                     var name = g.StatusName.TryGetValue(kind, out var n) ? n : kind.ToString();
                     if (g.IsBuffStatus(name)) continue;
                     fx.AddText(rect.CenterX, rect.Y + 50 + StatusLabelStep * row, "+" + gain + " " + name, StatusInk(g, kind), 1.1f, delay + 0.08f * row, g.StatusIconOf(name));
-                    row++;
+                    poisoned |= kind == StatusKind.Poison; row++;
                 }
+                if (row > 0) combatFx.Rise(rect, delay + 0.04f, poisoned ? CombatFx.Toxic : CombatFx.Curse, true);   // it is weakened: arrows sink round it
             }
         }
 
@@ -319,7 +354,7 @@ namespace LastWish.Presentation
         private void AnnounceHeroGains(StatusSet before, StatusSet after, float delay)
         {
             if (after == null || !playerRect.HasValue) return;
-            var g = Game.Data.Glossary; var r = playerRect.Value; var row = 0;
+            var g = Game.Data.Glossary; var r = playerRect.Value; var row = 0; bool buffed = false, cursed = false;
             foreach (var kind in after.Active)
             {
                 var gain = (long)after[kind] - (before != null ? before[kind] : 0);
@@ -327,8 +362,10 @@ namespace LastWish.Presentation
                 var name = g.StatusName.TryGetValue(kind, out var n) ? n : kind.ToString();
                 var buff = g.IsBuffStatus(name);
                 fx.AddText(r.CenterX, r.Y + 40 + StatusLabelStep * row, "+" + gain + " " + name, buff ? StrengthText : DebuffText, 1.1f, delay + 0.08f * row, g.StatusIconOf(name, buff));
-                row++;
+                buffed |= buff; cursed |= !buff; row++;
             }
+            if (buffed) { cues.Add(CombatCue.Buff, delay + 0.05f); combatFx.Rise(HeroArea, delay + 0.05f, CombatFx.Gold); }   // she grows stronger: arrows rise round her
+            if (cursed) combatFx.Rise(HeroArea, delay + 0.05f, CombatFx.Curse, true);
         }
         private const int StatusLabelStep = 22;
 
@@ -372,19 +409,23 @@ namespace LastWish.Presentation
         private void ShowExpansionPlay(PlayResult result, float delay)
         {
             var hitDelay = delay + 0.25f; var lostTotal = 0; var k = 0;
+            var blows = new List<Blow>();
             foreach (var (id, lost, kind) in result.HeroHits)
             {
+                var source = kind == "bleed" ? null : RectOfEnemy(id);   // Pinchos, Réplica, Reflejo come back from the enemy
+                if (lost > 0 || kind != "bleed") blows.Add(new Blow(hitDelay + 0.07f * blows.Count, lost, source.HasValue ? Mid(source.Value) : ((float, float)?)null));
                 var (label, title, icon) = HeroHitText(kind);
                 if (playerRect.HasValue)
                 {
                     var pr = playerRect.Value;
                     fx.AddText(pr.CenterX, pr.Y - 20 - 22 * k, label, kind == "bleed" ? BleedText : ThornText, 1.1f, hitDelay);
-                    if (lost > 0) fx.AddHitFlash(pr, lost, (k - (result.HeroHits.Count - 1) / 2f) * 18, hitDelay, false);
+                    if (lost > 0) fx.AddHitFlash(pr, lost, (k - (result.HeroHits.Count - 1) / 2f) * NumberStep, hitDelay, false, true);
                 }
                 log.Effect(state.Turn, icon, kind == "bleed" ? title : title + NameOfEnemy(id), new[] { lost > 0 ? "Pierdes " + lost + " de vida." : kind == "bleed" ? "No pierdes vida." : "Tu escudo lo para." }, null);
                 lostTotal += lost; k++;
             }
-            if (lostTotal > 0) { pendingHeroHurt = hitDelay; pendingHeroName = state.Hp > 0 ? "hurt" : "death"; Sound.PlayHit(); }
+            if (lostTotal > 0) { pendingHeroHurt = hitDelay; pendingHeroName = state.Hp > 0 ? "hurt" : "death"; }
+            HeroBlows(blows, false);
             foreach (var pair in result.HeadsCut)
             {
                 var rect = RectOfEnemy(pair.Key);
@@ -430,7 +471,7 @@ namespace LastWish.Presentation
                     {
                         var pr = playerRect.Value;
                         fx.AddText(pr.CenterX, pr.Y - 40 - 22 * g, "¡Rencor!", ThornText, 1.2f, delay);
-                        if (ev.GrudgeLost > 0) fx.AddHitFlash(pr, ev.GrudgeLost, g * 18, delay, false);
+                        if (ev.GrudgeLost > 0) fx.AddHitFlash(pr, ev.GrudgeLost, g * 18, delay, false, true);
                     }
                     log.Effect(state.Turn, "lethal", "Rencor de " + NameOfEnemy(ev.EnemyId), new[] { ev.GrudgeLost > 0 ? "Al morir te hace " + ev.GrudgeDamage + ": pierdes " + ev.GrudgeLost + " de vida." : "Al morir te hace " + ev.GrudgeDamage + ": tu escudo lo para." }, null);
                     grudgeLost += ev.GrudgeLost; g++;
@@ -447,7 +488,8 @@ namespace LastWish.Presentation
                     log.Effect(state.Turn, "fury", NameOfEnemy(feeder) + " se ceba", new[] { "Carroña: gana " + strength + " de Fuerza y se cura " + healed + "." }, null);
                 }
             }
-            if (grudgeLost > 0 && !pendingHeroHurt.HasValue) { pendingHeroHurt = delay; pendingHeroName = state.Hp > 0 ? "hurt" : "death"; Sound.PlayHit(); }
+            if (grudgeLost > 0 && !pendingHeroHurt.HasValue) { pendingHeroHurt = delay; pendingHeroName = state.Hp > 0 ? "hurt" : "death"; }
+            if (grudgeLost > 0) HeroBlows(new List<Blow> { new Blow(delay, grudgeLost) }, false);
         }
 
         /// <summary>HP the hero lost to Rencor in the deaths of the last card or enemy turn.</summary>
@@ -518,21 +560,31 @@ namespace LastWish.Presentation
             var gained = block - seq.PrevBlock;
             seq.PrevBlock = block; shownPlayerBlock = block;
             PlayHeroAction(seq.Action);
-            if (gained > 0 && playerRect.HasValue) { fx.AddBlockFlash(playerRect.Value, gained); Sound.PlayBlock(); }
-            var delay = seq.Attack && heroFx != null ? heroSheets.StrikeSeconds : 0f;
+            if (gained > 0 && playerRect.HasValue) { fx.AddBlockFlash(playerRect.Value, gained); combatFx.Shield(HeroFront, 0.06f, CombatFx.ShieldMode.Gain); Sound.PlayBlock(); }
             var hpAfter = k < result.CastEnemyHp.Count ? ToView(result.CastEnemyHp[k]) : Array.Empty<int>();
             var blkAfter = k < result.CastEnemyBlock.Count ? ToView(result.CastEnemyBlock[k]) : Array.Empty<int>();
+            var shownBefore = shownEnemies;
+            var hits = k < result.CastHits.Count ? ToView(result.CastHits[k]) : Array.Empty<int>();
+            bool BlockOnly(int i) => hits[i] <= 0 && shownBefore != null && i < shownBefore.Count && i < blkAfter.Length && blkAfter[i] < shownBefore[i].Item2;
+            var struck = false; for (var i = 0; i < hits.Length; i++) struck |= hits[i] > 0 || BlockOnly(i);
+            var spell = !seq.Attack && seq.Action == "cast" && struck && heroFx != null;   // a golden spell: each cast's bolt leaves on the release
+            var delay = seq.Attack && heroFx != null ? heroSheets.StrikeSeconds : spell ? heroFx.CastSeconds + SpellFlight : 0f;
             if (hpAfter.Length > 0 && blkAfter.Length > 0)
             {
                 shownEnemies = new List<(int, int)>();
                 for (var i = 0; i < Math.Min(hpAfter.Length, blkAfter.Length); i++) shownEnemies.Add((hpAfter[i], blkAfter[i]));
             }
-            var hits = k < result.CastHits.Count ? ToView(result.CastHits[k]) : Array.Empty<int>();
             for (var i = 0; i < hits.Length; i++)
                 if (hits[i] > 0 && i < enemyRects.Count)
                 {
                     var killed = i < hpAfter.Length && hpAfter[i] <= 0 && 0 < seq.PrevHp[i];
-                    EnemyHit(i, hits[i], killed, false, delay);
+                    HeroStrike(enemyRects[i], delay, seq.Attack, false);
+                    EnemyHit(i, hits[i], killed, i < EnemyCount ? E(i).MaxHp : hits[i], false, delay);
+                }
+                else if ((seq.Attack || spell) && BlockOnly(i))
+                {
+                    if (i < enemyRects.Count) HeroStrike(enemyRects[i], delay, seq.Attack, true);
+                    cues.Add(CombatCue.EnemyGuard, delay);   // this cast only took block
                 }
             if (hpAfter.Length > 0) seq.PrevHp = hpAfter;
             if (k < result.CastEnemyStatuses.Count)
@@ -587,6 +639,7 @@ namespace LastWish.Presentation
                 var rect = enemyRects[i.Value];
                 var at = delay + 0.55f * n;
                 reactionShow.Add((rect.CenterX, rect.CenterY - 10), ev.Kind, ev.First, ev.Second, CombatLog.ReactionSummary(ev.Kind, ev.Stacks), at);
+                cues.Add(CombatCue.Reaction, at + ReactionShow.Clash);
                 reactionsExplained.TryGetValue(ev.Kind, out var seen);
                 if (seen < 2)
                 {
@@ -615,11 +668,20 @@ namespace LastWish.Presentation
             }
         }
 
-        private void AnnounceExtras(EnemyAction action, float at)
+        /// <summary>What an enemy's action did besides its blows; <paramref name="from"/> is where the enemy stands (its curses
+        /// fly from there to the hero).</summary>
+        private void AnnounceExtras(EnemyAction action, float at, (float x, float y)? from = null)
         {
             if (!playerRect.HasValue) return;
             var g = Game.Data.Glossary;
             float x = playerRect.Value.CenterX + 60, y = playerRect.Value.Y + 70;
+            if (action.Debuffs.Count > 0 || action.Cards.Count > 0)
+            {
+                // a curse on the hero: a violet streak from the enemy, then arrows sink round her
+                if (from.HasValue) combatFx.Bolt(from.Value, HeroChest, at + 0.1f, 0.22f, CombatFx.Curse);
+                combatFx.Rise(HeroArea, at + 0.1f, action.Cards.Count > 0 && action.Debuffs.Count == 0 ? CombatFx.Toxic : CombatFx.Curse, true);
+            }
+            if (action.Debuffs.Count > 0) cues.Add(CombatCue.Debuff, at + 0.1f);
             for (var j = 0; j < action.Debuffs.Count; j++)
             {
                 var d = action.Debuffs[j];
@@ -653,16 +715,105 @@ namespace LastWish.Presentation
             }
         }
 
-        private void EnemyHit(int i, int dmg, bool killed, bool hold = true, float delay = 0f)
+        // ------------------------------------------------------------------ who does what to whom (CombatFx)
+        /// <summary>A spell bolt's flight from the hero's hand to an enemy; the wave of a melee blow flies at most
+        /// <see cref="BlowFlight"/> and lands on the strike frame; an enemy blow's streak lands on its strike time.</summary>
+        private const float NumberStep = 38f, SpellFlight = 0.24f, BlowFlight = 0.12f, EnemyFlight = 0.14f, FusionFlight = 0.3f, FusionGap = 0.3f;
+        private static readonly Rgba PowerInk = new Rgba(210, 170, 255), HeldInk = new Rgba(150, 210, 255);
+        private (float x, float y) HeroCenter => (PlayerX + EntityWidget.PlayerW / 2f, PlayerY + EntityWidget.PlayerH / 2f);
+        private (float x, float y) HeroChest => (HeroCenter.x + 6, HeroCenter.y - 6);
+        /// <summary>Where her shield shows: in front of her, towards the enemies.</summary>
+        private (float x, float y) HeroFront => (HeroCenter.x + 62, HeroCenter.y + 2);
+        private (float x, float y) HeroFeet => (HeroCenter.x, HeroCenter.y + 92);
+        private RectF HeroArea => new RectF(PlayerX + 24, PlayerY + 16, EntityWidget.PlayerW - 48, EntityWidget.PlayerH - 24);
+        private (float x, float y) StrikeFrom => heroFx != null ? (HeroCenter.x + heroFx.StrikePoint.x, HeroCenter.y + heroFx.StrikePoint.y) : HeroChest;
+        private (float x, float y) CastFrom => heroFx != null ? (HeroCenter.x + heroFx.CastPoint.x, HeroCenter.y + heroFx.CastPoint.y) : HeroChest;
+        private Rgba[] HeroPalette => heroId == "mage" ? CombatFx.Cyan : heroId == "rogue" ? CombatFx.Violet : CombatFx.Warm;
+        private static (float x, float y) Mid(IRect r) => (r.CenterX, r.Y + r.H * 0.42f);
+
+        /// <summary>The hero's blow (melee) or spell reaching the enemy at <paramref name="r"/> at <paramref name="at"/>: a bolt from
+        /// her blade or hand, then a slash across it (a ring of light for a spell, a blue spark when its block took it all).</summary>
+        private void HeroStrike(IRect r, float at, bool melee, bool blockOnly)
+        {
+            combatFx.Bolt(melee ? StrikeFrom : CastFrom, Mid(r), at, melee ? BlowFlight : SpellFlight, HeroPalette);
+            if (blockOnly) combatFx.Impact(Mid(r), at, CombatFx.Ward);
+            else if (melee) combatFx.Slash(r, at, HeroPalette);
+            else combatFx.Impact(Mid(r), at, HeroPalette);
+        }
+
+        /// <summary>One blow on the hero: when it lands, how much HP it took and where it came from (null: no attacker shown).</summary>
+        private readonly struct Blow
+        {
+            public readonly float T; public readonly int Lost; public readonly (float x, float y)? From;
+            public Blow(float t, int lost, (float x, float y)? from = null) { T = t; Lost = lost; From = from; }
+        }
+
+        /// <summary>The blows on the hero, each on its strike frame: a red streak from the attacker; if her shield holds, it
+        /// flashes with a clang and "¡Bloqueado!"; the blow that breaks it shatters it; a wound slashes her, pulses the screen's
+        /// edges red, shakes it and sounds by its weight. <paramref name="shield"/>: she had block before the first blow.</summary>
+        private void HeroBlows(List<Blow> blows, bool shield)
+        {
+            blows.Sort((a, b) => a.T.CompareTo(b.T));
+            var k = 0;
+            foreach (var b in blows)
+            {
+                if (b.From.HasValue) combatFx.Bolt(b.From.Value, HeroChest, b.T, EnemyFlight, CombatFx.Blood);
+                if (b.Lost <= 0)
+                {
+                    cues.Add(CombatCue.GuardHit, b.T); combatFx.Shield(HeroFront, b.T, CombatFx.ShieldMode.Hold);
+                    fx.AddText(HeroFront.x, HeroFront.y - 50, "¡Bloqueado!", HeldInk, 0.9f, b.T, "block");
+                    shield = true; continue;
+                }
+                if (shield) { cues.Add(CombatCue.GuardBreak, b.T); combatFx.Shield(HeroFront, b.T, CombatFx.ShieldMode.Break); shield = false; }
+                var w = SoundPlayer.BlowWeight(b.Lost, state.Hero.MaxHp);
+                cues.Add(CombatCue.Hit, b.T, w);
+                if (b.From.HasValue) combatFx.Slash(HeroArea, b.T, CombatFx.Blood, true, k++);
+                combatFx.Hurt(b.T, w);
+            }
+        }
+
+        /// <summary>Fused powers' HP losses at the start of the turn stay on the enemies' bars until their bolts land.</summary>
+        private void UpdateHeldLoss(float dt)
+        {
+            if (heldLoss.Count == 0)
+            {
+                if (heldShown) { heldShown = false; heldClock = 0; if (sequence == null) shownEnemies = null; }
+                return;
+            }
+            heldClock += dt;
+            heldLoss.RemoveAll(h => h.at <= heldClock);
+            if (sequence != null) return;
+            if (heldLoss.Count == 0) { heldShown = false; heldClock = 0; shownEnemies = null; return; }
+            heldView.Clear();
+            for (var i = 0; i < EnemyCount; i++)
+            {
+                var e = E(i); var extra = 0;
+                foreach (var h in heldLoss) if (h.id == e.Id) extra += h.lost;
+                heldView.Add((e.Hp + extra, e.Block));
+            }
+            shownEnemies = heldView; heldShown = true;
+        }
+        private readonly List<(int, int)> heldView = new List<(int, int)>();
+
+        /// <summary>The badge of <paramref name="power"/> under the hero (where its turn part leaves from), if it is shown.</summary>
+        private (float x, float y)? BadgeOf(CardDefinition power)
+        {
+            foreach (var b in powerBar.Badges) if (b.Card.Id == power.Id) return (b.Rect.CenterX, b.Rect.CenterY);
+            return null;
+        }
+
+        /// <summary>Enemy <paramref name="i"/> (display index of the rects and animators) loses <paramref name="dmg"/> HP on the
+        /// frame <paramref name="delay"/> seconds away: flash, hurt or death animation and the blow's sound, all on that frame.</summary>
+        private void EnemyHit(int i, int dmg, bool killed, int maxHp, bool hold = true, float delay = 0f)
         {
             var rect = enemyRects[i];
             enemyAnims.TryGetValue(i, out var anim);
             fx.AddHitFlash(rect, dmg, 0, delay, anim == null);
-            Sound.PlayAttack();
+            cues.Add(CombatCue.Attack, delay, SoundPlayer.BlowWeight(dmg, maxHp));
             if (killed)
             {
                 if (anim != null) anim.Play("death", delay); else fx.AddDeathFlash(rect, delay);
-                Sound.PlayDeath();
+                cues.Add(CombatCue.Death, delay + 0.04f);
                 if (hold) holdTime = KillHold + delay;
             }
             else anim?.Play("hurt", delay);
@@ -810,7 +961,7 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ end of turn
         private void DoEndTurn()
         {
-            var oldHp = state.Hp;
+            var oldHp = state.Hp; var oldBlock = state.Block;
             var before = new List<EnemyState>(); for (var i = 0; i < EnemyCount; i++) before.Add(E(i));
             var oldEnemyHps = before.Select(e => e.Hp).ToArray();
             var intents = new Dictionary<int, EnemyIntent>(); var names = new Dictionary<int, string>();
@@ -850,14 +1001,10 @@ namespace LastWish.Presentation
                     fx.AddText(rect.CenterX, rect.CenterY, "¡Congelado!", g.IceInk, 1.4f, 0.3f, "frozen");
                 }
             AnnounceReactions(1.4f);
-            // fused powers whose attack or skill part acted on a random enemy as the turn began
+            // fused powers whose attack or skill part acted on a random enemy as the turn began (shown once the enemies are done)
             foreach (var s in state.FusionStrikes)
-            {
-                var vi = before.FindIndex(e => e.Id == s.EnemyId);
-                if (vi >= 0 && vi < enemyRects.Count) { var rect = enemyRects[vi]; fx.AddText(rect.CenterX, rect.Y - 6, s.Power.Name, FusionText, 1.1f, 1.25f); }
-                log.Effect(state.Turn, "ritual", s.Power.Name, new[] { "Al empezar tu turno actúa sobre " + s.EnemyName + (s.HpLost > 0 ? ": −" + s.HpLost + " de vida" : "") + (s.Killed ? ". Cae." : ".") }, null);
-            }
-            if (state.FusionStrikes.Count > 0) powerBar.FlashWhere(c => c.TurnPart != null);
+                log.Effect(state.Turn, "ritual", s.Power.Name, new[] { "Al empezar tu turno actúa sobre " + s.EnemyName + (s.HpLost > 0 ? ": −" + s.HpLost + " de vida" : "") + (s.Killed ? ". Cae." : ".") +
+                    (s.BlockGained > 0 ? " Ganas " + s.BlockGained + " de escudo." : "") }, null);
             var frost = state.FrostbiteLost;
             if (frost > 0)
             {
@@ -865,7 +1012,7 @@ namespace LastWish.Presentation
                 {
                     var pr = playerRect.Value;
                     fx.AddText(pr.CenterX, pr.Y - 20, "Congelación", FrostText, 1.2f, 0.05f);
-                    fx.AddHitFlash(pr, frost, 0, 0.05f, false);
+                    fx.AddHitFlash(pr, frost, 0, 0.05f, false, true);
                 }
                 log.Effect(state.Turn - 1, "frozen", "Congelación", new[] { "Te quedaban cartas en la mano al terminar el turno: pierdes " + frost + " de vida." }, null);
             }
@@ -884,6 +1031,7 @@ namespace LastWish.Presentation
             // animated enemies act out their move; each hit lands on its strike
             float? strike = null;
             var hitTimes = new List<(float t, int lost)>();
+            var blows = new List<Blow>();   // every blow on the hero with its attacker, for the streaks, shield and wound
             var k = 0;
             var animsBefore = new Dictionary<int, EnemyAnimator>(enemyAnims);
             foreach (var action in state.EnemyLog)
@@ -900,60 +1048,138 @@ namespace LastWish.Presentation
                 var cue = (times.Length > 0 ? times[0] : delay + anim.Seconds(name) * 0.5f) + 0.05f;
                 foreach (var id in action.Summoned) arrivalDelay[id] = cue;
                 if (action.Revived != null) arrivalDelay[action.Revived] = delay + anim.Seconds(name) + 0.1f;
+                (float, float)? from = vi.Value < enemyRects.Count ? Mid(enemyRects[vi.Value]) : ((float, float)?)null;
                 if (action.Hits.Count > 0 && times.Length > 0)
                 {
                     strike = strike.HasValue ? Math.Min(strike.Value, times[0]) : times[0];
-                    for (var j = 0; j < action.Hits.Count; j++) hitTimes.Add((times[Math.Min(j, times.Length - 1)], action.Hits[j]));
+                    for (var j = 0; j < action.Hits.Count; j++)
+                    {
+                        var t = times[Math.Min(j, times.Length - 1)];
+                        hitTimes.Add((t, action.Hits[j])); blows.Add(new Blow(t, action.Hits[j], from));
+                    }
                 }
-                AnnounceExtras(action, times.Length > 0 ? times[times.Length - 1] : delay + 0.5f);
+                AnnounceExtras(action, times.Length > 0 ? times[times.Length - 1] : delay + 0.5f, from);
             }
             foreach (var action in state.EnemyLog)
             {
                 var vi = ToBefore(action.Index);
-                if (!vi.HasValue || !animsBefore.ContainsKey(vi.Value)) AnnounceExtras(action, 0.2f);
+                if (vi.HasValue && animsBefore.ContainsKey(vi.Value)) continue;
+                (float, float)? from = vi.HasValue && vi.Value < enemyRects.Count ? Mid(enemyRects[vi.Value]) : ((float, float)?)null;
+                AnnounceExtras(action, 0.2f, from);
+                for (var j = 0; j < action.Hits.Count; j++) blows.Add(new Blow(0.15f + 0.12f * j, action.Hits[j], from));
             }
+            var lastBlow = 0f; foreach (var b in blows) lastBlow = Math.Max(lastBlow, b.T);
+            // her turn begins once the enemies are done: poison, the costs of her powers, then her fused powers' parts
+            var turnStartAt = Math.Max(EnemyPhaseTime, lastBlow + 0.35f);
             var exploded = new HashSet<int>();
             foreach (var a in state.EnemyLog) if (a.Exploded || a.Split) { var vi = ToBefore(a.Index); if (vi.HasValue) exploded.Add(vi.Value); }
-            // _enemy_hit still works on the old indices here: rects and animators are re-keyed by SyncEnemyAnims below
+            // _enemy_hit still works on the old indices here: rects and animators are re-keyed by SyncEnemyAnims below; what the
+            // fused powers took at the start of the turn is shown later, when their bolts land
+            var fusionLoss = new Dictionary<string, int>();
+            foreach (var s in state.FusionStrikes) { fusionLoss.TryGetValue(s.EnemyId, out var sum); fusionLoss[s.EnemyId] = sum + s.HpLost; }
             for (var i = 0; i < before.Count; i++)
             {
                 if (i >= enemyRects.Count) continue;
                 var old = oldEnemyHps[i]; var enemy = before[i];
-                if (old - enemy.Hp > 0 && !exploded.Contains(i)) EnemyHit(i, old - enemy.Hp, !enemy.Alive);
-                else if (enemy.Hp > old) { var rect = enemyRects[i]; fx.AddText(rect.CenterX, rect.Y + 20, "+" + (enemy.Hp - old), HealText, 1.2f, 0.55f); }
+                fusionLoss.TryGetValue(enemy.Id, out var later);
+                var lostNow = old - enemy.Hp - later;
+                if (lostNow > 0 && !exploded.Contains(i)) EnemyHit(i, lostNow, !enemy.Alive && later == 0, enemy.MaxHp);
+                else if (enemy.Hp + later > old) { var rect = enemyRects[i]; fx.AddText(rect.CenterX, rect.Y + 20, "+" + (enemy.Hp + later - old), HealText, 1.2f, 0.55f); }
             }
             foreach (var i in exploded)
                 if (i < enemyRects.Count) { Sound.PlayDeath(); holdTime = Math.Max(holdTime, 1.2f); }
+            var selfLost = state.TurnStartSelfLoss; var poisonLost = state.TurnStartPoison;
+            ShowFusionStrikes(before, turnStartAt + (selfLost > 0 || poisonLost > 0 ? 0.35f : 0.1f));
             SyncEnemyAnims(before);
 
+            // what the hero lost: each enemy blow on its strike, then at the start of her turn the poison and her own powers'
+            // costs (Sangre Hirviente, a fused part's "pierdes N de vida"), each named, never mistaken for an enemy's blow
             var dmg = oldHp - state.Hp;
-            var wait = strike ?? 0f;
+            var shown = hitTimes.Where(h => h.lost > 0).ToList();
+            var shownSum = shown.Sum(h => h.lost);
+            var poisonAt = turnStartAt; var selfAt = turnStartAt + (poisonLost > 0 ? 0.2f : 0f);
+            var other = Math.Max(0, dmg - shownSum - grudgeLost - frost - poisonLost - selfLost);   // e.g. a blow of an enemy without a sheet
+            var otherAt = shown.Count > 0 ? shown.Max(h => h.t) + 0.25f : (strike ?? 0.2f);
+            var firstWound = shown.Count > 0 ? shown.Min(h => h.t) : frost > 0 ? 0.05f : other > 0 ? otherAt : poisonLost > 0 ? poisonAt : selfAt;
             var reaction = state.Hp > 0 ? "hurt" : "death";
             if (dmg > 0)
             {
-                if (wait > 0) { pendingHeroHurt = wait; pendingHeroName = reaction; }
+                if (firstWound > 0) { pendingHeroHurt = firstWound; pendingHeroName = reaction; }
                 else PlayHeroAction(reaction);
             }
             if (dmg > 0 && playerRect.HasValue)
             {
                 var pr = playerRect.Value;
-                var shown = hitTimes.Where(h => h.lost > 0).ToList();
-                var shownSum = shown.Sum(h => h.lost);
-                if (shown.Count > 1 || shown.Count > 0 && shownSum < dmg)
+                for (var j = 0; j < shown.Count; j++) fx.AddHitFlash(pr, shown[j].lost, (j - (shown.Count - 1) / 2f) * NumberStep, shown[j].t, heroFx == null && j == 0, true);
+                if (other > 0) fx.AddHitFlash(pr, other, 0, otherAt, false, true);
+                if (poisonLost > 0)
                 {
-                    var spread = shown.Count;
-                    for (var j = 0; j < shown.Count; j++) fx.AddHitFlash(pr, shown[j].lost, (j - (spread - 1) / 2f) * 18, shown[j].t, false);
-                    var rest = dmg - shownSum - grudgeLost - frost;   // Rencor and Congelación show their own hits
-                    if (rest > 0)
-                    {
-                        var last = shown.Count > 0 ? shown.Max(h => h.t) : 0f;
-                        fx.AddHitFlash(pr, rest, 0, last + 0.25f, false);
-                        fx.AddText(pr.CenterX + 60, pr.Y + 50, "Veneno", Toxic, 1f, last + 0.25f);
-                    }
+                    fx.AddHitFlash(pr, poisonLost, -NumberStep / 2f, poisonAt, false, true);
+                    fx.AddText(pr.CenterX + 60, pr.Y + 50, "Veneno", Toxic, 1.1f, poisonAt, "poison");
                 }
-                else if (dmg - grudgeLost - frost > 0) fx.AddHitFlash(pr, dmg - grudgeLost - frost, 0, wait, heroFx == null);
-                Sound.PlayHit();
+                if (selfLost > 0)
+                {
+                    fx.AddHitFlash(pr, selfLost, NumberStep / 2f, selfAt, false, true);
+                    fx.AddText(HeroCenter.x, HeroCenter.y - 40, SelfCostLabel(), SelfCostInk, 1.5f, selfAt, "fury");
+                }
             }
+            // her block, clangs, shatters and wounds on the strike frames; Rencor sounds with its death event
+            HeroBlows(blows, oldBlock > 0);
+            if (frost > 0) { cues.Add(CombatCue.Hit, 0.05f, SoundPlayer.BlowWeight(frost, state.Hero.MaxHp)); combatFx.Hurt(0.05f, 0); }
+            if (other > 0 && blows.Count == 0) { cues.Add(CombatCue.Hit, otherAt, SoundPlayer.BlowWeight(other, state.Hero.MaxHp)); combatFx.Hurt(otherAt, 0); }
+            if (poisonLost > 0) { cues.Add(CombatCue.Hit, poisonAt, 0); combatFx.Hurt(poisonAt, 0); combatFx.Rise(HeroArea, poisonAt, CombatFx.Toxic, true); }
+            if (selfLost > 0) { cues.Add(CombatCue.Hit, selfAt, 0); combatFx.Rise(HeroArea, selfAt, CombatFx.Blood, true); }
+        }
+
+        private static readonly Rgba SelfCostInk = new Rgba(255, 150, 120);
+
+        /// <summary>Who took her HP at the start of the turn: her powers that cost life, by name.</summary>
+        private string SelfCostLabel()
+        {
+            var names = new List<string>();
+            foreach (var p in state.ActivePowers)
+            {
+                var costs = false;
+                foreach (var layer in CardFusion.LayersOf(p)) foreach (var c in layer.TurnCommands) costs |= c.Kind == CommandKind.BoilingBlood || c.Kind == CommandKind.LoseHp;
+                if (p.TurnPart?.Effects != null) foreach (var layer in p.TurnPart.Effects) foreach (var c in layer.Commands) costs |= c.Kind == CommandKind.LoseHp;
+                if (costs && !names.Contains(p.Name)) names.Add(p.Name);
+            }
+            return names.Count == 0 ? "Coste de tus poderes" : names.Count == 1 ? "Coste: " + names[0] : "Coste de " + names.Count + " poderes";
+        }
+
+        /// <summary>Fused powers acting as her turn begins: from each power's badge a pink bolt flies to the enemy it picked,
+        /// with its name over the badge; the hit, its sound and the HP on the enemy's bar wait for the bolt. Block from a skill
+        /// part rises as her shield. Her turn (the input) starts once they are done.</summary>
+        private void ShowFusionStrikes(List<EnemyState> before, float at0)
+        {
+            heldLoss.Clear(); heldClock = 0;
+            var k = 0; var last = at0;
+            foreach (var s in state.FusionStrikes)
+            {
+                var at = at0 + FusionGap * k++; last = at;
+                var from = BadgeOf(s.Power) ?? CastFrom;
+                fx.AddText(from.x, from.y - 28, s.Power.Name, FusionText, 1.2f, at - FusionFlight);
+                var vi = before.FindIndex(e => e.Id == s.EnemyId);
+                if (vi >= 0 && vi < enemyRects.Count)
+                {
+                    var rect = enemyRects[vi];
+                    combatFx.Bolt(from, Mid(rect), at, FusionFlight, CombatFx.Fusion);
+                    if (s.HpLost > 0)
+                    {
+                        combatFx.Slash(rect, at, CombatFx.Fusion);
+                        EnemyHit(vi, s.HpLost, s.Killed, before[vi].MaxHp, true, at);
+                        heldLoss.Add((s.EnemyId, s.HpLost, at));
+                    }
+                    else combatFx.Impact(Mid(rect), at, CombatFx.Fusion);
+                }
+                if (s.BlockGained > 0 && playerRect.HasValue)
+                {
+                    fx.AddBlockFlash(playerRect.Value, s.BlockGained, false, at);
+                    combatFx.Shield(HeroFront, at, CombatFx.ShieldMode.Gain);
+                    cues.Add(CombatCue.Block, at);
+                }
+            }
+            if (k > 0) enemyPhase = Math.Max(enemyPhase, last + 0.2f);
         }
     }
 }

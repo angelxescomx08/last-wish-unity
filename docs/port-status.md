@@ -439,6 +439,47 @@ climb D E G A D'.
 (`SoundPlayer.Effects`, loaded by `UnityAudio` up to the first missing variant), and up to
 `GachaVoices` = 6 voices for the show (everything else keeps the original limit of 3).
 Pending important cues keep their variant (`gacha_tier`, `gacha_stash` wait for a voice).
+## Combat feedback on screen (beyond the original, 2026-11-29)
+User: it was not clear who did what to whom: powers on yourself, enemy blows, skills on yourself or on the enemies; a fused
+power with an attack seemed to hit the hero. The rules were right (a probe over all 3 498 power + card fusions: their attack
+parts only ever hit enemies and their block always goes to the hero; the only HP a hero loses is what her own cards say,
+e.g. Sangre Hirviente's 2 per turn or "pierdes 3 de vida"), but nothing on screen said it. `Presentation/Fx/CombatFx.cs` now
+draws, each on the frame it belongs to (like `SoundCues`):
+* **Her blows and spells:** a bolt from her blade (strike frame) or her hand (the cast's release, then 0.24 s of flight) to each
+  enemy it touches, then a crescent slash in her colour (warrior warm, rogue violet, mage cyan), a ring of light for a spell
+  or a curse, a blue spark when the enemy's block took it all. Skills that only give statuses (Veneno, Débil, elements) throw
+  a bolt too, and arrows sink round the enemy when its labels show.
+* **On herself:** a shield emblem rises in front of her when she gains block; arrows rise round her (gold) for a buff, sink
+  (violet) for a curse; a power puts a rune circle and a column of light at her feet with "Poder: <name>".
+* **Enemy blows:** a red streak from the attacker to her on its strike time; if her shield holds it flashes with a clang and
+  "¡Bloqueado!", the blow that breaks it splits it in two halves that fall away; a wound slashes her, pulses the screen's
+  edges red and shakes it (4–8 px by weight). Curses fly as a violet streak.
+* **Start of her turn:** after the enemies, the poison (green, "Veneno") and her own powers' costs ("Coste: <power>", never
+  shown as an enemy's blow), then each fused power's part: a pink bolt from its badge with its name, the hit, its sound and
+  the HP on the enemy's bar held until it lands (`heldLoss`), block from a skill part as her shield. The end-turn button waits
+  for them. Domain additions for this: `CombatState.TurnStartPoison`, `TurnStartSelfLoss` and `FusionStrike.BlockGained`.
+* **Numbers** (`FxLayer`): ink-outlined, size 24 (32 from 30), one frame bigger then a hop; warm white for damage dealt, red for
+  damage taken, blue with the shield icon for block; multi-hit numbers 38 px apart; every floating label has an ink outline.
+## Combat feedback audio (beyond the original, 2026-11-28)
+User: the combat feedback sounds were "no del todo bueno". The original's combat cues are soft felt-and-wood taps (a blow,
+a wound and a shield all read as the same muffled knock), and they played when the card resolved: the blow's sound came
+a third of a second before the hero's strike frame showed it, the enemy turn played one wound sound at the start for
+every blow, and a blow your shield stopped made no sound at all.
+* `Tools/GenerateFeedbackAudio.py` (stdlib only, deterministic, reuses `GenerateGachaAudio.py`'s synth kit and mastering;
+  `--check`, `--preview DIR`) rewrites `card`, `attack`, `hit`, `block`, `death`, `end_turn` (their `.meta` and GUIDs kept)
+  and adds `guard_hit`, `guard_break`, `enemy_guard`, `buff`, `debuff`, `reaction`, `upgrade_cast`, `upgrade`,
+  `fusion_swirl`, `fusion`. Every cue starts on its impact. What you deal is bright (crack, blade edge, thump, crunch);
+  what you take is darker and meatier with a short sour sting; shields are metal (a clang when it holds, a shatter when it
+  breaks); buffs, reactions, upgrades and fusions are short stingers in D with open fifths, like the gachapón.
+* `attack` and `hit` have three weights with two takes each (6 clips, variant 2 × weight + take; `SoundPlayer.PlayWeighted`,
+  `WeightVariant`): `BlowWeight` is light, medium from 12 HP or a fifth of the target's max HP, heavy from 30 or 40 %.
+  Heavier blows are lower, longer and up to 3 dB louder, with a sub boom and a little room.
+* `SoundCues` (`Presentation/Core`) schedules sounds on the combat scene's own clock, so they pause and go with it.
+  `CombatScene` plays each blow on the frame its flash shows: the hero's blows on her strike frame, kills on the blow,
+  every enemy blow on its strike time (clang if the shield held, shatter on the blow that breaks it, then the wound by its
+  weight), Pinchos/Réplica/Rencor/poison/Congelación when their numbers show, a dull `enemy_guard` when a card's blow only
+  takes an enemy's block, `reaction` on the clash of El Mago's reactions, `buff` when a card gives the hero a buff and
+  `debuff` when an enemy curses her. Combat cues may use `CombatVoices` = 5 voices (menus keep 3).
 
 ## Gachapón interface (beyond the original, 2026-11-03)
 
@@ -600,11 +641,16 @@ and `UpgradeDiscount` (Martillo del Herrero) for the price list.
   "Roba 1 más", "Mejora especial"), the gold button "Mejorar · coin · 75 oro · Enter" and the bronze "Cancelar · Esc", and
   "Tienes N de oro · no se puede deshacer" or, short of gold, "Te faltan N de oro" in red (the button is grey and shakes).
   Escape, the cancel button or a click outside the panel cancel; clicks on El Brujo's side do not.
-* **The upgrade show** (`Phase.Upgrading`): El Brujo shouts the spell and raises his staff (`cast`); on its release frame
-  (`events.cast` in `warlock.json`) the flame bursts and a green bolt arcs from it over the panel to the upgraded card
-  (`BoltT` 0.22 s); the card's veil lifts with a flash, sparks and twinkles, the old card dims and "¡Mejorada!" replaces
-  the tag; after `HoldT` (or a click / Enter once the bolt has landed) the room comes back, the plate counts the upgrade
-  and the card glows in the grid. The gold is charged once, when you confirm.
+* **The upgrade show** (`Phase.Upgrading`, reworked 2026-11-28 with `Presentation/Fx/ForgeFx.cs`): while El Brujo raises
+  his staff (`cast`) the old card lifts, trembles and gives off green motes, and six stars circle the veiled new card,
+  closing in; on the release frame (`events.cast` in `warlock.json`) the flame bursts and a green bolt with a star head
+  arcs over the panel to the new card (`BoltT` 0.30 s, `upgrade_cast`). On impact (`upgrade`): a short panel flash, the card
+  pops on a spring (`ForgeFx.Pop`, +13 % at 0.15 s) and jolts, a ring of points races out with a second ring and thrown
+  stars, a light sweep crosses the card, each change chip hops and flashes in turn, motes rise and "¡Mejorada!" jumps in;
+  the old card dims. After `HoldT` (or a click / Enter once the bolt has landed) the room comes back, the plate counts the
+  upgrade and the card glows in the grid. The gold is charged once, when you confirm. The chips and the "Al mejorarla"
+  line (`Upgrades.Changes` / `Describe`) add up every unconditional layer, the turn part of a fused power included: a fused
+  card keeps each part's base layer, so before this an upgraded Bloqueo / Espadazo only listed the shield.
 * **El Brujo** (code-drawn with the mandatory character method, `Tools/VfxLab/warlock.html` +
   `Tools/VfxLab/export_warlock_art.py` (Node) → `Resources/Game/Warlock/warlock_96.png`, `warlock_halo_96.png`,
   `warlock.json`): deep plum hood whose long tip droops back to a little gold bell, shadowed face with green eyes and a
@@ -858,8 +904,11 @@ drawn like the others, with her map icon and the relic icons.
 * **Checkpoint:** `RunSave` version 3 (2 still loads): fused cards save their parts, relics their fusion group, the floors of
   the last fusions.
 * **Faces** (`Presentation/Data/FusionFaces.cs`, `CardWidget`): texts of the parts in order, keyword lines merged ("+5 de daño"
-  + "+6 de daño" = "+11 de daño"), the target of the part that aims, the parts' still illustrations side by side with pink seams
-  (up to four, "+N" for more), up to 10 lines with the narrow pixel face when they do not fit; a fused power adds
+  + "+6 de daño" = "+11 de daño"), the target of the part that aims, the parts' still illustrations as slanted panes (up to four,
+  "+N" for more; 2026-11-29: each picture covers the window and leans towards its pane, the two sides interleave in a Bayer 4×4
+  dither along the cut with the fusion's pink light, and `CardWidget.DrawFusionSeams` draws live over the face a crackle along
+  each seam whose bends jump 12 times a second, motes running down it and a star that flares now and then, deterministic per
+  card id, dimmed on unplayable cards), up to 10 lines with the narrow pixel face when they do not fit; a fused power adds
   "Al jugarla y cada turno, al azar: …" (`TurnPartLine`). The tooltip lists the parts; `PowerText` describes fused powers.
 * **La Alquimista** (`Tools/VfxLab/alchemist.html` → `export_alchemist_art.py` → `Resources/Game/Alchemist`): drawn with the
   mandatory method (one label map per frame, one outline): teal head wrap with brass goggles and a knot whose tail hangs behind,
@@ -869,6 +918,12 @@ drawn like the others, with her map icon and the relic icons.
   on frame 9), no 14, ponder 24; halo sheet. Her alembic is code-drawn (`AlchemistAlembic`). Lines, speech and pose in
   `AlchemistNpc.cs`; the room in `FusionScene.cs` (tabs Cartas / Reliquias, pick two, "A + B → result" with notes and price,
   the fusion show). Map icon "Fusion" in `map_icons.py`.
+* **The fusion show** (reworked 2026-11-28, `ForgeFx`): while she lifts the flask the two things lift, tremble and give off
+  pink motes, motes run along the paths they will fly and stars close in on the veiled result; on the release frame they
+  fly (`FlyT` 0.5 s, `fusion_swirl`) on two curves, the first over the top and the second under, accelerating, shrinking,
+  turning ±16° and leaving two pink afterimages, gone just before they meet. On impact (`fusion`): a short panel flash, the
+  result pops and jolts, two rings, thrown stars, a light sweep, motes and "¡Fusionada!" jumps in. Relics fly the same way
+  (scaled and turned with a canvas transform).
 * Tests: `FusionTests` (EditMode, 13): every card pair (16 471, plain and upgraded) fuses, keeps every effect and plays in a
   fight; deep fusions; fused powers on play and at the turn start; the exploits closed; every relic pair (13 530) fuses one
   grade up, saves and fights; Diamante is the top; limits and the two relics; prices; the room on every floor and never on

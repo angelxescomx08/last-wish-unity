@@ -25,12 +25,14 @@ namespace LastWish.Presentation
         public const int TileW = 148, TileH = 240, Columns = 6, ButtonH = 36, CardTop = 4;
         /// <summary>Where El Brujo stands (his feet) and his cauldron, left of the deck.</summary>
         public const int NpcX = 140, NpcGround = 642, BubbleMaxW = 210, CauldronX = 250;
-        public const float CardScale = 1.25f, BoltT = 0.22f, HoldT = 1.15f;
+        public const float CardScale = 1.25f, BoltT = 0.30f, HoldT = 1.15f;
         public static readonly int CardGap = 175;
 
         private static readonly Rgba Ink = Colors.Ink, Cream = Colors.Cream, Dim = new Rgba(186, 176, 160), Lime = new Rgba(178, 244, 150),
             Arcane = new Rgba(110, 230, 90), Gilt = new Rgba(255, 214, 120), Short = new Rgba(255, 140, 118);
         private static readonly Rgba[] Sparks = { Rgba.White, new Rgba(214, 255, 196), new Rgba(139, 224, 122), new Rgba(60, 154, 76) };
+        /// <summary>The light the old card gives off while the spell gathers (brightest first, dying to the brew's dark green).</summary>
+        private static readonly Rgba[] Siphon = { new Rgba(214, 255, 196), new Rgba(139, 224, 122), new Rgba(60, 154, 76), new Rgba(31, 90, 50) };
 
         // ------------------------------------------------------------------ state
         private readonly RunState run;
@@ -43,7 +45,7 @@ namespace LastWish.Presentation
         private int? selected, hovered;
         private bool toggleHovered, exitHovered, confirmHovered, cancelHovered, mouseDown;
         private (float x, float y) mouse = (-1, -1);
-        private float scroll, scrollShown, time, feedbackTime, showT, glowT, bubbleTimer, confirmT, shakeT;
+        private float scroll, scrollShown, time, feedbackTime, showT, glowT, bubbleTimer, confirmT, shakeT, siphonTimer;
         private int? dragOffset, glowIndex, shakeTile; private bool shakeConfirm;
         private string feedbackText = ""; private Rgba feedbackColor = Lime;
         private CardDefinition before, after;
@@ -357,19 +359,33 @@ namespace LastWish.Presentation
             {
                 var was = showT; showT += dt;
                 var (fx0, fy0) = FlameScreen(true);
+                // anticipation: the old card gives off its light while he raises the staff
+                if (!impacted && (siphonTimer -= dt) <= 0)
+                {
+                    siphonTimer = 0.03f;
+                    var (ox, oy) = OldCardCenter; var (w, h) = CardWidget.CardSize(CardScale);
+                    var charge = MathX.Clamp01(showT / Math.Max(0.01f, ImpactAt));
+                    fx.Emit(ox + fx.Random.UniformF(-w / 2f + 8, w / 2f - 8), oy + fx.Random.UniformF(-h / 2f + 10, h / 2f - 10),
+                        fx.Random.UniformF(-12, 12), -fx.Random.UniformF(40, 90) * (0.6f + charge), fx.Random.UniformF(0.45f, 0.8f), Siphon, fx.Random.UniformF(2f, 3f), ParticleStyle.Square, 0.8f);
+                }
                 if (was < ReleaseAt && showT >= ReleaseAt)
+                {
                     fx.Burst(fx0, fy0, 22, Sparks, (60f, 220f), null, (0.3f, 0.7f), (1.5f, 3f), ParticleStyle.Spark, 3f);
+                    Sound.PlayUpgradeCast();
+                }
                 if (showT >= ReleaseAt && showT < ImpactAt)
                 {
                     var (bx, by) = BoltAt((showT - ReleaseAt) / BoltT);
                     fx.Burst(bx, by, 3, Sparks, (10f, 60f), null, (0.2f, 0.45f), (1.5f, 2.5f), ParticleStyle.Glow, 2f);
+                    fx.Burst(bx, by, 1, Sparks, (30f, 90f), null, (0.25f, 0.5f), (2f, 3f), ParticleStyle.Square, 1.5f, 120f);
                 }
                 if (!impacted && showT >= ImpactAt)
                 {
-                    impacted = true; Sound.PlayReward();
+                    impacted = true; Sound.PlayUpgrade();
                     var (nx, ny) = NewCardCenter;
                     fx.Burst(nx, ny, 46, Sparks, (120f, 420f), null, (0.4f, 0.9f), (2f, 4f), ParticleStyle.Spark, 2.6f);
                     fx.Burst(nx, ny, 20, new[] { Rgba.White, Gilt }, (40f, 160f), null, (0.5f, 1.0f), (2f, 3f), ParticleStyle.Square, 1.8f, 160f);
+                    fx.Burst(nx, ny, 6, Sparks, (10f, 50f), null, (0.35f, 0.6f), (24f, 40f), ParticleStyle.Glow, 2.5f);
                 }
                 if (showT >= ImpactAt + HoldT) Finish();
             }
@@ -601,8 +617,12 @@ namespace LastWish.Presentation
             canvas.PushAlpha(appear);
             var panel = ((RectF)ConfirmPanel).Move(0, (float)Math.Round((1 - appear) * 4) * 2);
             var dy = panel.Y - ConfirmPanel.Y;
+            // seconds since the bolt landed (negative before): the panel jolts, the card pops, the light rings out
+            var since = phase == Phase.Upgrading && impacted ? showT - ImpactAt : -1f;
+            var (jx, jy) = ForgeFx.Shake(since, 0.24f, 6f);   // the new card jolts (moved, not transformed: card clips stay true)
             PixelUi.Panel(canvas, Art, panel);
             canvas.Fill(panel.Inflate(-16, -16), new Rgba(8, 14, 10, 200));
+            if (since >= 0 && since < 0.12f) canvas.Fill(panel.Inflate(-16, -16), Glows.Scaled(new Rgba(12, 30, 10), 1 - since / 0.12f), Blend.Add);
             PixelUi.InkText(canvas, Art, v.Title, 22, Anchor.Center, panel.CenterX, panel.Y + 34, Lime, true, true);
             var bonus = CardBonus.ForRun(run);
             var oldCard = phase == Phase.Upgrading ? before : run.Deck[selected.Value];
@@ -610,24 +630,55 @@ namespace LastWish.Presentation
             var o = v.Old.Move(0, dy); var n = v.New.Move(0, dy);
             // labels over the cards
             Tag(canvas, o.CenterX, o.Y - 20, "Ahora", Dim);
-            if (impacted && showT - ImpactAt > 0.06f) PixelUi.Ribbon(canvas, Art, n.CenterX, n.Y - 20, "¡Mejorada!", 16);
+            if (impacted && since > 0.06f) PixelUi.Ribbon(canvas, Art, n.CenterX, n.Y - 20 - RibbonHop(since), "¡Mejorada!", 16);
             else Tag(canvas, n.CenterX, n.Y - 20, "Mejorada", Lime);
-            // the new card glows (stronger as the spell gathers), the old one fades once the spell lands
+            // anticipation: the old card lifts and trembles while the spell gathers; stars circle the new one and close in
             var gather = phase == Phase.Upgrading ? MathX.Clamp01(showT / Math.Max(0.01f, ImpactAt)) : 0f;
+            float lift = 0, tremble = 0;
+            if (phase == Phase.Upgrading && !impacted)
+            {
+                lift = (float)Math.Round(3 * MathX.EaseOutCubic(gather)) * 2;
+                if (gather > 0.45f) tremble = (float)Math.Round(Math.Sin(showT * 75) * (gather - 0.45f) * 3.6f) * 2;
+            }
             var pulse = 0.5 + 0.5 * Math.Sin(time * 2.4);
             Glows.Draw(canvas, Art, n.CenterX, n.CenterY, 150 + 60 * gather, Glows.Scaled(new Rgba(40, 120, 36), 0.6 + 0.25 * pulse + 0.6 * gather + (impacted ? 0.5 : 0)));
-            CardWidget.DrawAt(canvas, Game, oldCard, o.CenterX, o.CenterY, bonus.For(oldCard), CardScale);
-            if (impacted) canvas.Fill(o, new Rgba(8, 10, 12, (int)(140 * MathX.Clamp01((showT - ImpactAt) / 0.35f))));
-            CardWidget.DrawAt(canvas, Game, newCard, n.CenterX, n.CenterY, bonus.For(newCard), CardScale);
-            if (phase == Phase.Upgrading && !impacted) canvas.Fill(n, new Rgba(6, 16, 8, (int)(120 * (1 - 0.6f * gather))));
+            if (phase == Phase.Upgrading && !impacted) Glows.Draw(canvas, Art, o.CenterX, o.CenterY, 120, Glows.Scaled(new Rgba(30, 90, 26), gather));
+            CardWidget.DrawAt(canvas, Game, oldCard, o.CenterX + tremble, o.CenterY - lift, bonus.For(oldCard), CardScale);
+            if (impacted) canvas.Fill(o, new Rgba(8, 10, 12, (int)(140 * MathX.Clamp01(since / 0.35f))));
+            // the new card: veiled until the bolt lands, then it pops on a spring
+            var nr = CardWidget.DrawAt(canvas, Game, newCard, n.CenterX + jx, n.CenterY + jy, bonus.For(newCard), CardScale * ForgeFx.Pop(since), 0f, null, CardScale);
+            if (phase == Phase.Upgrading && !impacted)
+            {
+                canvas.Fill(n, new Rgba(6, 16, 8, (int)(120 * (1 - 0.6f * gather))));
+                ForgeFx.Gather(canvas, n.CenterX, n.CenterY, n.W * 0.78f, n.H * 0.62f, gather, time, 6, Arcane);
+            }
             if (impacted)
             {
-                var k = MathX.Clamp01(1 - (showT - ImpactAt) / 0.25f);
-                if (k > 0) canvas.Fill(n, new Rgba((int)(110 * k), (int)(170 * k), (int)(100 * k)), Blend.Add);
-                CardTwinkles(canvas, n, 1.6f);
+                var k = MathX.Clamp01(1 - since / 0.25f);
+                if (k > 0) canvas.Fill(nr, new Rgba((int)(110 * k), (int)(170 * k), (int)(100 * k)), Blend.Add);
+                ForgeFx.Shine(canvas, nr, (since - 0.12f) / 0.5f, Arcane, 22);
+                ForgeFx.Ring(canvas, n.CenterX, n.CenterY, since, 0.5f, 40, 250, 44, Arcane);
+                ForgeFx.Ring(canvas, n.CenterX, n.CenterY, since - 0.08f, 0.45f, 24, 170, 28, Lime, 2);
+                ForgeFx.StarBurst(canvas, n.CenterX, n.CenterY, since, 0.6f, 8, 200, Arcane, 0.4f);
+                ForgeFx.Motes(canvas, nr, since, 10, Arcane, MathX.Clamp01(since / 0.2f) * MathX.Clamp01((HoldT - since) / 0.4f));
+                CardTwinkles(canvas, nr, 1.6f);
             }
             Arrow(canvas, panel.CenterX, o.CenterY, impacted);
-            foreach (var (icon, text, color, rect) in v.Chips) Chip(canvas, rect.Move(0, dy), icon, text, color);
+            // what changes: each chip hops and flashes in turn once the card has changed
+            for (var c = 0; c < v.Chips.Count; c++)
+            {
+                var (icon, text, color, rect) = v.Chips[c];
+                var at = since - 0.16f - 0.09f * c;
+                var hop = at >= 0 && at < 0.3f ? (float)Math.Round(Math.Sin(Math.PI * at / 0.3f) * 3) * 2 : 0f;
+                var r = rect.Move(0, dy - hop);
+                Chip(canvas, r, icon, text, color);
+                if (at >= 0 && at < 0.35f)
+                {
+                    var f = 1 - at / 0.35f;
+                    canvas.Fill(r.Inflate(-2, -2), Glows.Scaled(color, 0.45 * f), Blend.Add);
+                    ForgeFx.Star4(canvas, r.X + 4, r.Y + 2, 2 + (int)(2 * f), color, f);
+                }
+            }
             // buttons (hidden during the spell)
             if (phase == Phase.Confirm)
             {
@@ -651,6 +702,9 @@ namespace LastWish.Presentation
             canvas.PopAlpha();
         }
 
+        /// <summary>The "¡Mejorada!" ribbon jumps once as it appears (2 px steps).</summary>
+        private static float RibbonHop(float since) => since < 0.06f || since > 0.36f ? 0f : (float)Math.Round(Math.Sin(Math.PI * (since - 0.06f) / 0.3f) * 3) * 2;
+
         /// <summary>The green bolt from the staff to the new card: a bright head, a trail of soft light and dots behind it.</summary>
         private void DrawBolt(Canvas canvas)
         {
@@ -664,6 +718,8 @@ namespace LastWish.Presentation
                 var s = (float)Math.Floor(2 + 3 * fade) * 2;
                 canvas.Fill(new RectF((float)Math.Floor(x / 2) * 2 - s / 2, (float)Math.Floor(y / 2) * 2 - s / 2, s, s), k == 0 ? Rgba.White : Glows.Scaled(new Rgba(170, 255, 150), fade));
             }
+            var (hx, hy) = BoltAt(u);
+            ForgeFx.Star4(canvas, hx - 1, hy - 1, 3 + (int)(2 * u), Arcane);   // the head: a star that grows as it nears the card
         }
 
         private TooltipContent TooltipOf(CardDefinition item)

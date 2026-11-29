@@ -26,11 +26,13 @@ namespace LastWish.Presentation
         public static readonly IRect ConfirmPanel = new IRect(356, 112, 864, 532);
         public const int TileW = 148, TileH = 236, Columns = 6, RelicW = 290, RelicH = 112, RelicColumns = 3, RelicGapX = 9, RelicGapY = 8;
         public const int NpcX = 140, NpcGround = 642, BubbleMaxW = 210, PropX = 246;
-        public const float FlyT = 0.34f, HoldT = 1.2f, ResultScale = 1.15f;
+        public const float FlyT = 0.5f, HoldT = 1.2f, ResultScale = 1.15f;
 
         private static readonly Rgba Ink = Colors.Ink, Cream = Colors.Cream, Dim = new Rgba(186, 176, 170), Pink = new Rgba(255, 150, 206),
             PinkDeep = new Rgba(200, 64, 138), Short = new Rgba(255, 140, 118), Gilt = new Rgba(255, 214, 120);
         private static readonly Rgba[] Sparks = { Rgba.White, new Rgba(255, 224, 240), new Rgba(255, 138, 196), new Rgba(200, 64, 138) };
+        /// <summary>The light the two things give off while the fusion gathers (brightest first).</summary>
+        private static readonly Rgba[] Siphon = { new Rgba(255, 224, 240), new Rgba(255, 138, 196), new Rgba(200, 64, 138), new Rgba(110, 30, 80) };
 
         // ------------------------------------------------------------------ state
         private readonly RunState run;
@@ -44,7 +46,7 @@ namespace LastWish.Presentation
         private int? first, second, hovered, glowIndex, shakeTile;
         private bool exitHovered, confirmHovered, cancelHovered, mouseDown, shakeConfirm, impacted;
         private (float x, float y) mouse = (-1, -1);
-        private float scroll, scrollShown, time, feedbackTime, showT, glowT, bubbleTimer, confirmT, shakeT;
+        private float scroll, scrollShown, time, feedbackTime, showT, glowT, bubbleTimer, confirmT, shakeT, siphonTimer;
         private int? dragOffset;
         private string feedbackText = ""; private Rgba feedbackColor = Pink;
         private int purchases;
@@ -351,23 +353,38 @@ namespace LastWish.Presentation
             if (phase == Phase.Fusing)
             {
                 var was = showT; showT += dt;
+                // anticipation: both things give off pink light while she lifts the flask
+                if (showT < ReleaseAt && (siphonTimer -= dt) <= 0)
+                {
+                    siphonTimer = 0.035f;
+                    var charge = MathX.Clamp01(showT / Math.Max(0.01f, ReleaseAt));
+                    var (w, h) = tab == Tab.Cards ? CardWidget.CardSize(1f) : (170, 200);
+                    foreach (var (x, y) in new[] { ACenter, BCenter })
+                        fx.Emit(x + fx.Random.UniformF(-w / 2f + 8, w / 2f - 8), y + fx.Random.UniformF(-h / 2f + 10, h / 2f - 10),
+                            fx.Random.UniformF(10, 50) * (0.5f + charge), -fx.Random.UniformF(30, 80), fx.Random.UniformF(0.4f, 0.75f), Siphon, fx.Random.UniformF(2f, 3f), ParticleStyle.Square, 0.8f);
+                }
                 if (was < ReleaseAt && showT >= ReleaseAt)
                 {
                     var (fx0, fy0) = FlaskScreen(true);
                     fx.Burst(fx0, fy0, 22, Sparks, (60f, 220f), null, (0.3f, 0.7f), (1.5f, 3f), ParticleStyle.Spark, 3f);
+                    Sound.PlayFusionSwirl();
                 }
                 if (showT >= ReleaseAt && showT < ImpactAt)
                 {
-                    var u = (showT - ReleaseAt) / FlyT;
-                    foreach (var (x, y) in new[] { Lerp(ACenter, ResultCenter, u), Lerp(BCenter, ResultCenter, u) })
+                    var u = (showT - ReleaseAt) / FlyT; var e = u * u;
+                    foreach (var (x, y) in new[] { PathOf(true, e), PathOf(false, e) })
+                    {
                         fx.Burst(x, y, 3, Sparks, (10f, 60f), null, (0.2f, 0.45f), (1.5f, 2.5f), ParticleStyle.Glow, 2f);
+                        fx.Burst(x, y, 1, Sparks, (30f, 90f), null, (0.25f, 0.5f), (2f, 3f), ParticleStyle.Square, 1.5f, 120f);
+                    }
                 }
                 if (!impacted && showT >= ImpactAt)
                 {
-                    impacted = true; Sound.PlayReward();
+                    impacted = true; Sound.PlayFusion();
                     var (nx, ny) = ResultCenter;
                     fx.Burst(nx, ny, 52, Sparks, (120f, 420f), null, (0.4f, 0.9f), (2f, 4f), ParticleStyle.Spark, 2.6f);
                     fx.Burst(nx, ny, 22, new[] { Rgba.White, new Rgba(143, 241, 255), new Rgba(199, 155, 255) }, (40f, 160f), null, (0.5f, 1.0f), (2f, 3f), ParticleStyle.Square, 1.8f, 160f);
+                    fx.Burst(nx, ny, 6, Sparks, (10f, 50f), null, (0.35f, 0.6f), (24f, 40f), ParticleStyle.Glow, 2.5f);
                 }
                 if (showT >= ImpactAt + HoldT) Finish();
             }
@@ -383,8 +400,14 @@ namespace LastWish.Presentation
             fx.Update(dt);
         }
 
-        private static (float x, float y) Lerp((float x, float y) a, (float x, float y) b, float u)
-        { u = MathX.Clamp01(u); var e = u * u; return (a.x + (b.x - a.x) * e, a.y + (b.y - a.y) * e); }
+        /// <summary>Where the first or the second thing is <paramref name="u"/> of the way to the result: the first arcs over
+        /// the top, the second dips under, so they swirl into each other.</summary>
+        private static (float x, float y) PathOf(bool first, float u)
+        {
+            var from = first ? ACenter : BCenter; var to = ResultCenter;
+            var bend = first ? ((from.x + to.x) / 2, from.y - 170) : ((from.x + to.x) / 2 + 30, from.y + 110);
+            return ForgeFx.Curve(from, bend, to, u);
+        }
 
         /// <summary>The flask on screen (at the cast's release when <paramref name="cast"/>).</summary>
         private (float x, float y) FlaskScreen(bool cast)
@@ -632,58 +655,103 @@ namespace LastWish.Presentation
             canvas.PushAlpha(appear);
             var panel = ((RectF)ConfirmPanel).Move(0, (float)Math.Round((1 - appear) * 4) * 2);
             var dy = panel.Y - ConfirmPanel.Y;
+            // seconds since the two met (negative before): the panel jolts, the result pops, the light rings out
+            var since = phase == Phase.Fusing && impacted ? showT - ImpactAt : -1f;
+            var (jx, jy) = ForgeFx.Shake(since, 0.26f, 7f);   // the result jolts (moved, not transformed: card clips stay true)
             PixelUi.Panel(canvas, Art, panel);
             canvas.Fill(panel.Inflate(-16, -16), new Rgba(16, 8, 14, 200));
+            if (since >= 0 && since < 0.12f) canvas.Fill(panel.Inflate(-16, -16), Glows.Scaled(new Rgba(34, 10, 26), 1 - since / 0.12f), Blend.Add);
             PixelUi.InkText(canvas, Art, tab == Tab.Cards ? "Fusionar dos cartas" : "Fusionar dos reliquias", 22, Anchor.Center, panel.CenterX, panel.Y + 34, Pink, true, true);
-            var fly = phase == Phase.Fusing ? MathX.Clamp01((showT - ReleaseAt) / FlyT) : 0f;
-            var gather = phase == Phase.Fusing ? MathX.Clamp01(showT / Math.Max(0.01f, ImpactAt)) : 0f;
-            var (ax, ay) = Lerp(ACenter, ResultCenter, fly); var (bx, by) = Lerp(BCenter, ResultCenter, fly); var (rx, ry) = ResultCenter;
-            ay += dy; by += dy; ry += dy;
+            var fusing = phase == Phase.Fusing;
+            var fly = fusing ? MathX.Clamp01((showT - ReleaseAt) / FlyT) : 0f;
+            var charge = fusing ? MathX.Clamp01(showT / Math.Max(0.01f, ReleaseAt)) : 0f;
+            var gather = fusing ? MathX.Clamp01(showT / Math.Max(0.01f, ImpactAt)) : 0f;
+            var (rx, ry) = ResultCenter; ry += dy;
             Tag(canvas, ACenter.x, ACenter.y + dy - 124, "Primera", Dim);
             Tag(canvas, BCenter.x, BCenter.y + dy - 124, "Segunda", Dim);
-            if (impacted && showT - ImpactAt > 0.06f) PixelUi.Ribbon(canvas, Art, rx, ry - 138, "¡Fusionada!", 16);
+            if (impacted && since > 0.06f) PixelUi.Ribbon(canvas, Art, rx, ry - 138 - RibbonHop(since), "¡Fusionada!", 16);
             else Tag(canvas, rx, ry - 138, "Resultado", Pink);
             var pulse = 0.5 + 0.5 * Math.Sin(time * 2.4);
             Glows.Draw(canvas, Art, rx, ry, 150 + 60 * gather, Glows.Scaled(new Rgba(110, 30, 80), 0.6 + 0.25 * pulse + 0.6 * gather + (impacted ? 0.5 : 0)));
             var bonus = CardBonus.ForRun(run);
-            var fade = phase == Phase.Fusing && fly > 0 ? 1 - fly : 1f;
-            if (fade > 0.02f)
+            // the two things: they lift and tremble while she lifts the flask, then spiral into the result, shrinking, turning
+            // and leaving pink afterimages, and are gone just before they meet
+            if (!fusing || fly < 1f)
             {
-                canvas.PushAlpha(fade);
-                if (tab == Tab.Cards)
+                var a = tab == Tab.Cards ? (object)(fusing ? cardA : run.Deck[first.Value]) : fusing ? slotA : run.RelicSlots[first.Value];
+                var b = tab == Tab.Cards ? (object)(fusing ? cardB : run.Deck[second.Value]) : fusing ? slotB : run.RelicSlots[second.Value];
+                if (fusing && fly <= 0f && charge > 0)
                 {
-                    var a = phase == Phase.Fusing ? cardA : run.Deck[first.Value]; var b = phase == Phase.Fusing ? cardB : run.Deck[second.Value];
-                    CardWidget.DrawAt(canvas, Game, a, ax, ay, bonus.For(a));
-                    CardWidget.DrawAt(canvas, Game, b, bx, by, bonus.For(b));
+                    var lift = (float)Math.Round(3 * MathX.EaseOutCubic(charge)) * 2;
+                    float Tremble(float phase0) => charge > 0.45f ? (float)Math.Round(Math.Sin(showT * 75 + phase0) * (charge - 0.45f) * 3.6f) * 2 : 0f;
+                    Glows.Draw(canvas, Art, ACenter.x, ACenter.y + dy, 110, Glows.Scaled(new Rgba(90, 24, 60), charge));
+                    Glows.Draw(canvas, Art, BCenter.x, BCenter.y + dy, 110, Glows.Scaled(new Rgba(90, 24, 60), charge));
+                    DrawThing(canvas, a, ACenter.x + Tremble(0f), ACenter.y + dy - lift, 1f, 0f, bonus);
+                    DrawThing(canvas, b, BCenter.x + Tremble(2.1f), BCenter.y + dy - lift, 1f, 0f, bonus);
+                    Links(canvas, dy, charge);
+                }
+                else if (fusing && fly > 0f)
+                {
+                    var vanish = 1 - MathX.Clamp01((fly - 0.8f) / 0.2f);
+                    foreach (var firstOne in new[] { true, false })
+                    {
+                        var thing = firstOne ? a : b; var turn = firstOne ? 16f : -16f;
+                        for (var j = 2; j >= 1; j--)
+                        {
+                            var uj = fly - 0.08f * j; if (uj < 0.05f) continue;
+                            var (gx, gy) = PathOf(firstOne, uj * uj);
+                            canvas.PushTint(new Rgba(255, 140, 210)); canvas.PushAlpha(0.32f / j * vanish);
+                            DrawThing(canvas, thing, gx, gy + dy, 1 - 0.45f * uj * uj, turn * uj * uj, bonus);
+                            canvas.PopAlpha(); canvas.PopTint();
+                        }
+                        var e = fly * fly; var (x, y) = PathOf(firstOne, e);
+                        canvas.PushAlpha(vanish);
+                        DrawThing(canvas, thing, x, y + dy, 1 - 0.45f * e, turn * e, bonus);
+                        canvas.PopAlpha();
+                    }
                 }
                 else
                 {
-                    var a = phase == Phase.Fusing ? slotA : run.RelicSlots[first.Value]; var b = phase == Phase.Fusing ? slotB : run.RelicSlots[second.Value];
-                    RelicBox(canvas, a, ax, ay, a.Chroma); RelicBox(canvas, b, bx, by, b.Chroma);
+                    DrawThing(canvas, a, ACenter.x, ACenter.y + dy, 1f, 0f, bonus);
+                    DrawThing(canvas, b, BCenter.x, BCenter.y + dy, 1f, 0f, bonus);
                 }
-                canvas.PopAlpha();
             }
-            if (phase != Phase.Fusing || fly < 0.4f) Plus(canvas, (ACenter.x + BCenter.x) / 2, ACenter.y + dy);
+            if (!fusing || fly <= 0f) Plus(canvas, (ACenter.x + BCenter.x) / 2, ACenter.y + dy - (fusing ? (float)Math.Round(3 * MathX.EaseOutCubic(charge)) * 2 : 0f));
             Arrow(canvas, (BCenter.x + rx) / 2 - 6, ry, impacted);
-            // the result: shown dim while it is being made, bright when the two meet
-            var hidden = phase == Phase.Fusing && !impacted;
+            // the result: veiled while it is being made (stars close in on it), then it pops on a spring when the two meet
+            var hidden = fusing && !impacted;
+            var pop = ForgeFx.Pop(since);
+            RectF rr;
             if (tab == Tab.Cards)
             {
-                var result = phase == Phase.Fusing ? cardResult : Preview();
-                if (result != null)
-                {
-                    var rr = CardWidget.DrawAt(canvas, Game, result, rx, ry, bonus.For(result), ResultScale, 0f, null, 1f);   // laid out at 1.0 like the hand: every line fits, only magnified
-                    if (hidden) canvas.Fill(rr, new Rgba(10, 4, 10, (int)(150 * (1 - 0.6f * gather))));
-                    if (impacted) { var k = MathX.Clamp01(1 - (showT - ImpactAt) / 0.25f); if (k > 0) canvas.Fill(rr, new Rgba((int)(170 * k), (int)(80 * k), (int)(130 * k)), Blend.Add); Twinkles(canvas, rr, 1.6f); }
-                }
+                var result = fusing ? cardResult : Preview();
+                rr = result != null ? CardWidget.DrawAt(canvas, Game, result, rx + jx, ry + jy, bonus.For(result), ResultScale * pop, 0f, null, 1f)   // laid out at 1.0 like the hand: every line fits, only magnified
+                    : RectF.CenteredInt(rx, ry, CardWidget.CardW, CardWidget.CardH);
             }
             else
             {
-                var a = phase == Phase.Fusing ? slotA : run.RelicSlots[first.Value]; var b = phase == Phase.Fusing ? slotB : run.RelicSlots[second.Value];
+                var a = fusing ? slotA : run.RelicSlots[first.Value]; var b = fusing ? slotB : run.RelicSlots[second.Value];
                 var to = RunState.FusedRelicChroma(a, b);
-                var rr = RelicBox(canvas, phase == Phase.Fusing ? slotResult : new RelicSlot(a.Parts.Concat(b.Parts).ToList()), rx, ry, to, 1.12f);
-                if (hidden) canvas.Fill(rr, new Rgba(10, 4, 10, (int)(150 * (1 - 0.6f * gather))));
-                if (impacted) Twinkles(canvas, rr, 1.6f);
+                float qx = rx + jx, qy = ry + jy;
+                if (pop != 1f) canvas.PushRotateScale(qx, qy, 0f, pop);
+                rr = RelicBox(canvas, fusing ? slotResult : new RelicSlot(a.Parts.Concat(b.Parts).ToList()), qx, qy, to, 1.12f);
+                if (pop != 1f) { canvas.PopTransform(); rr = RectF.CenteredInt(qx, qy, (int)Math.Round(rr.W * pop), (int)Math.Round(rr.H * pop)); }
+            }
+            if (hidden)
+            {
+                canvas.Fill(rr, new Rgba(10, 4, 10, (int)(150 * (1 - 0.6f * gather))));
+                ForgeFx.Gather(canvas, rx, ry, rr.W * 0.78f, rr.H * 0.62f, gather, time, 6, Pink);
+            }
+            if (impacted)
+            {
+                var k = MathX.Clamp01(1 - since / 0.25f);
+                if (k > 0) canvas.Fill(rr, new Rgba((int)(170 * k), (int)(80 * k), (int)(130 * k)), Blend.Add);
+                ForgeFx.Shine(canvas, rr, (since - 0.12f) / 0.5f, Pink, 22);
+                ForgeFx.Ring(canvas, rx, ry, since, 0.55f, 40, 260, 44, Pink);
+                ForgeFx.Ring(canvas, rx, ry, since - 0.08f, 0.5f, 24, 180, 28, new Rgba(199, 155, 255), 2);
+                ForgeFx.StarBurst(canvas, rx, ry, since, 0.65f, 10, 210, Pink, 0.3f);
+                ForgeFx.Motes(canvas, rr, since, 10, Pink, MathX.Clamp01(since / 0.2f) * MathX.Clamp01((HoldT - since) / 0.4f));
+                Twinkles(canvas, rr, 1.6f);
             }
             // what the result is, and the price
             var ny = panel.Y + 352;
@@ -720,6 +788,34 @@ namespace LastWish.Presentation
             else if (impacted) PixelUi.InkText(canvas, Art, "Clic para continuar", 13, Anchor.Center, panel.CenterX, panel.Bottom - 22, Dim);
             canvas.PopAlpha();
         }
+
+        /// <summary>One of the two things being fused (a card or a relic) centred at (x, y), scaled and turned.</summary>
+        private void DrawThing(Canvas canvas, object thing, float x, float y, float scale, float degrees, CardBonus bonus)
+        {
+            if (thing is CardDefinition card) { CardWidget.DrawAt(canvas, Game, card, x, y, bonus.For(card), scale, degrees, null, 1f); return; }
+            if (!(thing is RelicSlot slot)) return;
+            var turned = scale != 1f || degrees != 0f;
+            if (turned) canvas.PushRotateScale(x, y, (float)Math.Round(degrees), scale);
+            RelicBox(canvas, slot, x, y, slot.Chroma);
+            if (turned) canvas.PopTransform();
+        }
+
+        /// <summary>While the fusion gathers: pink motes run from both things to the result along the paths they will fly.</summary>
+        private void Links(Canvas canvas, float dy, float charge)
+        {
+            for (var k = 0; k < 12; k++)
+            {
+                var u = (float)MathX.PyMod(time * 1.1 + k / 6.0, 1.0);
+                var (x, y) = PathOf(k % 2 == 0, u);
+                var light = (float)Math.Sin(Math.PI * u) * charge;
+                if (light < 0.08f) continue;
+                if (k % 4 == 0) ForgeFx.Star4(canvas, x, y + dy, 1, Pink, light);
+                else canvas.Fill(new RectF((float)Math.Floor(x / 2) * 2, (float)Math.Floor((y + dy) / 2) * 2, 2, 2), Glows.Scaled(Pink, light), Blend.Add);
+            }
+        }
+
+        /// <summary>The "¡Fusionada!" ribbon jumps once as it appears (2 px steps).</summary>
+        private static float RibbonHop(float since) => since < 0.06f || since > 0.36f ? 0f : (float)Math.Round(Math.Sin(Math.PI * (since - 0.06f) / 0.3f) * 3) * 2;
 
         /// <summary>A relic (or fused relics) as a small card: niche with the icon(s), the name, the chroma.</summary>
         private RectF RelicBox(Canvas canvas, RelicSlot slot, float cx, float cy, ChromaKind chroma, float scale = 1f)

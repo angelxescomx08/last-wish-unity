@@ -1,0 +1,317 @@
+using System;
+using System.Collections.Generic;
+
+namespace LastWish.Presentation
+{
+    /// <summary>
+    /// Who does what to whom in a fight, drawn over the battlefield in the game's pixel language (docs/art-style.md: 2 px
+    /// blocks, white cores, colour at the edges, light added): a bolt that carries each blow from whoever deals it to whoever
+    /// takes it, a slash across the one hit (a ring of points for spells), a shield that rises in front of the hero when she
+    /// gains block (it flashes when it stops a blow and breaks apart when it gives), arrows that rise round whoever grows
+    /// stronger and sink round whoever is weakened, a rune circle and a column of light at the hero's feet when she plays a
+    /// power, and a red pulse at the edges of the screen with a shake when she is wounded. Every effect waits for the frame
+    /// it belongs to (the strike frame), like the sounds (<see cref="SoundCues"/>); nothing is random per frame.
+    /// </summary>
+    public sealed class CombatFx
+    {
+        public enum ShieldMode { Gain, Hold, Break }
+        private enum Kind { Bolt, Slash, Impact, Shield, Rise, Sigil }
+        private sealed class Fx
+        {
+            public Kind Kind; public float Age, Life, Flight; public (float x, float y) From, To; public RectF Rect;
+            public Rgba[] Pal; public bool Flip; public ShieldMode Mode; public int Seed;
+        }
+
+        // ramps, white core first (docs/art-style.md 2.2: cyan/violet magic, warm accents)
+        public static readonly Rgba[] Warm = { Rgba.White, new Rgba(255, 240, 196), new Rgba(255, 184, 90), new Rgba(190, 92, 34) };
+        public static readonly Rgba[] Violet = { Rgba.White, new Rgba(240, 224, 255), new Rgba(199, 155, 255), new Rgba(138, 71, 207) };
+        public static readonly Rgba[] Cyan = { Rgba.White, new Rgba(230, 254, 255), new Rgba(143, 241, 255), new Rgba(47, 196, 230) };
+        public static readonly Rgba[] Blood = { Rgba.White, new Rgba(255, 206, 196), new Rgba(255, 92, 80), new Rgba(170, 28, 40) };
+        public static readonly Rgba[] Ward = { Rgba.White, new Rgba(206, 236, 255), new Rgba(104, 178, 255), new Rgba(40, 90, 200) };
+        public static readonly Rgba[] Gold = { Rgba.White, new Rgba(255, 242, 186), new Rgba(255, 204, 84), new Rgba(200, 122, 24) };
+        public static readonly Rgba[] Curse = { new Rgba(246, 236, 255), new Rgba(210, 170, 255), new Rgba(150, 84, 220), new Rgba(85, 36, 138) };
+        public static readonly Rgba[] Toxic = { new Rgba(236, 255, 214), new Rgba(170, 240, 120), new Rgba(90, 196, 70), new Rgba(40, 110, 40) };
+        public static readonly Rgba[] Fusion = { Rgba.White, new Rgba(255, 224, 240), new Rgba(255, 138, 196), new Rgba(200, 64, 138) };
+
+        private readonly Art art;
+        private readonly List<Fx> list = new List<Fx>(64);
+        private readonly List<(float at, int weight)> wounds = new List<(float, int)>();
+        private float hurt, hurtStrength, shake, shakeAmp, shakeT;
+        public const float SlashReveal = 0.09f;
+
+        public CombatFx(Art art) { this.art = art; }
+
+        public int Count => list.Count;
+
+        /// <summary>A bolt from <paramref name="from"/> that reaches <paramref name="to"/> in <paramref name="arrive"/> seconds
+        /// after <paramref name="flight"/> seconds in the air (shorter when the blow lands sooner).</summary>
+        public void Bolt((float x, float y) from, (float x, float y) to, float arrive, float flight, Rgba[] pal)
+        {
+            flight = Math.Min(flight, arrive);
+            if (flight < 0.03f) return;
+            list.Add(new Fx { Kind = Kind.Bolt, From = from, To = to, Flight = flight, Life = flight, Age = -(arrive - flight), Pal = pal });
+        }
+
+        /// <summary>A crescent slash across <paramref name="target"/> at <paramref name="at"/>; <paramref name="fromRight"/> for
+        /// blows that come from the right (the enemies').</summary>
+        public void Slash(RectF target, float at, Rgba[] pal, bool fromRight = false, int seed = 0)
+            => list.Add(new Fx { Kind = Kind.Slash, Rect = target, Age = -Math.Max(0, at), Life = 0.36f, Pal = pal, Flip = fromRight, Seed = seed });
+
+        /// <summary>A spell landing at (x, y): a ring of points and thrown stars.</summary>
+        public void Impact((float x, float y) at, float when, Rgba[] pal)
+            => list.Add(new Fx { Kind = Kind.Impact, To = at, Age = -Math.Max(0, when), Life = 0.5f, Pal = pal });
+
+        /// <summary>The hero's shield in front of her at <paramref name="front"/>: gained, holding a blow or breaking.</summary>
+        public void Shield((float x, float y) front, float at, ShieldMode mode)
+            => list.Add(new Fx { Kind = Kind.Shield, To = front, Age = -Math.Max(0, at), Life = mode == ShieldMode.Gain ? 0.75f : mode == ShieldMode.Hold ? 0.5f : 0.6f, Mode = mode, Pal = Ward });
+
+        /// <summary>Arrows rising round <paramref name="area"/> (sinking when <paramref name="down"/>), a ring at its feet when rising.</summary>
+        public void Rise(RectF area, float at, Rgba[] pal, bool down = false)
+            => list.Add(new Fx { Kind = Kind.Rise, Rect = area, Age = -Math.Max(0, at), Life = 0.85f, Pal = pal, Flip = down });
+
+        /// <summary>A power taking hold: a rune circle at <paramref name="feet"/> and a column of light rising from it.</summary>
+        public void Sigil((float x, float y) feet, float at, Rgba[] pal)
+            => list.Add(new Fx { Kind = Kind.Sigil, To = feet, Age = -Math.Max(0, at), Life = 1.05f, Pal = pal });
+
+        /// <summary>The hero is wounded at <paramref name="at"/>: the screen's edges pulse red and it shakes (weight 0–2).</summary>
+        public void Hurt(float at, int weight) => wounds.Add((Math.Max(0, at), Math.Max(0, Math.Min(2, weight))));
+
+        public void Clear() { list.Clear(); wounds.Clear(); hurt = shake = 0; }
+
+        public void Update(float dt)
+        {
+            if (!(dt > 0)) return;
+            dt = Math.Min(0.1f, dt);
+            for (var i = list.Count - 1; i >= 0; i--) { list[i].Age += dt; if (list[i].Age >= list[i].Life) list.RemoveAt(i); }
+            for (var i = wounds.Count - 1; i >= 0; i--)
+            {
+                var (at, w) = wounds[i]; at -= dt;
+                if (at > 0) { wounds[i] = (at, w); continue; }
+                wounds.RemoveAt(i);
+                hurt = HurtT; hurtStrength = Math.Max(hurt > 0 ? hurtStrength : 0, 0.45f + 0.25f * w);
+                shake = ShakeT; shakeAmp = Math.Max(shakeAmp * (shake > 0 ? 1 : 0), 4 + 2 * w); shakeT = 0;
+            }
+            hurt = Math.Max(0, hurt - dt);
+            if (shake > 0) { shake = Math.Max(0, shake - dt); shakeT += dt; if (shake <= 0) shakeAmp = 0; }
+        }
+
+        private const float HurtT = 0.42f, ShakeT = 0.24f;
+
+        /// <summary>The screen shake of a wound (2 px steps).</summary>
+        public (int x, int y) ShakeOffset()
+        {
+            if (shake <= 0) return (0, 0);
+            var (x, y) = ForgeFx.Shake(shakeT, ShakeT, shakeAmp);
+            return ((int)x, (int)y);
+        }
+
+        public void Draw(Canvas canvas)
+        {
+            foreach (var f in list)
+            {
+                if (f.Age < 0) continue;
+                switch (f.Kind)
+                {
+                    case Kind.Bolt: DrawBolt(canvas, f); break;
+                    case Kind.Slash: DrawSlash(canvas, f); break;
+                    case Kind.Impact: DrawImpact(canvas, f); break;
+                    case Kind.Shield: DrawShield(canvas, f); break;
+                    case Kind.Rise: DrawRise(canvas, f); break;
+                    case Kind.Sigil: DrawSigil(canvas, f); break;
+                }
+            }
+        }
+
+        /// <summary>The red pulse at the screen's edges while the hero is wounded (over everything of the fight).</summary>
+        public void DrawScreen(Canvas canvas)
+        {
+            if (hurt <= 0) return;
+            var u = 1 - hurt / HurtT; var k = (u < 0.15f ? u / 0.15f : 1 - (u - 0.15f) / 0.85f) * hurtStrength;
+            if (k <= 0.01f) return;
+            canvas.PushAlpha(k);
+            canvas.BlitRect(Vignette(), new RectF(0, 0, Canvas.Width, Canvas.Height), Rgba.White);
+            canvas.PopAlpha();
+        }
+
+        private Sprite Vignette() => new Sprite(art.Procedural("combat_hurt_vignette", 160, 90, () =>
+        {
+            var px = new Rgba[160 * 90];
+            for (var y = 0; y < 90; y++)
+                for (var x = 0; x < 160; x++)
+                {
+                    var d = Math.Sqrt(Math.Pow((x - 79.5) / 88.0, 2) + Math.Pow((y - 44.5) / 54.0, 2));
+                    px[y * 160 + x] = new Rgba(190, 16, 28, (int)(235 * Math.Pow(MathX.Clamp01((d - 0.58) / 0.5), 1.5)));
+                }
+            return px;
+        }, smooth: true));
+
+        // ------------------------------------------------------------------ pieces
+        private static float Snap(double v) => (float)Math.Floor(v / 2) * 2;
+        private static void Block(Canvas c, float x, float y, int s, Rgba col) => c.Fill(new RectF(Snap(x) - s / 2f, Snap(y) - s / 2f, s, s), col, Blend.Add);
+        private static Rgba Ramp(Rgba[] pal, float t) => pal[Math.Max(0, Math.Min(pal.Length - 1, (int)(t * pal.Length)))];
+
+        private static (float x, float y) BoltAt(Fx f, float u)
+        {
+            var lift = Math.Min(70f, Math.Abs(f.To.x - f.From.x) * 0.14f);
+            var mid = ((f.From.x + f.To.x) / 2, Math.Min(f.From.y, f.To.y) - lift);
+            return ForgeFx.Curve(f.From, mid, f.To, u * (0.65f + 0.35f * u));   // a little faster as it lands
+        }
+
+        private void DrawBolt(Canvas c, Fx f)
+        {
+            var u = MathX.Clamp01(f.Age / f.Flight);
+            for (var j = 9; j >= 1; j--)
+            {
+                var uj = u - j * 0.05f; if (uj < 0) continue;
+                var (x, y) = BoltAt(f, uj); var k = 1 - j / 10f;
+                Block(c, x, y, Math.Max(2, (int)Math.Round(5 * k / 2) * 2), Glows.Scaled(Ramp(f.Pal, 0.25f + 0.75f * j / 10f), 0.35 + 0.65 * k));
+            }
+            var (hx, hy) = BoltAt(f, u);
+            Glows.Draw(c, art, hx, hy, 18, Glows.Scaled(f.Pal[2], 0.7));
+            Block(c, hx, hy, 6, f.Pal[1]);
+            ForgeFx.Star4(c, hx, hy, 3, f.Pal[2]);
+        }
+
+        /// <summary>Point <paramref name="t"/> (0–1) of the crescent across <paramref name="r"/>: an arc that bulges up, turned
+        /// to a diagonal, mirrored for blows from the right.</summary>
+        private static (float x, float y) SlashAt(RectF r, float t, bool flip, float scale = 1f)
+        {
+            var R = Math.Max(30f, Math.Min(r.W, r.H) * 0.46f) * scale;
+            var a = -2.6 + 2.05 * t;
+            double lx = Math.Cos(a) * R, ly = Math.Sin(a) * R * 0.5 + R * 0.3;
+            const double turn = 0.55; double cs = Math.Cos(turn), sn = Math.Sin(turn);
+            var x = lx * cs - ly * sn; var y = lx * sn + ly * cs;
+            if (flip) x = -x;
+            return ((float)(r.CenterX + x), (float)(r.Y + r.H * 0.42f + y));
+        }
+
+        private void DrawSlash(Canvas c, Fx f)
+        {
+            var head = Math.Min(1f, f.Age / SlashReveal);
+            var fade = f.Age < SlashReveal ? 1f : 1 - (f.Age - SlashReveal) / (f.Life - SlashReveal);
+            var tail = f.Age < SlashReveal ? Math.Max(0, head - 0.8f) : 0f;
+            const int steps = 26;
+            for (var s = 0; s <= steps; s++)
+            {
+                var t = s / (float)steps; if (t < tail || t > head) continue;
+                var (x, y) = SlashAt(f.Rect, t, f.Flip);
+                var w = 2 + (int)Math.Round(3 * Math.Sin(Math.PI * t)) * 2;
+                var near = head < 1 ? MathX.Clamp01(1 - (head - t) * 4) : 0f;   // the cutting edge is white while it runs
+                var col = near > 0.5f ? f.Pal[0] : Ramp(f.Pal, 0.3f + 0.7f * (1 - fade));
+                Block(c, x, y, w, Glows.Scaled(col, fade));
+                if (s % 2 == 0) { var (ix, iy) = SlashAt(f.Rect, t, f.Flip, 0.8f); Block(c, ix, iy, 2, Glows.Scaled(f.Pal[2], 0.55 * fade)); }
+            }
+            if (f.Age >= SlashReveal * 0.6f)
+            {
+                var (mx, my) = SlashAt(f.Rect, 0.5f, f.Flip);
+                var k = MathX.Clamp01(1 - (f.Age - SlashReveal * 0.6f) / 0.22f);
+                if (k > 0) { Glows.Draw(c, art, mx, my, 34, Glows.Scaled(f.Pal[2], 0.8 * k)); ForgeFx.Star4(c, mx, my, 2 + (int)(3 * k), f.Pal[1], k); }
+            }
+        }
+
+        private void DrawImpact(Canvas c, Fx f)
+        {
+            var (x, y) = f.To;
+            if (f.Age < 0.16f) Glows.Draw(c, art, x, y, 40, Glows.Scaled(f.Pal[2], 1 - f.Age / 0.16f));
+            ForgeFx.Ring(c, x, y, f.Age, 0.42f, 10, 70, 24, f.Pal[2], 4);
+            ForgeFx.StarBurst(c, x, y, f.Age, 0.45f, 6, 60, f.Pal[1], 0.3f);
+        }
+
+        private void DrawShield(Canvas c, Fx f)
+        {
+            var icon = art.Icon("block");
+            if (!icon.Valid) return;
+            var (x, y) = f.To; var t = f.Age;
+            var scale = t < 0.08f ? 5 : 4;
+            var w = icon.W * scale; var h = icon.H * scale;
+            if (f.Mode == ShieldMode.Break)
+            {
+                // the shield splits down the middle; the halves fall away turning and go out
+                var u = t / f.Life; var a = 1 - u * u;
+                var half = icon.W / 2;
+                for (var side = -1; side <= 1; side += 2)
+                {
+                    var part = side < 0 ? icon.Sub(0, 0, half, icon.H) : icon.Sub(half, 0, icon.W - half, icon.H);
+                    var px = x + side * (w / 4f + 70 * t); var py = y + 260 * t * t - 30 * t;
+                    c.PushAlpha(a); c.BlitRotated(part, Snap(px), Snap(py), side * 160 * t, 4, Rgba.White); c.PopAlpha();
+                }
+                if (t < 0.12f) Glows.Draw(c, art, x, y, 46, Glows.Scaled(f.Pal[1], 1 - t / 0.12f));
+                ForgeFx.StarBurst(c, x, y, t, 0.4f, 8, 70, f.Pal[1], 0.2f);
+                return;
+            }
+            var rise = f.Mode == ShieldMode.Gain ? (float)Math.Round(4 * MathX.EaseOutCubic(Math.Min(1f, t / 0.3f))) * 2 : 0f;
+            var fadeIn = f.Mode == ShieldMode.Gain ? Math.Min(1f, t / 0.06f) : 1f;
+            var fadeOut = MathX.Clamp01((f.Life - t) / 0.28f);
+            var alpha = fadeIn * fadeOut;
+            var dst = new RectF(Snap(x - w / 2f), Snap(y - h / 2f - rise), w, h);
+            Glows.Draw(c, art, x, y - rise, 44, Glows.Scaled(f.Pal[3], 0.9 * alpha));
+            c.PushAlpha(alpha); c.BlitRect(icon, dst, Rgba.White); c.PopAlpha();
+            var flash = f.Mode == ShieldMode.Hold ? MathX.Clamp01(1 - t / 0.2f) : MathX.Clamp01(1 - t / 0.14f) * 0.6f;
+            if (flash > 0) c.BlitRect(icon, dst, Glows.Scaled(Rgba.White, flash * c.Alpha), Blend.Add);
+            ForgeFx.Ring(c, x, y - rise, t, f.Mode == ShieldMode.Hold ? 0.32f : 0.45f, 18, f.Mode == ShieldMode.Hold ? 56 : 74, 22, f.Pal[2], 4);
+            if (f.Mode == ShieldMode.Hold) ForgeFx.StarBurst(c, x - (float)Math.Round(w * 0.3f), y, t, 0.32f, 5, 46, f.Pal[1], 2.4f);
+        }
+
+        private void DrawRise(Canvas c, Fx f)
+        {
+            var r = f.Rect; var down = f.Flip;
+            for (var k = 0; k < 5; k++)
+            {
+                var t = f.Age - 0.07f * k; const float life = 0.6f;
+                if (t < 0 || t > life) continue;
+                var u = t / life; var env = (float)Math.Sin(Math.PI * u);
+                var x = r.X + r.W * (0.14f + 0.72f * k / 4f) + (k % 2 == 0 ? -6 : 6);
+                var y0 = down ? r.Y + r.H * 0.18f : r.Bottom - r.H * 0.12f;
+                var y = y0 + (down ? 1 : -1) * (12 + 64 * MathX.EaseOutCubic(u));
+                Chevron(c, x, y, down, Glows.Scaled(f.Pal[1], env), Glows.Scaled(f.Pal[0], env));
+            }
+            if (!down)
+            {
+                var u = MathX.Clamp01(f.Age / 0.55f);
+                Ellipse(c, r.CenterX, r.Bottom - 6, 26 + 60 * MathX.EaseOutCubic(u), 7 + 14 * MathX.EaseOutCubic(u), 26, f.Age * 1.5f, Glows.Scaled(f.Pal[2], (1 - u) * (1 - u)), 4);
+            }
+        }
+
+        /// <summary>An arrow head of 4 px blocks pointing up (or down), with a white tip.</summary>
+        private static void Chevron(Canvas c, float x, float y, bool down, Rgba col, Rgba tip)
+        {
+            var d = down ? -1 : 1;
+            for (var j = 1; j <= 3; j++) { Block(c, x - 4 * j, y + d * 4 * j, 4, col); Block(c, x + 4 * j, y + d * 4 * j, 4, col); }
+            Block(c, x, y, 4, tip);
+        }
+
+        private static void Ellipse(Canvas c, float cx, float cy, float rx, float ry, int points, float spin, Rgba col, int size)
+        {
+            for (var k = 0; k < points; k++)
+            {
+                var a = spin + k * MathX.Tau / points;
+                Block(c, (float)(cx + Math.Cos(a) * rx), (float)(cy + Math.Sin(a) * ry), size, col);
+            }
+        }
+
+        private void DrawSigil(Canvas c, Fx f)
+        {
+            var (x, y) = f.To; var t = f.Age;
+            var grow = MathX.EaseOutCubic(Math.Min(1f, t / 0.22f));
+            var k = Math.Min(1f, t / 0.08f) * MathX.Clamp01((f.Life - t) / 0.45f);
+            if (k <= 0) return;
+            Ellipse(c, x, y, 78 * grow, 20 * grow, 30, t * 1.4f, Glows.Scaled(f.Pal[2], k), 4);
+            Ellipse(c, x, y, 50 * grow, 12 * grow, 18, -t * 2.2f, Glows.Scaled(f.Pal[1], 0.8 * k), 2);
+            for (var j = 0; j < 4; j++)
+            {
+                var a = t * 1.4f + j * MathX.Tau / 4;
+                ForgeFx.Star4(c, (float)(x + Math.Cos(a) * 78 * grow), (float)(y + Math.Sin(a) * 20 * grow), 2, f.Pal[1], k);
+            }
+            // the column of light, brightest at her feet
+            var h = 190 * grow;
+            for (var s = 0; s < 10; s++)
+            {
+                var band = 1 - s / 10f;
+                var sy = Snap(y - h * (s + 1) / 10f);
+                c.Fill(new RectF(Snap(x - 22), sy, 44, Snap(h / 10f) + 2), Glows.Scaled(f.Pal[3], 0.32 * k * band), Blend.Add);
+                c.Fill(new RectF(Snap(x - 6), sy, 12, Snap(h / 10f) + 2), Glows.Scaled(f.Pal[2], 0.5 * k * band), Blend.Add);
+            }
+            ForgeFx.Motes(c, new RectF(x - 40, y - h, 80, h), t, 8, f.Pal[1], k);
+        }
+    }
+}

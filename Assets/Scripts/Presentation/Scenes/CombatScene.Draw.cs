@@ -10,6 +10,8 @@ namespace LastWish.Presentation
         public override void Draw(Canvas canvas)
         {
             var (dx, dy) = reactionShow.ShakeOffset();
+            var (wx, wy) = combatFx.ShakeOffset();   // a wound shakes it too
+            dx += wx; dy += wy;
             if (dx == 0 && dy == 0) { DrawFrame(canvas); return; }
             canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(0, 0, 0));   // a reaction hit: the screen shakes a little
             canvas.PushTranslate(dx, dy);
@@ -27,9 +29,11 @@ namespace LastWish.Presentation
             DrawLeaving(canvas);
             DrawCastStage(canvas);
             bursts.Draw(canvas, Art);
+            combatFx.Draw(canvas);
             reactionShow.Draw(canvas, Art, Game.Data.Glossary);
             banners.Draw(canvas, Art, Game.Data.Glossary);
             fx.Draw(canvas);
+            combatFx.DrawScreen(canvas);
             if (feedbackTime > 0) Txt.DrawAt(canvas, Fonts.Get(16), feedbackText, Anchor.Center, 640, HandAreaY - 48, new Rgba(245, 165, 125));
             DrawTargets(canvas);
             DrawElementPreview(canvas);

@@ -112,28 +112,36 @@ namespace LastWish.Presentation
         }
     }
 
-    /// <summary>ui/fx.py: hit flashes and floating numbers / labels.</summary>
+    /// <summary>ui/fx.py: hit flashes and floating numbers / labels. Every text has an ink outline so it reads over any
+    /// sprite; damage and block numbers are big and pop in (one frame at a larger pixel size, then a hop), coloured by who
+    /// they hit: warm white for the damage you deal, red for the damage you take, blue for your block.</summary>
     public sealed class FxLayer
     {
         private sealed class Effect
         {
-            public bool Flash; public RectF Rect; public Rgba Color; public float Life, Age;
-            public float X, Y; public string Text; public Sprite Icon;
+            public bool Flash, Number; public RectF Rect; public Rgba Color; public float Life, Age;
+            public float X, Y; public string Text; public Sprite Icon; public int Size;
         }
+        public static readonly Rgba DealtInk = new Rgba(255, 238, 172), TakenInk = new Rgba(255, 84, 76), BlockInk = new Rgba(120, 198, 255);
+        private const float PopT = 0.08f;
         private readonly List<Effect> effects = new List<Effect>();
         private readonly FontFace font; private readonly Art art;
         public FxLayer(Art art, FontFace font) { this.art = art; this.font = font; }
         public int Count => effects.Count;
 
-        public void AddHitFlash(RectF rect, long damage, float dx = 0, float delay = 0, bool flash = true)
+        /// <summary>A blow's number over <paramref name="rect"/> (and a red flash when <paramref name="flash"/>): warm white on an
+        /// enemy, red on the hero (<paramref name="onHero"/>); 30 or more is drawn bigger.</summary>
+        public void AddHitFlash(RectF rect, long damage, float dx = 0, float delay = 0, bool flash = true, bool onHero = false)
         {
             if (flash) effects.Add(new Effect { Flash = true, Rect = rect, Color = new Rgba(220, 40, 40), Life = 0.25f, Age = -Math.Max(0, delay) });
-            effects.Add(new Effect { X = (int)rect.X + (int)rect.W / 2 + dx, Y = rect.Y + 20, Text = "-" + damage, Color = new Rgba(255, 90, 90), Life = 0.8f, Age = -Math.Max(0, delay) });
+            effects.Add(new Effect { Number = true, X = (int)rect.X + (int)rect.W / 2 + dx, Y = rect.Y + 24, Text = "-" + damage, Color = onHero ? TakenInk : DealtInk,
+                Size = damage >= 30 ? 32 : 24, Life = 0.95f, Age = -Math.Max(0, delay) });
         }
-        public void AddBlockFlash(RectF rect, long amount, bool flash = true)
+        public void AddBlockFlash(RectF rect, long amount, bool flash = true, float delay = 0f)
         {
-            if (flash) effects.Add(new Effect { Flash = true, Rect = rect, Color = new Rgba(60, 140, 255), Life = 0.30f });
-            effects.Add(new Effect { X = (int)rect.X + (int)rect.W / 2, Y = rect.Y + 20, Text = "+" + amount + " BLQ", Color = new Rgba(100, 190, 255), Life = 0.8f });
+            if (flash) effects.Add(new Effect { Flash = true, Rect = rect, Color = new Rgba(60, 140, 255), Life = 0.30f, Age = -Math.Max(0, delay) });
+            effects.Add(new Effect { Number = true, X = (int)rect.X + (int)rect.W / 2, Y = rect.Y + 24, Text = "+" + amount, Color = BlockInk, Size = 24, Life = 0.95f,
+                Age = -Math.Max(0, delay), Icon = art.Icon("block") });
         }
         public void AddText(float x, float y, string text, Rgba color, float lifetime = 1f, float delay = 0f, string icon = null)
             => effects.Add(new Effect { X = x, Y = y, Text = text, Color = color, Life = lifetime, Age = -Math.Max(0, delay), Icon = icon != null ? art.Icon(icon) : default });
@@ -144,7 +152,7 @@ namespace LastWish.Presentation
             for (var i = effects.Count - 1; i >= 0; i--)
             {
                 var e = effects[i]; e.Age += dt;
-                if (!e.Flash && e.Age > 0) e.Y -= 42f * dt;
+                if (!e.Flash && e.Age > 0) e.Y -= (e.Number ? 34f : 42f) * dt;
                 if (e.Age >= e.Life) effects.RemoveAt(i);
             }
         }
@@ -155,20 +163,40 @@ namespace LastWish.Presentation
             {
                 if (e.Age < 0) continue;
                 if (e.Flash) { canvas.Fill(e.Rect, e.Color.WithAlpha((int)(170 * Math.Max(0, 1 - e.Age / e.Life)))); continue; }
-                var a = (int)(255 * Math.Max(0, 1 - e.Age / e.Life));
-                int tw = font.Width(e.Text), th = font.Height;
-                if (e.Icon.Valid)
-                {
-                    // ui_icon(name) defaults to ×2
-                    const int gap = 4; int iw = e.Icon.W * 2, ih = e.Icon.H * 2; int w = iw + gap + tw, h = Math.Max(ih, th);
-                    int x = (int)e.X - w / 2, y = (int)e.Y - h / 2;
-                    canvas.PushAlpha(a / 255f);
-                    canvas.Blit(e.Icon, x, y + (h - ih) / 2, 2);
-                    font.Draw(canvas, e.Text, x + iw + gap, y + (h - th) / 2, e.Color);
-                    canvas.PopAlpha();
-                }
-                else font.Draw(canvas, e.Text, (int)e.X - tw / 2, (int)e.Y - th / 2, e.Color.WithAlpha(a));
+                var fade = e.Number ? MathX.Clamp01((e.Life - e.Age) / 0.35f) : Math.Max(0, 1 - e.Age / e.Life);
+                if (fade <= 0) continue;
+                canvas.PushAlpha(fade);
+                if (e.Number) DrawNumber(canvas, e);
+                else DrawLabel(canvas, e);
+                canvas.PopAlpha();
             }
+        }
+
+        /// <summary>A label: icon (×2) and text with an ink outline.</summary>
+        private void DrawLabel(Canvas canvas, Effect e)
+        {
+            int tw = font.Width(e.Text) + 2, th = font.Height + 2;
+            if (e.Icon.Valid)
+            {
+                const int gap = 4; int iw = e.Icon.W * 2, ih = e.Icon.H * 2; int w = iw + gap + tw, h = Math.Max(ih, th);
+                int x = (int)e.X - w / 2, y = (int)e.Y - h / 2;
+                canvas.Blit(e.Icon, x, y + (h - ih) / 2, 2);
+                Txt.Outlined(canvas, font, e.Text, x + iw + gap, y + (h - th) / 2, e.Color);
+            }
+            else Txt.Outlined(canvas, font, e.Text, (int)e.X - tw / 2, (int)e.Y - th / 2, e.Color);
+        }
+
+        /// <summary>A number: one frame a size bigger, then a small hop; its icon beside it.</summary>
+        private void DrawNumber(Canvas canvas, Effect e)
+        {
+            var size = e.Age < PopT ? e.Size + 8 : e.Size;
+            var hop = e.Age >= PopT && e.Age < PopT + 0.16f ? (float)Math.Round(Math.Sin(Math.PI * (e.Age - PopT) / 0.16f) * 3) * 2 : 0f;
+            var iconScale = size >= 32 ? 3 : 2;
+            var iw = e.Icon.Valid ? e.Icon.W * iconScale + 4 : 0;
+            var w = PixelUi.InkTextWidth(art, e.Text, size, true) + iw;
+            var x = (float)Math.Floor(e.X - w / 2f); var y = e.Y - hop;
+            if (e.Icon.Valid) canvas.BlitRect(e.Icon, new RectF(x, (float)Math.Floor(y - e.Icon.H * iconScale / 2f), e.Icon.W * iconScale, e.Icon.H * iconScale), Rgba.White);
+            PixelUi.InkText(canvas, art, e.Text, size, Anchor.MidLeft, x + iw, y, e.Color, true, true);
         }
     }
 }

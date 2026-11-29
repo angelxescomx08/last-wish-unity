@@ -472,45 +472,165 @@ namespace LastWish.Presentation
             canvas.BlitRect(icon, new RectF(r.CenterX - iw / 2, r.CenterY - ih / 2, iw, ih), Rgba.White);
         }
 
-        /// <summary>A fused card's window: the still illustrations of its parts side by side (up to four bands, each centred on
-        /// its own picture), split by seams of the fusion's pink light (docs/art-style.md: a white core, colour at the edges).</summary>
+        /// <summary>Where seam <paramref name="k"/> (1 … n−1) of a fused window <paramref name="r"/> crosses height
+        /// <paramref name="v"/> (0 top, 1 bottom): slanted like a cut ("/"), less so the more parts there are.</summary>
+        public static float FusedSeamX(RectF r, int k, int n, float v)
+        {
+            var slant = r.W * 0.16f / Math.Max(1, n - 1);
+            return r.X + r.W * k / n + slant * (0.5f - v);
+        }
+
+        /// <summary>A fused card's window: the still illustrations of its parts as slanted panes (up to four), each picture
+        /// covering the whole window and moved towards its own pane so its subject shows there, cut by dark seams with a line
+        /// of the fusion's pink light (docs/art-style.md: a white core, colour at the edges). The live crackle along the seams
+        /// is drawn over the face (<see cref="DrawFusionSeams"/>).</summary>
         private static void DrawFusedIllustration(Canvas canvas, Art art, CardDefinition card, IRect r)
         {
             var parts = card.Parts; var n = Math.Min(4, parts.Count);
+            var rf = new RectF(r.X, r.Y, r.W, r.H);
+            var pane = new List<(float x, float y)>(4);
+            var pictures = new (Sprite s, RectF dst)?[n];
             for (var k = 0; k < n; k++)
             {
-                int x0 = r.X + r.W * k / n, x1 = r.X + r.W * (k + 1) / n;
-                var band = new IRect(x0, r.Y, x1 - x0, r.H);
+                float xt0 = k == 0 ? r.X : FusedSeamX(rf, k, n, 0), xb0 = k == 0 ? r.X : FusedSeamX(rf, k, n, 1);
+                float xt1 = k == n - 1 ? r.Right : FusedSeamX(rf, k + 1, n, 0), xb1 = k == n - 1 ? r.Right : FusedSeamX(rf, k + 1, n, 1);
+                pane.Clear(); pane.Add((xt0, r.Y)); pane.Add((xt1, r.Y)); pane.Add((xb1, r.Bottom)); pane.Add((xb0, r.Bottom));
+                var centre = r.X + r.W * (k + 0.5f) / n;
                 var id = parts[k].Id;
                 var anim = CardArtAnimations.For(art, id);
-                PushFaceClip(canvas, new RectF(band.X, band.Y, band.W, band.H));
                 if (anim != null || art.HasCardArt(id))
                 {
                     var s = anim != null ? anim.Frame(anim.Still) : art.CardArt(id);
                     var scale = Math.Max(r.W / (double)s.W, r.H / (double)s.H);
                     int bw = Math.Max(r.W, MathX.Round(s.W * scale)), bh = Math.Max(r.H, MathX.Round(s.H * scale));
-                    canvas.BlitRect(s, new RectF(band.CenterX - bw / 2, r.Y - (bh - r.H) / 2, bw, bh), Rgba.White);
+                    var cx = MathX.Round(r.CenterX + (centre - r.CenterX) * 0.75f);
+                    var dst = new RectF(cx - bw / 2, r.Y - (bh - r.H) / 2, bw, bh);
+                    canvas.BlitClippedConvex(s, dst, pane, Rgba.White, Blend.Alpha);
+                    pictures[k] = (s, dst);
                 }
                 else
                 {
-                    DrawTypeBackdrop(canvas, DesignType(parts[k]), band);
-                    var icon = art.CardPlaceholder(DesignType(parts[k]));
-                    if (icon.Valid) canvas.BlitRect(icon, new RectF(band.CenterX - icon.W, band.CenterY - icon.H, icon.W * 2, icon.H * 2), Rgba.White);
+                    var type = DesignType(parts[k]);
+                    var (dark, light) = TypeBackdrop.TryGetValue(type, out var c) ? c : (new Rgba(30, 30, 40), new Rgba(70, 70, 90));
+                    canvas.Polygon(pane, Glows.Scaled(light, 0.7));
+                    var icon = art.CardPlaceholder(type);
+                    if (icon.Valid) canvas.BlitClippedConvex(icon, new RectF(MathX.Round(centre) - icon.W, r.CenterY - icon.H, icon.W * 2, icon.H * 2), pane, Rgba.White, Blend.Alpha);
                 }
-                canvas.PopClip();
             }
+            // the cut melts: along each seam the two pictures interleave in an ordered (Bayer 4×4) dither, half and half at the
+            // seam and thinning out over MeltBand, so they read as one picture joined by the fusion, not two cut-outs
+            var cellPoly = new (float x, float y)[4];
             for (var k = 1; k < n; k++)
             {
-                var x = r.X + r.W * k / n;
-                canvas.Fill(new RectF(x - 2, r.Y, 4, r.H), FusionSeamEdge);
-                canvas.Fill(new RectF(x - 1, r.Y, 2, r.H), FusionSeamCore);
-                for (var y = r.Y + 3; y < r.Bottom - 2; y += 7) canvas.Fill(new RectF(x - 1, y, 2, 2), Rgba.White);
+                for (var y = r.Y; y < r.Bottom; y += MeltCell)
+                {
+                    var sx = FusedSeamX(rf, k, n, (y + MeltCell / 2f - r.Y) / r.H);
+                    for (var x = (int)Math.Floor((sx - MeltBand) / MeltCell) * MeltCell; x < sx + MeltBand; x += MeltCell)
+                    {
+                        var d = x + MeltCell / 2f - sx; var w = 1 - Math.Abs(d) / MeltBand;
+                        if (w <= 0 || x < r.X || x + MeltCell > r.Right) continue;
+                        if ((MeltBayer[(y / MeltCell) & 3, (x / MeltCell) & 3] + 0.5f) / 16f >= w * 0.5f) continue;
+                        var pic = d < 0 ? pictures[k] : pictures[k - 1];   // the other side's picture reaches across
+                        if (!pic.HasValue) continue;
+                        cellPoly[0] = (x, y); cellPoly[1] = (x + MeltCell, y); cellPoly[2] = (x + MeltCell, y + MeltCell); cellPoly[3] = (x, y + MeltCell);
+                        canvas.BlitClippedConvex(pic.Value.s, pic.Value.dst, cellPoly, Rgba.White, Blend.Alpha);
+                    }
+                }
+                float top = FusedSeamX(rf, k, n, 0), bottom = FusedSeamX(rf, k, n, 1);
+                Seam(canvas, top, r.Y, bottom, r.Bottom, 12, new Rgba(54, 14, 38), Blend.Add);   // the fusion's light on both pictures
+                Seam(canvas, top, r.Y, bottom, r.Bottom, 2, new Rgba(120, 40, 88), Blend.Add);
             }
             if (parts.Count > n)
             {
                 var more = "+" + (parts.Count - n);
                 var f = Fonts8(art);
                 if (f != null) Txt.OutlinedCross(canvas, f, more, r.Right - f.Width(more) - 4, r.Y + 3, FusionSeamCore);
+            }
+        }
+
+        private const int MeltCell = 2; private const float MeltBand = 10f;
+        private static readonly int[,] MeltBayer = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
+
+        /// <summary>A slanted band <paramref name="width"/> wide from (x0, y0) to (x1, y1).</summary>
+        private static void Seam(Canvas canvas, float x0, float y0, float x1, float y1, float width, Rgba color, Blend blend)
+        {
+            var h = width / 2f;
+            canvas.Polygon(new[] { (x0 - h, y0), (x0 + h, y0), (x1 + h, y1), (x1 - h, y1) }, color, 0, blend);
+        }
+
+        /// <summary>The live fusion on a fused card's window, over its face: along each seam the pink light crackles (a jagged
+        /// line whose bends jump 12 times a second, a white core over a pink edge), motes run along it and now and then a
+        /// four-point star flares on it. Deterministic (hash of the id, the seam and the step), at the card's scale, dimmed on
+        /// unplayable cards; additive light multiplied by the canvas alpha (docs/art-style.md 4.1).</summary>
+        private static void DrawFusionSeams(Canvas canvas, GameContext g, CardDefinition card, IRect rect, bool dim)
+        {
+            var parts = card.Parts; var n = Math.Min(4, parts.Count);
+            if (n < 2) return;
+            var zone = ZRect(ArtZone(g.Art, card.Rarity), rect.W, rect.H).Move(rect.X, rect.Y);
+            var unit = Math.Max(1, MathX.Round(2.0 * rect.W / CardW)) / 2f * 2;   // 2 px at 1.0, whole pixels
+            var r = new RectF(zone.X - unit, zone.Y - unit, zone.W + 2 * unit, zone.H + 2 * unit);   // the composed window (it runs under the frame)
+            var light = (dim ? 0.35f : 1f) * canvas.Alpha;
+            if (light <= 0.01f) return;
+            var phase = PhaseOf(card.Id);
+            var t = g.Time + phase;
+            const int bends = 6;
+            for (var k = 1; k < n; k++)
+            {
+                var step = (int)Math.Floor(t * 12);
+                var glow = 0.75f + 0.25f * (float)Math.Sin(t * 3.1 + k);
+                float px = 0, py = 0;
+                for (var b = 0; b <= bends; b++)
+                {
+                    var v = b / (float)bends;
+                    var jitter = b == 0 || b == bends ? 0f : (Hash01(card.Id, k * 31 + b, step) - 0.5f) * 3 * unit;
+                    var x = FusedSeamX(r, k, n, v) + jitter; var y = zone.Y + 1 + (zone.H - 2) * v;
+                    if (b > 0 && Hash01(card.Id, k * 53 + b, step) > 0.22f)   // a crackle, not a laser: some bends go dark each step
+                    {
+                        canvas.Line(px, py, x, y, Glows.Scaled(CardFusionLight, 0.42 * glow * light), Math.Max(2, unit), Blend.Add);
+                        canvas.Line(px, py, x, y, Glows.Scaled(Rgba.White, 0.42 * glow * light), Math.Max(1, unit / 2), Blend.Add);
+                    }
+                    px = x; py = y;
+                }
+                for (var m = 0; m < 3; m++)   // motes running down the seam
+                {
+                    var u = (float)MathX.PyMod(t * 0.55 + m / 3.0 + k * 0.17, 1.0);
+                    var env = (float)Math.Sin(Math.PI * u);
+                    var x = FusedSeamX(r, k, n, u) + (float)Math.Sin(t * 5 + m * 2) * 2 * unit; var y = zone.Y + zone.H * u;
+                    canvas.Fill(new RectF((float)Math.Floor(x / unit) * unit, (float)Math.Floor(y / unit) * unit, unit, unit), Glows.Scaled(FusionSeamCore, env * light), Blend.Add);
+                }
+                var cycle = (int)Math.Floor(t / 0.9 + k * 0.4); var w = (float)MathX.PyMod(t / 0.9 + k * 0.4, 1.0);   // a star flares on the seam
+                if (w < 0.4f)
+                {
+                    var v = 0.15f + 0.7f * Hash01(card.Id, 97 + k, cycle);
+                    var s = (float)Math.Sin(Math.PI * w / 0.4f);
+                    var sx = FusedSeamX(r, k, n, v); var sy = zone.Y + zone.H * v;
+                    var arm = Math.Max(1, (int)Math.Round(s * 2.5f * unit / 2));
+                    for (var j = 1; j <= arm; j++)
+                    {
+                        var c = Glows.Scaled(CardFusionLight, s * light * (1 - 0.5 * (j - 1) / arm));
+                        canvas.Fill(new RectF(sx + j * unit, sy, unit, unit), c, Blend.Add); canvas.Fill(new RectF(sx - j * unit, sy, unit, unit), c, Blend.Add);
+                        canvas.Fill(new RectF(sx, sy + j * unit, unit, unit), c, Blend.Add); canvas.Fill(new RectF(sx, sy - j * unit, unit, unit), c, Blend.Add);
+                    }
+                    canvas.Fill(new RectF(sx, sy, unit, unit), Glows.Scaled(Rgba.White, s * light), Blend.Add);
+                }
+            }
+        }
+
+        private static readonly Rgba CardFusionLight = new Rgba(255, 138, 196);
+
+        /// <summary>The card's own clock offset (FNV-1a of the id over 1000003 steps, like the animated art).</summary>
+        private static float PhaseOf(string id)
+        {
+            unchecked { var h = 2166136261u; foreach (var ch in id) { h ^= ch; h *= 16777619u; } return (h % 1000003u) / 1000003f * 10f; }
+        }
+
+        private static float Hash01(string id, int slot, int step)
+        {
+            unchecked
+            {
+                var h = 2166136261u; foreach (var ch in id) { h ^= ch; h *= 16777619u; }
+                h ^= (uint)slot * 0x9E3779B9u; h *= 16777619u; h ^= (uint)step * 0x85EBCA6Bu; h ^= h >> 13; h *= 0xC2B2AE35u; h ^= h >> 16;
+                return (h & 0xFFFF) / 65535f;
             }
         }
 
@@ -656,6 +776,7 @@ namespace LastWish.Presentation
             if (card.Chroma != ChromaKind.None) ChromaFx.DrawCardAura(canvas, g.Art, card.Rarity, rect.CenterX, rect.CenterY, CardW, CardH, 0, ChromaFx.Style(card.Chroma).Glow, t);
             if (anim != null) DrawAnimatedArt(canvas, g, card, anim, rect, show.Unaffordable);
             canvas.Blit(body, rect.X, rect.Y);
+            if (card.IsFusion) DrawFusionSeams(canvas, g, card, rect, show.Unaffordable);
             if (card.Chroma != ChromaKind.None)
             {
                 AnimateFace(canvas, body, rect, card.Chroma, t, 1f);
@@ -708,6 +829,7 @@ namespace LastWish.Presentation
             if (tilt != 0) canvas.PushRotateScale(cx, cy, tilt, 1f);
             if (anim != null) DrawAnimatedArt(canvas, g, card, anim, rect, show.Unaffordable);
             canvas.BlitRect(body, rect, Rgba.White);
+            if (card.IsFusion) DrawFusionSeams(canvas, g, card, rect, show.Unaffordable);
             if (card.Chroma != ChromaKind.None) AnimateFace(canvas, body, rect, card.Chroma, t, Math.Max(0.5f, w / (float)CardW));
             if (tilt != 0) canvas.PopTransform();
             if (card.Chroma != ChromaKind.None) ChromaFx.DrawMotes(canvas, g.Art, rect, card.Chroma, t, 14, w / (float)CardW);

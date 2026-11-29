@@ -27,11 +27,17 @@ namespace LastWish.Presentation
         /// <summary>Every effect the backend loads: Game/Audio/&lt;name&gt;_0.wav, _1… up to the first missing variant.</summary>
         public static readonly string[] Effects = {
             "card", "attack", "block", "death", "end_turn", "hit", "win", "nav", "confirm", "cancel", "purchase", "open_pack", "reward", "error", "travel",
+            "guard_hit", "guard_break", "enemy_guard", "buff", "debuff", "reaction", "upgrade_cast", "upgrade", "fusion_swirl", "fusion",
             "gacha_coin_toss", "gacha_coin_slot", "gacha_churn", "gacha_crank", "gacha_zap", "gacha_tease", "gacha_thunk", "gacha_pop",
             "gacha_bounce", "gacha_hop", "gacha_wobble", "gacha_open", "gacha_tier", "gacha_golden", "gacha_keep", "gacha_stash", "gacha_dust" };
         private const int MaxVoices = 3, RepeatGap = 80;
         /// <summary>The gachapón show layers a churn, ratchet ticks and stingers, so its cues may use more voices.</summary>
         public const int GachaVoices = 6;
+        /// <summary>Combat feedback lands on the strike frames (several blows, a shield and a kill can overlap), so it may use
+        /// more voices than the menus.</summary>
+        public const int CombatVoices = 5;
+        private static readonly HashSet<string> Combat = new HashSet<string> {
+            "attack", "hit", "block", "death", "guard_hit", "guard_break", "enemy_guard", "buff", "debuff", "reaction" };
         /// <summary>Gain of the small electric arcs (the big Épica+ arcs play at full gain).</summary>
         public const float SmallZapGain = .55f;
         private static readonly Dictionary<string, int> Gaps = new Dictionary<string, int> {
@@ -40,7 +46,7 @@ namespace LastWish.Presentation
         /// <summary>Garnish keeps the usual voice limit, so it never crowds out the main cues.</summary>
         private static readonly HashSet<string> Garnish = new HashSet<string> { "gacha_zap" };
         private readonly IAudioBackend backend;
-        private readonly Dictionary<string, int> nextVariant = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> nextVariant = new Dictionary<string, int>(), nextTake = new Dictionary<string, int>();
         private readonly Dictionary<string, long> lastPlayed = new Dictionary<string, long>();
         private (string name, int variant, float gain, long at)? pending;
         private bool musicStarted;
@@ -71,11 +77,45 @@ namespace LastWish.Presentation
         }
 
         public void PlayCard() => Play("card");
-        public void PlayAttack() => Play("attack");
+        public void PlayAttack() => PlayAttack(0);
         public void PlayBlock() => Play("block");
         public void PlayDeath() => Play("death");
         public void PlayEndTurn() => Play("end_turn");
-        public void PlayHit() => Play("hit");
+        public void PlayHit() => PlayHit(0);
+
+        // Combat feedback (Tools/GenerateFeedbackAudio.py builds every clip). The combat screen plays them on the frame the
+        // blow lands (SoundCues).
+        /// <summary>The hero's blow landing on an enemy; <paramref name="weight"/> 0 light, 1 medium, 2 heavy (<see cref="BlowWeight"/>).</summary>
+        public void PlayAttack(int weight) => PlayWeighted("attack", weight);
+        /// <summary>The hero losing HP to a blow; same weights.</summary>
+        public void PlayHit(int weight) => PlayWeighted("hit", weight);
+        /// <summary>An enemy blow the hero's shield stops completely.</summary>
+        public void PlayGuardHit() => Play("guard_hit");
+        /// <summary>A blow that breaks the hero's shield (the wound plays with it).</summary>
+        public void PlayGuardBreak() => Play("guard_break");
+        /// <summary>The hero's blow lands on the enemy's block and takes no HP.</summary>
+        public void PlayEnemyGuard() => Play("enemy_guard");
+        public void PlayBuff() => Play("buff");
+        public void PlayDebuff() => Play("debuff");
+        /// <summary>Two elements clash on an enemy (El Mago's reactions).</summary>
+        public void PlayReaction() => Play("reaction");
+        /// <summary>El Brujo's bolt leaves the flame (the clip lasts the flight, <see cref="WarlockScene.BoltT"/>).</summary>
+        public void PlayUpgradeCast() => Play("upgrade_cast");
+        /// <summary>The bolt lands and the card is upgraded.</summary>
+        public void PlayUpgrade() => Play("upgrade");
+        /// <summary>La Alquimista's two things fly together (the clip lasts the flight, <see cref="FusionScene.FlyT"/>).</summary>
+        public void PlayFusionSwirl() => Play("fusion_swirl");
+        /// <summary>They meet and become one.</summary>
+        public void PlayFusion() => Play("fusion");
+
+        /// <summary>How heavy a blow sounds: 0 light, 1 medium (12+ or a fifth of the target's max HP), 2 heavy (30+ or 40 %).</summary>
+        public static int BlowWeight(long amount, long maxHp)
+        {
+            if (amount <= 0) return 0;
+            var max = Math.Max(1, maxHp);
+            if (amount >= 30 || amount * 10 >= max * 4) return 2;
+            return amount >= 12 || amount * 5 >= max ? 1 : 0;
+        }
         public void PlayWin() => Play("win");
         public void PlayNav() => Play("nav");
         public void PlayConfirm() => Play("confirm");
@@ -130,12 +170,31 @@ namespace LastWish.Presentation
 
         /// <summary>Voices that may already be busy for this effect to start.</summary>
         public static int VoiceLimit(string name) =>
-            name.StartsWith("gacha_", StringComparison.Ordinal) && !Garnish.Contains(name) ? GachaVoices : MaxVoices;
+            name.StartsWith("gacha_", StringComparison.Ordinal) && !Garnish.Contains(name) ? GachaVoices : Combat.Contains(name) ? CombatVoices : MaxVoices;
+
+        /// <summary>Variant of take <paramref name="take"/> at <paramref name="weight"/> (0–2) when <paramref name="variants"/> clips
+        /// hold the weights in order, the same number of takes each (6 clips: 2 takes per weight). Fewer than 3 clips: round-robin.</summary>
+        public static int WeightVariant(int weight, int take, int variants)
+        {
+            if (variants < 3) return -1;
+            var takes = variants / 3;
+            return Math.Max(0, Math.Min(2, weight)) * takes + (int)((uint)take % (uint)takes);
+        }
 
         private void PlayStep(string name, int step, int steps)
         {
             if (backend == null) return;
             Play(name, StepVariant(step, steps, backend.Variants(name)));
+        }
+
+        /// <summary>A cue whose clips are ordered by weight; repeated blows of one weight alternate their takes.</summary>
+        private void PlayWeighted(string name, int weight)
+        {
+            if (backend == null) return;
+            var take = nextTake.TryGetValue(name, out var t) ? t : 0;
+            var variant = WeightVariant(weight, take, backend.Variants(name));
+            Play(name, variant);
+            if (variant >= 0) nextTake[name] = (take + 1) & 1023;
         }
 
         private void Play(string name, int variant = -1, float gain = 1f)

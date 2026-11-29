@@ -12,8 +12,10 @@ namespace LastWish.Domain
         public string EnemyName { get; }
         public int HpLost { get; }
         public bool Killed { get; }
-        public FusionStrike(CardDefinition power, string enemyId, string enemyName, int hpLost, bool killed)
-        { Power = power; EnemyId = enemyId; EnemyName = enemyName; HpLost = hpLost; Killed = killed; }
+        /// <summary>Block the hero gained from this resolution (a skill part's block always goes to her).</summary>
+        public int BlockGained { get; }
+        public FusionStrike(CardDefinition power, string enemyId, string enemyName, int hpLost, bool killed, int blockGained = 0)
+        { Power = power; EnemyId = enemyId; EnemyName = enemyName; HpLost = hpLost; Killed = killed; BlockGained = blockGained; }
     }
 
     /// <summary>Rules of fused cards in combat (<see cref="CardFusion"/>): the turn part of fused powers and the ceiling on how
@@ -43,7 +45,7 @@ namespace LastWish.Domain
             var alive = enemies.Where(e => e.Alive).ToArray();
             if (alive.Length == 0) return;
             var enemy = alive[random.Next(alive.Length)]; var target = enemies.IndexOf(enemy);
-            var hp = enemy.Hp;
+            var hp = enemy.Hp; var block = Block;
             var savedCard = resolvingCard; var savedMask = resolvingMask;
             resolvingCard = null; resolvingMask = 0;
             try
@@ -52,7 +54,7 @@ namespace LastWish.Domain
                 ResolveNumeric(part, target, mask, GoldDamage(part));
             }
             finally { resolvingCard = savedCard; resolvingMask = savedMask; }
-            strikes.Add(new FusionStrike(power, enemy.Id, enemy.Definition.Name, Math.Max(0, hp - enemy.Hp), !enemy.Alive));
+            strikes.Add(new FusionStrike(power, enemy.Id, enemy.Definition.Name, Math.Max(0, hp - enemy.Hp), !enemy.Alive, Math.Max(0, Block - block)));
             EffectVersion++;
         }
 
@@ -77,5 +79,12 @@ namespace LastWish.Domain
         }
 
         private int ManaCap => manaOverflow ? int.MaxValue : ManaMaximum;
+
+        /// <summary>HP the hero lost to poison at the start of this turn.</summary>
+        public int TurnStartPoison { get; private set; }
+        /// <summary>HP the hero lost at the start of this turn to her own cards: powers that cost life (Sangre Hirviente) and
+        /// the costs of fused powers' parts ("pierdes 3 de vida"). Never an enemy's blow.</summary>
+        public int TurnStartSelfLoss { get; private set; }
+        private bool turnStartTracking;
     }
 }

@@ -71,6 +71,7 @@ namespace LastWish.Domain
             if (Invincible) return;
             var lost = Math.Max(0, Math.Min(selfDamageCap ? Math.Min(1, amount) : amount, Hp - 1));
             Hp -= lost; OnHpLost(lost, true);
+            if (turnStartTracking) TurnStartSelfLoss = Saturate((long)TurnStartSelfLoss + lost);
             if (lost > 0) { HitRandom(RelicPower("spiked_gauntlet", 2)); AddBlock(2L * lost * RelicPower("martyr_shield")); HealHero(RelicPower("leech")); }
         }
         private void HealHero(long amount)

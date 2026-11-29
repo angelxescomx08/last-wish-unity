@@ -97,6 +97,12 @@ python Tools/GenerateGachaAudio.py                      # escribe Assets/Resourc
 python Tools/GenerateGachaAudio.py --check              # comprueba que los WAV coinciden con las recetas
 python Tools/GenerateGachaAudio.py --preview TestResults/audio   # mezcla tiradas completas para escucharlas
 ```
+Sonidos de combate, mejora y fusión (sustituyen los golpes del original y añaden escudo, rotura, reacciones, Brujo y Alquimista):
+```powershell
+python Tools/GenerateFeedbackAudio.py                      # escribe attack_*, hit_*, guard_*, upgrade_*, fusion_*… y los .meta nuevos
+python Tools/GenerateFeedbackAudio.py --check              # comprueba que los WAV coinciden con las recetas
+python Tools/GenerateFeedbackAudio.py --preview TestResults/audio   # un combate corto y los dos espectáculos para escucharlos
+```
 
 El arte original se conserva sin redibujar. Consulta `THIRD_PARTY_NOTICES.md`.
 

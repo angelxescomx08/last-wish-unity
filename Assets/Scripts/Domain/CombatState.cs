@@ -189,8 +189,11 @@ namespace LastWish.Domain
                 ManaExhausted = HeroStatuses[StatusKind.Exhaustion] > 0 ? Math.Min(1, ManaMaximum) : 0; Mana = ManaMaximum - ManaExhausted;   // Agotamiento
                 reactions.Clear(); var relicDraw = StartTurnRelics();
                 var poison = Invincible ? 0 : Math.Min(Hp, HeroStatuses[StatusKind.Poison]); Hp -= poison; OnHpLost(poison, true); Revive(); HeroStatuses.Tick(StatusKind.Poison);
+                TurnStartPoison = poison; TurnStartSelfLoss = 0;
                 var drawCount = Math.Max(0, handSize - HeroStatuses[StatusKind.Entangled]); HeroStatuses.Remove(StatusKind.Entangled);
-                { TriggerPowers(); var extra = pendingDraws; pendingDraws = 0; DrawCards(drawCount + extra + relicDraw); AfterHandDrawn(); FusedTurnParts(); }
+                turnStartTracking = true;
+                try { TriggerPowers(); var extra = pendingDraws; pendingDraws = 0; DrawCards(drawCount + extra + relicDraw); AfterHandDrawn(); FusedTurnParts(); }
+                finally { turnStartTracking = false; }
             }
             EnemyPatterns.ExpansionReact(enemies); HandleEnemyDeaths();   // deaths and broken Carga at the start of the hero's turn
             FeedThirst(); EnemyPatterns.ExpansionReact(enemies);          // Ansia de Sangre: poison at the start of the turn counts
