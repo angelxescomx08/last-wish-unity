@@ -300,6 +300,19 @@ python Tools/PixelLab/pixellab_npc.py build all          # monta e instala las h
 python Tools/PixelLab/pixellab_npc.py build all --check  # lo instalado coincide con las configuraciones
 ```
 
+### Música hecha con PixelLab (30-11-2026, en uso)
+
+Dos pistas en bucle: una para el menú principal (`menu`) y otra para toda la partida (`game`), en
+`Assets/Resources/Game/Audio/Music/`. Al empezar una partida o volver al menú se cruzan durante 3 s. Si falta una
+pista suena el tema original (`last_wish_theme.wav`, que se conserva). Método: `docs/pixellab-workflow.md` §7; estilos,
+tomas y las pistas alternativas por etapa en `Tools/PixelLab/music/tracks.json`.
+
+```powershell
+python Tools/PixelLab/pixellab_music.py fetch all     # baja las tomas de PixelLab (no se suben al repositorio)
+python Tools/PixelLab/pixellab_music.py preview       # Tools/PixelLab/music/preview.html, para escucharlas
+python Tools/PixelLab/pixellab_music.py build all     # corta los bucles de menu y game, iguala el volumen, escribe los .ogg
+```
+
 ### Enemigos dibujados con código en HTML
 
 Los enemigos se rehacen con el mismo método que los héroes, una página por enemigo en `Tools/VfxLab/enemies/`. El primero

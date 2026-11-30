@@ -58,7 +58,8 @@ namespace LastWish.Runtime
         }
     }
 
-    /// <summary>pygame.mixer equivalent: 8 effect voices and one streamed music source with a fade-in.</summary>
+    /// <summary>pygame.mixer equivalent: 8 effect voices and two streamed music sources that crossfade between the menu
+    /// and the game music (<see cref="MusicTracks"/>).</summary>
     public sealed class UnityAudio : IAudioBackend
     {
         /// <summary>Variants of each of <see cref="SoundPlayer.Effects"/> are name_0, name_1… up to the first missing file.</summary>
@@ -68,15 +69,25 @@ namespace LastWish.Runtime
         private readonly Dictionary<string, AudioClip[]> clips = new Dictionary<string, AudioClip[]>();
         private readonly AudioSource[] voices;
         private readonly float[] fadeLeft, fadeFrom;
-        private readonly AudioSource music;
-        private float musicTarget, musicFade;
+        /// <summary>Seconds of the crossfade between the menu and the game music (both at once, equal-power curves, so the
+        /// loudness does not dip in the middle); the first track of the session fades in the same way.</summary>
+        private const float MusicFadeIn = 3f, MusicFadeOut = 3f;
+        /// <summary>Two music sources, so one track fades in while the other fades out.</summary>
+        private readonly AudioSource[] music = new AudioSource[2];
+        private readonly float[] musicLevel = new float[2], musicGoal = new float[2];
+        private readonly string[] musicTrack = new string[2];
+        private readonly Dictionary<string, AudioClip> musicClips = new Dictionary<string, AudioClip>();
+        private readonly Dictionary<string, float> musicPositions = new Dictionary<string, float>();
+        private AudioClip theme;
+        private int active;
+        private float musicTarget;
         private readonly System.Diagnostics.Stopwatch clock = System.Diagnostics.Stopwatch.StartNew();
 
         public UnityAudio(GameObject host)
         {
             voices = new AudioSource[8]; fadeLeft = new float[voices.Length]; fadeFrom = new float[voices.Length];
             for (var i = 0; i < voices.Length; i++) { voices[i] = host.AddComponent<AudioSource>(); voices[i].playOnAwake = false; }
-            music = host.AddComponent<AudioSource>(); music.loop = true; music.playOnAwake = false;
+            for (var i = 0; i < music.Length; i++) { music[i] = host.AddComponent<AudioSource>(); music[i].loop = true; music[i].playOnAwake = false; }
         }
 
         public void LoadEffects()
@@ -122,16 +133,55 @@ namespace LastWish.Runtime
             }
         }
 
-        public void StartMusic(float volume)
+        /// <summary>A music track: Game/Audio/Music/&lt;track&gt; (streamed), or the original theme when it is missing.</summary>
+        private AudioClip MusicClip(string track)
         {
-            if (music.clip == null) music.clip = Resources.Load<AudioClip>("Game/Audio/last_wish_theme");
-            if (music.clip == null) return;
-            musicTarget = volume; musicFade = 0f; music.volume = 0f; music.Play();
+            if (!musicClips.TryGetValue(track, out var clip))
+            {
+                clip = Resources.Load<AudioClip>("Game/Audio/Music/" + track);
+                if (clip == null)
+                {
+                    if (theme == null) theme = Resources.Load<AudioClip>("Game/Audio/last_wish_theme");
+                    clip = theme;
+                }
+                musicClips[track] = clip;
+            }
+            return clip;
         }
-        public void StopMusic() { music.Stop(); }
-        public void SetMusicVolume(float volume) { musicTarget = volume; if (musicFade >= 1.2f) music.volume = volume; }
 
-        /// <summary>The 1.2 s fade-in of pygame.mixer.music.play(fade_ms=1200), and the short fade of stopped effects.</summary>
+        /// <summary>Crossfade: the new track fades in over <see cref="MusicFadeIn"/> s on the free source while the old one
+        /// fades out over <see cref="MusicFadeOut"/> s (and remembers where it was, for tracks that resume).</summary>
+        public void PlayMusic(string track, float volume, bool resume)
+        {
+            musicTarget = volume;
+            var clip = MusicClip(track);
+            if (clip == null) return;
+            var current = music[active];
+            if (current.isPlaying && current.clip == clip) { musicGoal[active] = 1f; musicTrack[active] = track; return; }
+            var next = 1 - active;
+            if (current.isPlaying) musicGoal[active] = 0f;
+            var source = music[next];
+            if (source.isPlaying && source.clip == clip)
+            {
+                // back to the track that is still fading out (a quick there-and-back): it fades in again from where it is
+                musicGoal[next] = 1f; musicTrack[next] = track; active = next; return;
+            }
+            if (source.isPlaying) FinishMusic(next);
+            source.clip = clip; source.volume = 0f; musicLevel[next] = 0f; musicGoal[next] = 1f; musicTrack[next] = track;
+            source.Play();
+            if (resume && musicPositions.TryGetValue(track, out var at) && at < clip.length - 1f) source.time = at;
+            active = next;
+        }
+        private void FinishMusic(int i)
+        {
+            if (musicTrack[i] != null && music[i].clip != null) musicPositions[musicTrack[i]] = music[i].time;
+            music[i].Stop(); musicLevel[i] = 0f; musicGoal[i] = 0f;
+        }
+        public void StopMusic() { FinishMusic(0); FinishMusic(1); }
+        public void SetMusicVolume(float volume) { musicTarget = volume; }
+
+        /// <summary>The music fades (the menu ↔ game crossfade and the first fade-in) and the short fade of stopped
+        /// effects.</summary>
         public void Tick(float dt)
         {
             for (var i = 0; i < voices.Length; i++)
@@ -141,8 +191,14 @@ namespace LastWish.Runtime
                 if (fadeLeft[i] > 0f && voices[i].isPlaying) { voices[i].volume = fadeFrom[i] * fadeLeft[i] / StopFade; continue; }
                 fadeLeft[i] = 0f; voices[i].Stop();
             }
-            if (!music.isPlaying || musicFade >= 1.2f) return;
-            musicFade += dt; music.volume = musicTarget * Mathf.Clamp01(musicFade / 1.2f);
+            for (var i = 0; i < music.Length; i++)
+            {
+                if (!music[i].isPlaying) continue;
+                var rate = dt / (musicGoal[i] > musicLevel[i] ? MusicFadeIn : MusicFadeOut);
+                musicLevel[i] = Mathf.MoveTowards(musicLevel[i], musicGoal[i], rate);
+                if (musicGoal[i] <= 0f && musicLevel[i] <= 0f) { FinishMusic(i); continue; }
+                music[i].volume = musicTarget * Mathf.Sin(musicLevel[i] * Mathf.PI * .5f);
+            }
         }
     }
 }

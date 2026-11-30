@@ -197,6 +197,22 @@ Small domain additions for presentation (rules unchanged, tests green):
 * `HtmlEnemyArtTests` and `WraithArtTests` still describe the code-drawn sheets (they check the HTML generator) and
   may fail while the PixelLab sheets are active.
 
+## Music made with PixelLab (2026-11-30, active)
+
+* The single looping theme is replaced by two tracks (user: one for the main menu, one for the rest, with a smooth
+  transition): `Game/Audio/Music/menu.ogg` (main menu, hero select, settings from the menu) and `game.ogg` (the whole
+  run). `Presentation/Core/Music.cs` (`MusicTracks.For`) picks the track from the scene stack and `SceneManager.Update`
+  hands it to `SoundPlayer.SetMusic`. A first version had one track per stage; the user found it changed too much, and
+  those tracks stay in the config as alternatives (not installed).
+* `IAudioBackend.StartMusic(volume)` became `PlayMusic(track, volume, resume)`; `UnityAudio` crossfades on two streamed
+  sources (3 s, equal-power curves), resumes the menu track where it was left, starts the game track from the top each
+  run, and falls back to `last_wish_theme.wav` for a missing track. The test fakes (`SilentAudio`, `RecordingAudio`)
+  implement the new method.
+* `Tools/PixelLab/pixellab_music.py` (`compose`, `loop`, `fetch`, `build [--check]`, `preview`) rebuilds the tracks from
+  `Tools/PixelLab/music/tracks.json`: PixelLab song + seamless-loop takes, the loop body cut and seam-blended, loudness
+  matched to the original theme (−18.2 LUFS); `build all` builds the `active` tracks only. Method in
+  `docs/pixellab-workflow.md` section 7.
+
 ## Room NPC sheets made with PixelLab (2026-11-30, active)
 
 * El Mercader (shop), La Alquimista (fusions) and El Brujo (upgrades) were redone the same way: design redrawn from the

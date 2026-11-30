@@ -386,7 +386,7 @@ namespace LastWish.Tests
             return true;
         }
         public void Stop(string name) { Stopped.Add(name); voices.RemoveAll(v => v.name == name); }
-        public void StartMusic(float volume) { }
+        public void PlayMusic(string track, float volume, bool resume) { }
         public void StopMusic() { }
         public void SetMusicVolume(float volume) { }
     }

@@ -131,7 +131,7 @@ namespace LastWish.Tests
         public int BusyVoices => 0;
         public bool Play(string name, int variant, float volume) => true;
         public void Stop(string name) { }
-        public void StartMusic(float volume) { }
+        public void PlayMusic(string track, float volume, bool resume) { }
         public void StopMusic() { }
         public void SetMusicVolume(float volume) { }
         public long Ticks => 0;

@@ -1,0 +1,917 @@
+{
+  "style_base": "Looping background music for a 16-bit dark fantasy roguelike card game, warm SNES-style sampled instruments.",
+  "exclude": "vocals, singing, fade out, electric guitar, modern drum kit, EDM",
+  "target_lufs": -18.2,
+  "note": "target_lufs is the loudness of the original theme (Game/Audio/last_wish_theme.wav), so the music volume setting keeps its meaning",
+  "tracks": {
+    "menu": {
+      "stage": "Menú principal y elegir héroe",
+      "style": "Title theme: a lone music box and a soft harp play a wistful minor-key melody over slow string pads and a warm synth choir pad, a gentle timpani roll swells in the middle; melancholic but hopeful, steady and calm.",
+      "bpm": 76,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "55799a93-39a6-458a-8f59-d8f3d9c4dbf7",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a1f8107f-1c46-48f4-a68c-c16c3c5900c3/last-wish-menu.mp3",
+          "duration_ms": 119520,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "a8c2be55-a541-427e-a954-3440c9701b32",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b068b6d1-98fa-42f1-a476-df74c8f04bdb/last-wish-menu-take-2.mp3",
+          "duration_ms": 120000,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 1,
+      "loops": [
+        {
+          "id": "ad9b0774-3dd8-4997-af69-1b71e3f682e5",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/649d9420-c9c5-46d9-b78f-ddd6f2676295/last-wish-menu-loop.mp3",
+          "duration_ms": 230280,
+          "loop_start_s": 56.9585487528345,
+          "loop_end_s": 167.705895833333,
+          "status": "completed"
+        },
+        {
+          "id": "1fa7a354-a0c9-44ec-994a-3a3e82f830e2",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/6f6dbb1e-3695-44eb-a55f-e51aa9396116/last-wish-menu-loop-take-2.mp3",
+          "duration_ms": 230119,
+          "loop_start_s": 56.9585487528345,
+          "loop_end_s": 167.5444375,
+          "status": "completed"
+        }
+      ],
+      "use": 1,
+      "installed": {
+        "seconds": 110.75,
+        "gain_db": -5.1,
+        "seam": 0.82,
+        "peak_db": -5.4,
+        "sha1": "5c6309bcdbee"
+      }
+    },
+    "game": {
+      "stage": "Toda la partida (mapa, combates, tienda, salas y fin de partida)",
+      "style": "Main adventure theme heard through the whole run, on the map and in the card battles: a steady medium-tempo pulse of low strings and a soft frame drum, a brave but melancholic minor-key melody traded between a recorder-like flute and a French horn, harp arpeggios and warm string pads, with a slightly tenser middle section; adventurous and determined without being too busy, so it sits under the game.",
+      "bpm": 104,
+      "length_s": 180,
+      "takes": [
+        {
+          "id": "b8134aff-c21d-4858-bcc9-dfaaddfcecb5",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f8b603a4-aa53-4af7-96fd-4ca9b330c536/last-wish-game.mp3",
+          "duration_ms": 180000,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "eaacaea0-9aa5-4c1a-be51-4db471baf758",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/d29d8039-9199-4ec3-97c4-ecec5b4cec79/last-wish-game-take-2.mp3",
+          "duration_ms": 179600,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loops": [
+        {
+          "id": "8bb59467-827f-4ed3-a0a1-a2827fe3863a",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/66b213b7-7fbe-4de9-97be-6fc7242b5b6d/last-wish-game-loop.mp3",
+          "duration_ms": 348551,
+          "loop_start_s": 88.5144671201814,
+          "loop_end_s": 257.052354166667,
+          "status": "completed",
+          "of_take": 1
+        },
+        {
+          "id": "99b9a067-9edd-44b3-8b47-ac4a9ce98336",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/d244c652-e7a3-4130-88c7-6a12b3abfc87/last-wish-game-loop-take-2.mp3",
+          "duration_ms": 352991,
+          "loop_start_s": 88.5144671201814,
+          "loop_end_s": 261.492416666667,
+          "status": "completed",
+          "of_take": 1
+        },
+        {
+          "id": "47ef41fe-d78b-4d71-a67e-771672d6f7be",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5961c028-07e3-4b6a-9411-0a4c7f9498c8/last-wish-game-take-2-loop.mp3",
+          "duration_ms": 343278,
+          "loop_start_s": 92.4154195011338,
+          "loop_end_s": 256.064208333333,
+          "status": "completed",
+          "of_take": 2
+        },
+        {
+          "id": "6d60b17a-da0b-4e88-8d73-c06f17707d6b",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a49e12fc-4eb3-419d-a54d-a34a6973bf9e/last-wish-game-take-2-loop-take-2.mp3",
+          "duration_ms": 343278,
+          "loop_start_s": 92.4154195011338,
+          "loop_end_s": 256.064208333333,
+          "status": "completed",
+          "of_take": 2
+        }
+      ],
+      "loop_of": 2,
+      "use": 3,
+      "installed": {
+        "seconds": 163.65,
+        "gain_db": -4.9,
+        "seam": 1.28,
+        "peak_db": -5.4,
+        "sha1": "d9e2487f528d"
+      }
+    },
+    "map_1": {
+      "stage": "Mapa del piso 1 (las catacumbas)",
+      "style": "Exploration theme for torch-lit catacombs: a plucked lute arpeggio and a breathy low flute melody over a soft drone of cellos, distant chimes and a slow frame drum like a heartbeat; curious and uneasy.",
+      "bpm": 84,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "041a5cdb-725e-4321-9baf-598b406b22d1",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/18e3c7b6-97d4-4a26-b349-af04c09edc04/last-wish-map-1.mp3",
+          "duration_ms": 119600,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "a5803579-61b0-4805-afdf-bc1a6badcf97",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/8b9f6564-e741-4a51-bc87-43c9c2c92274/last-wish-map-1-take-2.mp3",
+          "duration_ms": 119600,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 1,
+      "loops": [
+        {
+          "id": "0e956787-26c4-41f4-a6c8-eabdaa1ab435",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/809780d6-ccf6-4145-b4c7-308dbce3005e/last-wish-map-1-loop.mp3",
+          "duration_ms": 231111,
+          "loop_start_s": 59.4198639455782,
+          "loop_end_s": 170.9015,
+          "status": "completed"
+        },
+        {
+          "id": "dcc17a66-b967-487e-9763-6583affd3446",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/d17dfc58-db7b-4ba3-99d4-5a5eda6eac37/last-wish-map-1-loop-take-2.mp3",
+          "duration_ms": 228229,
+          "loop_start_s": 59.4198639455782,
+          "loop_end_s": 168.020041666667,
+          "status": "completed"
+        }
+      ],
+      "use": 1,
+      "installed": {
+        "seconds": 111.48,
+        "gain_db": -4.4,
+        "seam": 1.04,
+        "peak_db": -4.8,
+        "sha1": "67da639f7cd1"
+      }
+    },
+    "map_2": {
+      "stage": "Mapa del piso 2 (la cisterna del abismo)",
+      "style": "Exploration theme for a flooded underground cistern of an abyss cult: dripping marimba and glass harmonica motifs over a deep organ pad, a slow bowed bass and soft echoing hand drums; mysterious, damp and sinister.",
+      "bpm": 80,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "1187321f-f9e4-4a3f-8c50-0a559c4bde3f",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/de0f9415-bba7-46ab-9d27-9fdbfb2f0be5/last-wish-map-2.mp3",
+          "duration_ms": 119200,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "0a915a13-fc94-4bea-8dec-d6e91b2d0ff5",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/48742fea-8ba7-4ad5-8b77-59f33de3b5d3/last-wish-map-2-take-2.mp3",
+          "duration_ms": 119560,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 1,
+      "loops": [
+        {
+          "id": "d8ec4220-4961-4e02-a961-01fe79b25136",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ecc3bc52-60dd-4dbb-899b-19ced74ba0d1/last-wish-map-2-loop.mp3",
+          "duration_ms": 233302,
+          "loop_start_s": 49.8996825396825,
+          "loop_end_s": 163.981083333333,
+          "status": "completed"
+        },
+        {
+          "id": "6ed1f9c9-6174-431b-9575-0adf4e847779",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b501277b-c74e-4551-906e-f4b062e1a188/last-wish-map-2-loop-take-2.mp3",
+          "duration_ms": 252701,
+          "loop_start_s": 49.8996825396825,
+          "loop_end_s": 183.379604166667,
+          "status": "completed"
+        }
+      ],
+      "use": 2,
+      "installed": {
+        "seconds": 133.48,
+        "gain_db": -4.8,
+        "seam": 0.45,
+        "peak_db": -5.6,
+        "sha1": "5be05b7151cc"
+      }
+    },
+    "map_3": {
+      "stage": "Mapa del piso 3 (la ciudadela helada)",
+      "style": "Exploration theme for a frozen citadel in a blizzard: crystalline celesta and harp over cold sustained strings, a solemn French horn melody and wind-like synth swells; vast, lonely and noble.",
+      "bpm": 78,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "651dc169-c970-4da0-ac12-3259eb5b2193",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/3fa927eb-29cf-4e2f-994f-28fd8f7c2376/last-wish-map-3.mp3",
+          "duration_ms": 119840,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "da5d7820-98ff-4824-86f3-73016837592b",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/0303caf4-507d-4942-8f55-85a9a45603d4/last-wish-map-3-take-2.mp3",
+          "duration_ms": 119840,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 2,
+      "loops": [
+        {
+          "id": "c0fbf297-6054-4ffb-9af0-27a21eedaba6",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ea6f19ae-8256-4f3a-9dff-5d6d9c4204cf/last-wish-map-3-take-2-loop.mp3",
+          "duration_ms": 223412,
+          "loop_start_s": 58.2356462585034,
+          "loop_end_s": 161.778541666667,
+          "status": "completed"
+        },
+        {
+          "id": "a5ad9c67-0309-493d-bed0-b4ef402d62d6",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1e417058-4584-41f5-aa58-f8118beae53c/last-wish-map-3-take-2-loop-take-2.mp3",
+          "duration_ms": 223452,
+          "loop_start_s": 58.2356462585034,
+          "loop_end_s": 161.818583333333,
+          "status": "completed"
+        }
+      ],
+      "use": 2,
+      "installed": {
+        "seconds": 103.58,
+        "gain_db": -4.1,
+        "seam": 2.13,
+        "peak_db": -4.6,
+        "sha1": "a8988a33115e"
+      }
+    },
+    "combat_1": {
+      "stage": "Combates normales del piso 1",
+      "style": "Battle theme in the catacombs: driving staccato strings and a pounding taiko-style drum pattern, an urgent minor-key lead on a reedy oboe-like synth, brass stabs on the off-beats and a rattling tambourine; tense and energetic at a steady tempo.",
+      "bpm": 140,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "c359d51c-c085-49de-bcdb-820a49623fbd",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f9642a90-4304-4034-a112-084d026946e0/last-wish-combat-1.mp3",
+          "duration_ms": 119520,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "c2c9717c-e00d-4b41-8e67-81d318cbccbe",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/bb65f09a-30c4-4f47-94ad-8fc4466bef4e/last-wish-combat-1-take-2.mp3",
+          "duration_ms": 119800,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 2,
+      "loops": [
+        {
+          "id": "cdbbcffc-1993-496a-8fe8-fbe939f2d089",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/7c3066ca-fc2e-41bb-8a49-3a28acdb332b/last-wish-combat-1-take-2-loop.mp3",
+          "duration_ms": 224847,
+          "loop_start_s": 57.8176870748299,
+          "loop_end_s": 162.8435,
+          "status": "completed"
+        },
+        {
+          "id": "3fa6d55c-ba43-4807-84fa-f6add289fa34",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5f061cdd-496f-4d6b-a119-35af4facf30a/last-wish-combat-1-take-2-loop-take-2.mp3",
+          "duration_ms": 223170,
+          "loop_start_s": 57.8176870748299,
+          "loop_end_s": 161.166395833333,
+          "status": "completed"
+        }
+      ],
+      "use": 1,
+      "installed": {
+        "seconds": 105.03,
+        "gain_db": -3.8,
+        "seam": 0.43,
+        "peak_db": -5.5,
+        "sha1": "a50e2604fc1c"
+      }
+    },
+    "combat_2": {
+      "stage": "Combates normales del piso 2",
+      "style": "Battle theme in a sinister flooded temple: a pulsing pipe organ ostinato, fast tom-tom drums, a growling synth bass and a sharp harpsichord lead answered by low brass; menacing and relentless.",
+      "bpm": 145,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "111b7efa-5d93-44ad-bce0-c808364b151a",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5e5fb242-a839-4c35-9e9f-6167e9ebcde7/last-wish-combat-2.mp3",
+          "duration_ms": 119560,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "4d2b6b63-1e1f-4dd9-ac46-ab17b3b2cdfe",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ead6a60f-8261-4a8d-bbf6-a85df00f6b6a/last-wish-combat-2-take-2.mp3",
+          "duration_ms": 119200,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 2,
+      "loops": [
+        {
+          "id": "4026a7c1-1f54-40a6-8436-30e488cd5c9d",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1bd7248e-9919-4c51-a6a3-439459ff5a05/last-wish-combat-2-take-2-loop.mp3",
+          "duration_ms": 210359,
+          "loop_start_s": 59.6056235827664,
+          "loop_end_s": 150.743270833333,
+          "status": "completed"
+        },
+        {
+          "id": "d59196fe-d736-41fc-964e-247cb06a99b9",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/67d37889-0b43-46ce-bfa3-94b34b950725/last-wish-combat-2-take-2-loop-take-2.mp3",
+          "duration_ms": 209360,
+          "loop_start_s": 59.6056235827664,
+          "loop_end_s": 149.744770833333,
+          "status": "completed"
+        }
+      ],
+      "use": 1,
+      "installed": {
+        "seconds": 91.14,
+        "gain_db": -4.0,
+        "seam": 0.99,
+        "peak_db": -6.1,
+        "sha1": "1ab77afcdc55"
+      }
+    },
+    "combat_3": {
+      "stage": "Combates normales del piso 3",
+      "style": "Battle theme in a frozen fortress: galloping strings, a crisp marching snare, heroic horn calls and icy bell accents over a driving low brass bass; cold, martial and urgent.",
+      "bpm": 150,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "b739dbfd-f89f-4c29-9649-9987d33e29f5",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/edba97c8-577e-4ca2-9743-4b96a2d46d23/last-wish-combat-3.mp3",
+          "duration_ms": 119560,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "d6213958-ce87-459a-bf29-ad48927739c9",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a64a7307-ec40-407e-af72-4d25822c6a28/last-wish-combat-3-take-2.mp3",
+          "duration_ms": 118600,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 2,
+      "loops": [
+        {
+          "id": "b52a8ed1-49ad-4601-a1ce-0f1c5c63012a",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/4cdd36ee-fb5a-452e-96a2-aed33e7f324b/last-wish-combat-3-take-2-loop.mp3",
+          "duration_ms": 230639,
+          "loop_start_s": 57.6319274376417,
+          "loop_end_s": 169.650229166667,
+          "status": "completed"
+        },
+        {
+          "id": "1fa6474a-2cb5-47c3-9279-bf6cba9ba599",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/d364a670-abf2-4f9d-9afc-889bf697eb0d/last-wish-combat-3-take-2-loop-take-2.mp3",
+          "duration_ms": 221078,
+          "loop_start_s": 57.6319274376417,
+          "loop_end_s": 160.088770833333,
+          "status": "completed"
+        }
+      ],
+      "use": 1,
+      "installed": {
+        "seconds": 112.02,
+        "gain_db": -4.1,
+        "seam": 1.95,
+        "peak_db": -5.1,
+        "sha1": "a20baba1f4ea"
+      }
+    },
+    "elite": {
+      "stage": "Combates de élite (todos los pisos)",
+      "style": "Elite battle theme against a powerful champion: heavy war drums, aggressive low brass riffs, fast violin runs and dissonant string clusters, with a soaring horn lead in the second half; ferocious and dangerous.",
+      "bpm": 155,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "b3160687-aa6d-45dd-a554-77275553ce95",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c578e06e-3eb6-4936-a39d-b1ac22c7f701/last-wish-elite.mp3",
+          "duration_ms": 118920,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "ee178437-189a-4178-ae5d-0ee3362c1d38",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a9f59155-f328-4607-9361-b9afcb08321a/last-wish-elite-take-2.mp3",
+          "duration_ms": 119600,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 1,
+      "loops": [
+        {
+          "id": "3e9f8714-586a-4e02-907b-30a33ce8ecf9",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e5ceaf8b-0b69-4275-90ed-08f15fa84d14/last-wish-elite-loop.mp3",
+          "duration_ms": 229402,
+          "loop_start_s": 60.8130612244898,
+          "loop_end_s": 171.282083333333,
+          "status": "completed"
+        },
+        {
+          "id": "59d685ea-0b5a-4890-9baf-06fd3d11382f",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/af5c846f-c8b3-454a-bdc0-538c7c8845b2/last-wish-elite-loop-take-2.mp3",
+          "duration_ms": 229362,
+          "loop_start_s": 60.8130612244898,
+          "loop_end_s": 171.242104166667,
+          "status": "completed"
+        }
+      ],
+      "use": 1,
+      "installed": {
+        "seconds": 110.47,
+        "gain_db": -3.6,
+        "seam": 0.18,
+        "peak_db": -6.3,
+        "sha1": "e2eba015b783"
+      }
+    },
+    "boss": {
+      "stage": "Jefes (todos los pisos)",
+      "style": "Epic boss battle theme: a thundering orchestra with pounding timpani and taiko, a massive pipe organ, frantic strings and a heroic trumpet melody fighting against dark low brass; desperate, grand and intense.",
+      "bpm": 160,
+      "length_s": 150,
+      "takes": [
+        {
+          "id": "f2cb906a-83f1-4e03-9ff1-830132235232",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/fe8694e2-e3a4-434a-8b01-eef4054dc7e8/last-wish-boss.mp3",
+          "duration_ms": 149000,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "bbbefed9-129b-441e-be93-b03fbe8a683a",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/160b3e5c-7efa-403a-b48a-f5e75620dae3/last-wish-boss-take-2.mp3",
+          "duration_ms": 149840,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 1,
+      "loops": [
+        {
+          "id": "d09f4cea-5269-4bc8-af98-7f9663123358",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/7f6e405f-052a-4073-a52f-d75c29ceae6b/last-wish-boss-loop.mp3",
+          "duration_ms": 273163,
+          "loop_start_s": 78.9246258503401,
+          "loop_end_s": 203.0585,
+          "status": "completed"
+        },
+        {
+          "id": "421ed8da-0d70-4db3-b923-aecffc725946",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/90435caa-512c-4ad3-ad40-0f6fe5fe1ec5/last-wish-boss-loop-take-2.mp3",
+          "duration_ms": 279080,
+          "loop_start_s": 78.9246258503401,
+          "loop_end_s": 208.9755625,
+          "status": "completed"
+        }
+      ],
+      "use": 2,
+      "installed": {
+        "seconds": 130.05,
+        "gain_db": -4.2,
+        "seam": 0.8,
+        "peak_db": -5.8,
+        "sha1": "0f60c61af090"
+      }
+    },
+    "shop": {
+      "stage": "La tienda del Mercader",
+      "style": "Cozy shop theme for a traveling merchant's stall in a dungeon: a jaunty accordion and mandolin melody over a plucked upright bass, light hand percussion and a cheerful whistle; warm and a little sly.",
+      "bpm": 108,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "e7f38a0c-6250-4e9e-bad2-b2cb5b7a673d",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/39da9a71-35a7-49e6-aa5d-0f250ec430a7/last-wish-shop.mp3",
+          "duration_ms": 120000,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "2772ffea-c87f-43c1-9c0e-0ba6b63e4f45",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a4e16c99-5841-461f-aa4e-86ccf7d69304/last-wish-shop-take-2.mp3",
+          "duration_ms": 118720,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 2,
+      "loops": [
+        {
+          "id": "268bafe3-aa04-48c1-bc1b-4bdabf865c2f",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a6925e72-8090-4899-a40a-119163077383/last-wish-shop-take-2-loop.mp3",
+          "duration_ms": 223792,
+          "loop_start_s": 60.7666213151927,
+          "loop_end_s": 165.817270833333,
+          "status": "completed"
+        },
+        {
+          "id": "4e9681f7-5789-4470-968a-89accbbc379e",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/bcceeaee-2dde-4219-8e90-eae909e566c9/last-wish-shop-take-2-loop-take-2.mp3",
+          "duration_ms": 223832,
+          "loop_start_s": 60.7666213151927,
+          "loop_end_s": 165.857270833333,
+          "status": "completed"
+        }
+      ],
+      "use": 2,
+      "installed": {
+        "seconds": 105.09,
+        "gain_db": -4.9,
+        "seam": 2.8,
+        "peak_db": -5.3,
+        "sha1": "f068ebefc379"
+      }
+    },
+    "warlock": {
+      "stage": "La sala del Brujo (mejorar cartas)",
+      "style": "Theme for the crypt of an old warlock who enchants cards: a slow bubbling bass clarinet and a ghostly theremin-like lead over a creaking cello drone, soft bells and an eerie shimmer of green magic; mysterious and a little playful.",
+      "bpm": 88,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "165cb0a5-3ddf-4cbd-8129-def845c5d5a2",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a8107189-01b6-495a-83ab-7d6b32954994/last-wish-warlock.mp3",
+          "duration_ms": 119800,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "136e2faf-2a05-4016-b065-b839ee64b0a2",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9a74e714-d8f7-4706-8b3b-26226d739bcc/last-wish-warlock-take-2.mp3",
+          "duration_ms": 120000,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 2,
+      "loops": [
+        {
+          "id": "ffb56d84-5534-453c-89e6-8622fba9d65a",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9d1e6231-6270-4e1b-84fe-a13576aca0ed/last-wish-warlock-take-2-loop.mp3",
+          "duration_ms": 216395,
+          "loop_start_s": 62.1598185941043,
+          "loop_end_s": 158.542041666667,
+          "status": "completed"
+        },
+        {
+          "id": "7715cc8e-b7ae-4687-8eaa-72c7c1a46c52",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/04786f84-9e65-4f9d-931e-3e937978b5a7/last-wish-warlock-take-2-loop-take-2.mp3",
+          "duration_ms": 210995,
+          "loop_start_s": 62.1598185941043,
+          "loop_end_s": 153.142083333333,
+          "status": "completed"
+        }
+      ],
+      "use": 1,
+      "installed": {
+        "seconds": 96.38,
+        "gain_db": -3.8,
+        "seam": 1.43,
+        "peak_db": -4.8,
+        "sha1": "8cb7b01edf98"
+      }
+    },
+    "alchemist": {
+      "stage": "El laboratorio de la Alquimista (fusiones)",
+      "style": "Theme for an alchemist's laboratory: bubbling pizzicato strings and a hammered dulcimer melody over a warm bassoon, glassy chimes and light finger cymbals; curious, inventive and whimsical with a hint of exotic scales.",
+      "bpm": 100,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "da18f59d-e0b7-479c-88e8-7d4ca5d2048c",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ff33e5e4-35a4-4e6b-9354-2f90f162c97e/last-wish-alchemist.mp3",
+          "duration_ms": 119600,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "5a58e28f-2e7b-4cf3-9297-41ee53aa6fa5",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1bb6ddf3-1b9e-4138-a78b-3a812246a37f/last-wish-alchemist-take-2.mp3",
+          "duration_ms": 119520,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 2,
+      "loops": [
+        {
+          "id": "e01a41f8-c489-4466-b340-13dd9e0c98c9",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/8adbfb38-4068-4148-bf35-a01bea7f954c/last-wish-alchemist-take-2-loop.mp3",
+          "duration_ms": 246536,
+          "loop_start_s": 66.8038095238095,
+          "loop_end_s": 193.806854166667,
+          "status": "completed"
+        },
+        {
+          "id": "6bb77a5f-8315-4fff-8853-bb79b3e93edf",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/08a3a79e-4d65-4011-b50e-839ebe5f3eef/last-wish-alchemist-take-2-loop-take-2.mp3",
+          "duration_ms": 216737,
+          "loop_start_s": 66.8038095238095,
+          "loop_end_s": 164.008291666667,
+          "status": "completed"
+        }
+      ],
+      "use": 1,
+      "installed": {
+        "seconds": 127.0,
+        "gain_db": -4.6,
+        "seam": 5.2,
+        "peak_db": -5.0,
+        "sha1": "c0360bb0737a"
+      }
+    },
+    "gacha": {
+      "stage": "El gachapón",
+      "style": "Playful theme for a mysterious capsule machine in a dungeon: a bouncy music box and toy piano melody over a jumpy tuba bass, glockenspiel sparkles and a shuffling brush drum; cheeky and full of anticipation.",
+      "bpm": 116,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "28216095-6b5e-4a4c-83fe-98e69e59541c",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b4898b32-18e6-49b0-aad5-f3640a80f153/last-wish-gacha.mp3",
+          "duration_ms": 120000,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "29cd6f49-764c-4d75-8386-fa9ae04b4d1f",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/77509084-0aab-4cf1-9e94-ef2239dafa0d/last-wish-gacha-take-2.mp3",
+          "duration_ms": 118800,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 2,
+      "loops": [
+        {
+          "id": "945a4ff3-e07a-41b9-9db1-fe550139141b",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/bd214127-3466-48ec-8bda-66d1ce442cca/last-wish-gacha-take-2-loop.mp3",
+          "duration_ms": 232614,
+          "loop_start_s": 60.2093424036281,
+          "loop_end_s": 174.010020833333,
+          "status": "completed"
+        },
+        {
+          "id": "f6d8211e-fabd-4985-ac97-b00cf6b5ef83",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ecc29440-8141-4422-a583-dfe71d4590aa/last-wish-gacha-take-2-loop-take-2.mp3",
+          "duration_ms": 232614,
+          "loop_start_s": 60.2093424036281,
+          "loop_end_s": 174.010020833333,
+          "status": "completed"
+        }
+      ],
+      "use": 1,
+      "installed": {
+        "seconds": 113.8,
+        "gain_db": -5.1,
+        "seam": 0.35,
+        "peak_db": -5.4,
+        "sha1": "736fa14e7304"
+      }
+    },
+    "event": {
+      "stage": "Sucesos, tesoros y la sala de purga",
+      "style": "Theme for strange encounters and hidden treasure rooms: a sparse kalimba and harp motif over a soft low string drone, distant wind chimes and a breathy pan flute; mysterious, wondrous and quiet.",
+      "bpm": 72,
+      "length_s": 120,
+      "takes": [
+        {
+          "id": "a957ddb4-59ca-440b-ace3-36fc0eeb286a",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9b3a3de4-8866-4d43-bc9e-3bac76a8125d/last-wish-event.mp3",
+          "duration_ms": 119600,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "4ebf5296-bafd-48d1-b555-fdfa1fde25c8",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2e594c33-a459-4232-a2d7-b756359ebfdc/last-wish-event-take-2.mp3",
+          "duration_ms": 119960,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 2,
+      "loops": [
+        {
+          "id": "523ee774-83a8-4c93-8052-c529d535c03d",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e1ed1f60-a84e-4a08-92a4-d86ceb8c7a0c/last-wish-event-take-2-loop.mp3",
+          "duration_ms": 224043,
+          "loop_start_s": 62.368798185941,
+          "loop_end_s": 166.422416666667,
+          "status": "completed"
+        },
+        {
+          "id": "8838d53c-a30e-4416-9079-c5f72e3b2d1f",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/61e7857f-f9eb-416b-9e9a-3683940d28a9/last-wish-event-take-2-loop-take-2.mp3",
+          "duration_ms": 234165,
+          "loop_start_s": 62.368798185941,
+          "loop_end_s": 176.545291666667,
+          "status": "completed"
+        }
+      ],
+      "use": 2,
+      "installed": {
+        "seconds": 114.18,
+        "gain_db": -4.4,
+        "seam": 1.29,
+        "peak_db": -5.4,
+        "sha1": "8f88ab682e10"
+      }
+    },
+    "death": {
+      "stage": "Fin de la partida",
+      "style": "Somber game over theme: a slow solo piano and a mournful cello playing a sad minor-key lament over a soft string pad and a distant tolling bell; quiet and resigned.",
+      "bpm": 60,
+      "length_s": 90,
+      "takes": [
+        {
+          "id": "6373e303-33ec-45b3-a9a9-ee9a77fa8d95",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f7cc4fd6-e000-4465-bd96-1f81cb2b2ef8/last-wish-death.mp3",
+          "duration_ms": 89400,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        },
+        {
+          "id": "002d5417-17f4-4f15-a572-5a82579593d0",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/84572dc9-a902-4158-81ca-1879237153ef/last-wish-death-take-2.mp3",
+          "duration_ms": 88800,
+          "loop_start_s": null,
+          "loop_end_s": null,
+          "status": "completed"
+        }
+      ],
+      "loop_of": 1,
+      "loops": [
+        {
+          "id": "e3566486-59b1-4e49-9a5b-6c3c37fe5e58",
+          "take": 1,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/6a96e271-9a15-4092-87c5-df113d74555d/last-wish-death-loop.mp3",
+          "duration_ms": 234275,
+          "loop_start_s": 46.2077097505669,
+          "loop_end_s": 191.069645833333,
+          "status": "completed"
+        },
+        {
+          "id": "9b85fae1-d031-4e96-aa02-d5aca89b73da",
+          "take": 2,
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f0b10354-a904-471b-a23d-50519d387a79/last-wish-death-loop-take-2.mp3",
+          "duration_ms": 166315,
+          "loop_start_s": 46.2077097505669,
+          "loop_end_s": 123.109604166667,
+          "status": "completed"
+        }
+      ],
+      "use": 1,
+      "installed": {
+        "seconds": 144.86,
+        "gain_db": -3.8,
+        "seam": 1.1,
+        "peak_db": -6.2,
+        "sha1": "36ade6ccbdf4"
+      }
+    }
+  },
+  "loop_pick": "loop_of: the take with fewer quiet stretches and less loudness swing (steadier under play), measured, not listened to; the user picks by ear in music/preview.html",
+  "use_pick": "use: the loop take with the longer loop body (less repetition); both continue the jump cleanly (measured)",
+  "active": [
+    "menu",
+    "game"
+  ],
+  "active_note": "The game plays only these (user, 2026-11-30: one track for the main menu and one for the rest of the game, with a smooth transition). The other tracks are kept as alternatives to listen to in preview.html; build all builds only the active ones."
+}

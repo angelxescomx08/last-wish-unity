@@ -13,7 +13,9 @@ namespace LastWish.Presentation
         bool Play(string name, int variant, float volume);
         /// <summary>Fade out (a few ms, no click) every voice playing this effect.</summary>
         void Stop(string name);
-        void StartMusic(float volume);
+        /// <summary>Play music track <paramref name="track"/> (<see cref="MusicTracks"/>), crossfading from the one playing;
+        /// <paramref name="resume"/> picks it up where it was left.</summary>
+        void PlayMusic(string track, float volume, bool resume);
         void StopMusic();
         void SetMusicVolume(float volume);
         /// <summary>Milliseconds since start (pygame.time.get_ticks).</summary>
@@ -65,8 +67,23 @@ namespace LastWish.Presentation
             backend?.SetMusicVolume(MusicVolume);
         }
 
-        public void StartMusic() { if (musicStarted || backend == null) return; backend.StartMusic(MusicVolume); musicStarted = true; }
+        /// <summary>The music track that should be playing (set every frame by the scene manager, <see cref="MusicTracks.For"/>).</summary>
+        public string MusicTrack { get; private set; } = MusicTracks.Menu;
+
+        public void StartMusic()
+        {
+            if (musicStarted || backend == null) return;
+            backend.PlayMusic(MusicTrack, MusicVolume, MusicTracks.Resumes(MusicTrack)); musicStarted = true;
+        }
         public void StopMusic() { if (musicStarted) backend?.StopMusic(); musicStarted = false; pending = null; }
+
+        /// <summary>Switch to <paramref name="track"/> (a crossfade); nothing happens while it is already the one playing.</summary>
+        public void SetMusic(string track)
+        {
+            if (string.IsNullOrEmpty(track) || track == MusicTrack) return;
+            MusicTrack = track;
+            if (musicStarted) backend?.PlayMusic(track, MusicVolume, MusicTracks.Resumes(track));
+        }
 
         public void Update()
         {

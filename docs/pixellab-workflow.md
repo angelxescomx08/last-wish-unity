@@ -239,7 +239,58 @@ en la fila, devuelve esa zona desde la base en los frames afectados. Coste: 70 g
 Volver al original: `git checkout` del json (`Assets/Resources/Game/Shop/merchant.json`, `Alchemist/alchemist.json`,
 `Warlock/warlock.json`).
 
-## 7. Historial (30-11-2026)
+## 7. Música (30-11-2026)
+
+El usuario pidió renovar la banda sonora, empezando por la música (antes sonaba siempre `last_wish_theme.wav`).
+Primero se hizo una pista por etapa (mapa y combates de cada piso, élites, jefes, cada sala…); el usuario dijo que
+cambiaba demasiado: quiere **una pista para el menú principal y otra para toda la partida, con una transición suave**.
+Esas dos son las que suenan; las de la primera prueba quedan en la configuración como alternativas para escuchar.
+Herramienta: `Tools/PixelLab/pixellab_music.py`; configuración en `Tools/PixelLab/music/tracks.json` (estilo de cada
+pista, ids de PixelLab, qué tomas se hicieron bucle, qué bucle está instalado y `active`, las que suenan). Las tomas en
+bruto (`music/takes/`, MP3) no se suben: `fetch` las vuelve a bajar.
+
+| Pista | Cuándo suena |
+|---|---|
+| `menu` | Menú principal, elegir héroe y los ajustes abiertos desde el menú |
+| `game` | Toda la partida: mapa, combates, salas, recompensas y fin de partida |
+
+Al empezar una partida o volver al menú las dos pistas se cruzan durante 3 s con curvas de igual potencia (el volumen
+no baja a la mitad del cruce). El menú sigue por donde se quedó al volver; la pista de la partida empieza desde el
+principio en cada partida. El código: `Presentation/Core/Music.cs` (`MusicTracks.For`, qué pista toca según la pila de
+pantallas), `SoundPlayer.SetMusic` y `UnityAudio.PlayMusic` (dos fuentes de audio en streaming). Si falta una pista
+suena el tema original.
+
+**Cómo se hace una pista**: `compose` (`POST /v2/music`, instrumental, 10 generaciones, dos tomas de unos 120 s) →
+`loop` sobre una toma (`POST /v2/music/{id}/loop`, 4 generaciones, dos tomas con `loop_start_s`/`loop_end_s`) →
+`build`: corta el cuerpo del bucle (sin la intro ni el final), funde 60 ms del final con lo que suena justo antes del
+punto de vuelta (la decodificación del MP3 puede correr unas milésimas el punto), iguala el volumen al del tema original
+(−18,2 LUFS, pico ≤ −1 dB) y escribe `Assets/Resources/Game/Audio/Music/<id>.ogg` (Vorbis; el importador lo deja en
+streaming). `preview` escribe `Tools/PixelLab/music/preview.html` para escuchar en el navegador cada etapa: sus dos
+tomas, sus dos bucles y lo que suena en el juego, en bucle continuo.
+
+**Escoger por oído**: no se puede escuchar desde aquí. De la pista general se hicieron bucles de sus dos tomas y el
+instalado se escogió midiendo (el de volumen más parejo), así que la decisión real es del usuario en `preview.html`:
+
+```bash
+# usar el otro bucle ya hecho de una pista
+#   tracks.json: "use": 2   y luego
+python Tools/PixelLab/pixellab_music.py build <id>
+# hacer bucle de la otra toma (4 generaciones)
+python Tools/PixelLab/pixellab_music.py loop <id> --take 2 --add && python Tools/PixelLab/pixellab_music.py build <id>
+# poner una alternativa como pista general: tracks.json "active": ["menu", "<id>"] y en Music.cs su id
+
+# rehacer la pista con otro estilo: cambiar "style" en tracks.json, borrar sus "takes" y "loops"
+python Tools/PixelLab/pixellab_music.py compose <id> && python Tools/PixelLab/pixellab_music.py loop <id>
+python Tools/PixelLab/pixellab_music.py build all [--check]   # solo las de "active"
+```
+
+Reglas de los estilos (de la guía de PixelLab): una o dos frases que den un papel a cada instrumento, el ánimo y el
+tempo; nada de listas de etiquetas ni nombres de artistas; lo que no debe sonar va en `exclude` (por defecto voces,
+fundido final, guitarra eléctrica, batería moderna y EDM). Todas comparten el principio de `style_base` (música de
+fondo en bucle de un juego de cartas roguelike de fantasía oscura, instrumentos de muestras cálidos al estilo de 16
+bits), para que suenen al mismo juego.
+
+## 8. Historial (30-11-2026)
 
 - Primera prueba: animar al guerrero original con PixelLab manteniendo el diseño → «muy parecido, no igual». El usuario
   pidió un diseño nuevo porque el anterior tenía el brazo sobresalido y no se le veía la cara.

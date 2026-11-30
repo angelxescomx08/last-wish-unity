@@ -116,6 +116,7 @@ namespace LastWish.Presentation
             OpenDeckChoice();
             UpdateGold(dt);
             CheckpointRun();
+            Sound.SetMusic(MusicTracks.For(stack, Run));
         }
 
         private void OpenDeckChoice()

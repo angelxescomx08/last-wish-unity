@@ -56,3 +56,5 @@ __pycache__/
 
 # PixelLab contact sheets (pixellab_enemy.py review)
 Tools/PixelLab/review/
+# PixelLab music takes (re-downloaded by pixellab_music.py fetch; the installed loops are Game/Audio/Music/*.ogg)
+Tools/PixelLab/music/takes/

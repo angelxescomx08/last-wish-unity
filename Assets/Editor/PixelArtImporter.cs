@@ -29,7 +29,8 @@ namespace LastWish.Editor
         {
             if (!assetPath.StartsWith("Assets/Resources/Game/Audio/")) return;
             var importer = (AudioImporter)assetImporter;
-            var music = assetPath.EndsWith("last_wish_theme.wav");
+            // the stage tracks (Game/Audio/Music/*.ogg, Tools/PixelLab/pixellab_music.py) stream like the original theme
+            var music = assetPath.EndsWith("last_wish_theme.wav") || assetPath.StartsWith("Assets/Resources/Game/Audio/Music/");
             var settings = importer.defaultSampleSettings;
             settings.loadType = music ? AudioClipLoadType.Streaming : AudioClipLoadType.DecompressOnLoad;
             settings.compressionFormat = music ? AudioCompressionFormat.Vorbis : AudioCompressionFormat.PCM;
