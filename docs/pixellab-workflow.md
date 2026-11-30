@@ -207,7 +207,39 @@ la sombra).
 
 Coste real (30-11-2026): 2332 generaciones para los 66, con unas 20 tomas repetidas.
 
-## 6. Historial (30-11-2026)
+## 6. Personajes de las salas (30-11-2026)
+
+El Mercader (tienda), La Alquimista (fusiones) y El Brujo (mejoras) se rehicieron igual que los enemigos, a petición
+del usuario («ahora con los npc de las tiendas»). Herramienta: `Tools/PixelLab/pixellab_npc.py` (usa las funciones de
+`pixellab_enemy.py`); configuración en `Tools/PixelLab/npcs/<id>.json` (`meta` = el json del juego que sustituye, p. ej.
+`Shop/merchant`); copias de los json originales en `npc_originals/`, bases en `npc_bases/`, frames en `npc_frames/`,
+vistas previas en `previews/npcs/`.
+
+- **Diseño**: el frame 0 del reposo original redibujado con `edit-images-v2` (misma pose, ropa, colores y caja; miran
+  a la derecha). El prompt pide quitar el borde cian del lado derecho, como en los héroes («luz rara azul»).
+- **Tomas**: reposo `pixminimax` de 24; las filas de 18 o más frames (`cast`, `coins`, `ponder`) con `pixminimax`; el
+  resto `v3`; todas con frame final = base, porque en las salas cada clip empieza y acaba en el frame 0 del reposo.
+  `talk` es un bucle: su último frame lleva de vuelta a la base. La moneda del Mercader (`coins`) es parte del dibujo:
+  esa fila conserva lo que vuela suelto (`keep_effects`).
+- **Montaje**: mismas filas y tiempos; las anclas de la sala (`mouth`, `lantern`, `flask`, `staff`, `hand`) y el suelo
+  se quedan como en el original; `top` se vuelve a medir sobre todos los frames (el bocadillo nunca tapa el bastón o el
+  matraz en alto); el evento `cast` conserva su frame (la toma se recoloca para que su pose más alta caiga ahí) y su
+  punto pasa al brillo más cercano en ese frame.
+
+```bash
+python Tools/PixelLab/pixellab_npc.py design|animate|fetch|review <ids|all>
+python Tools/PixelLab/pixellab_npc.py build all [--check]   # <carpeta>/<id>_new_96.png, <id>_new_halo_96.png y el json
+```
+
+Lo que salió mal y cómo se arregló: el primer saludo del Mercader levantaba el sombrero muy por encima de la cabeza (`top`
+subía 18 px) y se repitió pidiendo que el sombrero no se separe de la cabeza; en la moneda, PixelLab dibujó una forma de
+luz azul pálida sobre el farol en la mitad de los frames, y pedir «no light cone» la empeoró (dibujó conos): `fix_blue`,
+en la fila, devuelve esa zona desde la base en los frames afectados. Coste: 70 generaciones los tres.
+
+Volver al original: `git checkout` del json (`Assets/Resources/Game/Shop/merchant.json`, `Alchemist/alchemist.json`,
+`Warlock/warlock.json`).
+
+## 7. Historial (30-11-2026)
 
 - Primera prueba: animar al guerrero original con PixelLab manteniendo el diseño → «muy parecido, no igual». El usuario
   pidió un diseño nuevo porque el anterior tenía el brazo sobresalido y no se le veía la cara.

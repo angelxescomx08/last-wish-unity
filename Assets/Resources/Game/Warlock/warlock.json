@@ -2,9 +2,9 @@
   "cell": 96,
   "columns": 24,
   "scale": 2,
-  "sheet": "Warlock/warlock_96",
+  "sheet": "Warlock/warlock_new_96",
   "halo": {
-    "sheet": "Warlock/warlock_halo_96",
+    "sheet": "Warlock/warlock_new_halo_96",
     "gain": 0.55
   },
   "animations": {
@@ -170,14 +170,14 @@
       61.67,
       68.4
     ],
-    "top": 2
+    "top": 4
   },
   "events": {
     "cast": {
       "frame": 8,
       "point": [
-        42.05,
-        14.62
+        36.17,
+        25.17
       ]
     }
   },
@@ -623,5 +623,10 @@
     }
   },
   "style": "docs/art-style.md",
-  "generator": "Tools/VfxLab/warlock.html"
+  "generator": "Tools/PixelLab/pixellab_npc.py (Tools/PixelLab/npcs/warlock.json)",
+  "original": {
+    "sheet": "Warlock/warlock_96",
+    "halo": "Warlock/warlock_halo_96",
+    "generator": "Tools/VfxLab/warlock.html"
+  }
 }

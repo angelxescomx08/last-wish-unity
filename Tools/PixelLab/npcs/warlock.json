@@ -1,0 +1,93 @@
+{
+  "npc": "warlock",
+  "name": "El Brujo",
+  "meta": "Warlock/warlock",
+  "subject": "the old hooded warlock with a tall gnarled wooden staff topped by a root cage holding a green ghost flame, a plum robe with runes on the hem, a mossy mantle, a deep hood whose tip falls back, a shadowed face with green eyes, a long grey beard with a gold ring and a bony hand",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed. The old hooded warlock with a tall gnarled wooden staff topped by a root cage holding a green ghost flame, a plum robe with runes on the hem, a mossy mantle, a deep hood whose tip falls back, a shadowed face with green eyes, a long grey beard with a gold ring and a bony hand breathes: the body sinks a pixel, the green ghost flame on the staff flickers, the beard, the tip of the hood and the robe hem move in the draft, and he blinks once. The breathing is visible: the chest and shoulders rise and fall about one pixel. Feet locked on the ground at the same spot, no zoom, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame. Facing right.",
+      "id": "b681c987-647d-482e-98d2-fede1b90aa91",
+      "stored": 25
+    },
+    "talk": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The old hooded warlock with a tall gnarled wooden staff topped by a root cage holding a green ghost flame, a plum robe with runes on the hem, a mossy mantle, a deep hood whose tip falls back, a shadowed face with green eyes, a long grey beard with a gold ring and a bony hand talks: he opens his bony hand towards the right and beats it twice, nodding his head, and the beard moves, one loop that ends exactly in the starting pose. No effects are drawn in the empty air around him; only the character and what he holds move. His clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green ghost flame of the staff may glow. There is only one staff.",
+      "id": "64ba0c62-4ca2-4ade-92bf-095919045c18",
+      "stored": 13
+    },
+    "greet": {
+      "mode": "v3",
+      "frame_count": 14,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The old hooded warlock with a tall gnarled wooden staff topped by a root cage holding a green ghost flame, a plum robe with runes on the hem, a mossy mantle, a deep hood whose tip falls back, a shadowed face with green eyes, a long grey beard with a gold ring and a bony hand greets: he raises his free hand palm up, a small green flame lights in it, he bows his head and puts it out by closing the hand, then returns exactly to the starting pose. No effects are drawn in the empty air around him; only the character and what he holds move. His clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green ghost flame of the staff may glow. There is only one staff.",
+      "id": "1d3d6cdb-801a-4de0-bcb2-94a33c3a803a",
+      "stored": 15
+    },
+    "cast": {
+      "mode": "pixminimax",
+      "frame_count": 20,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The old hooded warlock with a tall gnarled wooden staff topped by a root cage holding a green ghost flame, a plum robe with runes on the hem, a mossy mantle, a deep hood whose tip falls back, a shadowed face with green eyes, a long grey beard with a gold ring and a bony hand casts: he lifts the staff high with the other hand stretched out, the green flame on the staff grows and flares, then he lowers the staff back, then returns exactly to the starting pose. No effects are drawn in the empty air around him; only the character and what he holds move. His clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green ghost flame of the staff may glow. There is only one staff.",
+      "id": "92ecbafe-f493-4c3f-9376-0c9ecf172ee8",
+      "stored": 21
+    },
+    "no": {
+      "mode": "v3",
+      "frame_count": 14,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The old hooded warlock with a tall gnarled wooden staff topped by a root cage holding a green ghost flame, a plum robe with runes on the hem, a mossy mantle, a deep hood whose tip falls back, a shadowed face with green eyes, a long grey beard with a gold ring and a bony hand refuses: he closes his eyes, shakes his head and wags a bony index finger, then returns exactly to the starting pose. No effects are drawn in the empty air around him; only the character and what he holds move. His clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green ghost flame of the staff may glow. There is only one staff.",
+      "id": "c531b925-57f2-41de-a4d5-f6fc6bae0967",
+      "stored": 15
+    },
+    "ponder": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The old hooded warlock with a tall gnarled wooden staff topped by a root cage holding a green ghost flame, a plum robe with runes on the hem, a mossy mantle, a deep hood whose tip falls back, a shadowed face with green eyes, a long grey beard with a gold ring and a bony hand ponders: he strokes his beard twice with his eyes half closed and a small green spark escapes from the flame, then returns exactly to the starting pose. No effects are drawn in the empty air around him; only the character and what he holds move. His clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green ghost flame of the staff may glow. There is only one staff.",
+      "id": "29c26ea2-b02c-47e8-b8d6-72b0260e6525",
+      "stored": 25
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "talk": {
+      "from": "talk"
+    },
+    "greet": {
+      "from": "greet"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "no": {
+      "from": "no"
+    },
+    "ponder": {
+      "from": "ponder"
+    }
+  },
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 92,
+    "offset": [
+      2,
+      6
+    ],
+    "job": "27277758-61fd-41b2-82a9-80bd216f5af9",
+    "prompt": "Redraw this exact same character as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, clothes, colors and facing (right), and keep the face visible in the same place. Crisp single dark outline, medium shading with soft highlights, more detail in the face, the hands and the materials. Remove the thin cyan rim light along the right edge: the outline is dark everywhere. No background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "shift": [
+    0,
+    1
+  ],
+  "object_id": "01dd1a74-b6a0-41bb-a2f4-73dcdfcf9e54"
+}

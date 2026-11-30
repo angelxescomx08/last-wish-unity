@@ -2,9 +2,9 @@
   "cell": 96,
   "columns": 24,
   "scale": 2,
-  "sheet": "Alchemist/alchemist_96",
+  "sheet": "Alchemist/alchemist_new_96",
   "halo": {
-    "sheet": "Alchemist/alchemist_halo_96",
+    "sheet": "Alchemist/alchemist_new_halo_96",
     "gain": 0.55
   },
   "animations": {
@@ -170,14 +170,14 @@
       55.49,
       63.4
     ],
-    "top": 29
+    "top": 24
   },
   "events": {
     "cast": {
       "frame": 9,
       "point": [
-        55.24,
-        44.88
+        59.27,
+        30.0
       ]
     }
   },
@@ -623,5 +623,10 @@
     }
   },
   "style": "docs/art-style.md",
-  "generator": "Tools/VfxLab/alchemist.html"
+  "generator": "Tools/PixelLab/pixellab_npc.py (Tools/PixelLab/npcs/alchemist.json)",
+  "original": {
+    "sheet": "Alchemist/alchemist_96",
+    "halo": "Alchemist/alchemist_halo_96",
+    "generator": "Tools/VfxLab/alchemist.html"
+  }
 }

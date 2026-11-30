@@ -1,0 +1,89 @@
+{
+  "npc": "alchemist",
+  "name": "La Alquimista",
+  "meta": "Alchemist/alchemist",
+  "subject": "the alchemist woman with a teal turban with brass goggles, a plum braid, a shadowed face with pink eyes, a high-collared indigo coat and a leather apron, holding a round glass flask of glowing pink brew by its neck",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed. The alchemist woman with a teal turban with brass goggles, a plum braid, a shadowed face with pink eyes, a high-collared indigo coat and a leather apron, holding a round glass flask of glowing pink brew by its neck breathes: the body sinks a pixel, the pink brew sloshes in the flask and steams, the braid and the tail of the turban move in the draft, and she blinks once. The breathing is visible: the chest and shoulders rise and fall about one pixel. Feet locked on the ground at the same spot, no zoom, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame. Facing right.",
+      "id": "f14ba478-8f41-495a-801a-0cf131b4bb8b",
+      "stored": 25
+    },
+    "talk": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The alchemist woman with a teal turban with brass goggles, a plum braid, a shadowed face with pink eyes, a high-collared indigo coat and a leather apron, holding a round glass flask of glowing pink brew by its neck talks: the flask rises and falls with her words, the sleeve follows a little late and her head nods twice, one loop that ends exactly in the starting pose. No effects are drawn in the empty air around her; only the character and what she holds move. Her clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the pink brew in the flask may glow. There is only one flask.",
+      "id": "c58825fa-b02a-4ed0-a911-1a59da9cec9a",
+      "stored": 13
+    },
+    "greet": {
+      "mode": "v3",
+      "frame_count": 14,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The alchemist woman with a teal turban with brass goggles, a plum braid, a shadowed face with pink eyes, a high-collared indigo coat and a leather apron, holding a round glass flask of glowing pink brew by its neck greets: she offers the flask by raising it towards the right, bows her head, and a small puff of pink steam rises from the neck of the flask, then returns exactly to the starting pose. No effects are drawn in the empty air around her; only the character and what she holds move. Her clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the pink brew in the flask may glow. There is only one flask.",
+      "id": "4eb92acd-143e-41c0-9de2-0e23f9ce298a",
+      "stored": 15
+    },
+    "cast": {
+      "mode": "pixminimax",
+      "frame_count": 20,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The alchemist woman with a teal turban with brass goggles, a plum braid, a shadowed face with pink eyes, a high-collared indigo coat and a leather apron, holding a round glass flask of glowing pink brew by its neck fuses: she raises the flask high above her head with a straight arm, holds it up while the brew flares bright pink inside the glass, then lowers it back; the sleeve and the braid follow late, then returns exactly to the starting pose. No effects are drawn in the empty air around her; only the character and what she holds move. Her clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the pink brew in the flask may glow. There is only one flask.",
+      "id": "204db38e-f956-4cea-a1a7-9ca1a13cb702",
+      "stored": 21
+    },
+    "no": {
+      "mode": "v3",
+      "frame_count": 14,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The alchemist woman with a teal turban with brass goggles, a plum braid, a shadowed face with pink eyes, a high-collared indigo coat and a leather apron, holding a round glass flask of glowing pink brew by its neck refuses: she closes her eyes and shakes her head with the flask lowered, then returns exactly to the starting pose. No effects are drawn in the empty air around her; only the character and what she holds move. Her clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the pink brew in the flask may glow. There is only one flask.",
+      "id": "5d5890e4-ac8b-4eaa-94ff-2b868a6135ba",
+      "stored": 15
+    },
+    "ponder": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The alchemist woman with a teal turban with brass goggles, a plum braid, a shadowed face with pink eyes, a high-collared indigo coat and a leather apron, holding a round glass flask of glowing pink brew by its neck ponders: she brings the flask close to her face and swirls it three times, looking at it; a bubble pops in a tiny pink spark, then returns exactly to the starting pose. No effects are drawn in the empty air around her; only the character and what she holds move. Her clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the pink brew in the flask may glow. There is only one flask.",
+      "id": "847ed5ca-3469-4ee0-a93a-0acd1835e7e7",
+      "stored": 25
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "talk": {
+      "from": "talk"
+    },
+    "greet": {
+      "from": "greet"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "no": {
+      "from": "no"
+    },
+    "ponder": {
+      "from": "ponder"
+    }
+  },
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 72,
+    "offset": [
+      11,
+      26
+    ],
+    "job": "b896bb24-3c34-4500-80a8-93e3a9b00e82",
+    "prompt": "Redraw this exact same character as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, clothes, colors and facing (right), and keep the face visible in the same place. Crisp single dark outline, medium shading with soft highlights, more detail in the face, the hands and the materials. Remove the thin cyan rim light along the right edge: the outline is dark everywhere. No background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "96f937d4-b589-4cca-9bbb-981092bd8f94"
+}

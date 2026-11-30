@@ -287,6 +287,19 @@ python Tools/PixelLab/pixellab_enemy.py build all --check  # lo instalado coinci
 
 `HtmlEnemyArtTests` y `WraithArtTests` siguen describiendo las hojas dibujadas con código.
 
+### Personajes de las salas hechos con PixelLab (30-11-2026, en uso)
+
+El Mercader de la tienda, La Alquimista y El Brujo tienen hojas nuevas hechas con PixelLab con el mismo método: su
+diseño redibujado (sin el borde cian) y sus seis filas animadas de nuevo, con los mismos frames, tiempos, anclas y
+evento de la habilidad. El juego carga `Shop/merchant_new_96`, `Alchemist/alchemist_new_96` y `Warlock/warlock_new_96`
+(con sus halos); las páginas HTML y hojas originales siguen en el repositorio. Método: `docs/pixellab-workflow.md` §6;
+configuración en `Tools/PixelLab/npcs/<id>.json`.
+
+```powershell
+python Tools/PixelLab/pixellab_npc.py build all          # monta e instala las hojas, los halos y los json
+python Tools/PixelLab/pixellab_npc.py build all --check  # lo instalado coincide con las configuraciones
+```
+
 ### Enemigos dibujados con código en HTML
 
 Los enemigos se rehacen con el mismo método que los héroes, una página por enemigo en `Tools/VfxLab/enemies/`. El primero

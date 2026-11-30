@@ -11,7 +11,8 @@
 >
 > **Personajes y sus animaciones (regla del usuario, 30-11-2026): se hacen con PixelLab siguiendo
 > `docs/pixellab-workflow.md` (`Tools/PixelLab/pixellab_hero.py`, `pixellab_enemy.py`).** Así están ya La Guerrera,
-> La Pícara y El Mago (`Heroes/<id>_new_*`) y los 66 enemigos (`Enemies/<id>_new_*`). El método de abajo (código en
+> La Pícara y El Mago (`Heroes/<id>_new_*`), los 66 enemigos (`Enemies/<id>_new_*`) y los personajes de las salas
+> (El Mercader, La Alquimista y El Brujo, `pixellab_npc.py`). El método de abajo (código en
 > HTML, una figura completa por fotograma, como `Tools/VfxLab/mage_hero.html`; nunca por piezas; reglas del
 > 30-10-2026, §3.1) queda como fuente de las hojas originales de los héroes y de los enemigos.
 

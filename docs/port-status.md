@@ -197,6 +197,17 @@ Small domain additions for presentation (rules unchanged, tests green):
 * `HtmlEnemyArtTests` and `WraithArtTests` still describe the code-drawn sheets (they check the HTML generator) and
   may fail while the PixelLab sheets are active.
 
+## Room NPC sheets made with PixelLab (2026-11-30, active)
+
+* El Mercader (shop), La Alquimista (fusions) and El Brujo (upgrades) were redone the same way: design redrawn from the
+  original idle frame 0 without the cyan rim, six rows animated again with the base as start and end frame (talk loops
+  back into it). Same 96 px cells, rows, frame counts and timing; the room anchors and ground are the original ones,
+  `anchors.top` is re-measured over every frame and the `cast` event keeps its frame with its point moved to the glow.
+* The game loads `<folder>/<id>_new_96` and `<id>_new_halo_96` (`Shop/merchant.json`, `Alchemist/alchemist.json`,
+  `Warlock/warlock.json` point at them and keep the original names under `original`).
+* `Tools/PixelLab/pixellab_npc.py` (`design`, `animate`, `fetch`, `review`, `build [--check]`) rebuilds them from
+  `Tools/PixelLab/npcs/<id>.json` and `Tools/PixelLab/npc_originals/`; method in `docs/pixellab-workflow.md` section 6.
+
 ## Enemies drawn by code (beyond the original, 2026-11-12)
 
 * Enemies are being redrawn with the heroes' HTML method (docs/art-style.md 3.1), one page per enemy in

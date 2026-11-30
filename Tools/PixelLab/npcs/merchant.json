@@ -1,0 +1,114 @@
+{
+  "npc": "merchant",
+  "name": "El Mercader",
+  "meta": "Shop/merchant",
+  "subject": "the traveling merchant with a big backpack, a blanket roll on top of the pack and a lantern hanging from it, a patched coat, a scarf over his mouth and a wide pilgrim hat with a feather",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed. The traveling merchant with a big backpack, a blanket roll on top of the pack and a lantern hanging from it, a patched coat, a scarf over his mouth and a wide pilgrim hat with a feather breathes: the body sinks a pixel and the hands rise with the breath, the lantern sways on its hook, the scarf tail, the feather and the coat hem move in the draft, and he blinks once. The breathing is visible: the chest and shoulders rise and fall about one pixel. Feet locked on the ground at the same spot, no zoom, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame. Facing right.",
+      "id": "154333f3-ff5e-47e1-bd97-8d28fbb8c5fb",
+      "stored": 25
+    },
+    "talk": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The traveling merchant with a big backpack, a blanket roll on top of the pack and a lantern hanging from it, a patched coat, a scarf over his mouth and a wide pilgrim hat with a feather talks: he opens his hand towards the right and beats it twice in the air, nodding his head with each beat, the scarf moving over his mouth, one loop that ends exactly in the starting pose. No effects are drawn in the empty air around him; only the character and what he holds move. His clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the lantern may glow. There is only one lantern.",
+      "id": "865eef1e-c969-44ac-9ca6-0d95bda086ed",
+      "stored": 13
+    },
+    "greet": {
+      "mode": "v3",
+      "frame_count": 14,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The traveling merchant with a big backpack, a blanket roll on top of the pack and a lantern hanging from it, a patched coat, a scarf over his mouth and a wide pilgrim hat with a feather greets: he takes the brim of his hat, lifts and tips it with a small bow of the head, and puts it back in place, then returns exactly to the starting pose. No effects are drawn in the empty air around him; only the character and what he holds move. His clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the lantern may glow. There is only one lantern.",
+      "id": "eef7a2d8-9020-43b3-8a4b-2d7e1b78ae24",
+      "stored": 15
+    },
+    "thanks": {
+      "mode": "v3",
+      "frame_count": 14,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The traveling merchant with a big backpack, a blanket roll on top of the pack and a lantern hanging from it, a patched coat, a scarf over his mouth and a wide pilgrim hat with a feather thanks: he puts his hand on his chest and makes a slow bow; the lantern lags behind and swings when he straightens up, then returns exactly to the starting pose. No effects are drawn in the empty air around him; only the character and what he holds move. His clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the lantern may glow. There is only one lantern.",
+      "id": "ed5870f2-db95-4fa8-a73d-c636b60dde60",
+      "stored": 15
+    },
+    "no": {
+      "mode": "v3",
+      "frame_count": 14,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The traveling merchant with a big backpack, a blanket roll on top of the pack and a lantern hanging from it, a patched coat, a scarf over his mouth and a wide pilgrim hat with a feather refuses: he closes his eyes, shakes his head and wags his raised index finger, then returns exactly to the starting pose. No effects are drawn in the empty air around him; only the character and what he holds move. His clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the lantern may glow. There is only one lantern.",
+      "id": "b225bb2b-d011-46c7-9137-93b9fa41baa2",
+      "stored": 15
+    },
+    "coins": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The traveling merchant with a big backpack, a blanket roll on top of the pack and a lantern hanging from it, a patched coat, a scarf over his mouth and a wide pilgrim hat with a feather plays with a coin: he opens his hand, flips a small gold coin that spins up in the air above his hand, follows it with his eyes and catches it, then returns exactly to the starting pose. No effects are drawn in the empty air around him; only the character and what he holds move. His clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the lantern may glow. There is only one lantern.",
+      "id": "d3919fa1-9642-478e-af41-f0e39de67315",
+      "stored": 25
+    },
+    "greet_v2": {
+      "mode": "v3",
+      "frame_count": 14,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The traveling merchant with a big backpack, a blanket roll on top of the pack and a lantern hanging from it, a patched coat, a scarf over his mouth and a wide pilgrim hat with a feather greets: he touches the brim of his hat and tips it slightly forward with a small nod; the hat stays on his head the whole time, then he lets go, then returns exactly to the starting pose. No effects are drawn in the empty air around him; only the character and what he holds move. His clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the lantern may glow. There is only one lantern.",
+      "id": "f0cec6e5-9bd1-46f9-97bd-ad090c2f8c7d",
+      "stored": 15
+    },
+    "coins_v2": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Side view, facing right; feet stay on the same ground line at the same spot, no camera movement. The traveling merchant with a big backpack, a blanket roll on top of the pack and a lantern hanging from it, a patched coat, a scarf over his mouth and a wide pilgrim hat with a feather plays with a coin: he opens his hand in front of his chest, flips a small gold coin a little way up in the air above his hand, follows it with his eyes and catches it. The lantern on the backpack stays the same small dark lantern with a warm light inside, no light cone, then returns exactly to the starting pose. No effects are drawn in the empty air around him; only the character and what he holds move. His clothes and body keep exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the lantern may glow. There is only one lantern.",
+      "id": "a7a8f725-9658-4c22-803c-0d41b4b02a42",
+      "stored": 25
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "talk": {
+      "from": "talk"
+    },
+    "greet": {
+      "from": "greet_v2",
+      "note": "the first greet lifted the hat far above his head (the bubble would have to go 18 px higher)"
+    },
+    "thanks": {
+      "from": "thanks"
+    },
+    "no": {
+      "from": "no"
+    },
+    "coins": {
+      "from": "coins",
+      "keep_effects": true,
+      "fix_blue": [
+        0,
+        35,
+        40,
+        90
+      ],
+      "note": "PixelLab drew a pale blue light shape over the lantern in half the frames: fix_blue puts those pixels back from the base. coins_v2, asked for no light cone, drew big cones"
+    }
+  },
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 80,
+    "offset": [
+      2,
+      18
+    ],
+    "job": "616d2b51-9532-4785-90c2-7dd4d60e05e9",
+    "prompt": "Redraw this exact same character as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, clothes, colors and facing (right), and keep the face visible in the same place. Crisp single dark outline, medium shading with soft highlights, more detail in the face, the hands and the materials. Remove the thin cyan rim light along the right edge: the outline is dark everywhere. No background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "9187a19c-d654-48ae-9a3a-c6234ff8cb4a"
+}
