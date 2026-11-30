@@ -7,9 +7,9 @@
   116
  ],
  "scale": 2,
- "sheet": "commander_sheet.png",
+ "sheet": "commander_new_sheet.png",
  "halo": {
-  "sheet": "commander_halo.png",
+  "sheet": "commander_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -205,8 +205,13 @@
   66,
   15,
   153,
-  117
+  116
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/commander.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/commander.json)",
+ "original": {
+  "sheet": "commander_sheet.png",
+  "halo": "commander_halo.png",
+  "generator": "Tools/VfxLab/enemies/commander.html"
+ }
 }

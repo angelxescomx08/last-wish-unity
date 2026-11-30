@@ -1,0 +1,193 @@
+{
+ "cell_w": 184,
+ "cell_h": 124,
+ "columns": 24,
+ "anchor": [
+  118,
+  120
+ ],
+ "scale": 2,
+ "sheet": "hag_sheet.png",
+ "halo": {
+  "sheet": "hag_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "voodoo": {
+   "row": 2,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "brew": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 4,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 5,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 6,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    4
+   ]
+  },
+  "voodoo": {
+   "strikes": [
+    2,
+    4,
+    6
+   ]
+  }
+ },
+ "moves": {
+  "bolt": "attack",
+  "voodoo": "voodoo",
+  "cauldron": "brew",
+  "potion": "brew",
+  "hex": "cast",
+  "vengeance": "cast"
+ },
+ "boss": true,
+ "elite": true,
+ "top_native": 21,
+ "idle_bbox_native": [
+  82,
+  21,
+  138,
+  120
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/VfxLab/enemies/hag.html"
+}

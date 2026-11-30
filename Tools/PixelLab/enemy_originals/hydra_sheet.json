@@ -1,0 +1,213 @@
+{
+ "cell_w": 240,
+ "cell_h": 124,
+ "columns": 24,
+ "anchor": [
+  160,
+  120
+ ],
+ "scale": 2,
+ "sheet": "hydra_sheet.png",
+ "halo": {
+  "sheet": "hydra_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "breath": {
+   "row": 2,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "submerge": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "grow": {
+   "row": 4,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 5,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    3,
+    5,
+    7
+   ]
+  },
+  "breath": {
+   "strikes": [
+    6
+   ]
+  }
+ },
+ "moves": {
+  "many_bites": "attack",
+  "acid_breath": "breath",
+  "submerge": "submerge",
+  "new_heads": "grow",
+  "hydra_fury": "grow",
+  "vengeance": "cast"
+ },
+ "boss": true,
+ "top_native": 26,
+ "idle_bbox_native": [
+  74,
+  26,
+  233,
+  121
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/VfxLab/enemies/hydra.html"
+}

@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "mycelid_sheet.png",
+ "sheet": "mycelid_new_sheet.png",
  "halo": {
-  "sheet": "mycelid_halo.png",
+  "sheet": "mycelid_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -165,5 +165,10 @@
   121
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/mycelid.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/mycelid.json)",
+ "original": {
+  "sheet": "mycelid_sheet.png",
+  "halo": "mycelid_halo.png",
+  "generator": "Tools/VfxLab/enemies/mycelid.html"
+ }
 }

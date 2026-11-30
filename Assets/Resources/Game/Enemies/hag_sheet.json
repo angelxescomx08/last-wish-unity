@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "hag_sheet.png",
+ "sheet": "hag_new_sheet.png",
  "halo": {
-  "sheet": "hag_halo.png",
+  "sheet": "hag_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -189,5 +189,10 @@
   120
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/hag.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/hag.json)",
+ "original": {
+  "sheet": "hag_sheet.png",
+  "halo": "hag_halo.png",
+  "generator": "Tools/VfxLab/enemies/hag.html"
+ }
 }

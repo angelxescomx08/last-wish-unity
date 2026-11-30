@@ -7,9 +7,9 @@
   124
  ],
  "scale": 2,
- "sheet": "clockmaker_sheet.png",
+ "sheet": "clockmaker_new_sheet.png",
  "halo": {
-  "sheet": "clockmaker_halo.png",
+  "sheet": "clockmaker_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -212,13 +212,18 @@
   "vengeance": "cast"
  },
  "boss": true,
- "top_native": 25,
+ "top_native": 22,
  "idle_bbox_native": [
   114,
-  25,
+  22,
   172,
   125
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/clockmaker.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/clockmaker.json)",
+ "original": {
+  "sheet": "clockmaker_sheet.png",
+  "halo": "clockmaker_halo.png",
+  "generator": "Tools/VfxLab/enemies/clockmaker.html"
+ }
 }

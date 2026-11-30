@@ -7,9 +7,9 @@
   104
  ],
  "scale": 2,
- "sheet": "shade_sheet.png",
+ "sheet": "shade_new_sheet.png",
  "halo": {
-  "sheet": "shade_halo.png",
+  "sheet": "shade_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -164,5 +164,10 @@
   89
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/shade.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/shade.json)",
+ "original": {
+  "sheet": "shade_sheet.png",
+  "halo": "shade_halo.png",
+  "generator": "Tools/VfxLab/enemies/shade.html"
+ }
 }

@@ -1,0 +1,178 @@
+{
+ "cell_w": 128,
+ "cell_h": 100,
+ "columns": 24,
+ "anchor": [
+  80,
+  96
+ ],
+ "scale": 2,
+ "sheet": "phylactery_sheet.png",
+ "halo": {
+  "sheet": "phylactery_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "beat": {
+   "row": 2,
+   "frames": 11,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 4,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 5,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  },
+  "spawn": {
+   "row": 6,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    5
+   ]
+  }
+ },
+ "moves": {
+  "cold_pulse": "cast",
+  "life_beat": "beat",
+  "vengeance": "attack"
+ },
+ "top_native": 40,
+ "idle_bbox_native": [
+  69,
+  40,
+  91,
+  86
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/VfxLab/enemies/phylactery.html"
+}

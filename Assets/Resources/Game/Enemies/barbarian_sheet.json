@@ -7,9 +7,9 @@
   112
  ],
  "scale": 2,
- "sheet": "barbarian_sheet.png",
+ "sheet": "barbarian_new_sheet.png",
  "halo": {
-  "sheet": "barbarian_halo.png",
+  "sheet": "barbarian_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -158,13 +158,18 @@
   "war_cry": "cast",
   "vengeance": "cast"
  },
- "top_native": 32,
+ "top_native": 30,
  "idle_bbox_native": [
   61,
-  32,
+  30,
   121,
   113
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/barbarian.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/barbarian.json)",
+ "original": {
+  "sheet": "barbarian_sheet.png",
+  "halo": "barbarian_halo.png",
+  "generator": "Tools/VfxLab/enemies/barbarian.html"
+ }
 }

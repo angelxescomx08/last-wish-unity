@@ -1,0 +1,112 @@
+{
+  "enemy": "wendigo",
+  "name": "Wendigo",
+  "subject": "the gaunt wendigo with antlers, a deer skull and very long arms",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 116,
+    "offset": [
+      60,
+      9
+    ],
+    "batch": [
+      "wendigo"
+    ],
+    "job": "41261d69-f6f4-45ff-809c-c6dca545c1ec",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The gaunt wendigo with antlers, a deer skull and very long arms hunches and breathes vapor from its snout, the very long arms hang and sway, the jaw trembles and the cold in its eye socket glows. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "b3a5b5e0-f750-4836-bc82-a861649e0eef",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The gaunt wendigo with antlers, a deer skull and very long arms rears up with the jaw open, lunges to the left and snaps it shut, shakes the bite, tears free and backs off, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the cold light in its eye socket may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "04f8a484-1600-4ecf-aafd-e004df94bcbc",
+      "stored": 11
+    },
+    "claws": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The gaunt wendigo with antlers, a deer skull and very long arms rakes to the left with the front claw, then steps and rakes with the back claw, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the cold light in its eye socket may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "90a1324a-cd97-4ce0-a6be-8bf54a68b004",
+      "stored": 13
+    },
+    "howl": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The gaunt wendigo with antlers, a deer skull and very long arms straightens, throws the skull back with the jaw wide open and howls while icy breath and frost rings pour out of it, then hunches again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the cold light in its eye socket may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "51648838-0120-4ae5-a00b-7985c3120285",
+      "stored": 13
+    },
+    "hunger": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The gaunt wendigo with antlers, a deer skull and very long arms hunches over itself clutching its ribs and the jaw snaps at the air three times while hunger glows red in its chest, then lifts its head, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the cold light in its eye socket may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "9329bf5c-8b10-4d40-94bf-e79f22fc7c38",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The gaunt wendigo with antlers, a deer skull and very long arms throws its very long arms wide and crouches, the cold in its eye sockets flares and frost sprouts around its hooves, then pulls in, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the cold light in its eye socket may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "6ab546a7-8883-409a-9371-8f7f968f9d94",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the gaunt wendigo with antlers, a deer skull and very long arms recoils: it leans and slides back a little to the RIGHT, the skull thrown up and the arms open; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "69019c74-87c8-405e-8cd6-e5b623aa883f",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the gaunt wendigo with antlers, a deer skull and very long arms is defeated: it staggers and the antlers tilt back, its legs fold, it falls onto its arms and then its knees with the skull bowed to the ground. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "5d15afc1-84cd-4ee7-bf96-2a7fe1c7d595",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "claws": {
+      "from": "claws"
+    },
+    "howl": {
+      "from": "howl"
+    },
+    "hunger": {
+      "from": "hunger"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  },
+  "object_id": "786c97e1-e538-44c1-af0d-24262f6a65b1"
+}

@@ -1,0 +1,79 @@
+{
+  "enemy": "skull",
+  "name": "Cráneo Ígneo",
+  "subject": "the flaming skull with a broken horned helmet and ember eyes",
+  "floats": true,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 64,
+    "offset": [
+      54,
+      1
+    ],
+    "batch": [
+      "skull"
+    ],
+    "job": "87e72620-5f7d-481c-94de-ba0bdcd41fb7",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "1aa6798a-d0a3-43b2-9157-6e837321ee22",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The flaming skull with a broken horned helmet and ember eyes floats bobbing, the jaw chatters now and then, the mane of fire flickers and streams back, the ember eyes pulse and sparks rise. The breathing is visible: the body rises and falls about two pixels. It bobs gently up and down about two pixels at the same spot, no zoom, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "6a933d7c-14ef-4fb5-a944-382d60a1fca9",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The flaming skull with a broken horned helmet and ember eyes takes a breath pulling back with the fire mane gathering forward, then snaps its jaw open and blasts a cone of fire to the left, the breath dies with smoke between the teeth and the mane grows back, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its mane of fire and its ember eyes may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "01ed5937-66c9-42c6-92a1-e900097e1b60",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The flaming skull with a broken horned helmet and ember eyes rises and throws its head back roaring with the jaw open, the fire mane grows and roars and sparks spiral around it, then the fire settles, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its mane of fire and its ember eyes may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "d81bf21b-91bd-4f1a-8a26-125d4373de29",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the flaming skull with a broken horned helmet and ember eyes recoils: it leans and slides back a little to the RIGHT, the jaw dropping open and the flames flung forward; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. It hovers at the same height, no camera movement.",
+      "id": "f7089025-ee89-4280-9464-81597135b203",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the flaming skull with a broken horned helmet and ember eyes is defeated: its fire goes out in smoke and the ember eyes die, the skull falls with the jaw hanging, hits the ground, bounces and rocks to a stop. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "befebf48-1a51-4935-b4f2-bc8b8b827304",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

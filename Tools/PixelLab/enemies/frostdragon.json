@@ -1,0 +1,116 @@
+{
+  "enemy": "frostdragon",
+  "name": "Dragona de Escarcha",
+  "subject": "the four-legged ice dragon with half-open wings",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 168,
+    "offset": [
+      70,
+      -39
+    ],
+    "batch": [
+      "frostdragon"
+    ],
+    "job": "c1a3423c-3efb-446c-a964-318daddac007",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "f2a528dd-6f44-472c-baf4-5057e9f49274",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The four-legged ice dragon with half-open wings stands on four legs with the wings half open, breathes deeply with frosty vapor from the snout, the tail waves and the eyes shine. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "2ecbfc14-ce23-411e-9948-611e45917212",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The four-legged ice dragon with half-open wings rears up a little, lifts a front claw, draws it back and swipes to the left with the claws spread, then puts the paw down again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only her icy eyes and her frost breath may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "1891220f-70cf-4a80-a302-63bd0c25304a",
+      "stored": 11
+    },
+    "breath": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The four-legged ice dragon with half-open wings throws her head back and inhales swelling up, then thrusts her jaws forward to the left and breathes pale blue frost in three waves, then closes her mouth, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only her icy eyes and her frost breath may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "6553a74f-e901-4136-91d1-02e0440e0a78",
+      "stored": 13
+    },
+    "tail": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The four-legged ice dragon with half-open wings raises her tail high over her back and slams it down on the ground, sending a ridge of ice spikes along the ground to the left, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only her icy eyes and her frost breath may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "40e18e39-0f59-4413-b1bc-988ad4afb389",
+      "stored": 13
+    },
+    "fury": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The four-legged ice dragon with half-open wings rears up on her hind legs with the wings spread wide and beating, claws in the air, and roars while ice shards rain around her, then drops back onto four legs with a thud, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only her icy eyes and her frost breath may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "e280961b-cc85-4cd2-9641-157ba871cd7f",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The four-legged ice dragon with half-open wings folds her wings over her back and crouches while a layer of frost covers her and sparkles, then opens them again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only her icy eyes and her frost breath may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "816c4fe7-f066-4787-891d-4e02415a3c32",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the four-legged ice dragon with half-open wings recoils: it leans and slides back a little to the RIGHT, her head thrown up and the wings snapping open; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "8992fa98-77a4-41e5-b254-51b4bb30a4d4",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the four-legged ice dragon with half-open wings is defeated: she rears with a cry and spreads her wings, her legs give way and she sinks on her belly with the wings drooping over her back and the long neck bending until the head lies on the ground. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "c7355561-8ed7-4023-add2-ef36350a6902",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "breath": {
+      "from": "breath"
+    },
+    "tail": {
+      "from": "tail"
+    },
+    "fury": {
+      "from": "fury"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  },
+  "shift": [
+    0,
+    -3
+  ]
+}

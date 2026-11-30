@@ -7,9 +7,9 @@
   124
  ],
  "scale": 2,
- "sheet": "frostdragon_sheet.png",
+ "sheet": "frostdragon_new_sheet.png",
  "halo": {
-  "sheet": "frostdragon_halo.png",
+  "sheet": "frostdragon_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -206,13 +206,18 @@
   "vengeance": "cast"
  },
  "boss": true,
- "top_native": 17,
+ "top_native": 14,
  "idle_bbox_native": [
   74,
-  17,
-  233,
+  14,
+  234,
   125
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/frostdragon.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/frostdragon.json)",
+ "original": {
+  "sheet": "frostdragon_sheet.png",
+  "halo": "frostdragon_halo.png",
+  "generator": "Tools/VfxLab/enemies/frostdragon.html"
+ }
 }

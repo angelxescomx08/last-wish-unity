@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "scorpion_sheet.png",
+ "sheet": "scorpion_new_sheet.png",
  "halo": {
-  "sheet": "scorpion_halo.png",
+  "sheet": "scorpion_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -189,5 +189,10 @@
   121
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/scorpion.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/scorpion.json)",
+ "original": {
+  "sheet": "scorpion_sheet.png",
+  "halo": "scorpion_halo.png",
+  "generator": "Tools/VfxLab/enemies/scorpion.html"
+ }
 }

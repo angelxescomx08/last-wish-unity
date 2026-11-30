@@ -7,9 +7,9 @@
   104
  ],
  "scale": 2,
- "sheet": "voidmage_sheet.png",
+ "sheet": "voidmage_new_sheet.png",
  "halo": {
-  "sheet": "voidmage_halo.png",
+  "sheet": "voidmage_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -163,5 +163,10 @@
   104
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/voidmage.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/voidmage.json)",
+ "original": {
+  "sheet": "voidmage_sheet.png",
+  "halo": "voidmage_halo.png",
+  "generator": "Tools/VfxLab/enemies/voidmage.html"
+ }
 }

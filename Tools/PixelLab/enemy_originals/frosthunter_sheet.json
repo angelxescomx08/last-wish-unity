@@ -1,0 +1,171 @@
+{
+ "cell_w": 144,
+ "cell_h": 108,
+ "columns": 24,
+ "anchor": [
+  98,
+  104
+ ],
+ "scale": 2,
+ "sheet": "frosthunter_sheet.png",
+ "halo": {
+  "sheet": "frosthunter_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 11,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  },
+  "volley": {
+   "row": 2,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 4,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 5,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    5
+   ]
+  },
+  "volley": {
+   "strikes": [
+    3,
+    6,
+    9
+   ]
+  }
+ },
+ "moves": {
+  "ice_javelin": "attack",
+  "bolt_volley": "volley",
+  "snow_stalk": "cast",
+  "vengeance": "cast"
+ },
+ "top_native": 41,
+ "idle_bbox_native": [
+  66,
+  41,
+  110,
+  105
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/VfxLab/enemies/frosthunter.html"
+}

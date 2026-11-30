@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "mourner_sheet.png",
+ "sheet": "mourner_new_sheet.png",
  "halo": {
-  "sheet": "mourner_halo.png",
+  "sheet": "mourner_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -211,9 +211,14 @@
  "idle_bbox_native": [
   93,
   20,
-  144,
+  141,
   114
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/mourner.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/mourner.json)",
+ "original": {
+  "sheet": "mourner_sheet.png",
+  "halo": "mourner_halo.png",
+  "generator": "Tools/VfxLab/enemies/mourner.html"
+ }
 }

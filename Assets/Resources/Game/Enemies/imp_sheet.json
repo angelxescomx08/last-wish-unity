@@ -7,9 +7,9 @@
   96
  ],
  "scale": 2,
- "sheet": "imp_sheet.png",
+ "sheet": "imp_new_sheet.png",
  "halo": {
-  "sheet": "imp_halo.png",
+  "sheet": "imp_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -168,5 +168,10 @@
   70
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/imp.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/imp.json)",
+ "original": {
+  "sheet": "imp_sheet.png",
+  "halo": "imp_halo.png",
+  "generator": "Tools/VfxLab/enemies/imp.html"
+ }
 }

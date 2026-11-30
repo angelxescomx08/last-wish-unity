@@ -1,0 +1,217 @@
+{
+ "cell_w": 224,
+ "cell_h": 128,
+ "columns": 24,
+ "anchor": [
+  150,
+  124
+ ],
+ "scale": 2,
+ "sheet": "lichking_sheet.png",
+ "halo": {
+  "sheet": "lichking_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 11,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  },
+  "blizzard": {
+   "row": 2,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "touch": {
+   "row": 3,
+   "frames": 11,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  },
+  "rite": {
+   "row": 4,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 5,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    6
+   ]
+  },
+  "blizzard": {
+   "strikes": [
+    4,
+    6,
+    8
+   ]
+  },
+  "touch": {
+   "strikes": [
+    5
+   ]
+  }
+ },
+ "moves": {
+  "frost_lance": "attack",
+  "blizzard": "blizzard",
+  "void_touch": "touch",
+  "phylactery_rite": "rite",
+  "lich_fury": "rite",
+  "ice_shroud": "cast",
+  "vengeance": "cast"
+ },
+ "boss": true,
+ "top_native": 7,
+ "idle_bbox_native": [
+  124,
+  7,
+  177,
+  125
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/VfxLab/enemies/lichking.html"
+}

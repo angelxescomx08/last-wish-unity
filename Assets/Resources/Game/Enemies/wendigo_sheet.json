@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "wendigo_sheet.png",
+ "sheet": "wendigo_new_sheet.png",
  "halo": {
-  "sheet": "wendigo_halo.png",
+  "sheet": "wendigo_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -207,5 +207,10 @@
   121
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/wendigo.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/wendigo.json)",
+ "original": {
+  "sheet": "wendigo_sheet.png",
+  "halo": "wendigo_halo.png",
+  "generator": "Tools/VfxLab/enemies/wendigo.html"
+ }
 }

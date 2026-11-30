@@ -1,0 +1,168 @@
+{
+ "cell_w": 144,
+ "cell_h": 112,
+ "columns": 24,
+ "anchor": [
+  96,
+  108
+ ],
+ "scale": 2,
+ "sheet": "bannerman_sheet.png",
+ "halo": {
+  "sheet": "bannerman_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "charge": {
+   "row": 2,
+   "frames": 11,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 4,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 5,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    4
+   ]
+  },
+  "charge": {
+   "strikes": [
+    3,
+    6
+   ]
+  }
+ },
+ "moves": {
+  "pole_strike": "attack",
+  "banner_charge": "charge",
+  "raise_banner": "cast",
+  "vengeance": "cast"
+ },
+ "top_native": 25,
+ "idle_bbox_native": [
+  58,
+  25,
+  109,
+  109
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/VfxLab/enemies/bannerman.html"
+}

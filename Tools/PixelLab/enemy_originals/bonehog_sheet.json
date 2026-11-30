@@ -1,0 +1,168 @@
+{
+ "cell_w": 144,
+ "cell_h": 108,
+ "columns": 24,
+ "anchor": [
+  86,
+  104
+ ],
+ "scale": 2,
+ "sheet": "bonehog_sheet.png",
+ "halo": {
+  "sheet": "bonehog_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "quills": {
+   "row": 2,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 4,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 5,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    4
+   ]
+  },
+  "quills": {
+   "strikes": [
+    3,
+    5,
+    7
+   ]
+  }
+ },
+ "moves": {
+  "roll": "attack",
+  "quills": "quills",
+  "bristle": "cast",
+  "vengeance": "cast"
+ },
+ "top_native": 69,
+ "idle_bbox_native": [
+  57,
+  69,
+  112,
+  105
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/VfxLab/enemies/bonehog.html"
+}

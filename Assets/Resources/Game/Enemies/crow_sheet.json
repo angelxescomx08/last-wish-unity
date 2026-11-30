@@ -7,9 +7,9 @@
   104
  ],
  "scale": 2,
- "sheet": "crow_sheet.png",
+ "sheet": "crow_new_sheet.png",
  "halo": {
-  "sheet": "crow_halo.png",
+  "sheet": "crow_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -161,8 +161,13 @@
   59,
   50,
   115,
-  105
+  106
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/crow.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/crow.json)",
+ "original": {
+  "sheet": "crow_sheet.png",
+  "halo": "crow_halo.png",
+  "generator": "Tools/VfxLab/enemies/crow.html"
+ }
 }

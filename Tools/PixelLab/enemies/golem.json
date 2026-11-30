@@ -1,0 +1,95 @@
+{
+  "enemy": "golem",
+  "name": "Gólem de Musgo",
+  "subject": "the mossy stone golem with a rune on its chest",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 72,
+    "offset": [
+      49,
+      33
+    ],
+    "batch": [
+      "golem"
+    ],
+    "job": "64e794ce-c106-4d48-92bd-92dfc3615a35",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG: keep the same pose, silhouette, proportions, size, colors and facing (left). Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. Transparent background.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "347ce9f2-e973-43bf-8aca-6630a321adb9",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The mossy stone golem with a rune on its chest breathes slowly and heavily, the chest swells and the shoulders rise, the arms hang and swing after the body, the moss sways and the rune pulses. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the rune on its chest and its eyes may glow.",
+      "id": "d37a79e0-675c-433c-a201-9635db2a64ca",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The mossy stone golem with a rune on its chest twists its torso and pulls its fist back, lunges and swings the arm in a sweep, punching to the left, holds, pulls the arm back and settles, then returns to its starting pose. The light stays in the air. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the rune on its chest and its eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "73336f21-69b4-4890-941e-b3270bacfadb",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The mossy stone golem with a rune on its chest crouches and raises both fists above its head with the rune lit, then brings them down and pounds the ground, then stands up straight again, then returns to its starting pose. The light stays in the air. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the rune on its chest and its eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "cae45e50-a124-4c98-8510-7da9487ba93d",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the mossy stone golem with a rune on its chest takes a hit from the left and flinches: it is pushed backward to the RIGHT, the arms swinging back and stone chips flying; it does not attack. Then it steadies back into the starting pose. Same colors and dark outline in every frame; no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "38ab1abd-99f8-4b0c-8e2d-33c3731d07e4",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the mossy stone golem with a rune on its chest is defeated: the rune flickers out, its knees give way, it falls forward onto its fists and collapses into a heap of mossy stones, and holds still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "75bfb245-26e1-46a2-8cce-943bc0362e6f",
+      "stored": 17
+    },
+    "hurt_v2": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the mossy stone golem with a rune on its chest takes a hit from the left and flinches: it is pushed backward to the RIGHT, the arms swinging back and stone chips flying; it does not attack. Then it steadies back into the starting pose. Same colors and dark outline in every frame; no glow, no flash, no slash or impact effect. Feet stay on the same ground line, no camera movement.",
+      "id": "0209aa06-3669-4342-98fd-3f6fcc91f465",
+      "stored": 7
+    },
+    "death_v2": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the mossy stone golem with a rune on its chest is defeated: the rune flickers out, its knees give way, it falls forward onto its fists and collapses into a heap of mossy stones. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "456c5d48-e68b-4b13-b89c-532165c3b36f",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt_v2",
+      "note": "the first hurt drew a big white impact blob"
+    },
+    "death": {
+      "from": "death_v2",
+      "note": "the first death stood still until the last frame"
+    }
+  }
+}

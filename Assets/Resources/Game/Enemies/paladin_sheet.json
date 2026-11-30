@@ -7,9 +7,9 @@
   116
  ],
  "scale": 2,
- "sheet": "paladin_sheet.png",
+ "sheet": "paladin_new_sheet.png",
  "halo": {
-  "sheet": "paladin_halo.png",
+  "sheet": "paladin_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -215,5 +215,10 @@
   117
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/paladin.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/paladin.json)",
+ "original": {
+  "sheet": "paladin_sheet.png",
+  "halo": "paladin_halo.png",
+  "generator": "Tools/VfxLab/enemies/paladin.html"
+ }
 }

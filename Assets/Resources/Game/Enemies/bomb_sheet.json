@@ -7,9 +7,9 @@
   96
  ],
  "scale": 2,
- "sheet": "bomb_sheet.png",
+ "sheet": "bomb_new_sheet.png",
  "halo": {
-  "sheet": "bomb_halo.png",
+  "sheet": "bomb_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -164,8 +164,13 @@
   57,
   45,
   111,
-  97
+  98
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/bomb.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/bomb.json)",
+ "original": {
+  "sheet": "bomb_sheet.png",
+  "halo": "bomb_halo.png",
+  "generator": "Tools/VfxLab/enemies/bomb.html"
+ }
 }

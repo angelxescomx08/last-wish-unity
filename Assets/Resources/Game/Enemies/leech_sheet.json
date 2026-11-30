@@ -7,9 +7,9 @@
   104
  ],
  "scale": 2,
- "sheet": "leech_sheet.png",
+ "sheet": "leech_new_sheet.png",
  "halo": {
-  "sheet": "leech_halo.png",
+  "sheet": "leech_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -164,5 +164,10 @@
   105
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/leech.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/leech.json)",
+ "original": {
+  "sheet": "leech_sheet.png",
+  "halo": "leech_halo.png",
+  "generator": "Tools/VfxLab/enemies/leech.html"
+ }
 }

@@ -1,0 +1,101 @@
+{
+  "enemy": "illusionist",
+  "name": "Ilusionista",
+  "subject": "the masked illusionist mage with a pointed hat and a rainbow prism",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 92,
+    "offset": [
+      48,
+      16
+    ],
+    "batch": [
+      "illusionist"
+    ],
+    "job": "007eab8e-b4f7-4037-b806-39134ac361c4",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "6f7bcb36-a780-46a8-a76f-fcce6ad9734c",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The masked illusionist mage with a pointed hat and a rainbow prism sways with his hands raised, the prism glints, the tip of his hat bends and his eyes shine behind the mask. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "0fcd28b3-e86c-4eca-be6c-1c0ca3f456b3",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The masked illusionist mage with a pointed hat and a rainbow prism pulls the prism back and thrusts it to the left, a rainbow-colored ray shooting out of it, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the prism and his eyes behind the mask may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "d3aed09f-2c3e-4617-bb94-5a74523c6c5c",
+      "stored": 11
+    },
+    "flash": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The masked illusionist mage with a pointed hat and a rainbow prism lifts the prism above his hat with both hands and it bursts in a flash of white light, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the prism and his eyes behind the mask may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "5fed0997-ba02-4bd5-8232-1d0471625e29",
+      "stored": 11
+    },
+    "split": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The masked illusionist mage with a pointed hat and a rainbow prism spins around in place with his robe flaring while a lavender afterimage peels off him and drifts away to the left, then returns to his pose, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the prism and his eyes behind the mask may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "cc69e235-8655-4b0b-bb46-6c402310c667",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The masked illusionist mage with a pointed hat and a rainbow prism his hands trace slow circles around the prism and rings of rainbow light flow out to the left, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the prism and his eyes behind the mask may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "5494a2b2-22b9-4dc2-8c86-95b343d6e121",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the masked illusionist mage with a pointed hat and a rainbow prism recoils: it leans and slides back a little to the RIGHT, the hat tip flopping forward; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "6cfdf6cd-8736-4173-b11e-4b18592106c9",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the masked illusionist mage with a pointed hat and a rainbow prism is defeated: he staggers, the prism goes dark and he sinks down into his robe with the hat tilted. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "8cffb238-1338-4908-976b-7de91ad33745",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "flash": {
+      "from": "flash"
+    },
+    "split": {
+      "from": "split"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

@@ -7,9 +7,9 @@
   93
  ],
  "scale": 2,
- "sheet": "skull_sheet.png",
+ "sheet": "skull_new_sheet.png",
  "halo": {
-  "sheet": "skull_halo.png",
+  "sheet": "skull_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -139,5 +139,10 @@
   61
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/skull.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/skull.json)",
+ "original": {
+  "sheet": "skull_sheet.png",
+  "halo": "skull_halo.png",
+  "generator": "Tools/VfxLab/enemies/skull.html"
+ }
 }

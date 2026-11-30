@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "hydra_sheet.png",
+ "sheet": "hydra_new_sheet.png",
  "halo": {
-  "sheet": "hydra_halo.png",
+  "sheet": "hydra_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -201,13 +201,18 @@
   "vengeance": "cast"
  },
  "boss": true,
- "top_native": 26,
+ "top_native": 24,
  "idle_bbox_native": [
   74,
-  26,
+  24,
   233,
   121
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/hydra.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/hydra.json)",
+ "original": {
+  "sheet": "hydra_sheet.png",
+  "halo": "hydra_halo.png",
+  "generator": "Tools/VfxLab/enemies/hydra.html"
+ }
 }

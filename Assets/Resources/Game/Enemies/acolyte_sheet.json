@@ -7,9 +7,9 @@
   100
  ],
  "scale": 2,
- "sheet": "acolyte_sheet.png",
+ "sheet": "acolyte_new_sheet.png",
  "halo": {
-  "sheet": "acolyte_halo.png",
+  "sheet": "acolyte_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -142,5 +142,10 @@
   100
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/acolyte.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/acolyte.json)",
+ "original": {
+  "sheet": "acolyte_sheet.png",
+  "halo": "acolyte_halo.png",
+  "generator": "Tools/VfxLab/enemies/acolyte.html"
+ }
 }

@@ -1,0 +1,89 @@
+{
+  "enemy": "rat",
+  "name": "Rata de Cripta",
+  "subject": "the crypt rat",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 84,
+    "offset": [
+      38,
+      17
+    ],
+    "batch": [
+      "rat"
+    ],
+    "job": "2174e986-39c9-435d-adde-f4ed86641809",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "66bcfa5c-cb36-4ffd-9f85-688c3f50d271",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The crypt rat breathes with its back, sniffs moving its snout, an ear twitches and the tail waves along the ground. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "02df20e5-3f58-43af-b0c2-e84be3dba848",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The crypt rat crouches on its hind legs, leaps to the left with the mouth open, bites, shakes the bite, lets go and hops back to its place, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its red eye may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "9644b8f7-1c15-4b7a-87a9-9bd2d631e47b",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The crypt rat rears up on its hind legs with the front paws tucked, throws its head up and squeaks with the jaw trembling, then drops back to all fours, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its red eye may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "055acac7-62a9-4980-b977-0b46eee40cbc",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the crypt rat recoils: it leans and slides back a little to the RIGHT, its head lifted and hopping back with the tail lashing; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "37ce96e4-5216-4a9e-9285-781bf265667c",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the crypt rat is defeated: it is thrown back through the air, lands, its legs fold and it lies stretched out with the head on the ground. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "747ccf0b-0ee9-45c6-9351-4961808bf980",
+      "stored": 17
+    },
+    "spawn": {
+      "mode": "v3",
+      "frame_count": 10,
+      "description": "Facing left, the crypt rat dives snout first down into a crack in the ground and wriggles in until its tail disappears below the floor line. Same colors and dark outline in every frame; no glow, no flash. No camera movement.",
+      "id": "869046ce-8b21-434f-b693-22b4d8d16d6e",
+      "stored": 11
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    },
+    "spawn": {
+      "from": "spawn"
+    }
+  }
+}

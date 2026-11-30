@@ -168,6 +168,35 @@ Small domain additions for presentation (rules unchanged, tests green):
   replaces the old 72-column sheet. CombatScene's UI/enemy idle clock no longer reads the warrior's idle length: it is
   the original's fixed 1.6 s (`IdleCycle`). HeroFx keeps her warm palette with the authored guard/kneel cues.
 
+## Hero sheets made with PixelLab (2026-11-30, active)
+
+* La Guerrera, La Pícara and El Mago have new designs made with PixelLab (user rule 2026-11-30: characters and their
+  animations are made this way from now on; method in `docs/pixellab-workflow.md`). The game loads
+  `Heroes/<id>_new_96|192` and `<id>_new_halo_96`: each `<id>.json` points at them; the original sheets above are kept
+  unchanged and come back with a `git checkout` of the json.
+* `Tools/PixelLab/pixellab_hero.py` (`place`, `resize`, `fetch`, `build [--check]`) rebuilds them from
+  `Tools/PixelLab/heroes/<id>.json` (PixelLab object, the chosen take per row, prompts) and
+  `Tools/PixelLab/originals/<id>.json` (original rows, 83/84 ms timing, events): same 24-column layout and frame
+  counts, actions end on the base pose, white hit flash on hurt/death, halo from cyan/white/warm/violet pixels, ground
+  contact per frame, strike/cast points re-measured.
+* `*HeroArtTests` still describe the original sheets and may fail while the PixelLab sheets are active.
+
+## Enemy sheets made with PixelLab (2026-11-30, active)
+
+* All 66 enemy sheets were redone with PixelLab at the user's request. Each design is the same enemy redrawn (idle
+  frame 0 of the original sheet through `POST /v2/edit-images-v2`, same pose, bounding box and colours, so anchors,
+  shadows, `EnemyFxStyle` points and events still fit) and every row is animated again (`import_object` +
+  `animate_object`: `pixminimax` idle, `v3` actions with the base as end frame, hurt, death; terminal rows dissolve;
+  `spawn` is a sinking take played backwards). Same cells, rows, frame counts, 83/84 ms timing, events and moves.
+* The game loads `Enemies/<id>_new_sheet` and `<id>_new_halo`: each `<id>_sheet.json` points at them and keeps the
+  original names under `original`; the HTML pages and the original sheets are kept unchanged and come back with a
+  `git checkout` of the json.
+* `Tools/PixelLab/pixellab_enemy.py` (`design`, `animate`, `fetch`, `review`, `build [--check]`) rebuilds them from
+  `Tools/PixelLab/enemies/<id>.json` and the copies of the original jsons in `Tools/PixelLab/enemy_originals/`;
+  method and prompt rules in `docs/pixellab-workflow.md` section 5.
+* `HtmlEnemyArtTests` and `WraithArtTests` still describe the code-drawn sheets (they check the HTML generator) and
+  may fail while the PixelLab sheets are active.
+
 ## Enemies drawn by code (beyond the original, 2026-11-12)
 
 * Enemies are being redrawn with the heroes' HTML method (docs/art-style.md 3.1), one page per enemy in

@@ -7,9 +7,9 @@
   116
  ],
  "scale": 2,
- "sheet": "colossus_sheet.png",
+ "sheet": "colossus_new_sheet.png",
  "halo": {
-  "sheet": "colossus_halo.png",
+  "sheet": "colossus_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -200,13 +200,18 @@
  },
  "boss": true,
  "elite": true,
- "top_native": 22,
+ "top_native": 19,
  "idle_bbox_native": [
   78,
-  22,
+  19,
   143,
   117
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/colossus.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/colossus.json)",
+ "original": {
+  "sheet": "colossus_sheet.png",
+  "halo": "colossus_halo.png",
+  "generator": "Tools/VfxLab/enemies/colossus.html"
+ }
 }

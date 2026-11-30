@@ -1,0 +1,112 @@
+{
+  "enemy": "highpriest",
+  "name": "Sumo Sacerdote del Abismo",
+  "subject": "the tall abyss high priest with a staff topped by a violet orb and a stole with runes",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 104,
+    "offset": [
+      90,
+      16
+    ],
+    "batch": [
+      "highpriest"
+    ],
+    "job": "2dbd8390-7586-4cd4-8ed4-3f8f31bd0305",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "6329f788-4e98-476b-964d-ba33e47631b1",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The tall abyss high priest with a staff topped by a violet orb and a stole with runes stands tall beside his staff with the palm held out, the abyss orb pulses and the runes on his stole glow and fade. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "6715c5e1-dd76-4d0b-b098-2f495d0be886",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The tall abyss high priest with a staff topped by a violet orb and a stole with runes draws his palm back and thrusts it to the left, a violet bolt of abyss fire shooting out of it, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the violet orb and the runes of his stole may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "7be8b07c-5488-43dd-9108-14f66f6a41d2",
+      "stored": 11
+    },
+    "flames": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The tall abyss high priest with a staff topped by a violet orb and a stole with runes raises the staff and holds out his palm, violet abyss fire bursts out to the left twice, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the violet orb and the runes of his stole may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "e0a5c7d3-56bd-4b1a-bc08-01472dbdf643",
+      "stored": 11
+    },
+    "call": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The tall abyss high priest with a staff topped by a violet orb and a stole with runes lifts the staff high off the ground and slams its foot down, a crack of violet abyss light opens on the ground in front of him, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the violet orb and the runes of his stole may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "8390f5bc-2992-4ba6-9e59-53ecb5f63960",
+      "stored": 11
+    },
+    "offering": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The tall abyss high priest with a staff topped by a violet orb and a stole with runes holds his palm up while a dark violet orb grows and pulses above it, then thrusts it out and the orb flies away to the left, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the violet orb and the runes of his stole may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "eec45cec-88a1-4f38-9f69-6053d73ab7bd",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The tall abyss high priest with a staff topped by a violet orb and a stole with runes raises his palm and floats up a little from the floor while violet abyss light falls around him, then settles back down, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the violet orb and the runes of his stole may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "6fadcda5-0efa-4570-8842-d3c55bd53e04",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the tall abyss high priest with a staff topped by a violet orb and a stole with runes recoils: it leans and slides back a little to the RIGHT, the staff tilting; it does not attack. Then it steadies back into the starting pose. There is only one staff. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "ae1c983f-4d2c-4255-866e-f20ec03ae774",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the tall abyss high priest with a staff topped by a violet orb and a stole with runes is defeated: he staggers, the orb goes dark and the staff falls, he sinks down into his robes until they lie in a heap. It collapses during the first half of the animation and then lies still in that final pose. There is only one staff. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "27126c36-ab41-4d0b-b36b-9c8b77326b78",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "flames": {
+      "from": "flames"
+    },
+    "call": {
+      "from": "call"
+    },
+    "offering": {
+      "from": "offering"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

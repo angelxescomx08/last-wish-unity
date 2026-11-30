@@ -1,0 +1,89 @@
+{
+  "enemy": "squire",
+  "name": "Escudero",
+  "subject": "the young squire with a round shield and a spear",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 68,
+    "offset": [
+      36,
+      33
+    ],
+    "batch": [
+      "squire"
+    ],
+    "job": "7d93c4af-d0e5-4db2-92ca-5ba883f90c26",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "711ebd33-1f0f-47fb-8c29-cb1c934a3d33",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The young squire with a round shield and a spear stands on guard behind its round shield with the spear pointing to the left while the tunic sways. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "0b853710-63db-499b-b0da-fb3079a96a5d",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The young squire with a round shield and a spear draws the spear back past the hip, lunges behind the shield and thrusts the point to the left with the arm stretched, holds, pulls back and covers again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing. It stays in profile facing left, never facing the viewer. There is only one spear. Feet stay on the same ground line, no camera movement.",
+      "id": "fb0a0530-d453-465d-b143-9064bcc4b613",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The young squire with a round shield and a spear plants its feet, lifts the shield up to its helmet and crouches behind it while a guard of pale blue light settles over it, then lowers it, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing. It stays in profile facing left, never facing the viewer. There is only one spear. Feet stay on the same ground line, no camera movement.",
+      "id": "ce47c11c-0451-4a7b-a4b6-213f0fb2a10a",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the young squire with a round shield and a spear recoils: it leans and slides back a little to the RIGHT, the tunic hem flying; it does not attack. Then it steadies back into the starting pose. There is only one spear. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "7dcadcd9-b846-41e7-b78c-1beb46468c75",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the young squire with a round shield and a spear is defeated: it staggers, the spear slips from its fist and the shield drops, its knees give way and it collapses onto them. It collapses during the first half of the animation and then lies still in that final pose. There is only one spear. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "02a33da4-58d7-400f-9626-db611668adee",
+      "stored": 17
+    },
+    "spawn": {
+      "mode": "v3",
+      "frame_count": 10,
+      "description": "Facing left, the young squire with a round shield and a spear takes quick steps backward to the right, still facing left with the spear raised, until it leaves the picture on the right side. Same colors and dark outline in every frame; no glow, no flash. No camera movement.",
+      "id": "d52d673a-795d-4d25-99e1-f2814cd47f4a",
+      "stored": 11
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    },
+    "spawn": {
+      "from": "spawn"
+    }
+  }
+}

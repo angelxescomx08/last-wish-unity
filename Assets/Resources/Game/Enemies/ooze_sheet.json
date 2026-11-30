@@ -7,9 +7,9 @@
   104
  ],
  "scale": 2,
- "sheet": "ooze_sheet.png",
+ "sheet": "ooze_new_sheet.png",
  "halo": {
-  "sheet": "ooze_halo.png",
+  "sheet": "ooze_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -162,13 +162,18 @@
  "terminal": [
   "split"
  ],
- "top_native": 76,
+ "top_native": 74,
  "idle_bbox_native": [
   68,
-  76,
+  74,
   128,
   105
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/ooze.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/ooze.json)",
+ "original": {
+  "sheet": "ooze_sheet.png",
+  "halo": "ooze_halo.png",
+  "generator": "Tools/VfxLab/enemies/ooze.html"
+ }
 }

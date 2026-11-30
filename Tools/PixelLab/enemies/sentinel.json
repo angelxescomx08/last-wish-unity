@@ -1,0 +1,90 @@
+{
+  "enemy": "sentinel",
+  "name": "Centinela Rúnico",
+  "subject": "the rune stone sentinel with big stone fists",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 92,
+    "offset": [
+      55,
+      25
+    ],
+    "batch": [
+      "sentinel"
+    ],
+    "job": "7302c39c-d811-4cc5-8c5d-9f47e0568560",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The rune stone sentinel with big stone fists stands on guard with the fists hanging, the stone breathes a pixel and the runes pulse from the chest to the knuckles. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "050c2f21-0306-4749-9a73-7baa5eb948a7",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The rune stone sentinel with big stone fists raises both fists above its head with the runes lit and brings them down together onto the ground in front of it with all its weight, then slowly straightens, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the runes on its stone may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "39deaa2a-db7c-4816-bf10-7d2f74be1088",
+      "stored": 11
+    },
+    "burst": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The rune stone sentinel with big stone fists spreads its fists and claps them together in front of its chest so the rune flashes outward, twice, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the runes on its stone may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "d99e7b38-0169-48db-acc1-c6c6a216d745",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The rune stone sentinel with big stone fists raises a fist in front of it and a protective rune draws itself in the air, holds it and lowers the fist, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the runes on its stone may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "98048532-a778-4fdc-9d8d-18108568c7a9",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the rune stone sentinel with big stone fists recoils: it leans and slides back a little to the RIGHT, the runes flaring; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "93a86655-a2b7-443b-a8e7-cb6eef0aed94",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the rune stone sentinel with big stone fists is defeated: it staggers, the runes go dark, its knees give way and it sinks forward with the fists on the ground. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "f4707a57-1883-4f8e-a1ba-578f22b6b1f7",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "burst": {
+      "from": "burst"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  },
+  "object_id": "38bd851e-ff1c-48a7-b848-9b559b64672d"
+}

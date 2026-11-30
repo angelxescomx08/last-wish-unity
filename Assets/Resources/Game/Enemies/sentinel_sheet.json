@@ -7,9 +7,9 @@
   112
  ],
  "scale": 2,
- "sheet": "sentinel_sheet.png",
+ "sheet": "sentinel_new_sheet.png",
  "halo": {
-  "sheet": "sentinel_halo.png",
+  "sheet": "sentinel_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -164,5 +164,10 @@
   113
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/sentinel.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/sentinel.json)",
+ "original": {
+  "sheet": "sentinel_sheet.png",
+  "halo": "sentinel_halo.png",
+  "generator": "Tools/VfxLab/enemies/sentinel.html"
+ }
 }

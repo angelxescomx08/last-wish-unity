@@ -1,0 +1,112 @@
+{
+  "enemy": "gravedigger",
+  "name": "Sepulturero",
+  "subject": "the hunched gravedigger with a shovel, a long coat, a hat and green will-o-wisp eyes",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 100,
+    "offset": [
+      56,
+      25
+    ],
+    "batch": [
+      "gravedigger"
+    ],
+    "job": "4e74a949-331f-4724-b840-2fc6f9aee5bb",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "83f641cb-0169-4da6-af7f-cc9498f0222c",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The hunched gravedigger with a shovel, a long coat, a hat and green will-o-wisp eyes hunches over the shovel planted in front of it, breathes, the coat sways and the green wisp-fire eyes pulse under the hat. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "e6fa371c-4829-4d6e-824f-cfa7e0891130",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched gravedigger with a shovel, a long coat, a hat and green will-o-wisp eyes swings the shovel onto its shoulder, over its head in a sweep and slams it down to the left, holds and drags it back to lean on it again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green fire in its eyes may glow. It stays in profile facing left, never facing the viewer. There is only one shovel. Feet stay on the same ground line, no camera movement.",
+      "id": "cf0283e9-00aa-401a-898b-daee8bb733d3",
+      "stored": 11
+    },
+    "requiem": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched gravedigger with a shovel, a long coat, a hat and green will-o-wisp eyes strikes an overhead shovel blow to the left and, without stopping, a thrust with the shovel blade to the left, the green fire burning in its eyes, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green fire in its eyes may glow. It stays in profile facing left, never facing the viewer. There is only one shovel. Feet stay on the same ground line, no camera movement.",
+      "id": "47334311-17cf-483b-949a-89e059e4a486",
+      "stored": 11
+    },
+    "dig": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched gravedigger with a shovel, a long coat, a hat and green will-o-wisp eyes drives the shovel into the ground in front of it, levers and tosses the earth over its shoulder, twice, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green fire in its eyes may glow. It stays in profile facing left, never facing the viewer. There is only one shovel. Feet stay on the same ground line, no camera movement.",
+      "id": "7b3c0775-9204-4afd-82ac-2166beb97430",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched gravedigger with a shovel, a long coat, a hat and green will-o-wisp eyes leans on the shovel and weeps with a hand on its face, then straightens with a howl, eyes blazing, and raises the shovel crosswise while green flames rise around it, then lowers it, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green fire in its eyes may glow. It stays in profile facing left, never facing the viewer. There is only one shovel. Feet stay on the same ground line, no camera movement.",
+      "id": "e46635e6-b3c9-4167-bd62-e59748eb032f",
+      "stored": 13
+    },
+    "stun": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched gravedigger with a shovel, a long coat, a hat and green will-o-wisp eyes staggers, slumps over the shovel with the head hanging and little stars circling its hat, then slowly gets up, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green fire in its eyes may glow. It stays in profile facing left, never facing the viewer. There is only one shovel. Feet stay on the same ground line, no camera movement.",
+      "id": "0b711109-4149-41a4-839e-3b54a4096bfc",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the hunched gravedigger with a shovel, a long coat, a hat and green will-o-wisp eyes recoils: it leans and slides back a little to the RIGHT, the hat lifting and the coat flying forward; it does not attack. Then it steadies back into the starting pose. There is only one shovel. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "c6fa22f1-938d-4143-99e7-abbb1224041c",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the hunched gravedigger with a shovel, a long coat, a hat and green will-o-wisp eyes is defeated: it staggers, the shovel slips from its hands, it falls to its knees and collapses forward with the hat over its face. It collapses during the first half of the animation and then lies still in that final pose. There is only one shovel. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "ed979d33-b98f-4f4d-803f-23a76d49cf8d",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "requiem": {
+      "from": "requiem"
+    },
+    "dig": {
+      "from": "dig"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "stun": {
+      "from": "stun"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

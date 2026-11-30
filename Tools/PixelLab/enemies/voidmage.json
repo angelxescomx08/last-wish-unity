@@ -1,0 +1,90 @@
+{
+  "enemy": "voidmage",
+  "name": "Arcanista del Vacío",
+  "subject": "the hooded void mage with a void orb floating above his palm and a starry void in his robe hem",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 76,
+    "offset": [
+      55,
+      32
+    ],
+    "batch": [
+      "voidmage"
+    ],
+    "job": "671dc75e-909b-4524-8436-cab085ea04db",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "81f3df77-91c7-4fd4-bf2f-2b3e0d2c95ad",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The hooded void mage with a void orb floating above his palm and a starry void in his robe hem the void orb pulses above his palm, the robe hem opens onto a moving starry void and the violet eyes shine. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "33287113-0253-46a2-b4f9-fa58ebc03982",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hooded void mage with a void orb floating above his palm and a starry void in his robe hem draws the orb to his chest and feeds it until it swells, then thrusts his palm out and the orb flies away to the left, and another orb forms in his palm, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the void orb and his violet eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "b1b7723c-8f90-4f27-86c8-fc0de986a5fd",
+      "stored": 11
+    },
+    "drain": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hooded void mage with a void orb floating above his palm and a starry void in his robe hem holds out his open palm to the left and pulls a stream of blue mana from the left into it, the orb growing as it drinks, then withdraws the hand, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the void orb and his violet eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "af4ada7e-683f-4b50-a10d-c5c1b3d39c4c",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hooded void mage with a void orb floating above his palm and a starry void in his robe hem raises the orb and his other hand above his hood, a violet hexagon of light draws around him and holds, then he lowers his hands, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the void orb and his violet eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "c05390ff-2089-4dff-901f-31b730dd7ebc",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the hooded void mage with a void orb floating above his palm and a starry void in his robe hem recoils: it leans and slides back a little to the RIGHT, the hood thrown back, the hem forward and the orb flickering; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "6676e3c8-17ca-426f-a023-e7eee3dd22b1",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the hooded void mage with a void orb floating above his palm and a starry void in his robe hem is defeated: he staggers, the orb bursts in his palm, he doubles over and sinks down into a dark void at his feet. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "5580fd53-eed6-451a-8bb8-c72161e32f6c",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "drain": {
+      "from": "drain"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

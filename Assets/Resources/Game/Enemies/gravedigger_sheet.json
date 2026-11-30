@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "gravedigger_sheet.png",
+ "sheet": "gravedigger_new_sheet.png",
  "halo": {
-  "sheet": "gravedigger_halo.png",
+  "sheet": "gravedigger_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -208,5 +208,10 @@
   121
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/gravedigger.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/gravedigger.json)",
+ "original": {
+  "sheet": "gravedigger_sheet.png",
+  "halo": "gravedigger_halo.png",
+  "generator": "Tools/VfxLab/enemies/gravedigger.html"
+ }
 }

@@ -1,0 +1,101 @@
+{
+  "enemy": "toad",
+  "name": "Sapo Glotón",
+  "subject": "the fat glutton toad",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 72,
+    "offset": [
+      62,
+      37
+    ],
+    "batch": [
+      "toad"
+    ],
+    "job": "613c0f40-fbd7-4c90-b6a7-5926e4cd105b",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "e7f58c23-913c-47bc-bbe0-e3b023b9d67f",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The fat glutton toad squats and breathes, its throat sac swells twice and it blinks its bulging eyes. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "5aed109f-e4fc-457b-a4ce-ec685f5eb088",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The fat glutton toad crouches, leaps to the left stretching its hind legs, belly-flops onto the ground squashing flat, and hops back to its place, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "d76afa01-b40c-4ab4-9684-3e5f9de4d9c3",
+      "stored": 11
+    },
+    "tongue": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The fat glutton toad inflates its throat, opens its mouth wide and lashes its long tongue out to the left, pulls it back and swallows, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "d1031169-4b93-4403-b7a3-9611b78ed632",
+      "stored": 11
+    },
+    "swallow": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The fat glutton toad darts its tongue out low to the left, grabs something from the floor, pulls it in and swallows it, its eyes sinking into its head to push it down and its throat swelling, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "91244ff0-b139-4c42-bb17-201052831e07",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The fat glutton toad puffs up a huge throat sac and croaks three times, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "96e577f7-084e-40c0-9bde-70afb4e25677",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the fat glutton toad recoils: it leans and slides back a little to the RIGHT, lifted up with the eyes squeezed shut and the mouth open; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "0ae86f49-1c37-411b-b007-91abf2cb8759",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the fat glutton toad is defeated: it bounces, falls and deflates with the eyes sinking and the tongue hanging to the floor, a hind leg kicks once. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "9a118a3f-1058-4369-bbe0-438bc2868433",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "tongue": {
+      "from": "tongue"
+    },
+    "swallow": {
+      "from": "swallow"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

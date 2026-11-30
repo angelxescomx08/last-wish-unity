@@ -7,9 +7,9 @@
   96
  ],
  "scale": 2,
- "sheet": "squire_sheet.png",
+ "sheet": "squire_new_sheet.png",
  "halo": {
-  "sheet": "squire_halo.png",
+  "sheet": "squire_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -153,8 +153,13 @@
   44,
   40,
   95,
-  97
+  96
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/squire.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/squire.json)",
+ "original": {
+  "sheet": "squire_sheet.png",
+  "halo": "squire_halo.png",
+  "generator": "Tools/VfxLab/enemies/squire.html"
+ }
 }

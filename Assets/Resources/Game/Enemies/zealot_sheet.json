@@ -7,9 +7,9 @@
   104
  ],
  "scale": 2,
- "sheet": "zealot_sheet.png",
+ "sheet": "zealot_new_sheet.png",
  "halo": {
-  "sheet": "zealot_halo.png",
+  "sheet": "zealot_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -177,9 +177,14 @@
  "idle_bbox_native": [
   60,
   36,
-  110,
+  111,
   104
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/zealot.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/zealot.json)",
+ "original": {
+  "sheet": "zealot_sheet.png",
+  "halo": "zealot_halo.png",
+  "generator": "Tools/VfxLab/enemies/zealot.html"
+ }
 }

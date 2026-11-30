@@ -1,0 +1,219 @@
+# Personajes y animaciones con PixelLab (método vigente)
+
+> **Regla del usuario (30-11-2026):** los héroes se rehicieron con PixelLab (La Guerrera, La Pícara y El Mago) y las
+> siguientes sesiones deben usar **este mismo método** para personajes y sus animaciones. Sustituye, para el trabajo
+> nuevo, al método de dibujar por código en una página HTML (`docs/art-style.md` §3.1, `Tools/VfxLab/*_hero.html`),
+> que sigue siendo la fuente de las hojas originales que ya están en el repositorio.
+
+Herramienta: `Tools/PixelLab/pixellab_hero.py`. Cada héroe tiene su configuración en `Tools/PixelLab/heroes/<id>.json`
+con el objeto de PixelLab, las tomas generadas (id y número de frames), los prompts exactos que funcionaron y qué
+frames de qué toma van en cada fila de la hoja. Con eso cualquier sesión puede volver a descargar y montar las hojas
+idénticas (`build --check` lo comprueba).
+
+## 0. Lo que hace falta
+
+- **MCP de PixelLab** en `~/.kiro/settings/mcp.json`:
+  `"pixellab": { "url": "https://api.pixellab.ai/mcp", "headers": { "Authorization": "Bearer ${PIXELLAB_API_TOKEN}" } }`.
+  El token está en la variable de entorno de usuario `PIXELLAB_API_TOKEN`; nunca lo escribas en archivos ni lo
+  imprimas. Si Kiro no ve la variable, hay que reiniciarlo.
+- **Suscripción nivel 2 o superior** (desde el 30-11-2026: 5000 generaciones al mes y 10 trabajos a la vez). En el plan
+  de prueba solo corre un trabajo a la vez y no hay audio.
+- Python con `numpy`, `Pillow` y `scipy`, y `curl`.
+- Antes de gastar, `get_balance`. Un héroe completo con un par de repeticiones cuesta unas 35-45 generaciones.
+
+Carpetas de `Tools/PixelLab/`:
+
+| Ruta | Qué es |
+|---|---|
+| `pixellab_hero.py` | `place`, `resize`, `fetch`, `build [--check]` (ver §4) |
+| `heroes/<id>.json` | Configuración del héroe: objeto, tomas, prompts y frames de cada fila |
+| `originals/<id>.json` | Metadatos del héroe original (filas, tiempos, eventos). **No se editan**: de aquí salen el número de frames y la duración |
+| `bases/<id>_96.png` | Pose base que se importó a PixelLab (celda de 96 px) |
+| `frames/<id>/<toma>/NN.png` | Frames descargados de cada toma |
+| `previews/<id>_sheet.png` | La hoja montada como se ve en el juego (sprite + halo sobre el azul de la mazmorra) |
+| `preview.html?hero=<id>` | Cada animación original y la nueva, lado a lado, a 12 fps |
+
+## 1. Diseño: la pose base
+
+1. **Candidatos.** El primero se hizo con `create_image_pixflux` (72×72, `view: side`, `direction: east`, contorno de un
+   color, sombreado y detalle medios, `color_image` con la paleta de los héroes). Los siguientes, con
+   `create_image_pro_from_style` usando como imagen de estilo las bases de los héroes ya hechos (96×96 → 4 candidatos por
+   10 generaciones), para que todos parezcan del mismo juego. Haz dos llamadas con prompts distintos y elige entre 8.
+2. **Requisitos del prompt** (todos vienen de quejas del usuario):
+   - Cuerpo entero, mirando a la derecha, vista lateral de tres cuartos, como los otros héroes.
+   - **La cara se ve** («no se le ve la cara, está raro»).
+   - **Brazos pegados al cuerpo, nada que sobresalga** («no se ve bien con el brazo sobresalido»).
+   - «Same size, proportions and pixel art style as the heroes in the style images».
+   - **No añadir por código bordes de luz cian** (rim light): el usuario lo vio como «una luz rara azul del lado derecho».
+3. **Colocar en la celda:** `python Tools/PixelLab/pixellab_hero.py place <id> <candidato.png>` deja la figura con las
+   plantas en la fila 93 y los pies centrados donde los tenía el héroe original → `bases/<id>_96.png`.
+4. **Mismo tamaño que el original** («el tamaño ya no es el mismo»): compara alto y píxeles de figura con
+   `Assets/Resources/Game/Heroes/<id>_96.png`. Si la masa difiere más de ~10 %, redibújala a escala con
+   `python Tools/PixelLab/pixellab_hero.py resize <id> <base.png> "<descripción>"` (usa `POST /v2/resize` de PixelLab,
+   1 generación; ajusta la masa a la del original). Nunca escales pixel art con vecino más cercano por un factor no
+   entero. Revisa los tres héroes juntos a la misma escala antes de animar.
+
+Tamaños actuales (alto / píxeles de figura): Pícara 66 / 1616 (original 66 / 1645), Guerrera 72 / 1532 (68 / 1612),
+Mago 74 / 2173 (85 / 1993; el sombrero del original era más alto).
+
+## 2. Animaciones
+
+1. `import_object` con la base (gratis; sube el PNG con `get_upload_url` + `curl -F file=@...`) → `object_id`.
+2. Una llamada a `animate_object` por fila, todas en paralelo (`wait_for_jobs` para esperar). `keep_first_frame: true`,
+   así el frame 0 de cada toma es la pose base y se guardan `frame_count + 1` frames.
+
+| Fila | Modo | `frame_count` | Notas |
+|---|---|---|---|
+| idle | `pixminimax` | 24 | `end_frame_base64` = la base, o sin él si la toma se desliza (pasó con el Mago) |
+| attack | `v3` | 10 | `end_frame_base64` = la base para que vuelva a la postura |
+| guard | `v3` | 8 | |
+| hurt | `v3` | 6 | el destello blanco lo pone el montaje, no PixelLab |
+| cast | `v3` | 12 | |
+| death | `v3` | 16 | |
+
+`end_frame_base64` no admite URL: pega el PNG en base64 (unos 4-6 KB para 96 px). El último frame guardado de una toma
+con frame final a veces llega estropeado; da igual, el montaje lo sustituye por la base.
+
+**Reglas para escribir los prompts** (los exactos de cada héroe están en su `heroes/<id>.json`):
+
+- Empieza con «Facing right» / «Side view, facing right» y termina con «Feet stay on the same ground line, no camera
+  movement».
+- **Di siempre que el cuerpo no cambia de color**: «her armor/robe keeps exactly the same colors in every frame, never
+  white, pale, blue-lit or glowing; the light stays in the air / on the weapon». Sin esto `v3` ilumina el cuerpo de
+  blanco o azul en los golpes y las habilidades.
+- «There is only one sword/staff»: si no, a veces duplica el arma.
+- En daño y muerte, «no glow, no flash».
+- En el ataque describe el efecto en el aire (arco, proyectil) y la vuelta a la postura inicial.
+- **Reposo** («se ve como a cámara lenta y casi sin movimiento»): 24 frames distintos a la velocidad del juego (12 fps),
+  nunca pocas poses repetidas. Pide respiración visible («chest and shoulders rise and fall about two pixels»), cabeza y
+  tela moviéndose, «normal speed», «feet locked on the ground at the same spot, no zoom, no crouching, no sliding» y
+  «one breathing cycle that ends exactly in the starting pose». No apliques filtros que devuelvan píxeles al color de la
+  base: anulan el movimiento del torso.
+
+Costes con 96 px: `v3` de 10 frames = 2 generaciones, de 16 = 3; `pixminimax` de 24, unas 3-4; `import_object` gratis;
+`create_image_pro_from_style` 10 por llamada; `resize` 1.
+
+## 3. Revisar cada toma (obligatorio antes de montar)
+
+Descarga con `fetch` y mira los frames a ×2 junto a la fila original. Defectos que han salido y qué hacer:
+
+| Defecto | Qué hacer |
+|---|---|
+| El cuerpo se pone blanco, azul o rosa en algún frame | Repetir con la frase de colores más fuerte, o saltar ese frame |
+| Se gira de frente a la cámara | Repetir con «She stays in profile, never facing the viewer» |
+| Arma duplicada o que desaparece | Repetir con «only one …», o elegir otros frames |
+| No vuelve a la postura | `end_frame_base64` = base; o montar ida y vuelta solo si el movimiento es pequeño |
+| Reposo que se desliza o se hunde | Medir el rectángulo de la figura en los 24 frames (los pies no deben moverse más de 1 px) y repetir |
+| PixMiniMax tiñe de rosa un brillo cian (espada, cristal) | `fix_pink` en la fila idle de la configuración: devuelve el rosa a cian dentro de un recuadro |
+| Manchas sueltas, copias fantasma | El montaje quita las manchas oscuras sueltas; las copias fantasma exigen repetir |
+
+Repetir una toma cuesta 1-3 generaciones: es mejor que arreglar a mano. Guarda en la configuración la toma elegida
+(`animations`), su prompt (`prompts`) y por qué (`note`).
+
+## 4. Montar e instalar la hoja
+
+En `heroes/<id>.json`, `sheet` dice para cada fila de qué toma salen los frames (`from`) y cuáles (`frames`):
+
+- idle: 24 frames (el 0 es la base).
+- attack 9, guard 8, hurt 6 y cast 11 frames de la toma: el montaje añade la base al final (10, 9, 7 y 12).
+- death: 17 frames, el último repetido para que quede quieto.
+- El golpe del ataque debe caer en el índice 4 (`strike_frame`) y el estallido de la habilidad en el 6 (`cast_frame`).
+
+```bash
+python Tools/PixelLab/pixellab_hero.py fetch <id>          # descarga las tomas que falten
+python Tools/PixelLab/pixellab_hero.py build <id>          # monta e instala
+python Tools/PixelLab/pixellab_hero.py build <id> --check  # comprueba que lo instalado coincide (exit 1 si no)
+```
+
+`build` escribe `Assets/Resources/Game/Heroes/<id>_new_96.png`, `<id>_new_192.png` (×2 vecino más cercano) y
+`<id>_new_halo_96.png`, y reescribe `<id>.json` a partir de `originals/<id>.json`:
+
+- **Filas y tiempos** idénticos al original: 24/10/9/7/12/17 frames a 83/84 ms.
+- **Acciones**: ataque, guardia, daño y habilidad terminan en la base píxel a píxel.
+- **Destello**: daño y muerte empiezan con el destello blanco que usan todos los héroes.
+- **Limpieza**: quita las piezas sueltas oscuras (en reposo, daño y muerte, todo lo que no esté pegado a la figura).
+- **Halo**: la luz difuminada de los píxeles cian, blancos, cálidos y violetas, sin contar los destellos.
+- **Sombra**: contacto con el suelo por frame (`ground`), medido igual que `Tools/VfxLab/export_hero_art.py`.
+- **Eventos**: `strike_point` en el borde derecho del golpe y `cast_point` en lo más alto del frame de la habilidad.
+
+Luego mira `previews/<id>_sheet.png` y `preview.html?hero=<id>`, y prueba en Unity (los PNG nuevos se importan solos
+con `Assets/Editor/PixelArtImporter.cs`).
+
+**Volver al original:** `git checkout Assets/Resources/Game/Heroes/<id>.json`. Las hojas originales nunca se tocan.
+Mientras estén puestas las nuevas, los tests del arte de los héroes (`WarriorHeroArtTests` y similares) comprueban las
+hojas originales y pueden fallar; solo se corren cuando el usuario lo pide.
+
+## 5. Enemigos (30-11-2026)
+
+Los 66 enemigos (normales, esbirros, élites y jefes) se rehicieron con PixelLab a petición del usuario («actualiza a los
+enemigos todos sus sprites con pixel lab ai»). Herramienta: `Tools/PixelLab/pixellab_enemy.py`; configuración por
+enemigo en `Tools/PixelLab/enemies/<id>.json` (diseño, objeto, tomas con su prompt exacto, qué toma va en cada fila y por
+qué se repitió alguna, en `note`).
+
+| Ruta | Qué es |
+|---|---|
+| `enemy_originals/<id>_sheet.json` | Copia del json original (filas, frames, tiempos, eventos, `moves`). **No se edita** |
+| `enemy_designs/<id>.png` | Lo que devolvió PixelLab al redibujar la pose base (lienzo cuadrado) |
+| `enemy_bases/<id>.png` | La pose base redibujada, en la celda original y en el mismo sitio |
+| `enemy_frames/<id>/<toma>/NN.png` | Frames descargados de cada toma |
+| `previews/enemies/<id>_sheet.png` | La hoja montada sobre el azul de la mazmorra con su halo |
+
+**Diseño: mismo enemigo, redibujado.** No se inventaron diseños nuevos: el frame 0 del reposo de la hoja original se
+redibuja con `POST /v2/edit-images-v2` (`edit_with_text`, 10 generaciones, una imagen por llamada) pidiendo la misma
+pose, silueta, tamaño, colores y orientación (mira a la izquierda, hacia los héroes). La caja de la figura no cambia, así
+que el ancla, la sombra, los puntos de partículas de `EnemyFxStyle` y los eventos siguen valiendo. Con varias imágenes
+en una llamada el resultado sale peor (más plano); con un lienzo cuadrado mucho más ancho que la figura a veces dibuja
+una segunda copia en el hueco: `place_design` se queda solo con lo que toca la figura original.
+
+**Animaciones.** `import_object` con la base y una toma por fila, en el lienzo de la celda original (hasta 240×128):
+reposo con `pixminimax` de 24 frames y frame final = base; acciones `v3` con frame final = base; daño `v3` de 6;
+muerte `v3` de 16; filas terminales (`explode` de la Seta, `split` del Cieno Mayor) sin frame final; aparición (`spawn`)
+= una toma de «se hunde en el suelo» montada al revés. Las descripciones salen de las de las páginas HTML de cada
+enemigo, en inglés, con las reglas de §2 y además:
+
+- «No effects are drawn in the empty air around it…»: el juego ya pone sus partículas; sin esto `v3` dibuja orbes,
+  medialunas y nubes enormes. Lo que queda suelto lejos de la figura lo borra el montaje.
+- Daño: «it recoils… Only the creature moves and nothing else is drawn: no slash, spark, star…». Con «takes a hit»
+  dibuja una estrella o un tajo blanco encima.
+- Muerte: «It collapses during the first half of the animation and then lies still» (si no, a veces no cae hasta el
+  último frame).
+- Reposo: nada de «glow» en el prompt (con él el cuerpo se pone blanco cada pocos frames).
+
+**Montaje** (`build`): filas y tiempos del original; las acciones terminan en la base; daño y muerte empiezan con el
+destello blanco; la muerte y las filas terminales se disuelven con un tramado ordenado y acaban en un frame vacío, como
+los originales; un golpe único se recoloca para que el frame que más se acerca al héroe caiga en el índice del evento;
+los frames en que PixelLab ilumina todo el cuerpo se cambian por el más cercano que no lo está; en daño y muerte se
+borra lo blanco que queda fuera de la silueta. `review <id>` monta una hoja de contacto en `Tools/PixelLab/review/` (no
+se sube) y avisa de brillo raro, efectos blancos grandes y muertes que no caen.
+
+```bash
+python Tools/PixelLab/pixellab_enemy.py design  <ids>          # redibuja la pose base (10 generaciones cada una)
+python Tools/PixelLab/pixellab_enemy.py animate <ids>          # importa y lanza las tomas que no tienen id
+python Tools/PixelLab/pixellab_enemy.py fetch   <ids>          # descarga lo que falte
+python Tools/PixelLab/pixellab_enemy.py review  <ids>          # hoja de contacto y avisos
+python Tools/PixelLab/pixellab_enemy.py build   all            # instala Enemies/<id>_new_sheet|_new_halo y el json
+python Tools/PixelLab/pixellab_enemy.py build   all --check    # lo instalado coincide con la configuración
+```
+
+`build` escribe `Assets/Resources/Game/Enemies/<id>_new_sheet.png` y `<id>_new_halo.png` y reescribe `<id>_sheet.json`
+desde la copia original (`sheet`, `halo.sheet`, `top_native`, `idle_bbox_native`, `generator` y `original`). Volver al
+original: `git checkout Assets/Resources/Game/Enemies/<id>_sheet.json` (las hojas originales no se tocan). Mientras estén
+puestas las nuevas, `HtmlEnemyArtTests` y `WraithArtTests` (que piden el generador HTML) pueden fallar; solo se corren
+cuando el usuario lo pide.
+
+Si el redibujo deja la figura más alta o más baja que la original, `shift: [dx, dy]` en la configuración mueve la base y
+todos los frames al montar (la Larva subió 15 px en el redibujo; varios grandes bajaban 2-3 px por debajo de la línea de
+la sombra).
+
+Coste real (30-11-2026): 2332 generaciones para los 66, con unas 20 tomas repetidas.
+
+## 6. Historial (30-11-2026)
+
+- Primera prueba: animar al guerrero original con PixelLab manteniendo el diseño → «muy parecido, no igual». El usuario
+  pidió un diseño nuevo porque el anterior tenía el brazo sobresalido y no se le veía la cara.
+- Guerrera nueva con borde cian añadido por código → «luz rara azul»: se quitó y se volvió a animar.
+- Reposo de 8 poses ×3 con filtro de estabilización → «a cámara lenta, solo se mueven las piernas»: ahora 24 frames sin
+  filtro.
+- Pícara a 76 px y Guerrera delgada → «el tamaño ya no es el mismo»: se redibujaron a la masa de los originales con
+  `/v2/resize` y se reanimaron.
+- Mago: el primer reposo con frame final se deslizaba 4 px y se hundía 2 px; el bueno es el que se hizo sin frame final.

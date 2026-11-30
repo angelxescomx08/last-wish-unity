@@ -7,9 +7,9 @@
   96
  ],
  "scale": 2,
- "sheet": "illusion_sheet.png",
+ "sheet": "illusion_new_sheet.png",
  "halo": {
-  "sheet": "illusion_halo.png",
+  "sheet": "illusion_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -152,9 +152,14 @@
  "idle_bbox_native": [
   68,
   21,
-  99,
+  100,
   96
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/illusion.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/illusion.json)",
+ "original": {
+  "sheet": "illusion_sheet.png",
+  "halo": "illusion_halo.png",
+  "generator": "Tools/VfxLab/enemies/illusion.html"
+ }
 }

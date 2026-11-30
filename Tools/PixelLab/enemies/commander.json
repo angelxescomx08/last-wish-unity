@@ -1,0 +1,112 @@
+{
+  "enemy": "commander",
+  "name": "Comandante de la Ciudadela",
+  "subject": "the armored frost commander with a blue shield, a rapier, a cape and a pennant on its back",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 112,
+    "offset": [
+      54,
+      9
+    ],
+    "batch": [
+      "commander"
+    ],
+    "job": "6898e557-13e3-4fd3-979e-fbae27743678",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "53d9ba69-03f3-42bb-8be1-663de8be88a2",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The armored frost commander with a blue shield, a rapier, a cape and a pennant on its back stands on guard behind the blue shield with the rapier pointing to the left, the cape and the pennant on its back wave and the gem on the shield pulses. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "ba8628d2-3002-4d63-816c-27e889b504d3",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The armored frost commander with a blue shield, a rapier, a cape and a pennant on its back draws the rapier back past the shoulder and lunges deep to the left, stabbing with the cape flying, holds, recovers and returns to guard, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the gem on the shield may glow. It stays in profile facing left, never facing the viewer. There is only one rapier. Feet stay on the same ground line, no camera movement.",
+      "id": "72911246-f80c-4b5b-ab29-c94a596ec08d",
+      "stored": 11
+    },
+    "lance": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The armored frost commander with a blue shield, a rapier, a cape and a pennant on its back draws the rapier back while a lance of ice grows along the blade, charges and stabs deep to the left with it, the ice breaks off the blade and it returns to guard, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the gem on the shield may glow. It stays in profile facing left, never facing the viewer. There is only one rapier. Feet stay on the same ground line, no camera movement.",
+      "id": "bba036df-a015-43b6-b2bf-bd9bbdaad5be",
+      "stored": 13
+    },
+    "call": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The armored frost commander with a blue shield, a rapier, a cape and a pennant on its back raises the rapier above its plume and holds it while shouting an order and the shield gem glows, then lowers the point to the left and returns to guard, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the gem on the shield may glow. It stays in profile facing left, never facing the viewer. There is only one rapier. Feet stay on the same ground line, no camera movement.",
+      "id": "542473d2-edc0-4cb2-8fa0-1ba09ee2b032",
+      "stored": 13
+    },
+    "bugle": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The armored frost commander with a blue shield, a rapier, a cape and a pennant on its back sheathes the rapier, raises a brass bugle to its visor and blows a long call with the pennant flapping, then draws the rapier again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the gem on the shield may glow. It stays in profile facing left, never facing the viewer. There is only one rapier. Feet stay on the same ground line, no camera movement.",
+      "id": "66c2e34a-a42c-4086-83af-705b0281e82f",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The armored frost commander with a blue shield, a rapier, a cape and a pennant on its back brings the shield in front and braces behind it with the rapier over the rim while a guard of pale blue light settles over the shield, then lowers it, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the gem on the shield may glow. It stays in profile facing left, never facing the viewer. There is only one rapier. Feet stay on the same ground line, no camera movement.",
+      "id": "e5ff9f3f-f1f9-425a-a008-946e8bb6466a",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the armored frost commander with a blue shield, a rapier, a cape and a pennant on its back recoils: it leans and slides back a little to the RIGHT, the cape and the plume swinging forward; it does not attack. Then it steadies back into the starting pose. There is only one rapier. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "ff4d81aa-46e9-4f00-bbd4-708f19af2f43",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the armored frost commander with a blue shield, a rapier, a cape and a pennant on its back is defeated: it staggers and plants the rapier point down to hold itself up, its knees give way and it kneels leaning on it while the shield slides down its arm. It collapses during the first half of the animation and then lies still in that final pose. There is only one rapier. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "a827fd0c-9b78-4ebd-be80-30595ff13ed9",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "lance": {
+      "from": "lance"
+    },
+    "call": {
+      "from": "call"
+    },
+    "bugle": {
+      "from": "bugle"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

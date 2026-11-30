@@ -1,0 +1,98 @@
+{
+  "enemy": "frostwisp",
+  "name": "Ánima Helada",
+  "subject": "the ice spirit with a misty tail, a cold glowing core in its chest, a crown of ice and long fingers",
+  "floats": true,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 72,
+    "offset": [
+      42,
+      15
+    ],
+    "batch": [
+      "frostwisp"
+    ],
+    "job": "111ad24b-f2b2-4837-9267-8a131b28b7ce",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "0299826c-28c8-44cf-a6cb-ebc4f3df2daf",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The ice spirit with a misty tail, a cold glowing core in its chest, a crown of ice and long fingers floats up and down, the misty tail waves, the cold core pulses in its chest and the eyes shine under its ice crown. The breathing is visible: the body rises and falls about two pixels. It bobs gently up and down about two pixels at the same spot, no zoom, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "2f8e2a2d-bfae-44ee-acdb-5c9039f51069",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The ice spirit with a misty tail, a cold glowing core in its chest, a crown of ice and long fingers pulls back gathering cold, then lunges to the left and touches with its long fingers while frost sparks from the tips, and floats back, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the cold core in its chest and its eyes may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "2bbb4c2a-9e08-4d66-976c-0c142d7509d7",
+      "stored": 11
+    },
+    "icicles": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The ice spirit with a misty tail, a cold glowing core in its chest, a crown of ice and long fingers raises both hands and icicles grow in the air above them, throws the front hand to the left launching the first icicles and then the back hand, and lowers its hands, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the cold core in its chest and its eyes may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "8811686a-4be4-43ea-825b-2239bf9bb844",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The ice spirit with a misty tail, a cold glowing core in its chest, a crown of ice and long fingers hugs its body and curls its tail under while a veil of icy mist wraps it and the crown opens, then unfolds again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the cold core in its chest and its eyes may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "dad4cdb6-9dc6-45f0-97d6-86323ab8f565",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the ice spirit with a misty tail, a cold glowing core in its chest, a crown of ice and long fingers takes a hit from the left and flinches: it is pushed backward to the RIGHT, the tail flung forward and the crown squashed; it does not attack. Then it steadies back into the starting pose. Same colors and dark outline in every frame; no glow, no flash, no slash or impact effect. It hovers at the same height, no camera movement.",
+      "id": "e6c35da9-dc42-4aa7-ac9f-343ea80fab05",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the ice spirit with a misty tail, a cold glowing core in its chest, a crown of ice and long fingers is defeated: its crown cracks, the core goes dark, it shrinks into itself and sinks down to the ground in a small heap of frost. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "c00efe82-abe0-4200-bea1-270a58a61c43",
+      "stored": 17
+    },
+    "hurt_v2": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the ice spirit with a misty tail, a cold glowing core in its chest, a crown of ice and long fingers recoils: it leans and slides back a little to the RIGHT, the tail flung forward and the crown squashed; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. It hovers at the same height, no camera movement.",
+      "id": "07f8b347-51d2-4492-ad9a-3fbed1b15a74",
+      "stored": 7
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "icicles": {
+      "from": "icicles"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt_v2",
+      "note": "the first hurt (old prompt) drew impact effects; this prompt says only the creature moves"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

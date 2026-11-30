@@ -1,0 +1,199 @@
+{
+ "cell_w": 208,
+ "cell_h": 124,
+ "columns": 24,
+ "anchor": [
+  126,
+  120
+ ],
+ "scale": 2,
+ "sheet": "knight_sheet.png",
+ "halo": {
+  "sheet": "knight_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "double": {
+   "row": 2,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "command": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 4,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 5,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 6,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    4
+   ]
+  },
+  "double": {
+   "strikes": [
+    3,
+    6
+   ]
+  },
+  "command": {
+   "strikes": [
+    4
+   ],
+   "blades": true
+  }
+ },
+ "moves": {
+  "execute": "attack",
+  "double": "double",
+  "blade_dance": "command",
+  "summon": "cast",
+  "fury": "cast"
+ },
+ "boss": true,
+ "blade": {
+  "sheet": "knight_blade.png",
+  "size": 52,
+  "rotations": 16
+ },
+ "top_native": 26,
+ "idle_bbox_native": [
+  88,
+  26,
+  147,
+  121
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/VfxLab/enemies/knight.html"
+}

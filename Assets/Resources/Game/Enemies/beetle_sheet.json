@@ -7,9 +7,9 @@
   104
  ],
  "scale": 2,
- "sheet": "beetle_sheet.png",
+ "sheet": "beetle_new_sheet.png",
  "halo": {
-  "sheet": "beetle_halo.png",
+  "sheet": "beetle_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -164,5 +164,10 @@
   105
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/beetle.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/beetle.json)",
+ "original": {
+  "sheet": "beetle_sheet.png",
+  "halo": "beetle_halo.png",
+  "generator": "Tools/VfxLab/enemies/beetle.html"
+ }
 }

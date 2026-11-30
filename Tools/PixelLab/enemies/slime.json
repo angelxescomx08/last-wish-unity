@@ -1,0 +1,90 @@
+{
+  "enemy": "slime",
+  "name": "Babosa Ácida",
+  "subject": "the acid green slime blob that swallowed a rusty helmet, with acid eyes in the visor slit and a glowing core",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 88,
+    "offset": [
+      38,
+      10
+    ],
+    "batch": [
+      "slime"
+    ],
+    "job": "e7a82cd5-cadc-43bb-90de-c7cdcd98d033",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The acid green slime blob that swallowed a rusty helmet, with acid eyes in the visor slit and a glowing core the gel breathes, stretching and squashing, the top follows late and the helmet later, bubbles rise and pop on the skin, acid oozes from the visor and the core pulses. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "dc1a50de-5d2c-4fd0-b7e9-c5f07cf8ca64",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The acid green slime blob that swallowed a rusty helmet, with acid eyes in the visor slit and a glowing core squashes and pulls back, leaps stretched and topples over to the left like a wave with the helmet on the crest, splats onto the ground splashing acid, bounces back and settles, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its acid eyes and its green core may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "69637292-ee18-42fe-b11b-1da7821db77c",
+      "stored": 11
+    },
+    "spit": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The acid green slime blob that swallowed a rusty helmet, with acid eyes in the visor slit and a glowing core breathes in and grows, the helmet tilts back and the acid core rises up its throat, then it whips forward and spits an acid glob out of the visor slit that flies away to the left, then pulls back dripping, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its acid eyes and its green core may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "2c32c77c-538a-42c5-8831-31dd6590eaea",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The acid green slime blob that swallowed a rusty helmet, with acid eyes in the visor slit and a glowing core boils: its outline trembles, the helmet rattles and bubbles burst all over the skin, then it breathes out acid vapor to the left and the skin hardens into a crust of foam, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its acid eyes and its green core may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "e04e46a9-ba04-4d51-93c5-bae823c57908",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the acid green slime blob that swallowed a rusty helmet, with acid eyes in the visor slit and a glowing core recoils: it leans and slides back a little to the RIGHT, its front caved in and the helmet jumping back; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "b29a4b21-d7e8-45ec-be93-c2d65a67fcb5",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the acid green slime blob that swallowed a rusty helmet, with acid eyes in the visor slit and a glowing core is defeated: the core flares and bursts, the gel loses tension and melts into a flat puddle while the helmet slides, tips over and sinks into it. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "0b00fb4b-1cf3-4b37-b8ec-29d8cefb0754",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "spit": {
+      "from": "spit"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  },
+  "object_id": "cca96127-0293-42aa-9589-c2a43ae9c1d7"
+}

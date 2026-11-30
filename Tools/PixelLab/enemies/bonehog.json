@@ -1,0 +1,98 @@
+{
+  "enemy": "bonehog",
+  "name": "Erizo de Hueso",
+  "subject": "the hedgehog with bone quills",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 64,
+    "offset": [
+      53,
+      45
+    ],
+    "batch": [
+      "bonehog"
+    ],
+    "job": "9be7019d-1227-4bb1-b0aa-56d4bc7dd21b",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "47bfc9dd-7006-4629-bc46-b37bb4668297",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The hedgehog with bone quills sniffs with its snout and breathes while a ripple runs through its bone quills, which bristle a little and settle. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "076a1eaa-6cce-4c5d-99ae-25c5f281d489",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hedgehog with bone quills curls up into a ball with a hop, rolls to the left with the quills spinning, bounces back and uncurls, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eye may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "90f66062-6959-4c70-adc1-3f776b265a26",
+      "stored": 11
+    },
+    "quills": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hedgehog with bone quills plants its feet, bristles all its quills, trembles and fires bone quills to the left in three volleys, then new quills poke out and it settles, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eye may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "08932a9e-7c4a-4f29-b6ca-acfa21db781d",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hedgehog with bone quills hunches and its quills shoot up long and tremble, with glints at the tips, then they lower again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eye may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "76254ef8-ff04-4c33-902b-8a1fa9672e3d",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the hedgehog with bone quills takes a hit from the left and flinches: it is pushed backward to the RIGHT, half curling up with the quills on end; it does not attack. Then it steadies back into the starting pose. Same colors and dark outline in every frame; no glow, no flash, no slash or impact effect. Feet stay on the same ground line, no camera movement.",
+      "id": "3fc253c0-570f-43fc-a215-86076eb4a34a",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the hedgehog with bone quills is defeated: it is tossed up, falls and curls up completely, its quills flatten and it lies still. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "21da2814-1d4b-4ab3-9c63-e5c46f03ba49",
+      "stored": 17
+    },
+    "hurt_v2": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the hedgehog with bone quills recoils: it leans and slides back a little to the RIGHT, half curling up with the quills on end; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "e9cc8f6e-d558-4494-9310-b6b03c064240",
+      "stored": 7
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "quills": {
+      "from": "quills"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt_v2",
+      "note": "the first hurt (old prompt) drew impact effects; this prompt says only the creature moves"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

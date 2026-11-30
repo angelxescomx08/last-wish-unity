@@ -1,0 +1,112 @@
+{
+  "enemy": "necromancer",
+  "name": "Nigromante",
+  "subject": "the hunched necromancer in rags with a skull staff, a bony claw and green fire in his eye sockets",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 112,
+    "offset": [
+      92,
+      12
+    ],
+    "batch": [
+      "necromancer"
+    ],
+    "job": "0482b52d-5862-423a-b579-b2b49074a579",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "9a702e4e-3de9-430d-bd9a-29818dff5509",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The hunched necromancer in rags with a skull staff, a bony claw and green fire in his eye sockets hunches beside his staff with the bony hand held forward, the rags sway and the green fire in his eye sockets flickers. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "fbd4c449-a7bb-47d1-ab82-89c5b29c3363",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched necromancer in rags with a skull staff, a bony claw and green fire in his eye sockets stretches his bony claw to the left and grabs while green fire climbs up his fingers, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green fire in his eye sockets and the souls may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "f04c8264-4a46-428d-83a6-111b1c24956c",
+      "stored": 11
+    },
+    "harvest": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched necromancer in rags with a skull staff, a bony claw and green fire in his eye sockets raises the staff high and stretches his claw to the left while green souls fly from the left into the skull of his staff, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green fire in his eye sockets and the souls may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "9cf30262-c21b-47ed-a837-cc8f26aefe33",
+      "stored": 13
+    },
+    "raise": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched necromancer in rags with a skull staff, a bony claw and green fire in his eye sockets raises his palm with soul fire burning, lifts the staff and slams it down, bony hands rise from the ground in front of him, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green fire in his eye sockets and the souls may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "c5528191-b032-4ad8-a689-99cb79891f21",
+      "stored": 13
+    },
+    "dance": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched necromancer in rags with a skull staff, a bony claw and green fire in his eye sockets sways from side to side with the claw raised, fingers twitching and the staff swinging, while green fire runs along the floor around him, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green fire in his eye sockets and the souls may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "e0c940d2-9226-4ea7-9c74-394eabdf36ae",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched necromancer in rags with a skull staff, a bony claw and green fire in his eye sockets raises the staff and slams it down and a wall of bones bursts out of the ground in front of him, holds and sinks again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green fire in his eye sockets and the souls may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "29db3579-4876-4c3d-b633-8a207aba0b24",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the hunched necromancer in rags with a skull staff, a bony claw and green fire in his eye sockets recoils: it leans and slides back a little to the RIGHT, the staff tilting; it does not attack. Then it steadies back into the starting pose. There is only one staff. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "bb44fa62-9d03-461b-8a4d-9c2462657fa9",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the hunched necromancer in rags with a skull staff, a bony claw and green fire in his eye sockets is defeated: he shrieks staggering, the green fire goes out, the staff falls and he sinks down into his robes. It collapses during the first half of the animation and then lies still in that final pose. There is only one staff. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "836d2ceb-d70b-4dda-97be-2a1cfa4bf400",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "harvest": {
+      "from": "harvest"
+    },
+    "raise": {
+      "from": "raise"
+    },
+    "dance": {
+      "from": "dance"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

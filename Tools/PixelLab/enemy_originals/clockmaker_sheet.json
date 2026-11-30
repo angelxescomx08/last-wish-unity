@@ -1,0 +1,224 @@
+{
+ "cell_w": 224,
+ "cell_h": 128,
+ "columns": 24,
+ "anchor": [
+  146,
+  124
+ ],
+ "scale": 2,
+ "sheet": "clockmaker_sheet.png",
+ "halo": {
+  "sheet": "clockmaker_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "chime": {
+   "row": 2,
+   "frames": 14,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  },
+  "stop": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "build": {
+   "row": 4,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 5,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    4,
+    7
+   ]
+  },
+  "chime": {
+   "strikes": [
+    3,
+    5,
+    7,
+    9,
+    11
+   ]
+  },
+  "build": {
+   "strikes": [
+    7
+   ]
+  }
+ },
+ "moves": {
+  "clock_hands": "attack",
+  "chime": "chime",
+  "stop_time": "stop",
+  "build_automata": "build",
+  "zero_hour": "build",
+  "oil_gears": "cast",
+  "vengeance": "cast"
+ },
+ "boss": true,
+ "top_native": 25,
+ "idle_bbox_native": [
+  114,
+  25,
+  172,
+  125
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/VfxLab/enemies/clockmaker.html"
+}

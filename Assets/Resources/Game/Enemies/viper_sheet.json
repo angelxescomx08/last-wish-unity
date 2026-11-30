@@ -7,9 +7,9 @@
   96
  ],
  "scale": 2,
- "sheet": "viper_sheet.png",
+ "sheet": "viper_new_sheet.png",
  "halo": {
-  "sheet": "viper_halo.png",
+  "sheet": "viper_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -156,5 +156,10 @@
   97
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/viper.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/viper.json)",
+ "original": {
+  "sheet": "viper_sheet.png",
+  "halo": "viper_halo.png",
+  "generator": "Tools/VfxLab/enemies/viper.html"
+ }
 }

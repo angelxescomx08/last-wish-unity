@@ -7,9 +7,9 @@
   100
  ],
  "scale": 2,
- "sheet": "tinkerer_sheet.png",
+ "sheet": "tinkerer_new_sheet.png",
  "halo": {
-  "sheet": "tinkerer_halo.png",
+  "sheet": "tinkerer_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -187,5 +187,10 @@
   101
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/tinkerer.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/tinkerer.json)",
+ "original": {
+  "sheet": "tinkerer_sheet.png",
+  "halo": "tinkerer_halo.png",
+  "generator": "Tools/VfxLab/enemies/tinkerer.html"
+ }
 }

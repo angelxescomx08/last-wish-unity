@@ -1,0 +1,174 @@
+{
+ "cell_w": 160,
+ "cell_h": 108,
+ "columns": 24,
+ "anchor": [
+  98,
+  104
+ ],
+ "scale": 2,
+ "sheet": "ooze_sheet.png",
+ "halo": {
+  "sheet": "ooze_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 2,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "split": {
+   "row": 3,
+   "frames": 14,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 4,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 5,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    4
+   ]
+  },
+  "split": {
+   "strikes": [
+    7
+   ]
+  }
+ },
+ "moves": {
+  "engulf": "attack",
+  "sticky": "attack",
+  "gel": "cast",
+  "split": "split",
+  "vengeance": "cast"
+ },
+ "terminal": [
+  "split"
+ ],
+ "top_native": 76,
+ "idle_bbox_native": [
+  68,
+  76,
+  128,
+  105
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/VfxLab/enemies/ooze.html"
+}

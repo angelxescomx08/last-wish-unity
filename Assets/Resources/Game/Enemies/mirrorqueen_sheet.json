@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "mirrorqueen_sheet.png",
+ "sheet": "mirrorqueen_new_sheet.png",
  "halo": {
-  "sheet": "mirrorqueen_halo.png",
+  "sheet": "mirrorqueen_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -212,5 +212,10 @@
   120
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/mirrorqueen.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/mirrorqueen.json)",
+ "original": {
+  "sheet": "mirrorqueen_sheet.png",
+  "halo": "mirrorqueen_halo.png",
+  "generator": "Tools/VfxLab/enemies/mirrorqueen.html"
+ }
 }

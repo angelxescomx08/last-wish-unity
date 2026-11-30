@@ -7,9 +7,9 @@
   112
  ],
  "scale": 2,
- "sheet": "troll_sheet.png",
+ "sheet": "troll_new_sheet.png",
  "halo": {
-  "sheet": "troll_halo.png",
+  "sheet": "troll_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -165,5 +165,10 @@
   113
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/troll.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/troll.json)",
+ "original": {
+  "sheet": "troll_sheet.png",
+  "halo": "troll_halo.png",
+  "generator": "Tools/VfxLab/enemies/troll.html"
+ }
 }

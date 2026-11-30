@@ -1,0 +1,38 @@
+{
+  "hero": "mage",
+  "name": "El Mago",
+  "object_id": "819a271d-201d-4293-8675-e898fecb0b4e",
+  "files_url": "https://backblaze.pixellab.ai/file/pixellab-characters/objects/b91e6401-0008-43b7-81ab-718c7b44dc17",
+  "design": {
+    "tool": "create_image_pro_from_style (style images: the new Guerrera and Pícara bases, 96x96 -> 4 candidates, 10 generations)",
+    "seed": 5,
+    "chosen": "candidate 2 of 4",
+    "prompt": "Full body side view of a young male wizard standing ready, facing right. A tall pointed purple wizard hat with a wide brim and a gold band, his face clearly visible under the brim (pale skin, short dark hair, focused eyes). A long dark navy and purple robe with gold trim and a purple sash, a short cape. He holds a tall wooden staff upright in his front hand, topped with a glowing cyan crystal in a gold claw. Calm, compact silhouette, arms close to the body. Same size, proportions and pixel art style as the two heroes in the style images.",
+    "style_description": "Dark fantasy pixel art hero sprite, dark near-black outline, navy shading, medium detail, side view",
+    "then": "place in the 96 px cell, feet centre on the original mage's (41.5). Not resized: 2173 px of figure against the original's 1993 (+9 %), 74 px tall against 85 (the original's hat is taller)."
+  },
+  "animations": {
+    "idle_v2": ["fdb2a0be-0b95-4c0b-90bd-af3c90995258", 25],
+    "attack": ["381c1b94-5883-47d1-a609-7bb9ecaaccd5", 11],
+    "guard": ["bda8a67f-e8ce-420c-a629-da01acf0a783", 9],
+    "hurt": ["425df51f-42ab-4ce7-946a-57fdefc3278e", 7],
+    "cast": ["62f882e3-064f-44f6-a181-a4aaa86706bb", 13],
+    "death": ["db14c1a2-1786-461d-8f22-da5730355042", 17]
+  },
+  "prompts": {
+    "idle_v2": {"mode": "pixminimax", "frame_count": 24, "description": "Idle loop at normal speed. The young wizard stays exactly the same size and in exactly the same place in the frame: feet locked on the ground at the same spot, no zoom, no crouching, no sliding, no leaning. He breathes visibly: chest and shoulders rise and fall about two pixels and the tip of his pointed hat bobs a little; the purple cape and the robe hem sway softly; the staff stays upright in his hand and the cyan crystal keeps glowing cyan. One calm breathing cycle that ends exactly in the starting pose.", "note": "the takes with end_frame = base slid 4 px and sank 2 px below the ground line; this one without end_frame kept size and place"},
+    "attack": {"mode": "v3", "frame_count": 10, "description": "Side view, facing right. The young wizard casts a magic bolt: he draws the staff back, then thrusts it forward toward the right; the cyan crystal flares and shoots a bright cyan magic bolt with a short sparkling trail that flies off to the right out of the frame, then he steps back into his starting stance. The light stays on the crystal and the bolt: his hat, robe, cape and face keep exactly the same colors in every frame, never white, pale or blue-lit. Only one staff. Feet stay on the same ground line, no camera movement."},
+    "guard": {"mode": "v3", "frame_count": 8, "description": "Facing right, the young wizard defends: he raises his staff in front of him and a circular cyan magic barrier of dotted runes appears in front of him on his right side, glimmers for a few frames and fades, then he lowers the staff to the starting stance. The barrier stays in the air in front of him: his hat, robe, cape and face keep exactly the same colors in every frame, never white, pale or glowing. Only one staff. Feet stay on the same ground line, no camera movement."},
+    "hurt": {"mode": "v3", "frame_count": 6, "description": "Facing right, the young wizard takes a hit to the chest from the right and flinches: he is knocked backward to the LEFT, torso and head snapping back away from the right, the pointed hat tilting back, the cape whipping, the staff swaying; he does not attack. Then he steadies and leans forward again into the starting stance. Same colors, robe and dark outline in every frame; no glow, no flash. Feet stay on the same ground line, no camera movement."},
+    "cast": {"mode": "v3", "frame_count": 12, "description": "Facing right, the young wizard channels a spell: he raises his staff high above his head, the cyan crystal on top flares into a bright cyan star burst with small sparkles rising around it, a thin cyan magic circle glows briefly at his feet, then the light fades and he lowers the staff back to the starting stance. The light stays on the crystal and the magic circle: his hat, robe, cape and face keep exactly the same colors in every frame, never white or pale. Only one staff. Feet stay on the same ground line, no camera movement."},
+    "death": {"mode": "v3", "frame_count": 16, "description": "Facing right, the young wizard is defeated: he staggers, his head drops, the crystal on his staff dims, and he slowly sinks down onto one knee, leaning on the staff planted upright beside him, the pointed hat drooping forward over his bowed head and the cape draped over him, and holds still in that final pose. Only one staff. Same colors, robe and dark outline in every frame; no flash. He stays on the same ground line, no camera movement."}
+  },
+  "sheet": {
+    "idle": {"from": "idle_v2", "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]},
+    "attack": {"from": "attack", "frames": [0, 1, 2, 3, 5, 6, 7, 8, 9], "note": "the bolt leaving the staff on index 4 = strike_frame"},
+    "guard": {"from": "guard", "frames": [0, 1, 2, 2, 3, 4, 5, 6], "note": "barrier held one frame longer; frames 7-8 never came back to the stance"},
+    "hurt": {"from": "hurt", "frames": [1, 2, 4, 5, 5, 6], "note": "frame 3 lit his whole body blue"},
+    "cast": {"from": "cast", "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11], "note": "the crystal burst on index 6 = cast_frame"},
+    "death": {"from": "death", "frames": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 16]}
+  }
+}

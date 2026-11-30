@@ -1,0 +1,90 @@
+{
+  "enemy": "shade",
+  "name": "Sombra Rencorosa",
+  "subject": "the hunched shadow ghost with claws, rags and pink glowing veins",
+  "floats": true,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 64,
+    "offset": [
+      57,
+      29
+    ],
+    "batch": [
+      "shade"
+    ],
+    "job": "6829f312-8a89-4e6a-99de-e82d289f52ee",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "d6a3ed0f-a7b0-4baa-bb76-16f555bf2812",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The hunched shadow ghost with claws, rags and pink glowing veins floats hunched, bobbing up and down, the rags wave, the claws close and open and the grudge pulses pink in its chest. The breathing is visible: the body rises and falls about two pixels. It bobs gently up and down about two pixels at the same spot, no zoom, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "7567fbd7-94b5-4e99-959a-6722c3bd7610",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched shadow ghost with claws, rags and pink glowing veins rises with the claws curled, lunges to the left and rakes them down, following through, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the pink grudge in its chest and its veins may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "7a1730b2-2bc0-4c62-a586-7003c0a98a79",
+      "stored": 11
+    },
+    "rend": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched shadow ghost with claws, rags and pink glowing veins rakes its front claws down to the left, then the other arm swings round and rakes too, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the pink grudge in its chest and its veins may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "62f30ead-bdb5-4181-8bb1-2e12089f852b",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched shadow ghost with claws, rags and pink glowing veins curls over its chest while the grudge swells and beats harder, then rises with its arms spread and the pink veins lit, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the pink grudge in its chest and its veins may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "82310bcb-9746-47f5-b0f4-cb3347104980",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the hunched shadow ghost with claws, rags and pink glowing veins recoils: it leans and slides back a little to the RIGHT, the head thrown back; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. It hovers at the same height, no camera movement.",
+      "id": "28c25d96-03a2-49b7-96cd-2342cd0f7831",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the hunched shadow ghost with claws, rags and pink glowing veins is defeated: it shrieks with the head thrown back, the grudge goes out and it sinks curled up to the ground. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "ce864492-fb63-4558-8601-2d0d06f38eea",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "rend": {
+      "from": "rend"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "enemy": "knight",
+  "name": "Caballero Hueco",
+  "subject": "the hollow knight, an empty suit of armor with embers inside, a plume, a surcoat and a sword",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 104,
+    "offset": [
+      66,
+      21
+    ],
+    "batch": [
+      "knight"
+    ],
+    "job": "63621e81-7b45-476f-a0c3-287667e88074",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "509f1606-2f03-4d4a-9dc7-2f90c5ec2372",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The hollow knight, an empty suit of armor with embers inside, a plume, a surcoat and a sword the empty armor breathes with the sword hanging point down in front, the plume and surcoat sway and the embers inside pulse. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "13247a05-b3ce-4e4f-a9f7-ebe29d6fa629",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hollow knight, an empty suit of armor with embers inside, a plume, a surcoat and a sword raises the sword over the helmet with the point back, holds, swings it down in a sweep to the left with the point following through to the floor in sparks, and returns to guard, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the embers inside the armor may glow. It stays in profile facing left, never facing the viewer. There is only one sword. Feet stay on the same ground line, no camera movement.",
+      "id": "99aa3a66-f98b-400e-b025-b26e97c03422",
+      "stored": 11
+    },
+    "double": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hollow knight, an empty suit of armor with embers inside, a plume, a surcoat and a sword swings the sword back and down, cuts upward to the left, the blade continues over the helmet and comes down again in a second cut, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the embers inside the armor may glow. It stays in profile facing left, never facing the viewer. There is only one sword. Feet stay on the same ground line, no camera movement.",
+      "id": "aef34811-ccc2-4cd1-8c2a-5c16d891b51a",
+      "stored": 11
+    },
+    "command": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hollow knight, an empty suit of armor with embers inside, a plume, a surcoat and a sword salutes with the sword raised before the helmet, the embers flare and the point glows, then points the sword to the left and holds it, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the embers inside the armor may glow. It stays in profile facing left, never facing the viewer. There is only one sword. Feet stay on the same ground line, no camera movement.",
+      "id": "40ad3605-3172-4ccb-aa1b-fbb65de194f0",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hollow knight, an empty suit of armor with embers inside, a plume, a surcoat and a sword drives the sword point into the ground and leans on the hilt while the embers rise in a column and a ring of fire runs along the floor, then pulls the sword out, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the embers inside the armor may glow. It stays in profile facing left, never facing the viewer. There is only one sword. Feet stay on the same ground line, no camera movement.",
+      "id": "4867ae39-d6ba-400b-8089-b7f554346838",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the hollow knight, an empty suit of armor with embers inside, a plume, a surcoat and a sword recoils: it leans and slides back a little to the RIGHT, steel sparks, the helmet thrown back and the plume whipping; it does not attack. Then it steadies back into the starting pose. There is only one sword. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "9ec97f24-fc62-481b-b746-953c7068bb8a",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the hollow knight, an empty suit of armor with embers inside, a plume, a surcoat and a sword is defeated: it staggers, the embers inside go out, it falls to its knees leaning on the planted sword and the helmet sinks onto its chest. It collapses during the first half of the animation and then lies still in that final pose. There is only one sword. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "9887d984-4968-45c2-bf24-9465834611f9",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "double": {
+      "from": "double"
+    },
+    "command": {
+      "from": "command"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

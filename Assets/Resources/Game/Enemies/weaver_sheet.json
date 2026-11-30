@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "weaver_sheet.png",
+ "sheet": "weaver_new_sheet.png",
  "halo": {
-  "sheet": "weaver_halo.png",
+  "sheet": "weaver_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -192,5 +192,10 @@
   120
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/weaver.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/weaver.json)",
+ "original": {
+  "sheet": "weaver_sheet.png",
+  "halo": "weaver_halo.png",
+  "generator": "Tools/VfxLab/enemies/weaver.html"
+ }
 }

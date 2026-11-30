@@ -7,9 +7,9 @@
   93
  ],
  "scale": 2,
- "sheet": "worm_sheet.png",
+ "sheet": "worm_new_sheet.png",
  "halo": {
-  "sheet": "worm_halo.png",
+  "sheet": "worm_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -159,5 +159,10 @@
   94
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/worm.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/worm.json)",
+ "original": {
+  "sheet": "worm_sheet.png",
+  "halo": "worm_halo.png",
+  "generator": "Tools/VfxLab/enemies/worm.html"
+ }
 }

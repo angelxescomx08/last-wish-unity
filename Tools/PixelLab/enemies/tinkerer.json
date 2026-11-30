@@ -1,0 +1,101 @@
+{
+  "enemy": "tinkerer",
+  "name": "Ensamblador",
+  "subject": "the tinkerer with a big wrench, goggles and a backpack with a gear and a little chimney",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 68,
+    "offset": [
+      49,
+      37
+    ],
+    "batch": [
+      "tinkerer"
+    ],
+    "job": "2eafaf6f-eb51-4604-9297-e8a744f98b46",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "e23c469f-8016-493d-b4b3-a28ef2cdcc93",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The tinkerer with a big wrench, goggles and a backpack with a gear and a little chimney holds the wrench up, the gear on its backpack turns, the little chimney puffs smoke and the goggle lenses shine. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "29db9d63-41c6-497d-b6b1-f2904271de9f",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The tinkerer with a big wrench, goggles and a backpack with a gear and a little chimney swings the wrench back over its head and brings it down to the left, holds the blow, shakes off the jolt and lifts it again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the lenses of its goggles may glow. It stays in profile facing left, never facing the viewer. There is only one wrench. Feet stay on the same ground line, no camera movement.",
+      "id": "39dd6c2d-2676-45a5-8e1f-c161d89f93c8",
+      "stored": 11
+    },
+    "spark": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The tinkerer with a big wrench, goggles and a backpack with a gear and a little chimney points the wrench to the left, sparks climb to the wrench jaws while the backpack gear speeds up, then a spark jumps away to the left, and lowers the wrench, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the lenses of its goggles may glow. It stays in profile facing left, never facing the viewer. There is only one wrench. Feet stay on the same ground line, no camera movement.",
+      "id": "57c7eb29-4372-4f5c-ba25-a91327f88e13",
+      "stored": 11
+    },
+    "build": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The tinkerer with a big wrench, goggles and a backpack with a gear and a little chimney kneels and taps a pile of parts on the floor with the wrench three times, the parts click together in a burst of sparks and it stands up, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the lenses of its goggles may glow. It stays in profile facing left, never facing the viewer. There is only one wrench. Feet stay on the same ground line, no camera movement.",
+      "id": "5d83729b-29ed-42d5-b7d6-04310b2f399b",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The tinkerer with a big wrench, goggles and a backpack with a gear and a little chimney swings the wrench over its shoulder and tightens the backpack gear, which speeds up throwing sparks while the chimney smokes, then twirls the wrench and settles, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the lenses of its goggles may glow. It stays in profile facing left, never facing the viewer. There is only one wrench. Feet stay on the same ground line, no camera movement.",
+      "id": "58be1d76-6e69-4bef-a837-064c6c166c90",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the tinkerer with a big wrench, goggles and a backpack with a gear and a little chimney recoils: it leans and slides back a little to the RIGHT, the goggles lit; it does not attack. Then it steadies back into the starting pose. There is only one wrench. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "38e27ec8-2428-4a8f-b277-dcf06a56ec22",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the tinkerer with a big wrench, goggles and a backpack with a gear and a little chimney is defeated: it staggers and the wrench falls from its glove, it drops to its knees and collapses forward, the gear stops with a last spark and the goggles go dark. It collapses during the first half of the animation and then lies still in that final pose. There is only one wrench. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "d96863a4-7f4f-4bf2-8a73-64375487dab3",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "spark": {
+      "from": "spark"
+    },
+    "build": {
+      "from": "build"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

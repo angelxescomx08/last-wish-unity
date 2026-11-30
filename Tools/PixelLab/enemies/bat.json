@@ -1,0 +1,79 @@
+{
+  "enemy": "bat",
+  "name": "Murciélago Vampiro",
+  "subject": "the vampire bat",
+  "floats": true,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 108,
+    "offset": [
+      35,
+      -38
+    ],
+    "batch": [
+      "bat"
+    ],
+    "job": "92ab6ace-52f2-4d19-8672-c3d6a2c1a8c3",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "03d2d852-c3ae-4910-9070-8dbe870c7c9c",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The vampire bat hovers with three strong wingbeats, each downstroke lifting the body, the ears flattening and the little feet dangling. The breathing is visible: the body rises and falls about two pixels. It bobs gently up and down about two pixels at the same spot, no zoom, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "d920484b-1426-425c-baeb-e6c423c6e1ae",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The vampire bat rises and pulls back with the wings raised, then dives forward to the left with the wings swept back and bites twice with its fangs, then flaps back to its place, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its red eyes may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "83b4d7a9-e04a-4c23-8108-fc04ff78e89c",
+      "stored": 11
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the vampire bat recoils: it leans and slides back a little to the RIGHT, its wings flung up and crumpling; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. It hovers at the same height, no camera movement.",
+      "id": "f701a2ab-44c0-4911-9bd2-96adedac8be2",
+      "stored": 7
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The vampire bat throws its head back with the wings raised, then thrusts its head forward and screeches with the wings spread wide and taut while sound rings roll away to the left, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its red eyes may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "e389e0ec-4865-4175-b6a7-00cbe38ab39d",
+      "stored": 11
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the vampire bat is defeated: it is knocked back, its wings crumple and it tumbles down to the ground, lands on its back with the wings spread open and lies still. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "ea8237d0-2666-4aee-813c-902c1ef9b282",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

@@ -7,9 +7,9 @@
   96
  ],
  "scale": 2,
- "sheet": "frostwisp_sheet.png",
+ "sheet": "frostwisp_new_sheet.png",
  "halo": {
-  "sheet": "frostwisp_halo.png",
+  "sheet": "frostwisp_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -164,5 +164,10 @@
   83
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/frostwisp.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/frostwisp.json)",
+ "original": {
+  "sheet": "frostwisp_sheet.png",
+  "halo": "frostwisp_halo.png",
+  "generator": "Tools/VfxLab/enemies/frostwisp.html"
+ }
 }

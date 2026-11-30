@@ -7,9 +7,9 @@
   116
  ],
  "scale": 2,
- "sheet": "countess_sheet.png",
+ "sheet": "countess_new_sheet.png",
  "halo": {
-  "sheet": "countess_halo.png",
+  "sheet": "countess_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -211,5 +211,10 @@
   116
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/countess.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/countess.json)",
+ "original": {
+  "sheet": "countess_sheet.png",
+  "halo": "countess_halo.png",
+  "generator": "Tools/VfxLab/enemies/countess.html"
+ }
 }

@@ -1,0 +1,97 @@
+{
+  "enemy": "bomb",
+  "name": "Seta Explosiva",
+  "subject": "the explosive mushroom with a lit fuse on its cap",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 64,
+    "offset": [
+      52,
+      37
+    ],
+    "batch": [
+      "bomb"
+    ],
+    "job": "e56ebdcb-4c9f-4609-9050-e77006811d5b",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "f245ea1a-c5f6-4e68-97da-9a89ec8b0efe",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The explosive mushroom with a lit fuse on its cap breathes twice, its stem squashing and stretching with the cap following a moment later, the fuse sways and sparkles. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "460e931e-2ef7-4a25-9fc1-61425790d15b",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The explosive mushroom with a lit fuse on its cap squashes down, hops towards the left and slams its cap on the ground in a burst of spores, then hops back and settles, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the sparking fuse may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "a7b437a6-ebf7-41fb-81ef-caf4558206ff",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The explosive mushroom with a lit fuse on its cap takes a breath so the cap swells, and releases a cloud of spores from under its cap towards the left, then shrinks with a shiver, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the sparking fuse may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "b1816908-e28c-49ea-943c-ef6c131c0a20",
+      "stored": 11
+    },
+    "explode": {
+      "mode": "v3",
+      "frame_count": 14,
+      "description": "Side view, facing left. The explosive mushroom with a lit fuse on its cap: the cap swells and cracks with glowing fire, trembles, turns white-hot and bursts into a big fiery explosion with smoke and pieces of cap flying, until nothing is left of the mushroom. No camera movement.",
+      "id": "07f0705d-e957-4b0c-ad83-3dd7564fd4cc",
+      "stored": 15
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the explosive mushroom with a lit fuse on its cap takes a hit from the left and flinches: it is pushed backward to the RIGHT, squashed flat, the fuse shaking and bits of cap flying off; it does not attack. Then it steadies back into the starting pose. Same colors and dark outline in every frame; no glow, no flash, no slash or impact effect. Feet stay on the same ground line, no camera movement.",
+      "id": "8d53c2ce-90f0-4f0d-8c92-6698b9cf0298",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the explosive mushroom with a lit fuse on its cap is defeated: the fuse goes out in a puff of smoke, it deflates, wilts forward and falls over onto the ground, limp. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "b1ef6cc2-1ad6-4a53-b439-35e69a209423",
+      "stored": 17
+    },
+    "hurt_v2": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the explosive mushroom with a lit fuse on its cap recoils: it leans and slides back a little to the RIGHT, squashed flat, the fuse shaking and bits of cap flying off; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "9aa9b1a6-c000-47da-8f6e-05770f9964eb",
+      "stored": 7
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "explode": {
+      "from": "explode"
+    },
+    "hurt": {
+      "from": "hurt_v2",
+      "note": "the first hurt (old prompt) drew impact effects; this prompt says only the creature moves"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

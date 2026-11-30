@@ -7,9 +7,9 @@
   104
  ],
  "scale": 2,
- "sheet": "illusionist_sheet.png",
+ "sheet": "illusionist_new_sheet.png",
  "halo": {
-  "sheet": "illusionist_halo.png",
+  "sheet": "illusionist_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -182,9 +182,14 @@
  "idle_bbox_native": [
   77,
   22,
-  111,
+  112,
   104
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/illusionist.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/illusionist.json)",
+ "original": {
+  "sheet": "illusionist_sheet.png",
+  "halo": "illusionist_halo.png",
+  "generator": "Tools/VfxLab/enemies/illusionist.html"
+ }
 }

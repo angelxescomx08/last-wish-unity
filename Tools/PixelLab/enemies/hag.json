@@ -1,0 +1,101 @@
+{
+  "enemy": "hag",
+  "name": "Bruja del Pantano",
+  "subject": "the hunched swamp witch with a pointed hat, a skull staff with green light and a bubbling cauldron",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 108,
+    "offset": [
+      56,
+      16
+    ],
+    "batch": [
+      "hag"
+    ],
+    "job": "861a9edb-938c-4a85-b8a6-5bdc2f54b2ae",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "0a908a2a-4de4-4333-884e-12037362afe3",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The hunched swamp witch with a pointed hat, a skull staff with green light and a bubbling cauldron hunches and breathes, the tip of her hat sways, the green light of her skull staff dances and the cauldron bubbles. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "645c70d5-af1f-4c5a-b537-d7a7aa78f09c",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched swamp witch with a pointed hat, a skull staff with green light and a bubbling cauldron raises the staff, swings it back over her shoulder, thrusts it to the left and a green bolt shoots from the skull away to the left, then lowers it, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green light of the skull staff and the brew may glow. It stays in profile facing left, never facing the viewer. There is only one skull staff. Feet stay on the same ground line, no camera movement.",
+      "id": "fa21c717-4d57-4832-b7a8-f10561871ba4",
+      "stored": 11
+    },
+    "voodoo": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched swamp witch with a pointed hat, a skull staff with green light and a bubbling cauldron leans the staff on the cauldron, lifts a little voodoo doll and stabs it three times with a bone needle, cackles and picks the staff up again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green light of the skull staff and the brew may glow. It stays in profile facing left, never facing the viewer. There is only one skull staff. Feet stay on the same ground line, no camera movement.",
+      "id": "e7a2bc53-a654-4089-8675-9c1634ed9b2f",
+      "stored": 13
+    },
+    "brew": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched swamp witch with a pointed hat, a skull staff with green light and a bubbling cauldron dips the staff into the cauldron and stirs with both hands, the brew boils and puffs a green plume, then she pulls the staff out, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green light of the skull staff and the brew may glow. It stays in profile facing left, never facing the viewer. There is only one skull staff. Feet stay on the same ground line, no camera movement.",
+      "id": "bbc8c7c8-ba74-43fe-a033-553c5a5aab70",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched swamp witch with a pointed hat, a skull staff with green light and a bubbling cauldron raises the staff with its light flaring and points to the left while a circle of green runes spins in front of her, then lowers it, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green light of the skull staff and the brew may glow. It stays in profile facing left, never facing the viewer. There is only one skull staff. Feet stay on the same ground line, no camera movement.",
+      "id": "f8226bb9-c8d2-46c9-9592-4cc8ab76d843",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the hunched swamp witch with a pointed hat, a skull staff with green light and a bubbling cauldron recoils: it leans and slides back a little to the RIGHT, the hat tip flopping forward and the staff swinging; it does not attack. Then it steadies back into the starting pose. There is only one skull staff. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "b4226df6-5afa-42a9-811b-722318d259ed",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the hunched swamp witch with a pointed hat, a skull staff with green light and a bubbling cauldron is defeated: the light of her staff goes out, she sinks down into her skirts and the staff falls against the cauldron. It collapses during the first half of the animation and then lies still in that final pose. There is only one skull staff. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "ad4d63ca-3a41-43ec-9a44-a61053e37488",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "voodoo": {
+      "from": "voodoo"
+    },
+    "brew": {
+      "from": "brew"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

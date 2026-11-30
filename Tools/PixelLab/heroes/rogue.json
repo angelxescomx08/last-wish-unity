@@ -1,0 +1,38 @@
+{
+  "hero": "rogue",
+  "name": "La Pícara",
+  "object_id": "16ce088d-d883-4020-989c-45b2deb8cf19",
+  "files_url": "https://backblaze.pixellab.ai/file/pixellab-characters/objects/b91e6401-0008-43b7-81ab-718c7b44dc17",
+  "design": {
+    "tool": "create_image_pro_from_style (style image: the new Guerrera base, 96x96 -> 4 candidates, 10 generations)",
+    "seed": 7,
+    "chosen": "candidate 1 of 4",
+    "prompt": "Full body side view of a young female rogue assassin standing in a light, ready crouch, facing right. A deep purple hood and short cloak, her face clearly visible under the hood (pale skin, dark hair fringe, focused eyes). Dark navy leather armor with a purple sash and small gold buckles, a purple scarf tail behind her neck, slim boots. She holds one curved dagger low in her front hand, blade pointing forward, and a second dagger reversed in her back hand close to her body. Arms close to the body, nothing sticking out far. Same size, proportions and pixel art style as the knight in the style image.",
+    "style_description": "Dark fantasy pixel art hero sprite, dark near-black outline, navy shading, medium detail, side view",
+    "then": "place in the 96 px cell, then resize to the original rogue's visual mass (x0.884 -> 66 px tall, 1616 px of figure): the first version was 76 px tall and read much bigger than before."
+  },
+  "animations": {
+    "idle": ["213abb35-76e8-4471-833d-0d92c22139ab", 25],
+    "attack_v3": ["6c0ad098-19dc-4e05-82be-cfa4a858f26a", 11],
+    "guard": ["22aa3e82-471f-43a5-a532-14b9bf05c37f", 9],
+    "hurt": ["1a01e0d4-6fd1-4191-a419-10dde59d20b7", 7],
+    "cast": ["b29357da-4ad3-46a3-9c4e-b894ac77efd3", 13],
+    "death": ["0ca446ba-f594-4ed2-854b-48ed30cf64d7", 17]
+  },
+  "prompts": {
+    "idle": {"mode": "pixminimax", "frame_count": 24, "end_frame": "base", "description": "Lively combat-ready idle loop at normal speed. The rogue breathes visibly: chest and shoulders rise and fall about two pixels, the hooded head bobs slightly with each breath and the knees flex a little in her ready crouch; the purple scarf tail, the hood edge and the sash flutter continuously; both daggers bob gently with the breathing and keep their steel color. Feet stay planted. One full breathing cycle that ends exactly in the starting pose."},
+    "attack_v3": {"mode": "v3", "frame_count": 10, "end_frame": "base", "description": "Side view, facing right. The rogue slashes: she winds the front dagger back across her body, steps forward and slashes it in a fast horizontal arc to the right, a thin pale cyan arc trail follows the blade for two frames and fades in the air, then she pulls back into her starting stance. The light stays in the air: her hood, cloak and outfit keep exactly the same dark navy and purple colors in every frame and never turn white, pale, blue or glowing. Feet stay on the same ground line, no camera movement."},
+    "guard": {"mode": "v3", "frame_count": 8, "description": "Facing right, the rogue evades: she quickly sways her upper body back to the left and crouches a little, crossing both daggers in front of her chest in a parry, then rises and returns to the starting stance. A few small cyan sparks flicker where the crossed daggers meet. Her body keeps exactly the same dark navy and purple colors in every frame: she never turns white, pale or cyan, no outline glow, no ghost copy of her. She keeps facing right. Feet stay on the same ground line, no camera movement."},
+    "hurt": {"mode": "v3", "frame_count": 6, "description": "Facing right, the rogue takes a hit to the chest from the right and flinches: she is knocked backward to the LEFT, torso and hooded head snapping back away from the right, the scarf tail whipping, daggers dropping a little; she does not attack. Then she steadies and leans forward again into the starting stance. Same colors, outfit and dark outline in every frame; no glow, no flash. Feet stay on the same ground line, no camera movement."},
+    "cast": {"mode": "v3", "frame_count": 12, "description": "Facing right, the rogue prepares a trick: she raises her front dagger straight up above her head, a small purple and cyan sparkle forms at the dagger tip and a thin purple smoke ring rises from it and fades, a few tiny purple wisps curl around her feet; then she lowers the dagger back to the starting stance. Only her front arm moves. Her body keeps exactly the same dark navy and purple colors in every frame: the light stays at the dagger tip and never shines on her body, no white or pale frames. Feet stay on the same ground line, no camera movement."},
+    "death": {"mode": "v3", "frame_count": 16, "description": "Facing right, the rogue is defeated: she staggers, her hooded head drops, one dagger slips from her hand and sticks in the ground in front of her, and she slowly sinks down onto one knee, ending slumped and crouched low with the head bowed and the cloak draped over her, and holds still in that final pose. Same colors, outfit and dark outline in every frame; no glow, no flash. She stays on the same ground line, no camera movement."}
+  },
+  "sheet": {
+    "idle": {"from": "idle", "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23]},
+    "attack": {"from": "attack_v3", "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8], "note": "the stab takes lit her whole body white; the slash arc on index 4 = strike_frame"},
+    "guard": {"from": "guard", "frames": [0, 1, 2, 3, 4, 5, 6, 7]},
+    "hurt": {"from": "hurt", "frames": [1, 2, 3, 4, 5, 6]},
+    "cast": {"from": "cast", "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11], "note": "the purple ring on index 6 = cast_frame"},
+    "death": {"from": "death", "frames": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 16]}
+  }
+}

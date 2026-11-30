@@ -7,9 +7,9 @@
   96
  ],
  "scale": 2,
- "sheet": "ooze_small_sheet.png",
+ "sheet": "ooze_small_new_sheet.png",
  "halo": {
-  "sheet": "ooze_small_halo.png",
+  "sheet": "ooze_small_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -156,5 +156,10 @@
   97
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/ooze_small.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/ooze_small.json)",
+ "original": {
+  "sheet": "ooze_small_sheet.png",
+  "halo": "ooze_small_halo.png",
+  "generator": "Tools/VfxLab/enemies/ooze_small.html"
+ }
 }

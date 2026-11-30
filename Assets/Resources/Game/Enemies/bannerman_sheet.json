@@ -7,9 +7,9 @@
   108
  ],
  "scale": 2,
- "sheet": "bannerman_sheet.png",
+ "sheet": "bannerman_new_sheet.png",
  "halo": {
-  "sheet": "bannerman_halo.png",
+  "sheet": "bannerman_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -164,5 +164,10 @@
   109
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/bannerman.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/bannerman.json)",
+ "original": {
+  "sheet": "bannerman_sheet.png",
+  "halo": "bannerman_halo.png",
+  "generator": "Tools/VfxLab/enemies/bannerman.html"
+ }
 }

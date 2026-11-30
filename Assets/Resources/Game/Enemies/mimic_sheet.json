@@ -7,9 +7,9 @@
   96
  ],
  "scale": 2,
- "sheet": "mimic_sheet.png",
+ "sheet": "mimic_new_sheet.png",
  "halo": {
-  "sheet": "mimic_halo.png",
+  "sheet": "mimic_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -162,9 +162,14 @@
  "idle_bbox_native": [
   51,
   58,
-  119,
+  102,
   97
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/mimic.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/mimic.json)",
+ "original": {
+  "sheet": "mimic_sheet.png",
+  "halo": "mimic_halo.png",
+  "generator": "Tools/VfxLab/enemies/mimic.html"
+ }
 }

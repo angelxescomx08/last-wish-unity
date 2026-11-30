@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "executioner_sheet.png",
+ "sheet": "executioner_new_sheet.png",
  "halo": {
-  "sheet": "executioner_halo.png",
+  "sheet": "executioner_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -187,5 +187,10 @@
   121
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/executioner.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/executioner.json)",
+ "original": {
+  "sheet": "executioner_sheet.png",
+  "halo": "executioner_halo.png",
+  "generator": "Tools/VfxLab/enemies/executioner.html"
+ }
 }

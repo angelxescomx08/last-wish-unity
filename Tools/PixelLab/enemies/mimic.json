@@ -1,0 +1,90 @@
+{
+  "enemy": "mimic",
+  "name": "Mímico",
+  "subject": "the treasure chest mimic",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 76,
+    "offset": [
+      47,
+      25
+    ],
+    "batch": [
+      "mimic"
+    ],
+    "job": "85c139cb-6781-4111-86bb-0ec04266066d",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "a1afaecc-b0ae-4183-9c48-0a23be22f3d9",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The treasure chest mimic pretends to be a chest but breathes: the wood swells, the lid lifts a crack showing glowing eyes inside, and once it pokes the tip of its tongue over the rim. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "288f2eb3-bbfa-46b1-9bce-cbc80a42e2c8",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The treasure chest mimic crouches, opens its lid and rears back, leaps to the left with its jaws wide open and snaps them shut, chews, hops back and settles, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes inside the lid and the gold coins may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "8509d6fe-6d8c-49da-8854-5793d9de611b",
+      "stored": 11
+    },
+    "lick": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The treasure chest mimic with the lid half open lashes its long tongue to the left three times, at chest height, low and high, then pulls it back in, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes inside the lid and the gold coins may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "6defe989-14fd-499b-9d42-4eb28cd2fb45",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The treasure chest mimic closes completely and crouches, its eyes go dark and it stays still as a chest while a gleam runs over its iron fittings and lock, then lifts the lid a crack again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes inside the lid and the gold coins may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "ecdeb15e-8d83-4925-9c9d-dfee3dc053c6",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the treasure chest mimic recoils: it leans and slides back a little to the RIGHT, the lid popping open and the tongue flying up, splinters and coins flying; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "9f5faae5-bcbc-4c78-bddd-97de1f7625d2",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the treasure chest mimic is defeated: its lid flies wide open with the tongue hanging out, its legs give way, it sinks and the lid slams shut on the tongue. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "989023b8-c728-4bec-86f8-17f9c25a6205",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "lick": {
+      "from": "lick"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

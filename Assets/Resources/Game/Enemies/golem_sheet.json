@@ -7,9 +7,9 @@
   100
  ],
  "scale": 2,
- "sheet": "golem_sheet.png",
+ "sheet": "golem_new_sheet.png",
  "halo": {
-  "sheet": "golem_halo.png",
+  "sheet": "golem_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -140,5 +140,10 @@
   101
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/golem.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/golem.json)",
+ "original": {
+  "sheet": "golem_sheet.png",
+  "halo": "golem_halo.png",
+  "generator": "Tools/VfxLab/enemies/golem.html"
+ }
 }

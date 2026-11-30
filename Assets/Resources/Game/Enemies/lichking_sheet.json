@@ -7,9 +7,9 @@
   124
  ],
  "scale": 2,
- "sheet": "lichking_sheet.png",
+ "sheet": "lichking_new_sheet.png",
  "halo": {
-  "sheet": "lichking_halo.png",
+  "sheet": "lichking_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -213,5 +213,10 @@
   125
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/lichking.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/lichking.json)",
+ "original": {
+  "sheet": "lichking_sheet.png",
+  "halo": "lichking_halo.png",
+  "generator": "Tools/VfxLab/enemies/lichking.html"
+ }
 }

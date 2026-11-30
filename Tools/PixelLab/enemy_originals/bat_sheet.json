@@ -1,0 +1,144 @@
+{
+ "cell_w": 152,
+ "cell_h": 104,
+ "columns": 24,
+ "anchor": [
+  94,
+  100
+ ],
+ "scale": 2,
+ "sheet": "bat_sheet.png",
+ "halo": {
+  "sheet": "bat_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 11,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 2,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 3,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 4,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    4,
+    6
+   ]
+  }
+ },
+ "moves": {
+  "bite": "attack",
+  "dive": "attack",
+  "screech": "cast",
+  "vengeance": "cast"
+ },
+ "top_native": 7,
+ "idle_bbox_native": [
+  39,
+  7,
+  138,
+  66
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/VfxLab/enemies/bat.html"
+}

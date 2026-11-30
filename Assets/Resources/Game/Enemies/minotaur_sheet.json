@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "minotaur_sheet.png",
+ "sheet": "minotaur_new_sheet.png",
  "halo": {
-  "sheet": "minotaur_halo.png",
+  "sheet": "minotaur_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -186,5 +186,10 @@
   121
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/minotaur.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/minotaur.json)",
+ "original": {
+  "sheet": "minotaur_sheet.png",
+  "halo": "minotaur_halo.png",
+  "generator": "Tools/VfxLab/enemies/minotaur.html"
+ }
 }

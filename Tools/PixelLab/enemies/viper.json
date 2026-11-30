@@ -1,0 +1,89 @@
+{
+  "enemy": "viper",
+  "name": "Víbora",
+  "subject": "the coiled viper",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 64,
+    "offset": [
+      51,
+      37
+    ],
+    "batch": [
+      "viper"
+    ],
+    "job": "b3caeb3b-b926-4ef1-955d-9756c09860df",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "4b1867f5-b17f-4fec-af79-4c726adfae94",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The coiled viper coiled, the coils tighten and shift slowly, the neck sways in an S, it flicks its tongue twice and the tail tip rattles. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "f73aab0b-fe3a-475d-91de-196b513fcb69",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The coiled viper pulls its neck into a tight S like a spring, tasting the air, uncoils and strikes to the left with the mouth open and fangs out, bites, holds and returns to its coil, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes and its venom may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "0f0de0b8-e20c-4d48-82fb-3f0b3f735c22",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The coiled viper tightens its coils and lowers its head flat on them with the eyes lit, flicks its tongue and hisses with the tail rattling, then slowly lifts its neck again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes and its venom may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "b4ace324-6b5b-4196-87e9-a73c23561623",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the coiled viper recoils: it leans and slides back a little to the RIGHT, the head thrown back and up with the mouth open and the coils sliding back; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "284846a2-8c9d-4fe8-8007-d64a7fdb5864",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the coiled viper is defeated: it rears with the mouth open, the neck bends, the coils collapse and the head falls forward to the ground. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "5edddbfe-d9ca-4cf9-8aa4-0169238199e0",
+      "stored": 17
+    },
+    "spawn": {
+      "mode": "v3",
+      "frame_count": 10,
+      "description": "Facing left, the coiled viper slithers head first down into a crack in the ground, the coils following, until the tail disappears below the floor line. Same colors and dark outline in every frame; no glow, no flash. No camera movement.",
+      "id": "c0716e7d-1179-419b-a2cb-b525e7f21382",
+      "stored": 11
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    },
+    "spawn": {
+      "from": "spawn"
+    }
+  }
+}

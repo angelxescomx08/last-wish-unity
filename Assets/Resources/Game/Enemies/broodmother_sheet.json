@@ -7,9 +7,9 @@
   104
  ],
  "scale": 2,
- "sheet": "broodmother_sheet.png",
+ "sheet": "broodmother_new_sheet.png",
  "halo": {
-  "sheet": "broodmother_halo.png",
+  "sheet": "broodmother_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -164,5 +164,10 @@
   105
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/broodmother.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/broodmother.json)",
+ "original": {
+  "sheet": "broodmother_sheet.png",
+  "halo": "broodmother_halo.png",
+  "generator": "Tools/VfxLab/enemies/broodmother.html"
+ }
 }

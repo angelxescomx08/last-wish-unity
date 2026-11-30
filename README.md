@@ -254,6 +254,39 @@ python Tools/VfxLab/export_hero_art.py --check
 
 Pruebas: `WarriorHeroArtTests` (EditMode y PlayMode, capturas `TestResults/warrior-hero-*.png`).
 
+### Héroes hechos con PixelLab (30-11-2026, en uso)
+
+La Guerrera, La Pícara y El Mago tienen un diseño nuevo hecho con PixelLab (cara visible, brazos pegados al cuerpo,
+mismo tamaño que los originales) y es el que carga el juego: `Heroes/<id>_new_96|192`, halo `<id>_new_halo_96`, con
+`<id>.json` apuntando a ellos. Las hojas originales de arriba siguen en el repositorio sin cambios (`git checkout` del
+`.json` las vuelve a poner). Método, prompts y lecciones: `docs/pixellab-workflow.md`; cada héroe tiene su
+configuración en `Tools/PixelLab/heroes/<id>.json` (objeto de PixelLab, tomas, frames de cada fila).
+
+```powershell
+python Tools/PixelLab/pixellab_hero.py fetch warrior          # descarga las tomas de PixelLab que falten
+python Tools/PixelLab/pixellab_hero.py build warrior          # monta e instala la hoja, el halo y warrior.json
+python Tools/PixelLab/pixellab_hero.py build warrior --check  # lo instalado coincide con la configuración
+```
+
+`Tools/PixelLab/preview.html?hero=warrior|rogue|mage` muestra cada animación original y la nueva lado a lado.
+Los tests del arte de los héroes (`*HeroArtTests`) siguen describiendo las hojas originales.
+
+### Enemigos hechos con PixelLab (30-11-2026, en uso)
+
+Los 66 enemigos tienen hojas nuevas hechas con PixelLab: el mismo diseño de cada uno, redibujado (frame 0 del reposo
+original pasado por `edit-images-v2`, misma pose, tamaño y colores) y todas sus filas animadas otra vez con las mismas
+filas, frames, tiempos y eventos. El juego carga `Enemies/<id>_new_sheet` y `<id>_new_halo` porque `<id>_sheet.json`
+apunta a ellos; las hojas y páginas HTML originales siguen en el repositorio (`git checkout` del `.json` las vuelve a
+poner). Método: `docs/pixellab-workflow.md` §5; cada enemigo tiene su configuración en `Tools/PixelLab/enemies/<id>.json`.
+
+```powershell
+python Tools/PixelLab/pixellab_enemy.py fetch all          # descarga las tomas de PixelLab que falten
+python Tools/PixelLab/pixellab_enemy.py build all          # monta e instala las hojas, los halos y los json
+python Tools/PixelLab/pixellab_enemy.py build all --check  # lo instalado coincide con las configuraciones
+```
+
+`HtmlEnemyArtTests` y `WraithArtTests` siguen describiendo las hojas dibujadas con código.
+
 ### Enemigos dibujados con código en HTML
 
 Los enemigos se rehacen con el mismo método que los héroes, una página por enemigo en `Tools/VfxLab/enemies/`. El primero

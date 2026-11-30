@@ -1,0 +1,93 @@
+{
+  "enemy": "ooze",
+  "name": "Cieno Mayor",
+  "subject": "the big pink gel ooze with bones floating inside",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 68,
+    "offset": [
+      64,
+      41
+    ],
+    "batch": [
+      "ooze"
+    ],
+    "job": "797386de-161d-43fe-94c3-a260f3e95ca9",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "62c6ea0f-5aee-4200-afde-8e0fd08370de",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The big pink gel ooze with bones floating inside the gel breathes and wobbles, ripples run round its surface, bubbles rise, the bones float inside and it blinks. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "c14e1a95-a930-4e37-b800-398165ad72ea",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The big pink gel ooze with bones floating inside sinks down to gather momentum, rises and leans over to the left with a huge mouth and a pseudopod in front, engulfs, holds and pulls the pseudopod back wobbling, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "0f662aa0-dd4b-4529-9755-8ea4077bd21e",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The big pink gel ooze with bones floating inside gathers itself and its surface goes still and hard, glints run over it, then it slowly starts wobbling again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "c1af6ade-a842-48e1-92a6-ffb9dadb826b",
+      "stored": 13
+    },
+    "split": {
+      "mode": "v3",
+      "frame_count": 14,
+      "description": "Side view, facing left. The big pink gel ooze with bones floating inside: trembles, stretches upward and widens, a waist pinches its middle until it bursts into two halves that splash away to the sides and melt into flat puddles. No camera movement.",
+      "id": "2c0f02c9-f36e-49f9-a03b-b45f50cfde95",
+      "stored": 15
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the big pink gel ooze with bones floating inside recoils: it leans and slides back a little to the RIGHT, squashed with the eyes shut and the bones spinning inside; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "832087ca-ec0a-4126-ab61-b32a0187874d",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the big pink gel ooze with bones floating inside is defeated: it trembles and spills into a spreading flat puddle, closes its eyes, the bones left lying in the puddle. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "c4c93ee1-1fee-44ba-b48e-49738d7fec76",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "split": {
+      "from": "split"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  },
+  "shift": [
+    0,
+    -2
+  ]
+}

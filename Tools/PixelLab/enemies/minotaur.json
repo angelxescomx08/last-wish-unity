@@ -1,0 +1,101 @@
+{
+  "enemy": "minotaur",
+  "name": "Minotauro",
+  "subject": "the huge minotaur with big horns and clenched fists",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 104,
+    "offset": [
+      57,
+      21
+    ],
+    "batch": [
+      "minotaur"
+    ],
+    "job": "d5266937-0960-41b7-be3f-4841807b4a57",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "e0c44f45-b830-4d33-9f55-87f83247e532",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The huge minotaur with big horns and clenched fists breathes heavily with its head low, snorts steam from its muzzle and clenches its fists. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "17641f2d-5d19-47a0-a713-ec9f8065645c",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The huge minotaur with big horns and clenched fists shifts its weight back, lifts its near leg with the fists raised and stomps it down so the ground shakes and dust flies, then settles, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "dba57506-987e-460f-84f2-f0e628bd0170",
+      "stored": 11
+    },
+    "charge": {
+      "mode": "v3",
+      "frame_count": 14,
+      "end_frame": "base",
+      "description": "Side view, facing left. The huge minotaur with big horns and clenched fists lowers its horns, crouches, bursts forward and gallops to the left, gores with the horns and comes back shaking its head, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "c0dbda73-3251-4e39-9b7b-f56c29e24fce",
+      "stored": 15
+    },
+    "paw": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The huge minotaur with big horns and clenched fists lowers its head and scrapes the ground twice with a front hoof, kicking up dust, and snorts steam, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "84852c26-9f0e-4b0c-867e-bb5ef77cd669",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The huge minotaur with big horns and clenched fists rears up and bellows with its fists raised, eyes burning and steam pouring from the muzzle, then comes back down, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its eyes may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "f4b12876-cda5-4b98-a9f0-2f71b4e1b2b9",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the huge minotaur with big horns and clenched fists recoils: it leans and slides back a little to the RIGHT, its head lifted; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "3bc9c29d-f283-4db5-a5eb-9ef9e7d14ee0",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the huge minotaur with big horns and clenched fists is defeated: it bellows and staggers, the fury in its eyes fades, it falls to its knees and collapses forward onto its fists. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "94d125e7-4fa7-401c-805f-a7328283d4ca",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "charge": {
+      "from": "charge"
+    },
+    "paw": {
+      "from": "paw"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

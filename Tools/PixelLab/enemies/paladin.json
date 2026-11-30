@@ -1,0 +1,121 @@
+{
+  "enemy": "paladin",
+  "name": "Paladín Caído",
+  "subject": "the fallen paladin in dark armor with a war hammer and a shield on its back",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 104,
+    "offset": [
+      79,
+      17
+    ],
+    "batch": [
+      "paladin"
+    ],
+    "job": "15796492-368e-4dfe-8845-f91131e1520e",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "279031a3-49f2-4ba6-899b-3cc353085f96",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The fallen paladin in dark armor with a war hammer and a shield on its back stands with the hammer hanging and the shield on its back, the surcoat sways and the ember in its visor slit pulses. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "f3092c29-fa8a-4b63-9bbd-e660788ec4ca",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The fallen paladin in dark armor with a war hammer and a shield on its back raises the hammer over the helmet, holds it and smashes it down in front to the left, holds the blow and lets it hang again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the ember in its visor slit may glow. It stays in profile facing left, never facing the viewer. There is only one hammer. Feet stay on the same ground line, no camera movement.",
+      "id": "9f01a6aa-de61-4084-88e7-9e222cce2226",
+      "stored": 11
+    },
+    "condemn": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The fallen paladin in dark armor with a war hammer and a shield on its back swings the hammer in a flat sweep across to the left and, without stopping, brings it down overhead, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the ember in its visor slit may glow. It stays in profile facing left, never facing the viewer. There is only one hammer. Feet stay on the same ground line, no camera movement.",
+      "id": "65dd2bfc-cb4a-4d99-aa45-fa730dee3994",
+      "stored": 11
+    },
+    "fury": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The fallen paladin in dark armor with a war hammer and a shield on its back strikes three overhead hammer blows in a row to the left while corrupted fire leaks from the cracks of its armor, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the ember in its visor slit may glow. It stays in profile facing left, never facing the viewer. There is only one hammer. Feet stay on the same ground line, no camera movement.",
+      "id": "f28e5876-ce99-4586-a3f3-b5d0d8aba576",
+      "stored": 13
+    },
+    "oath": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The fallen paladin in dark armor with a war hammer and a shield on its back hunches over the hammer, then throws its head back and raises it roaring while corrupted fire bursts from every crack, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the ember in its visor slit may glow. It stays in profile facing left, never facing the viewer. There is only one hammer. Feet stay on the same ground line, no camera movement.",
+      "id": "117457b2-0c1a-4952-9fbe-8d0ea3b5697c",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The fallen paladin in dark armor with a war hammer and a shield on its back brings the shield in front and holds it up while a guard of pale blue light settles over it, then lowers it, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the ember in its visor slit may glow. It stays in profile facing left, never facing the viewer. There is only one hammer. Feet stay on the same ground line, no camera movement.",
+      "id": "e931319b-947d-4387-9250-dbbec138ea12",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the fallen paladin in dark armor with a war hammer and a shield on its back recoils: it leans and slides back a little to the RIGHT, the surcoat flying; it does not attack. Then it steadies back into the starting pose. There is only one hammer. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "24a2a8b8-e8ba-4df1-aabf-70223c6adcd1",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the fallen paladin in dark armor with a war hammer and a shield on its back is defeated: it staggers, its knees give way and it kneels leaning on the hammer planted head down, the ember in the visor going out. It collapses during the first half of the animation and then lies still in that final pose. There is only one hammer. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "81a2e084-c698-467c-ad2d-1558cbc65b63",
+      "stored": 17
+    },
+    "idle_v2": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The fallen paladin in dark armor with a war hammer and a shield on its back stands with the hammer hanging and the shield on its back, the surcoat sways and the ember in its visor slit pulses. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame. The round shield on its back stays dark steel and never lights up; nothing glows except the small ember in the visor slit.",
+      "id": "f96470c0-1468-45fb-9d05-45c9f8af4379",
+      "stored": 25
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle_v2",
+      "note": "the first idle turned the shield on its back into a glowing white ring"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "condemn": {
+      "from": "condemn"
+    },
+    "fury": {
+      "from": "fury"
+    },
+    "oath": {
+      "from": "oath"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

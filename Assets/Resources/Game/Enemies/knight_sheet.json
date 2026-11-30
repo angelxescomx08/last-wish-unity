@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "knight_sheet.png",
+ "sheet": "knight_new_sheet.png",
  "halo": {
-  "sheet": "knight_halo.png",
+  "sheet": "knight_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -195,5 +195,10 @@
   121
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/knight.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/knight.json)",
+ "original": {
+  "sheet": "knight_sheet.png",
+  "halo": "knight_halo.png",
+  "generator": "Tools/VfxLab/enemies/knight.html"
+ }
 }

@@ -1,0 +1,98 @@
+{
+  "enemy": "imp",
+  "name": "Diablillo",
+  "subject": "the small red flying imp with bat wings, a tail and fire in its hands",
+  "floats": true,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 68,
+    "offset": [
+      60,
+      6
+    ],
+    "batch": [
+      "imp"
+    ],
+    "job": "77375f04-0f87-4e26-a968-0c82a141cf72",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "c57ab13b-14b3-41c0-817a-4485caf02127",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The small red flying imp with bat wings, a tail and fire in its hands hovers with four quick wingbeats, rising and dipping, the tail draws a slow S, the legs kick and the fire dances in its hands while it grins. The breathing is visible: the body rises and falls about two pixels. It bobs gently up and down about two pixels at the same spot, no zoom, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "a2aa929e-5482-444e-9db1-9787ef3eadc5",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The small red flying imp with bat wings, a tail and fire in its hands pulls back grinning, lunges to the left and claws three times, near claw, far claw, near claw again, then laughs and flutters back, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the fire in its hands and its eyes may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "c095ebf6-66ff-48d2-9659-09f5db8265e9",
+      "stored": 13
+    },
+    "fireball": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The small red flying imp with bat wings, a tail and fire in its hands gathers fire in its hand, draws it back over its shoulder as the ball grows, throws it to the left with the arm stretched out, then laughs and settles, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the fire in its hands and its eyes may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "f1dc0bb1-d472-413d-909f-06bb57615e35",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The small red flying imp with bat wings, a tail and fire in its hands raises both fists with the fire flaring, laughs twice throwing its head back, points to the left and settles, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the fire in its hands and its eyes may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "013a19ad-3f46-42ef-8ade-4f4e37238b69",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the small red flying imp with bat wings, a tail and fire in its hands takes a hit from the left and flinches: it is pushed backward to the RIGHT, arms and legs flung forward and the tail whipping; it does not attack. Then it steadies back into the starting pose. Same colors and dark outline in every frame; no glow, no flash, no slash or impact effect. It hovers at the same height, no camera movement.",
+      "id": "841a8ab7-49de-4b85-9dfd-3c21d0d81e43",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the small red flying imp with bat wings, a tail and fire in its hands is defeated: it is flipped over, the fire in its hands goes out in smoke, it tumbles down and lands on its back on the ground. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "d54a2913-eb66-433d-88b5-5210a6cb2b17",
+      "stored": 17
+    },
+    "hurt_v2": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the small red flying imp with bat wings, a tail and fire in its hands recoils: it leans and slides back a little to the RIGHT, arms and legs flung forward and the tail whipping; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. It hovers at the same height, no camera movement.",
+      "id": "ea132016-e6fd-4fd5-84e6-9990c64b77c4",
+      "stored": 7
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "fireball": {
+      "from": "fireball"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt_v2",
+      "note": "the first hurt (old prompt) drew impact effects; this prompt says only the creature moves"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

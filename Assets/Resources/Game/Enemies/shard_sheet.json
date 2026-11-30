@@ -7,9 +7,9 @@
   96
  ],
  "scale": 2,
- "sheet": "shard_sheet.png",
+ "sheet": "shard_new_sheet.png",
  "halo": {
-  "sheet": "shard_halo.png",
+  "sheet": "shard_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -156,5 +156,10 @@
   75
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/shard.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/shard.json)",
+ "original": {
+  "sheet": "shard_sheet.png",
+  "halo": "shard_halo.png",
+  "generator": "Tools/VfxLab/enemies/shard.html"
+ }
 }

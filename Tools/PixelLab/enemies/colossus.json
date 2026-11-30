@@ -1,0 +1,116 @@
+{
+  "enemy": "colossus",
+  "name": "Coloso de la Forja",
+  "subject": "the huge iron forge colossus with a fiery boiler in its chest, smoking chimneys and a big hammer",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 104,
+    "offset": [
+      59,
+      17
+    ],
+    "batch": [
+      "colossus"
+    ],
+    "job": "aa691b2e-9a0b-44ad-8c0e-abf37ef6c254",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "8f5b3324-5f4c-4c4a-bbc3-ae72b18dadca",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The huge iron forge colossus with a fiery boiler in its chest, smoking chimneys and a big hammer breathes with a heavy piston-like sway, the boiler in its chest pulses, smoke rises from its chimneys and the hammer rests in its fist. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "30f3974c-69a2-4f25-963b-11650d4d14e4",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The huge iron forge colossus with a fiery boiler in its chest, smoking chimneys and a big hammer lifts its foot with the knee high, takes a huge step to the left and stomps it down so dust and sparks fly, then steps back, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the fire of the boiler in its chest may glow. It stays in profile facing left, never facing the viewer. There is only one hammer. Feet stay on the same ground line, no camera movement.",
+      "id": "0bf5abb0-e1f0-48a6-bd66-88412a60f7e8",
+      "stored": 11
+    },
+    "hammer": {
+      "mode": "v3",
+      "frame_count": 14,
+      "end_frame": "base",
+      "description": "Side view, facing left. The huge iron forge colossus with a fiery boiler in its chest, smoking chimneys and a big hammer grips the hammer with both fists, swings it back and up over its shoulder while the boiler roars white-hot, holds it trembling, then swings it down and smashes it into the ground in front of it to the left, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the fire of the boiler in its chest may glow. It stays in profile facing left, never facing the viewer. There is only one hammer. Feet stay on the same ground line, no camera movement.",
+      "id": "4831894b-7d87-415b-9128-6ab7c7416a9c",
+      "stored": 15
+    },
+    "stoke": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The huge iron forge colossus with a fiery boiler in its chest, smoking chimneys and a big hammer hunches with its fists on its chest, the boiler goes from red to white-hot, the chimneys spit smoke and sparks, then it throws out its chest with its arms wide, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the fire of the boiler in its chest may glow. It stays in profile facing left, never facing the viewer. There is only one hammer. Feet stay on the same ground line, no camera movement.",
+      "id": "2f3487e4-9973-406b-816a-da6087b753e3",
+      "stored": 13
+    },
+    "stun": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The huge iron forge colossus with a fiery boiler in its chest, smoking chimneys and a big hammer staggers back, the boiler sputters and nearly goes out, it slumps with the head hanging and little stars circling above it, then slowly straightens as the fire comes back, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the fire of the boiler in its chest may glow. It stays in profile facing left, never facing the viewer. There is only one hammer. Feet stay on the same ground line, no camera movement.",
+      "id": "07db7ed9-dc96-41f9-ab4b-f847b13885ff",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The huge iron forge colossus with a fiery boiler in its chest, smoking chimneys and a big hammer spreads its arms and throws out its chest, the boiler flares and a ring of heat runs along the ground, then lowers its arms, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the fire of the boiler in its chest may glow. It stays in profile facing left, never facing the viewer. There is only one hammer. Feet stay on the same ground line, no camera movement.",
+      "id": "3289b674-6d8c-4ab9-b11a-35176450c83e",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the huge iron forge colossus with a fiery boiler in its chest, smoking chimneys and a big hammer recoils: it leans and slides back a little to the RIGHT, sparks flying from its iron plates; it does not attack. Then it steadies back into the starting pose. There is only one hammer. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "6cc63ee8-567c-4b0f-88e0-da55ccd308a9",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the huge iron forge colossus with a fiery boiler in its chest, smoking chimneys and a big hammer is defeated: the boiler flares one last time and goes out, its knees buckle, it drops the hammer, falls onto its knees and collapses face down. It collapses during the first half of the animation and then lies still in that final pose. There is only one hammer. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "ef6944f7-7f80-4a93-bf62-4fbc3ff02b01",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "hammer": {
+      "from": "hammer"
+    },
+    "stoke": {
+      "from": "stoke"
+    },
+    "stun": {
+      "from": "stun"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  },
+  "shift": [
+    0,
+    -3
+  ]
+}

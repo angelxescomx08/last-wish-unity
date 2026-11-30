@@ -7,9 +7,9 @@
   96
  ],
  "scale": 2,
- "sheet": "phylactery_sheet.png",
+ "sheet": "phylactery_new_sheet.png",
  "halo": {
-  "sheet": "phylactery_halo.png",
+  "sheet": "phylactery_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -166,13 +166,18 @@
   "life_beat": "beat",
   "vengeance": "attack"
  },
- "top_native": 40,
+ "top_native": 37,
  "idle_bbox_native": [
   69,
-  40,
-  91,
+  37,
+  93,
   86
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/phylactery.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/phylactery.json)",
+ "original": {
+  "sheet": "phylactery_sheet.png",
+  "halo": "phylactery_halo.png",
+  "generator": "Tools/VfxLab/enemies/phylactery.html"
+ }
 }

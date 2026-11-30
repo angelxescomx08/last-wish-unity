@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Héroes PixelLab: original vs nuevo</title>
+<style>
+  body { background: #262a3e; color: #ddd; font: 14px system-ui, sans-serif; margin: 20px; }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, auto); gap: 18px 28px; justify-content: start; }
+  .cell { background: #30344a; padding: 8px; border-radius: 6px; }
+  .cell h2 { font-size: 13px; margin: 0 0 6px; font-weight: 600; }
+  .pair { display: flex; gap: 8px; }
+  .pair figure { margin: 0; text-align: center; }
+  .pair figcaption { font-size: 11px; color: #aaa; }
+  canvas { image-rendering: pixelated; background: #262a3e; display: block; }
+  label { margin-left: 16px; }
+</style>
+</head>
+<body>
+<!-- Open with ?hero=warrior|rogue|mage (default warrior). Plays the original sheet next to the PixelLab one
+     (Assets/Resources/Game/Heroes/<id>_96.png vs <id>_new_96.png) at the game's 12 fps. -->
+<h1>Héroe: <span id="title"></span> — original vs nuevo (PixelLab)
+  <label>Héroe <select id="hero"><option value="warrior">Guerrera</option><option value="rogue">Pícara</option><option value="mage">Mago</option></select></label>
+  <label>Escala <select id="scale"><option>2</option><option selected>3</option><option>4</option></select></label>
+  <label><input type="checkbox" id="slow"> Lento (x4)</label>
+</h1>
+<div class="grid" id="grid"></div>
+<script>
+const ANIMS = [
+  { label: 'Reposo', row: 0, frames: 24, loop: true },
+  { label: 'Ataque', row: 1, frames: 10 },
+  { label: 'Guardia', row: 2, frames: 9 },
+  { label: 'Daño', row: 3, frames: 7 },
+  { label: 'Habilidad', row: 4, frames: 12 },
+  { label: 'Muerte', row: 5, frames: 17 },
+];
+const NAMES = { warrior: 'La Guerrera', rogue: 'La Pícara', mage: 'El Mago' };
+const CELL = 96, FRAME_MS = 1000 / 12, HOLD_MS = 700;
+const hero = new URLSearchParams(location.search).get('hero') || 'warrior';
+document.getElementById('title').textContent = NAMES[hero] || hero;
+const heroSel = document.getElementById('hero');
+heroSel.value = hero;
+heroSel.onchange = () => { location.search = '?hero=' + heroSel.value; };
+const sheets = {
+  Original: `../../Assets/Resources/Game/Heroes/${hero}_96.png`,
+  Nuevo: `../../Assets/Resources/Game/Heroes/${hero}_new_96.png`,
+};
+const images = {}, players = [];
+const grid = document.getElementById('grid'), scaleSel = document.getElementById('scale'), slow = document.getElementById('slow');
+for (const a of ANIMS) {
+  const cell = document.createElement('div');
+  cell.className = 'cell';
+  cell.innerHTML = `<h2>${a.label} (${a.frames} frames)</h2><div class="pair"></div>`;
+  for (const key of Object.keys(sheets)) {
+    const fig = document.createElement('figure');
+    const cv = document.createElement('canvas');
+    const cap = document.createElement('figcaption');
+    cap.textContent = key;
+    fig.append(cv, cap);
+    cell.querySelector('.pair').appendChild(fig);
+    players.push({ anim: a, key, cv, ctx: cv.getContext('2d') });
+  }
+  grid.appendChild(cell);
+}
+function resize() {
+  const s = +scaleSel.value;
+  for (const p of players) { p.cv.width = p.cv.height = CELL * s; p.ctx.imageSmoothingEnabled = false; }
+}
+scaleSel.onchange = resize;
+let loaded = 0;
+for (const [key, src] of Object.entries(sheets)) {
+  const img = new Image();
+  img.onload = () => { if (++loaded === 2) { resize(); requestAnimationFrame(tick); } };
+  img.src = src;
+  images[key] = img;
+}
+const start = performance.now();
+function tick(now) {
+  const s = +scaleSel.value, ms = FRAME_MS * (slow.checked ? 4 : 1);
+  for (const p of players) {
+    const a = p.anim, cycle = a.loop ? a.frames * ms : a.frames * ms + HOLD_MS;
+    const f = Math.min(a.frames - 1, Math.floor(((now - start) % cycle) / ms));
+    p.ctx.clearRect(0, 0, p.cv.width, p.cv.height);
+    p.ctx.drawImage(images[p.key], f * CELL, a.row * CELL, CELL, CELL, 0, 0, CELL * s, CELL * s);
+  }
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

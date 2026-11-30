@@ -1,0 +1,104 @@
+{
+  "enemy": "phylactery",
+  "name": "Filacteria",
+  "subject": "the floating ice-glass reliquary with a glowing soul inside, a lid on top and little claws below",
+  "floats": true,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 56,
+    "offset": [
+      52,
+      34
+    ],
+    "batch": [
+      "phylactery"
+    ],
+    "job": "8063d129-c3c4-4e0b-9881-524d880906d1",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "881646dd-9da5-4d89-a984-a8473abff252",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The floating ice-glass reliquary with a glowing soul inside, a lid on top and little claws below floats rocking gently, the soul pulses twice inside the crystal, the reliquary swells with each beat and the claws sway. The breathing is visible: the body rises and falls about two pixels. It bobs gently up and down about two pixels at the same spot, no zoom, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "eb2906d3-2c9c-4fac-ba38-6f1ce2c11d0f",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The floating ice-glass reliquary with a glowing soul inside, a lid on top and little claws below pulls back and the soul flares, then tilts to the left, the lid pops and a blast of cold flies away to the left, the lid closes and it straightens, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the soul inside the crystal may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "e635fd9c-3761-47f3-8bc5-130111395034",
+      "stored": 11
+    },
+    "beat": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The floating ice-glass reliquary with a glowing soul inside, a lid on top and little claws below the soul beats three times hard, the reliquary swelling at each beat and a ring of light pulsing out, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the soul inside the crystal may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "238c1b5a-455e-4bda-b762-0b0fdf001de2",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The floating ice-glass reliquary with a glowing soul inside, a lid on top and little claws below floats up, the soul gathers cold until the crystal shines white, the lid jumps and a ring of frost bursts out, then floats back down, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the soul inside the crystal may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "08ac5d84-8782-4704-8974-aa71df5ff156",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the floating ice-glass reliquary with a glowing soul inside, a lid on top and little claws below recoils: it leans and slides back a little to the RIGHT, tilted back with the claws flung forward; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. It hovers at the same height, no camera movement.",
+      "id": "092d9810-f099-4bd9-9936-0f5d7b938efa",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the floating ice-glass reliquary with a glowing soul inside, a lid on top and little claws below is defeated: the crystal cracks across, the lid pops, the soul escapes in a last flash and goes out, the empty reliquary drops to the ground and tips over. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "5c56b51b-a5ad-425a-b010-ddffb6e9ba89",
+      "stored": 17
+    },
+    "spawn": {
+      "mode": "v3",
+      "frame_count": 10,
+      "description": "Facing left, the floating ice-glass reliquary with a glowing soul inside, a lid on top and little claws below sinks down into a crack of ice in the ground, bottom first, until it disappears completely below the floor line. Same colors and dark outline in every frame; no glow, no flash. No camera movement.",
+      "id": "ea58051e-a467-46d9-b6f7-9ba5c52a1741",
+      "stored": 11
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "beat": {
+      "from": "beat"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    },
+    "spawn": {
+      "from": "spawn"
+    }
+  },
+  "shift": [
+    0,
+    -3
+  ]
+}

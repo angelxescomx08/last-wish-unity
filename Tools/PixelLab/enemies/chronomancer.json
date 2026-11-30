@@ -1,0 +1,112 @@
+{
+  "enemy": "chronomancer",
+  "name": "Cronomante",
+  "subject": "the old chronomancer wizard with a long beard, a starry robe and an hourglass staff",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 104,
+    "offset": [
+      90,
+      16
+    ],
+    "batch": [
+      "chronomancer"
+    ],
+    "job": "8390b91d-8060-4fda-91f6-b5cff27d269e",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "49112d0e-0267-40f2-8d52-fbb04e481031",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The old chronomancer wizard with a long beard, a starry robe and an hourglass staff leans on his staff, sand falls inside the hourglass, the beard and robe sway and the stars on the robe twinkle. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "e06d603e-b7fe-42bf-aa1b-43cfb947c140",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The old chronomancer wizard with a long beard, a starry robe and an hourglass staff draws his palm back by his beard gathering a glowing clock face in it, then stretches it out and the ghostly clock face flies away to the left, then lowers his palm, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the sand in the hourglass and the stars on his robe may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "8f3a1356-59c5-41a9-bbf2-de29a30f955f",
+      "stored": 11
+    },
+    "paradox": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The old chronomancer wizard with a long beard, a starry robe and an hourglass staff thrusts his palm to the left three times and each thrust releases a glowing shard of broken time flying left, the hourglass flipping between thrusts, then settles, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the sand in the hourglass and the stars on his robe may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "fce15a2d-4eec-42c9-a6f4-52975af0155d",
+      "stored": 13
+    },
+    "future": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The old chronomancer wizard with a long beard, a starry robe and an hourglass staff raises the staff and points the hourglass to the left, the hourglass lights up and a big golden clock hand falls from the air far to the left, then he plants the staff again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the sand in the hourglass and the stars on his robe may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "f276cacb-f59d-45cb-ad53-50b91dd10492",
+      "stored": 13
+    },
+    "rewind": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The old chronomancer wizard with a long beard, a starry robe and an hourglass staff raises the staff and holds the hourglass high while glowing clock faces spin backwards around him, then plants the staff, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the sand in the hourglass and the stars on his robe may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "132b856c-a7df-4553-82fe-92c4fcde5395",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The old chronomancer wizard with a long beard, a starry robe and an hourglass staff leans on the staff and raises his free hand while a glowing golden ring of hours turns around him and the stars on his robe shine, then lowers the hand, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the sand in the hourglass and the stars on his robe may glow. It stays in profile facing left, never facing the viewer. There is only one staff. Feet stay on the same ground line, no camera movement.",
+      "id": "0dcd1539-1f76-46dd-a56b-2e7a6e2cc0a0",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the old chronomancer wizard with a long beard, a starry robe and an hourglass staff recoils: it leans and slides back a little to the RIGHT, his hat and beard flung back; it does not attack. Then it steadies back into the starting pose. There is only one staff. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "c5858943-8598-45f7-8d2f-fadf30bb6774",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the old chronomancer wizard with a long beard, a starry robe and an hourglass staff is defeated: he staggers and the hourglass cracks, he hunches more and more over the staff and sinks down into his robe until he lies in a heap. It collapses during the first half of the animation and then lies still in that final pose. There is only one staff. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "7936d805-c971-4961-b4bb-61860fd522df",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "paradox": {
+      "from": "paradox"
+    },
+    "future": {
+      "from": "future"
+    },
+    "rewind": {
+      "from": "rewind"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

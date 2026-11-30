@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "gargoyle_sheet.png",
+ "sheet": "gargoyle_new_sheet.png",
  "halo": {
-  "sheet": "gargoyle_halo.png",
+  "sheet": "gargoyle_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -193,9 +193,14 @@
  "idle_bbox_native": [
   90,
   40,
-  157,
-  121
+  156,
+  122
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/gargoyle.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/gargoyle.json)",
+ "original": {
+  "sheet": "gargoyle_sheet.png",
+  "halo": "gargoyle_halo.png",
+  "generator": "Tools/VfxLab/enemies/gargoyle.html"
+ }
 }

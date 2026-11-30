@@ -7,9 +7,9 @@
   96
  ],
  "scale": 2,
- "sheet": "rat_sheet.png",
+ "sheet": "rat_new_sheet.png",
  "halo": {
-  "sheet": "rat_halo.png",
+  "sheet": "rat_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -156,5 +156,10 @@
   97
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/rat.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/rat.json)",
+ "original": {
+  "sheet": "rat_sheet.png",
+  "halo": "rat_halo.png",
+  "generator": "Tools/VfxLab/enemies/rat.html"
+ }
 }

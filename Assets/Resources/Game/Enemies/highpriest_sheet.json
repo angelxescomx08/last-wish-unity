@@ -7,9 +7,9 @@
   116
  ],
  "scale": 2,
- "sheet": "highpriest_sheet.png",
+ "sheet": "highpriest_new_sheet.png",
  "halo": {
-  "sheet": "highpriest_halo.png",
+  "sheet": "highpriest_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -217,5 +217,10 @@
   116
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/highpriest.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/highpriest.json)",
+ "original": {
+  "sheet": "highpriest_sheet.png",
+  "halo": "highpriest_halo.png",
+  "generator": "Tools/VfxLab/enemies/highpriest.html"
+ }
 }

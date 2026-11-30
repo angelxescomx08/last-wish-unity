@@ -1,0 +1,90 @@
+{
+  "enemy": "mycelid",
+  "name": "Reina Micélida",
+  "subject": "the mushroom queen with a big spotted cap, a veil and root-like fingers",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 108,
+    "offset": [
+      71,
+      17
+    ],
+    "batch": [
+      "mycelid"
+    ],
+    "job": "ca75af51-016d-4814-bec4-d86da1eb31d8",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "20540ee6-da28-4bd4-a995-1405d15899fd",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The mushroom queen with a big spotted cap, a veil and root-like fingers her body sways slowly, the big cap follows late, the veil sways, the spots pulse and spores rise. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "fa271cc4-9d73-4d04-9bd4-957929ba7b97",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The mushroom queen with a big spotted cap, a veil and root-like fingers raises her root-fingered hands and plunges them down to the ground, roots burst out of the ground to the left, then sink and she straightens, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the glowing spots on her cap may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "d290fe66-01a5-4748-9036-147750630dee",
+      "stored": 11
+    },
+    "spores": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The mushroom queen with a big spotted cap, a veil and root-like fingers her cap swells as she rises with her arms up and bursts out a cloud of spores that drifts to the left, then the cap settles, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the glowing spots on her cap may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "516ea6ba-d5ac-424e-ba89-4eddab514b03",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The mushroom queen with a big spotted cap, a veil and root-like fingers hugs herself, the spots glow and mold spreads in a ring on the floor with little mushrooms sprouting, then she opens up, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the glowing spots on her cap may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "528cb327-b80c-446f-9256-09d30492306e",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the mushroom queen with a big spotted cap, a veil and root-like fingers recoils: it leans and slides back a little to the RIGHT, the cap tipped back and the veil flung forward; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "6c2a6bed-8b0c-4ab9-8691-5e42f4d13eb9",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the mushroom queen with a big spotted cap, a veil and root-like fingers is defeated: the light in her spots and eyes goes out, the cap wilts and droops, and she sinks down into her veil. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "f0254fe8-fc83-4be1-aaf3-235f32b73c22",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "spores": {
+      "from": "spores"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

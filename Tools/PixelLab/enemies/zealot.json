@@ -1,0 +1,100 @@
+{
+  "enemy": "zealot",
+  "name": "Fanático del Abismo",
+  "subject": "the hunched hooded abyss zealot with a ritual dagger and red eyes",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 76,
+    "offset": [
+      47,
+      32
+    ],
+    "batch": [
+      "zealot"
+    ],
+    "job": "143f0532-14ba-4cfa-b798-a47ae31f2bc5",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "edca661e-399c-47f0-bfcd-b0eed10c786e",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The hunched hooded abyss zealot with a ritual dagger and red eyes hunches with the ritual dagger in front, breathes, the frayed hem sways and the red eyes pulse inside the hood. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "0474e161-2b70-4144-b804-6a0ecc04ef59",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched hooded abyss zealot with a ritual dagger and red eyes draws the dagger back to the hip, lunges and stabs to the left with the sleeve stretched, holds and pulls it back, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its red eyes and the violet abyss light may glow. It stays in profile facing left, never facing the viewer. There is only one dagger. Feet stay on the same ground line, no camera movement.",
+      "id": "2c86b98f-a901-4c82-94ee-62a7e2097314",
+      "stored": 11
+    },
+    "slash": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched hooded abyss zealot with a ritual dagger and red eyes slashes up to the left and back down again, violet abyss light trailing the blade, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its red eyes and the violet abyss light may glow. It stays in profile facing left, never facing the viewer. There is only one dagger. Feet stay on the same ground line, no camera movement.",
+      "id": "37649b6d-a302-4243-acb8-498e888a27d6",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hunched hooded abyss zealot with a ritual dagger and red eyes raises the dagger above the hood and holds it while violet abyss light climbs the blade and wells up around it, then lowers it, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its red eyes and the violet abyss light may glow. It stays in profile facing left, never facing the viewer. There is only one dagger. Feet stay on the same ground line, no camera movement.",
+      "id": "dd396ce8-c88b-4381-ac23-d654a561f9f1",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the hunched hooded abyss zealot with a ritual dagger and red eyes recoils: it leans and slides back a little to the RIGHT, the hood thrown back and the hem forward; it does not attack. Then it steadies back into the starting pose. There is only one dagger. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "ee9d8399-89f0-495d-8fc3-498f19c04f6e",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the hunched hooded abyss zealot with a ritual dagger and red eyes is defeated: it staggers, the dagger slips from its fingers, it shrinks and sinks down into a dark violet pool. It collapses during the first half of the animation and then lies still in that final pose. There is only one dagger. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "37eb6305-afd0-43bd-b629-e267222107a1",
+      "stored": 17
+    },
+    "spawn": {
+      "mode": "v3",
+      "frame_count": 10,
+      "description": "Facing left, the hunched hooded abyss zealot with a ritual dagger and red eyes sinks down into a crack of violet abyss light in the ground until it disappears completely below the floor line. Same colors and dark outline in every frame; no glow, no flash. No camera movement.",
+      "id": "dff908a7-b35e-43ba-a4f3-f540b1b0fbe0",
+      "stored": 11
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "slash": {
+      "from": "slash"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    },
+    "spawn": {
+      "from": "spawn"
+    }
+  }
+}

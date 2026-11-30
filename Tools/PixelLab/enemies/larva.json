@@ -1,0 +1,96 @@
+{
+  "enemy": "larva",
+  "name": "Larva",
+  "subject": "the small pale grub larva",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 84,
+    "offset": [
+      34,
+      17
+    ],
+    "batch": [
+      "ooze_small",
+      "larva",
+      "viper",
+      "rat"
+    ],
+    "job": "ad10ce00-1deb-4751-9820-469a49b9b281",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "92724dfe-650c-41c1-af4f-1854beb61cd5",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The small pale grub larva crawls in place, a ripple runs along its rings from tail to head, the green sap pulses under the skin and the mandibles probe. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "672e6348-a621-4bfc-9800-3cad13890c2c",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The small pale grub larva shrinks back, rears up with the mandibles open, drops onto the left and gnaws twice more, then crawls back to its place, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green sap under its skin may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "2d58bbcd-659b-4858-9618-147ddb3d36b5",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The small pale grub larva curls up with the head tucked, the green sap floods its veins and glows until its skin hardens, then shakes and stretches, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the green sap under its skin may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "e2d86fef-02db-4379-b762-74d5faf994fa",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the small pale grub larva recoils: it leans and slides back a little to the RIGHT, rearing back with the mandibles open; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "c3b44775-5869-4d2d-8103-c9b45ea6be11",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the small pale grub larva is defeated: it writhes, curls into a C with the head underneath, trembles and deflates flat against the ground. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "80598546-7927-4fbd-a5e8-8a3546e1783a",
+      "stored": 17
+    },
+    "spawn": {
+      "mode": "v3",
+      "frame_count": 10,
+      "description": "Facing left, the small pale grub larva burrows head first down into a soft hole in the ground, ring after ring, until it is gone below the floor line. Same colors and dark outline in every frame; no glow, no flash. No camera movement.",
+      "id": "7ad7bef3-fa4c-4d1a-86d4-93ac563917ad",
+      "stored": 11
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    },
+    "spawn": {
+      "from": "spawn"
+    }
+  },
+  "shift": [
+    1,
+    15
+  ]
+}

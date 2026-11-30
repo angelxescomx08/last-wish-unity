@@ -7,9 +7,9 @@
   100
  ],
  "scale": 2,
- "sheet": "bat_sheet.png",
+ "sheet": "bat_new_sheet.png",
  "halo": {
-  "sheet": "bat_halo.png",
+  "sheet": "bat_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -140,5 +140,10 @@
   66
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/bat.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/bat.json)",
+ "original": {
+  "sheet": "bat_sheet.png",
+  "halo": "bat_halo.png",
+  "generator": "Tools/VfxLab/enemies/bat.html"
+ }
 }

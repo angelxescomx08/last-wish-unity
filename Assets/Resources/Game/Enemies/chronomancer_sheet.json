@@ -7,9 +7,9 @@
   116
  ],
  "scale": 2,
- "sheet": "chronomancer_sheet.png",
+ "sheet": "chronomancer_new_sheet.png",
  "halo": {
-  "sheet": "chronomancer_halo.png",
+  "sheet": "chronomancer_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -214,5 +214,10 @@
   116
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/chronomancer.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/chronomancer.json)",
+ "original": {
+  "sheet": "chronomancer_sheet.png",
+  "halo": "chronomancer_halo.png",
+  "generator": "Tools/VfxLab/enemies/chronomancer.html"
+ }
 }

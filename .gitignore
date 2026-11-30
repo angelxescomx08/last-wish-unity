@@ -53,3 +53,6 @@ supabase/.branches/
 # Python caches of the art tools
 __pycache__/
 *.py[cod]
+
+# PixelLab contact sheets (pixellab_enemy.py review)
+Tools/PixelLab/review/

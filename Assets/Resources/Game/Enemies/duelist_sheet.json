@@ -7,9 +7,9 @@
   116
  ],
  "scale": 2,
- "sheet": "duelist_sheet.png",
+ "sheet": "duelist_new_sheet.png",
  "halo": {
-  "sheet": "duelist_halo.png",
+  "sheet": "duelist_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -187,9 +187,14 @@
  "idle_bbox_native": [
   49,
   21,
-  152,
-  117
+  154,
+  118
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/duelist.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/duelist.json)",
+ "original": {
+  "sheet": "duelist_sheet.png",
+  "halo": "duelist_halo.png",
+  "generator": "Tools/VfxLab/enemies/duelist.html"
+ }
 }

@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "serpent_sheet.png",
+ "sheet": "serpent_new_sheet.png",
  "halo": {
-  "sheet": "serpent_halo.png",
+  "sheet": "serpent_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -215,8 +215,13 @@
   89,
   24,
   197,
-  121
+  122
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/serpent.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/serpent.json)",
+ "original": {
+  "sheet": "serpent_sheet.png",
+  "halo": "serpent_halo.png",
+  "generator": "Tools/VfxLab/enemies/serpent.html"
+ }
 }

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Guerrera: original vs diseño nuevo</title>
+<style>
+  body { background: #2b2b33; color: #ddd; font: 14px system-ui, sans-serif; margin: 20px; }
+  h1 { font-size: 18px; margin: 0 0 12px; }
+  .grid { display: grid; grid-template-columns: repeat(3, auto); gap: 18px 28px; justify-content: start; }
+  .cell { background: #46464f; padding: 8px; border-radius: 6px; }
+  .cell h2 { font-size: 13px; margin: 0 0 6px; font-weight: 600; }
+  .pair { display: flex; gap: 8px; }
+  .pair figure { margin: 0; text-align: center; }
+  .pair figcaption { font-size: 11px; color: #aaa; }
+  canvas { image-rendering: pixelated; background: #50505a; display: block; }
+  label { margin-left: 16px; }
+</style>
+</head>
+<body>
+<h1>Guerrera: original vs diseño nuevo (PixelLab)
+  <label>Escala <select id="scale"><option>2</option><option selected>3</option><option>4</option></select></label>
+  <label><input type="checkbox" id="slow"> Lento (x4)</label>
+</h1>
+<div class="grid" id="grid"></div>
+<script>
+// Same rows, frame counts and 12 fps timing as Assets/Resources/Game/Heroes/warrior.json.
+const ANIMS = [
+  { name: 'idle', label: 'Reposo', row: 0, frames: 24, loop: true },
+  { name: 'attack', label: 'Ataque', row: 1, frames: 10 },
+  { name: 'guard', label: 'Guardia', row: 2, frames: 9 },
+  { name: 'hurt', label: 'Daño', row: 3, frames: 7 },
+  { name: 'cast', label: 'Habilidad', row: 4, frames: 12 },
+  { name: 'death', label: 'Muerte', row: 5, frames: 17 },
+];
+const CELL = 96, FRAME_MS = 1000 / 12, HOLD_MS = 700;
+const sheets = {
+  original: '../../../Assets/Resources/Game/Heroes/warrior_96.png',
+  nueva: 'warrior_new_96.png',
+};
+const images = {};
+const players = [];
+const grid = document.getElementById('grid');
+const scaleSel = document.getElementById('scale');
+const slow = document.getElementById('slow');
+
+for (const a of ANIMS) {
+  const cell = document.createElement('div');
+  cell.className = 'cell';
+  cell.innerHTML = `<h2>${a.label} (${a.frames} frames)</h2><div class="pair"></div>`;
+  const pair = cell.querySelector('.pair');
+  for (const key of Object.keys(sheets)) {
+    const fig = document.createElement('figure');
+    const cv = document.createElement('canvas');
+    fig.appendChild(cv);
+    const cap = document.createElement('figcaption');
+    cap.textContent = key === 'original' ? 'Original' : 'Diseño nuevo';
+    fig.appendChild(cap);
+    pair.appendChild(fig);
+    players.push({ anim: a, key, cv, ctx: cv.getContext('2d') });
+  }
+  grid.appendChild(cell);
+}
+
+function resize() {
+  const s = +scaleSel.value;
+  for (const p of players) {
+    p.cv.width = CELL * s; p.cv.height = CELL * s;
+    p.ctx.imageSmoothingEnabled = false;
+  }
+}
+scaleSel.onchange = resize;
+
+let loaded = 0;
+for (const [key, src] of Object.entries(sheets)) {
+  const img = new Image();
+  img.onload = () => { if (++loaded === 2) { resize(); requestAnimationFrame(tick); } };
+  img.src = src;
+  images[key] = img;
+}
+
+const start = performance.now();
+function tick(now) {
+  const s = +scaleSel.value;
+  const ms = FRAME_MS * (slow.checked ? 4 : 1);
+  for (const p of players) {
+    const a = p.anim;
+    const cycle = a.loop ? a.frames * ms : a.frames * ms + HOLD_MS;
+    const t = (now - start) % cycle;
+    const f = Math.min(a.frames - 1, Math.floor(t / ms));
+    p.ctx.clearRect(0, 0, p.cv.width, p.cv.height);
+    p.ctx.drawImage(images[p.key], f * CELL, a.row * CELL, CELL, CELL, 0, 0, CELL * s, CELL * s);
+  }
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>

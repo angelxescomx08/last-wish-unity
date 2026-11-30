@@ -1,0 +1,112 @@
+{
+  "enemy": "mirrorqueen",
+  "name": "Reina de los Espejos",
+  "subject": "the mirror queen in a faceted glass dress with a hand mirror and a fan of glass shards behind her",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 88,
+    "offset": [
+      105,
+      36
+    ],
+    "batch": [
+      "mirrorqueen"
+    ],
+    "job": "26cd0904-3a7d-47aa-b91d-34e1b54e0912",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "3091371a-f77a-4fc3-a7d2-d639c45f25a7",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The mirror queen in a faceted glass dress with a hand mirror and a fan of glass shards behind her stands tall with the mirror raised, glints run along the facets of her dress, the fan of glass shards behind her breathes and the mirror shines. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "1c5cc78c-f6a2-45f6-abf9-2322c66bf6f1",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The mirror queen in a faceted glass dress with a hand mirror and a fan of glass shards behind her slices the edge of the mirror down to the left and back up, each cut throwing splinters of light, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the mirror and the glass shards may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "a0635e1d-7e7d-4173-af0a-c239da69397e",
+      "stored": 11
+    },
+    "ray": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The mirror queen in a faceted glass dress with a hand mirror and a fan of glass shards behind her holds the mirror out to the left, the fan of shards opens, gathers light and fires a beam to the left, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the mirror and the glass shards may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "d2c8c730-3017-43fb-b13d-a3b061f70403",
+      "stored": 13
+    },
+    "shatter": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The mirror queen in a faceted glass dress with a hand mirror and a fan of glass shards behind her opens the fan of shards wide and hurls all the shards to the left, then they grow back, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the mirror and the glass shards may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "f85baa49-134c-4146-ac81-a6a3f35500ce",
+      "stored": 13
+    },
+    "mirror": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The mirror queen in a faceted glass dress with a hand mirror and a fan of glass shards behind her turns the mirror to the left and holds it while a cursed violet reflection glows in the glass and a violet ring goes out, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the mirror and the glass shards may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "1cb42770-d3c2-4443-8151-3e6fd1a8ee25",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The mirror queen in a faceted glass dress with a hand mirror and a fan of glass shards behind her raises both arms, the shards open and reflections flash around her, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the mirror and the glass shards may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "f84c7f69-4046-4f21-a32f-ad543e1cd649",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the mirror queen in a faceted glass dress with a hand mirror and a fan of glass shards behind her recoils: it leans and slides back a little to the RIGHT, the glass shards clinking open; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "6036f674-c323-4b39-8e8d-a4696c949356",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the mirror queen in a faceted glass dress with a hand mirror and a fan of glass shards behind her is defeated: she screams with the shards spread, the mirror goes dark, the shards fall and she sinks down into her dress. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "7196e436-4277-480d-9b77-f645f61ea1ac",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "ray": {
+      "from": "ray"
+    },
+    "shatter": {
+      "from": "shatter"
+    },
+    "mirror": {
+      "from": "mirror"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

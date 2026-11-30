@@ -1,0 +1,94 @@
+{
+  "enemy": "barbarian",
+  "name": "Bárbaro de la Ventisca",
+  "subject": "the horned blizzard barbarian with a big axe and a fur cloak",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 92,
+    "offset": [
+      45,
+      25
+    ],
+    "batch": [
+      "barbarian"
+    ],
+    "job": "f3dd1d92-6787-4dca-91bc-19a2a9bac31d",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "c83416e1-0824-4515-8938-d68c0255006c",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The horned blizzard barbarian with a big axe and a fur cloak snorts and breathes with the axe held up beside its head while the fur cloak sways on its back. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "460e1b5d-fe97-4567-a4f0-4bebccfe3930",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The horned blizzard barbarian with a big axe and a fur cloak swings the axe back over its shoulder, rears up and chops it down in front of it to the left so the blade bites the ground, holds, wrenches it free and lifts it again, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the frost on its axe may glow. It stays in profile facing left, never facing the viewer. There is only one axe. Feet stay on the same ground line, no camera movement.",
+      "id": "32aa16d5-3fa9-4597-96ae-7f20e128fd3e",
+      "stored": 11
+    },
+    "whirl": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The horned blizzard barbarian with a big axe and a fur cloak spins around three times with the axe held at full arm length, the blade sweeping across the front at chest height on each turn and the fur cloak swirling, then stops, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the frost on its axe may glow. It stays in profile facing left, never facing the viewer. There is only one axe. Feet stay on the same ground line, no camera movement.",
+      "id": "4ea9c91e-5fad-49c3-99d4-4541ad5f3a39",
+      "stored": 13
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The horned blizzard barbarian with a big axe and a fur cloak throws its head back, raises the axe and its fist above its horns and roars while pale rings of frost shake off it, then lowers them, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the frost on its axe may glow. It stays in profile facing left, never facing the viewer. There is only one axe. Feet stay on the same ground line, no camera movement.",
+      "id": "0ef12101-75f7-4fcd-a6a7-9a6092a56b25",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the horned blizzard barbarian with a big axe and a fur cloak recoils: it leans and slides back a little to the RIGHT, the fur cloak swinging forward; it does not attack. Then it steadies back into the starting pose. There is only one axe. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "e0d2333f-9cd0-467a-9084-5d831c0112fc",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the horned blizzard barbarian with a big axe and a fur cloak is defeated: it staggers, the axe slips from its fist, its knees give way, it kneels and collapses forward onto the ground. It collapses during the first half of the animation and then lies still in that final pose. There is only one axe. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "f29c4c5e-7013-4b0a-81e4-c8be23c81074",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "whirl": {
+      "from": "whirl"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  },
+  "shift": [
+    0,
+    -2
+  ]
+}

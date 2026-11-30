@@ -7,9 +7,9 @@
   104
  ],
  "scale": 2,
- "sheet": "toad_sheet.png",
+ "sheet": "toad_new_sheet.png",
  "halo": {
-  "sheet": "toad_halo.png",
+  "sheet": "toad_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -181,5 +181,10 @@
   105
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/toad.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/toad.json)",
+ "original": {
+  "sheet": "toad_sheet.png",
+  "halo": "toad_halo.png",
+  "generator": "Tools/VfxLab/enemies/toad.html"
+ }
 }

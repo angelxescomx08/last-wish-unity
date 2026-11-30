@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "necromancer_sheet.png",
+ "sheet": "necromancer_new_sheet.png",
  "halo": {
-  "sheet": "necromancer_halo.png",
+  "sheet": "necromancer_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -211,5 +211,10 @@
   120
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/necromancer.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/necromancer.json)",
+ "original": {
+  "sheet": "necromancer_sheet.png",
+  "halo": "necromancer_halo.png",
+  "generator": "Tools/VfxLab/enemies/necromancer.html"
+ }
 }

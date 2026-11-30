@@ -7,9 +7,9 @@
   120
  ],
  "scale": 2,
- "sheet": "inquisitor_sheet.png",
+ "sheet": "inquisitor_new_sheet.png",
  "halo": {
-  "sheet": "inquisitor_halo.png",
+  "sheet": "inquisitor_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -220,5 +220,10 @@
   121
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/inquisitor.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/inquisitor.json)",
+ "original": {
+  "sheet": "inquisitor_sheet.png",
+  "halo": "inquisitor_halo.png",
+  "generator": "Tools/VfxLab/enemies/inquisitor.html"
+ }
 }

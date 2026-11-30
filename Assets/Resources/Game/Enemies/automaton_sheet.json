@@ -7,9 +7,9 @@
   96
  ],
  "scale": 2,
- "sheet": "automaton_sheet.png",
+ "sheet": "automaton_new_sheet.png",
  "halo": {
-  "sheet": "automaton_halo.png",
+  "sheet": "automaton_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -152,9 +152,14 @@
  "idle_bbox_native": [
   52,
   44,
-  98,
+  100,
   97
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/automaton.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/automaton.json)",
+ "original": {
+  "sheet": "automaton_sheet.png",
+  "halo": "automaton_halo.png",
+  "generator": "Tools/VfxLab/enemies/automaton.html"
+ }
 }

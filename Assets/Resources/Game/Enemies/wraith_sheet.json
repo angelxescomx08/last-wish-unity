@@ -7,9 +7,9 @@
   93
  ],
  "scale": 2,
- "sheet": "wraith_sheet.png",
+ "sheet": "wraith_new_sheet.png",
  "halo": {
-  "sheet": "wraith_halo.png",
+  "sheet": "wraith_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -136,8 +136,13 @@
   57,
   8,
   103,
-  93
+  89
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/wraith.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/wraith.json)",
+ "original": {
+  "sheet": "wraith_sheet.png",
+  "halo": "wraith_halo.png",
+  "generator": "Tools/VfxLab/enemies/wraith.html"
+ }
 }

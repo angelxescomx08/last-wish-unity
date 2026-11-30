@@ -9,8 +9,11 @@
 > El arte que ya existe se queda hasta que el usuario pida rehacerlo (sus generadores siguen sirviendo para
 > regenerarlo tal cual).
 >
-> **Personajes, enemigos y animaciones: se dibujan con código en HTML, una figura completa por fotograma, como
-> `Tools/VfxLab/mage_hero.html`; nunca por piezas (reglas del usuario, 30-10-2026; §3.1).**
+> **Personajes y sus animaciones (regla del usuario, 30-11-2026): se hacen con PixelLab siguiendo
+> `docs/pixellab-workflow.md` (`Tools/PixelLab/pixellab_hero.py`, `pixellab_enemy.py`).** Así están ya La Guerrera,
+> La Pícara y El Mago (`Heroes/<id>_new_*`) y los 66 enemigos (`Enemies/<id>_new_*`). El método de abajo (código en
+> HTML, una figura completa por fotograma, como `Tools/VfxLab/mage_hero.html`; nunca por piezas; reglas del
+> 30-10-2026, §3.1) queda como fuente de las hojas originales de los héroes y de los enemigos.
 
 Referencias aprobadas (mirarlas antes de dibujar):
 
@@ -566,6 +569,8 @@ monedas, un crisol con una carta dorada y una corona de plata con una sola gema.
 ---
 
 ### 3.1 Personajes, enemigos y sus animaciones: método y diseño obligatorios
+> **Desde el 30-11-2026 los personajes se hacen con PixelLab: `docs/pixellab-workflow.md`.** Esta sección describe el
+> método anterior, que sigue siendo la fuente de las hojas originales de los héroes y de los enemigos existentes.
 
 > **Regla del usuario (30-10-2026):** «que a fuerzas sea así […] quiero que sea este para todas las animaciones y el
 > diseño de personajes y enemigos». El método con el que se hizo El Mago (`Tools/VfxLab/mage_hero.html`) es el

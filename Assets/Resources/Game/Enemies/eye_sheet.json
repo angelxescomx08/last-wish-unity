@@ -7,9 +7,9 @@
   93
  ],
  "scale": 2,
- "sheet": "eye_sheet.png",
+ "sheet": "eye_new_sheet.png",
  "halo": {
-  "sheet": "eye_halo.png",
+  "sheet": "eye_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -140,5 +140,10 @@
   68
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/eye.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/eye.json)",
+ "original": {
+  "sheet": "eye_sheet.png",
+  "halo": "eye_halo.png",
+  "generator": "Tools/VfxLab/enemies/eye.html"
+ }
 }

@@ -1,0 +1,89 @@
+{
+  "enemy": "illusion",
+  "name": "Ilusión",
+  "subject": "the ghostly lavender copy of a masked illusionist mage with a pointed hat",
+  "floats": false,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 84,
+    "offset": [
+      42,
+      16
+    ],
+    "batch": [
+      "illusion"
+    ],
+    "job": "3269079d-145b-419a-98b7-c9cfa802f47e",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG, in the style of the game's heroes: keep the same pose, silhouette, proportions, size, colors and facing (left), and keep its glowing parts glowing. Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. No rim light, no background, nothing added around it.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "b1e9406d-e12e-49f6-9222-3b4bedf9047a",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The ghostly lavender copy of a masked illusionist mage with a pointed hat sways gently with its hands raised, its lavender light shimmering. The breathing is visible: the body rises and falls about two pixels. Feet locked on the ground at the same spot, no zoom, no crouching, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "e055ef99-86ec-4fbe-9349-f9df163f1f48",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The ghostly lavender copy of a masked illusionist mage with a pointed hat raises an open hand, lunges to the left and slashes down with the sleeve stretched, then floats back, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its lavender light may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "ec2797a1-02f1-4025-8dd4-0341c73a49bc",
+      "stored": 11
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The ghostly lavender copy of a masked illusionist mage with a pointed hat its image flickers and distorts more and more, jumps a little to the side and back, then steadies, then returns to its starting pose. No effects are drawn in the empty air around it: no slashes, smears, trails, orbs, sparks, puffs or particles; only the creature and what it holds move. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only its lavender light may glow. It stays in profile facing left, never facing the viewer. Feet stay on the same ground line, no camera movement.",
+      "id": "1dcb0a9e-3f99-450c-a827-00ab9b2139ef",
+      "stored": 13
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the ghostly lavender copy of a masked illusionist mage with a pointed hat recoils: it leans and slides back a little to the RIGHT, jolting back with its image flickering; it does not attack. Then it steadies back into the starting pose. Only the creature moves and nothing else is drawn: no slash, spark, star, crescent, impact, smoke or particles. Same colors and dark outline in every frame, no glow, no flash. Feet stay on the same ground line, no camera movement.",
+      "id": "01fb5d77-34b5-493d-b21d-b285d0165697",
+      "stored": 7
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the ghostly lavender copy of a masked illusionist mage with a pointed hat is defeated: it flickers and distorts, sinks down and its lavender light breaks into a small heap of fading motes on the ground. It collapses during the first half of the animation and then lies still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "312c860e-94ca-4de8-ba38-9d31ceb5fbb9",
+      "stored": 17
+    },
+    "spawn": {
+      "mode": "v3",
+      "frame_count": 10,
+      "description": "Facing left, the ghostly lavender copy of a masked illusionist mage with a pointed hat dissolves downward into the ground in flickering horizontal stripes until nothing is left. Same colors and dark outline in every frame; no glow, no flash. No camera movement.",
+      "id": "874f901e-707f-492f-9bc9-e80bd5c464cc",
+      "stored": 11
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    },
+    "spawn": {
+      "from": "spawn"
+    }
+  }
+}

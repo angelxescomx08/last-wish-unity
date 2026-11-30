@@ -1,0 +1,88 @@
+{
+  "enemy": "wraith",
+  "name": "Espectro",
+  "subject": "the hooded wraith with a ragged cloak, long sleeves, claws and a soul flame in its chest",
+  "floats": true,
+  "design": {
+    "endpoint": "POST /v2/edit-images-v2 (edit_with_text)",
+    "seed": 7,
+    "canvas": 96,
+    "offset": [
+      32,
+      1
+    ],
+    "batch": [
+      "wraith"
+    ],
+    "job": "5624e26a-232e-4fb1-86f8-98d416e2f18c",
+    "prompt": "Redraw this exact same creature as polished high quality pixel art for a dark fantasy RPG: keep the same pose, silhouette, proportions, size, colors and facing (left). Crisp single dark outline, medium shading with soft highlights, more detail in the face and the materials, clean readable shapes. Transparent background.",
+    "source": "idle frame 0 of the original sheet"
+  },
+  "object_id": "fcbfe120-b56c-41d1-b828-6a5fbe483563",
+  "takes": {
+    "idle": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The hooded wraith with a ragged cloak, long sleeves, claws and a soul flame in its chest floats, the ragged hem waves and drips ectoplasm, the hood tip sways, the sleeves trail a little as it bobs, a finger flexes and the soul flame in its chest pulses. The breathing is visible: the body rises and falls about two pixels. It bobs gently up and down about two pixels at the same spot, no zoom, no sliding. One cycle that ends exactly in the starting pose. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the soul flame in its chest, its cyan eyes and the ectoplasm may glow.",
+      "id": "c5698ff2-5720-432a-adbb-936ab4bab080",
+      "stored": 25
+    },
+    "attack": {
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hooded wraith with a ragged cloak, long sleeves, claws and a soul flame in its chest pulls its claw back gathering ectoplasm, the sleeve stretches in a sweep over the hood and the open claw slashes down to the left in three cyan crescents, the cloth follows late, overshoots and settles, then returns to its starting pose. The light stays in the air. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the soul flame in its chest, its cyan eyes and the ectoplasm may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "d6930d0c-4e1b-4d0f-997b-c25bd7795547",
+      "stored": 11
+    },
+    "hurt": {
+      "mode": "v3",
+      "frame_count": 6,
+      "description": "Facing left, the hooded wraith with a ragged cloak, long sleeves, claws and a soul flame in its chest takes a hit from the left and flinches: it is pushed backward to the RIGHT, the sleeves trailing and then flung forward, ectoplasm torn from its chest; it does not attack. Then it steadies back into the starting pose. Same colors and dark outline in every frame; no glow, no flash. It hovers at the same height, no camera movement.",
+      "id": "1a12dc97-c8c7-4a72-aba8-59f53d04785d",
+      "stored": 7
+    },
+    "cast": {
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "description": "Side view, facing left. The hooded wraith with a ragged cloak, long sleeves, claws and a soul flame in its chest rises opening its arms over a circle of runes, the hood draws in motes, then lunges forward with the dark hood open and waves of a wail ripple out to the left, then returns to its starting pose. The light stays in the air. Its body keeps exactly the same colors, outline and size in every frame, never white, pale, blue-lit or glowing; only the soul flame in its chest, its cyan eyes and the ectoplasm may glow. It stays in profile facing left, never facing the viewer. It hovers at the same height, no camera movement.",
+      "id": "903b6273-6ea8-4002-9ea0-226b8bac0964",
+      "stored": 13
+    },
+    "death": {
+      "mode": "v3",
+      "frame_count": 16,
+      "description": "Facing left, the hooded wraith with a ragged cloak, long sleeves, claws and a soul flame in its chest is defeated: it recoils with the arms raised, clutches the soul flame which swells and bursts, and the empty cloak collapses to the ground, and holds still in that final pose. Same colors and dark outline in every frame; no glow, no flash. It stays on the same ground line, no camera movement.",
+      "id": "72a0cb94-365f-44d3-901d-cc4effebaa95",
+      "stored": 17
+    },
+    "idle_v2": {
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "description": "Lively idle loop at normal speed, facing left. The hooded wraith with a ragged cloak, long sleeves, claws and a soul flame in its chest floats, the ragged hem waves and drips ectoplasm, the hood tip sways, the sleeves trail a little as it bobs, a finger flexes and the soul flame in its chest pulses. The breathing is visible: the body rises and falls about two pixels. It bobs gently up and down about two pixels at the same spot, no zoom, no sliding. One cycle that ends exactly in the starting pose. The colors and lighting stay the same as in the first frame.",
+      "id": "2207f8f7-ec97-43d7-8c1e-9dc65bad6c75",
+      "stored": 25
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle_v2",
+      "note": "the first idle turned the wraith white every seventh frame"
+    },
+    "attack": {
+      "from": "attack"
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "cast": {
+      "from": "cast"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

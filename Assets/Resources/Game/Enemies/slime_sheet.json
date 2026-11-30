@@ -7,9 +7,9 @@
   93
  ],
  "scale": 2,
- "sheet": "slime_sheet.png",
+ "sheet": "slime_new_sheet.png",
  "halo": {
-  "sheet": "slime_halo.png",
+  "sheet": "slime_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -163,5 +163,10 @@
   94
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/slime.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/slime.json)",
+ "original": {
+  "sheet": "slime_sheet.png",
+  "halo": "slime_halo.png",
+  "generator": "Tools/VfxLab/enemies/slime.html"
+ }
 }

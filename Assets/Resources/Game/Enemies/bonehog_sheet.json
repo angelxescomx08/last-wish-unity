@@ -7,9 +7,9 @@
   104
  ],
  "scale": 2,
- "sheet": "bonehog_sheet.png",
+ "sheet": "bonehog_new_sheet.png",
  "halo": {
-  "sheet": "bonehog_halo.png",
+  "sheet": "bonehog_new_halo.png",
   "gain": 0.55
  },
  "animations": {
@@ -164,5 +164,10 @@
   105
  ],
  "style": "docs/art-style.md",
- "generator": "Tools/VfxLab/enemies/bonehog.html"
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/bonehog.json)",
+ "original": {
+  "sheet": "bonehog_sheet.png",
+  "halo": "bonehog_halo.png",
+  "generator": "Tools/VfxLab/enemies/bonehog.html"
+ }
 }
