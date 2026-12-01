@@ -1,5 +1,9 @@
 """Synthesize the gachapon sound effects of Last Wish (stdlib only, deterministic).
 
+Previous method: since 2026-11-30 the clips the game plays are made with PixelLab by Tools/PixelLab/pixellab_sfx.py.
+Running this script overwrites them, and --check reports them as different. Its synth kit and the previews stay as
+reference.
+
 Run from the project root:
     python Tools/GenerateGachaAudio.py                  # write Assets/Resources/Game/Audio/gacha_*.wav (+ .meta)
     python Tools/GenerateGachaAudio.py --check          # verify the files on disk match the recipes

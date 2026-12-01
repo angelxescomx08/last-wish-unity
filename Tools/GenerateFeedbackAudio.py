@@ -1,5 +1,8 @@
 """Synthesize the combat feedback, upgrade and fusion sounds of Last Wish (stdlib only, deterministic).
 
+Previous method: since 2026-11-30 the clips the game plays are made with PixelLab by Tools/PixelLab/pixellab_sfx.py.
+Running this script overwrites them, and --check reports them as different.
+
 Run from the project root:
     python Tools/GenerateFeedbackAudio.py                  # write Assets/Resources/Game/Audio/<cue>_<n>.wav (+ .meta)
     python Tools/GenerateFeedbackAudio.py --check          # verify the files on disk match the recipes

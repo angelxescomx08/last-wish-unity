@@ -90,6 +90,17 @@ python Tools/ExportCardFx.py --source-dir RUTA_PYTHON
 python Tools/ExportPixelFonts.py --source-dir RUTA_PYTHON
 ```
 
+Efectos de sonido (todos, desde el 30-11-2026): se hacen con PixelLab (método en `docs/pixellab-workflow.md` §8):
+
+```powershell
+python Tools/PixelLab/pixellab_sfx.py fetch all         # vuelve a bajar las tomas (no se suben al repositorio)
+python Tools/PixelLab/pixellab_sfx.py build all         # escribe Assets/Resources/Game/Audio/<efecto>_<n>.wav
+python Tools/PixelLab/pixellab_sfx.py build all --check # comprueba que los WAV coinciden con la configuración
+python Tools/PixelLab/pixellab_sfx.py preview           # Tools/PixelLab/sfx/preview.html: escenas y efectos, antes y ahora
+```
+
+Los dos generadores por código de abajo son el método anterior: ejecutarlos sobrescribe los efectos de PixelLab.
+
 Sonidos propios del gachapón (no existen en el original; solo la biblioteca estándar de Python):
 
 ```powershell

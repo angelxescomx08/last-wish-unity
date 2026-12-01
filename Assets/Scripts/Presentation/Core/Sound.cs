@@ -100,7 +100,7 @@ namespace LastWish.Presentation
         public void PlayEndTurn() => Play("end_turn");
         public void PlayHit() => PlayHit(0);
 
-        // Combat feedback (Tools/GenerateFeedbackAudio.py builds every clip). The combat screen plays them on the frame the
+        // Combat feedback (Tools/PixelLab/pixellab_sfx.py builds every clip). The combat screen plays them on the frame the
         // blow lands (SoundCues).
         /// <summary>The hero's blow landing on an enemy; <paramref name="weight"/> 0 light, 1 medium, 2 heavy (<see cref="BlowWeight"/>).</summary>
         public void PlayAttack(int weight) => PlayWeighted("attack", weight);
@@ -143,7 +143,7 @@ namespace LastWish.Presentation
         public void PlayError() => Play("error");
         public void PlayTravel() => Play("travel");
 
-        // Gachapón, in the order of the show (Tools/GenerateGachaAudio.py builds every clip).
+        // Gachapón, in the order of the show (Tools/PixelLab/pixellab_sfx.py builds every clip).
         /// <summary>The coin leaves the purse spinning (paying for a pull).</summary>
         public void PlayGachaCoinToss() => Play("gacha_coin_toss");
         /// <summary>Clink into the slot, rattle down inside, the bulbs light up.</summary>

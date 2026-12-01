@@ -213,6 +213,29 @@ Small domain additions for presentation (rules unchanged, tests green):
   matched to the original theme (−18.2 LUFS); `build all` builds the `active` tracks only. Method in
   `docs/pixellab-workflow.md` section 7.
 
+## Sound effects made with PixelLab (2026-11-30, active)
+
+* Every effect of `SoundPlayer.Effects` (42 cues, 124 clips: combat, menus and map, El Brujo, La Alquimista, gachapón) is
+  now made from PixelLab sound effects (user: attacks, cards, taking a card, gachapón and fusions should feel satisfying
+  and "adictivos"). Same names, same number of variants and the same ordered variants (weights, crank steps, rising
+  rocks, one stinger per rarity, bounces, hop with or without sparkles), so no game code changed; the `.meta` files and
+  GUIDs are kept. The clips they replace were made by `Tools/GenerateFeedbackAudio.py` and `Tools/GenerateGachaAudio.py`,
+  which stay as the previous method (running them would overwrite the PixelLab clips; their `--check` now reports them
+  as different).
+* `Tools/PixelLab/pixellab_sfx.py` (`make`, `fetch`, `pick`, `review`, `levels`, `build [--check]`, `preview`) rebuilds
+  them from `Tools/PixelLab/sfx/effects.json` (prompts, PixelLab takes, which take or mix of takes is each variant, level
+  and shaping). Each take is mixed to mono, started on its first sound or, for impacts, on its main transient (the scene
+  plays the cue on the contact frame), cut where it falls 54 dB under its peak or capped with a fade, optionally given a
+  faster decay, time-fitted (`upgrade_cast` 0.34 s, `fusion_swirl` 0.55 s, `gacha_churn` 1.654 s with its hush,
+  `gacha_tease`), pitch-stepped (`gacha_crank`, `gacha_wobble`, `gacha_bounce`, the three UI earcons), and shifted up to
+  2 semitones toward the key of `Music/game.ogg` (E; tonal cues only). Levels match the clip each one replaces on the
+  K-weighted loudest 50 ms (`level_k`), with half-way trims where the new clip is much denser; peaks stay under 0.42
+  (look-ahead limiter). `GachaSoundTests`' clip rules (format, silent ends, peak, DC, churn length, rarer = longer and
+  louder, KA-CHUNK over the last tooth) hold. Method, research and design rules: `docs/pixellab-workflow.md` section 8.
+* `Tools/PixelLab/sfx/preview.html` has whole scenes mixed at the game's timing (a fight, both room shows, the five
+  pulls, menus and rewards), before and after, and every effect with its clips, the previous ones and all takes. Raw
+  takes, previous clips and mixes are not committed (`fetch`, `build`, `preview` recreate them).
+
 ## Room NPC sheets made with PixelLab (2026-11-30, active)
 
 * El Mercader (shop), La Alquimista (fusions) and El Brujo (upgrades) were redone the same way: design redrawn from the
@@ -455,6 +478,8 @@ Small domain additions for presentation (rules unchanged, tests green):
 
 ## Gachapón sounds (beyond the original)
 
+(Since 2026-11-30 the clips are made with PixelLab, see "Sound effects made with PixelLab"; the cues, their order and
+timing below are unchanged.)
 The original machine borrowed sounds from other screens (the menu tick for the crank and
 the capsule rocking, the card swish for the KA-CHUNK and the bounces, the pack tear for
 the capsule, confirm/cancel for keeping and declining). Now every beat has its own cue,
@@ -517,6 +542,8 @@ draws, each on the frame it belongs to (like `SoundCues`):
 * **Numbers** (`FxLayer`): ink-outlined, size 24 (32 from 30), one frame bigger then a hop; warm white for damage dealt, red for
   damage taken, blue with the shield icon for block; multi-hit numbers 38 px apart; every floating label has an ink outline.
 ## Combat feedback audio (beyond the original, 2026-11-28)
+(Since 2026-11-30 the clips are made with PixelLab, see "Sound effects made with PixelLab"; the cues, weights and
+scheduling below are unchanged.)
 User: the combat feedback sounds were "no del todo bueno". The original's combat cues are soft felt-and-wood taps (a blow,
 a wound and a shield all read as the same muffled knock), and they played when the card resolved: the blow's sound came
 a third of a second before the hero's strike frame showed it, the enemy turn played one wound sound at the start for

@@ -32,6 +32,8 @@ Carpetas de `Tools/PixelLab/`:
 | `frames/<id>/<toma>/NN.png` | Frames descargados de cada toma |
 | `previews/<id>_sheet.png` | La hoja montada como se ve en el juego (sprite + halo sobre el azul de la mazmorra) |
 | `preview.html?hero=<id>` | Cada animación original y la nueva, lado a lado, a 12 fps |
+| `pixellab_sfx.py`, `sfx/effects.json` | Efectos de sonido (ver §8) |
+| `sfx/preview.html` | Escenas y efectos para escuchar, antes y ahora |
 
 ## 1. Diseño: la pose base
 
@@ -290,7 +292,66 @@ fundido final, guitarra eléctrica, batería moderna y EDM). Todas comparten el 
 fondo en bucle de un juego de cartas roguelike de fantasía oscura, instrumentos de muestras cálidos al estilo de 16
 bits), para que suenen al mismo juego.
 
-## 8. Historial (30-11-2026)
+## 8. Efectos de sonido (30-11-2026)
+
+El usuario pidió rehacer con PixelLab los efectos de sonido (ataques, cartas, tomar una carta nueva, gachapón, fusionar)
+para que todo se sienta satisfactorio, intuitivo y «adictivo», investigando antes qué funciona. Están hechos los 42 efectos
+de `SoundPlayer.Effects` (124 clips) con los mismos nombres, el mismo número de variantes y el mismo orden de las variantes
+ordenadas, así que el código del juego no cambió. Costó unas 296 generaciones (1 por toma de hasta 1,6 s).
+
+### Qué dice la investigación y cómo se aplicó
+
+| Hallazgo | Fuente | En los efectos |
+|---|---|---|
+| Ni poco ni demasiado: sin efectos y con efectos extremos se juega menos y peor que con una dosis media o alta | [Kao 2020, *The Effects of Juiciness in an Action RPG*](https://www.researchgate.net/publication/339467686_The_Effects_of_Juiciness_in_an_Action_RPG) | Lo frecuente (pasar el ratón, jugar una carta, cada diente de la manivela) es corto y suave; lo grande se reserva para lo raro |
+| Motiva que el éxito sea graduado y que acción y resultado se lean juntos | [Kao et al., CHI 2024](https://dl.acm.org/doi/10.1145/3613904.3642656) | Tres pesos de golpe según el daño; cada rareza suena más larga, más rica y más fuerte; lo que haces suena brillante y lo que recibes, sordo y oscuro |
+| La anticipación y el clímax liberan dopamina en sitios distintos: la espera también es premio | [Salimpoor et al. 2011, *Nature Neuroscience*](https://www.nature.com/articles/nn.2726) | Subidas antes del premio (manivela que sube de tono, cápsulas cada vez más rápidas, balanceos que suben de nota, la luz que se aspira), un silencio corto y luego un final brillante |
+| Alegría = más agudo, más rápido, más brillante; tristeza o amenaza = más grave y descendente | [Juslin y Laukka 2003](https://pubmed.ncbi.nlm.nih.gov/12956543) | Premios que suben; la maldición y «volver» bajan; el error es grave y apagado |
+| Lo consonante agrada por su espectro armónico | [McDermott et al. 2010](https://pmc.ncbi.nlm.nih.gov/articles/PMC2885564/) | Premios con campanas, glockenspiel y caja de música, y llevados hasta 2 semitonos hacia la tonalidad de la música de la partida (Mi) para no chocar con ella |
+| Los sonidos musicales y estructurados se reconocen mejor que tonos sueltos | [Brewster et al. 1993](https://eprints.gla.ac.uk/3257/1/CHI4493.pdf) | Los cuatro sonidos de interfaz (pasar, aceptar, volver, error) salen de una sola toma cada uno, con variantes a ±0,25-0,6 semitonos: siempre el mismo signo |
+| Lo más desagradable está entre 2 y 5 kHz con aspereza | [Kumar et al. 2012](https://pubmed.ncbi.nlm.nih.gov/23055488) | Se mide esa banda al elegir; el nivel se iguala con ponderación K (la del oído), para que un brillo de monedas no suene más fuerte que un golpe sordo |
+| Sonidos de premio en algo que no es premio engañan al jugador | [Dixon et al. 2014](https://pmc.ncbi.nlm.nih.gov/articles/PMC4225056/) | Honestos: la Común es un ding pequeño, rechazar suena suave pero no celebra, el tamaño del sonido sigue al del premio |
+| La repetición cansa | [game audio, variación de tomas](https://www.gamedeveloper.com/audio/the-power-of-pitch-shifting) | Tomas distintas en rotación para lo físico (cartas, golpes, monedas, polvo) |
+| Un desfase de unos 20 ms entre imagen y sonido ya se nota | [Frontiers in Psychology 2015](https://www.frontiersin.org/articles/10.3389/fpsyg.2015.00736) | Los impactos empiezan en su golpe principal (se corta lo que haya antes), porque la escena los lanza en el frame del contacto |
+
+### Cómo se hace un efecto
+
+Configuración: `Tools/PixelLab/sfx/effects.json`. Cada efecto tiene `use` (para qué es), `prompts` (texto y segundos; un
+prompt reescrito ocupa el `slot` del anterior y este queda `retired`, con sus tomas aún elegibles), las `takes` de
+PixelLab, `pick` (qué toma es cada variante) o `derive` + `pick_layers` (variantes mezcladas de capas con pasos de tono:
+manivela, balanceo, botes y sonidos de interfaz), `level_k`, `trim_db`, `max_s`, `kind` (`impact` empieza en el golpe
+principal), `decay`, `fit`, `hush`, `delay_s`, `tune`.
+
+```bash
+python Tools/PixelLab/pixellab_sfx.py make <ids>          # genera las tomas que falten (POST /v2/sound-effects)
+python Tools/PixelLab/pixellab_sfx.py review <ids>        # Tools/PixelLab/review/sfx/<id>.png: espectrograma y medidas
+python Tools/PixelLab/pixellab_sfx.py pick <ids> --force  # propuesta automática (luego se revisa a mano)
+python Tools/PixelLab/pixellab_sfx.py build <ids>         # escribe los WAV; build all --check comprueba
+python Tools/PixelLab/pixellab_sfx.py preview             # Tools/PixelLab/sfx/preview.html
+```
+
+`levels` ya se ejecutó: guarda en `level_k` el nivel (ponderación K, los 50 ms más fuertes) de cada clip que se sustituyó
+(copia en `sfx/old/`, sin subir), así la mezcla con la música queda como estaba. Después hubo recortes de medio camino
+(`trim_db`) donde el clip nuevo es mucho más denso o más ralo. Las reglas de `GachaSoundTests` (formato, extremos en
+silencio, pico ≤ 0,43, sin DC, churn de 1,654 s, cada rareza más larga y más fuerte que la anterior, el KA-CHUNK por encima
+del último diente) las comprueba `build`.
+
+**Escoger por oído**: desde aquí no se puede escuchar. Las tomas se eligieron midiendo (transitorio, caída, densidad, bandas,
+notas y dirección de la melodía) y mirando los espectrogramas; la decisión real es del usuario en `preview.html`: cambiar
+el número de toma en `pick` (o `pick_layers`) y `build <efecto>`.
+
+### Lo que hace el modelo (para la próxima vez)
+
+- Devuelve WAV estéreo de 44,1 kHz y 16 bits, un poco más corto de lo pedido (0,46 s para 0,5 s).
+- **Llena toda la duración pedida**: un golpe pedido a 1,2 s sale como una pared de 1 s. Pide la duración real y añade
+  «followed by silence» o «then a quick decay to silence»; aun así los golpes vienen densos y se les da `decay`.
+- Las fanfarrias de 2,2 s salen planas y cortadas al final; pedida a 3 s con «rings out and slowly fades away» decae.
+- Monedas, chispas y destellos salen casi solo por encima de 5 kHz. Para la compra se reescribió el prompt (bolsa de cuero
+  y campanilla de tienda) para que tenga cuerpo.
+- «The hit is the very first thing heard» no basta: a veces hay un barrido antes; por eso `kind: impact`.
+- Rubber Band (tono y tempo en ffmpeg) retiene los últimos ~50 ms: se le pasa silencio detrás.
+
+## 9. Historial (30-11-2026)
 
 - Primera prueba: animar al guerrero original con PixelLab manteniendo el diseño → «muy parecido, no igual». El usuario
   pidió un diseño nuevo porque el anterior tenía el brazo sobresalido y no se le veía la cara.

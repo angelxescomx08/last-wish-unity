@@ -8,7 +8,7 @@ using NUnit.Framework;
 
 namespace LastWish.Tests
 {
-    /// <summary>Gachapón sounds: the clips Tools/GenerateGachaAudio.py writes, the SoundPlayer rules they rely on,
+    /// <summary>Gachapón sounds: the clips Tools/PixelLab/pixellab_sfx.py writes, the SoundPlayer rules they rely on,
     /// and the cues of a real GachaScene driven frame by frame (no Unity audio or rendering needed).</summary>
     public sealed class GachaSoundTests
     {

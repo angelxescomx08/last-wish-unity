@@ -58,3 +58,7 @@ __pycache__/
 Tools/PixelLab/review/
 # PixelLab music takes (re-downloaded by pixellab_music.py fetch; the installed loops are Game/Audio/Music/*.ogg)
 Tools/PixelLab/music/takes/
+# PixelLab sound effect takes, the clips before them and the scene mixes (pixellab_sfx.py fetch / build / preview)
+Tools/PixelLab/sfx/takes/
+Tools/PixelLab/sfx/old/
+Tools/PixelLab/sfx/mixes/
