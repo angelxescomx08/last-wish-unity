@@ -1,8 +1,9 @@
 """Synthesize the gachapon sound effects of Last Wish (stdlib only, deterministic).
 
-Previous method: since 2026-11-30 the clips the game plays are made with PixelLab by Tools/PixelLab/pixellab_sfx.py.
-Running this script overwrites them, and --check reports them as different. Its synth kit and the previews stay as
-reference.
+Active again (user, 2026-11-30): after two rounds of PixelLab gachapón sounds the user said these were the nice ones,
+"that kind of sound is what I wanted". It writes every gachapón clip except gacha_keep and gacha_stash (collecting the
+relic), the only PixelLab ones the user liked (Tools/PixelLab/pixellab_sfx.py keeps making those two). The same kit makes
+the interface and card sounds in this style (Tools/GenerateUiAudio.py).
 
 Run from the project root:
     python Tools/GenerateGachaAudio.py                  # write Assets/Resources/Game/Audio/gacha_*.wav (+ .meta)
@@ -793,8 +794,14 @@ def write_meta(path: Path) -> None:
     meta.write_text(META.format(guid=guid), encoding='utf-8', newline='\n')
 
 
+# Collecting the relic stays the PixelLab clips the user liked (Tools/PixelLab/pixellab_sfx.py): not written or checked here.
+PIXELLAB = {'gacha_keep', 'gacha_stash'}
+
+
 def files():
     for name, (_, variants, *_rest) in CUES.items():
+        if name in PIXELLAB:
+            continue
         for variant in range(variants):
             yield name, variant, AUDIO / f'{name}_{variant}.wav'
 

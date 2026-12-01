@@ -248,6 +248,12 @@ Small domain additions for presentation (rules unchanged, tests green):
   time of the enemy's move and on its death (fallback: the generic death), `SoundPlayer.Preload` loads them when the fight
   starts (summons included) and `UnityAudio.Variants` loads any sound outside `Effects` the first time it is asked for.
   Enemy sounds use the combat voice limit. `GachaSoundTests.EveryEnemyHasItsOwnStrikeAndDeathSounds` checks the files.
+* Third pass (user: none of the interface sounds pleased; the gachapón made by code "sonaba bonito, esa clase de sonido era
+  la que quería"): the gachapón is restored from `Tools/GenerateGachaAudio.py` (byte-identical to before; it no longer writes
+  `gacha_keep`/`gacha_stash`, which stay PixelLab), El Brujo's `upgrade_cast`/`upgrade` from `Tools/GenerateFeedbackAudio.py`
+  (which now writes only those two), and `nav`, `confirm`, `cancel`, `error`, `card`, `card_lift`, `card_play`, `card_draw`,
+  `reward`, `open_pack`, `card_burn` are synthesized by the new `Tools/GenerateUiAudio.py` with the same kit and palette
+  (`--check`, `--preview DIR`). These carry `made_by` in `effects.json`, so `pixellab_sfx.py` skips them.
 
 ## Room NPC sheets made with PixelLab (2026-11-30, active)
 

@@ -90,33 +90,23 @@ python Tools/ExportCardFx.py --source-dir RUTA_PYTHON
 python Tools/ExportPixelFonts.py --source-dir RUTA_PYTHON
 ```
 
-Efectos de sonido (todos, desde el 30-11-2026): se hacen con PixelLab (método en `docs/pixellab-workflow.md` §8):
+Efectos de sonido (desde el 30-11-2026; método y quién hace cada uno en `docs/pixellab-workflow.md` §8). El gachapón,
+la interfaz, las cartas y la mejora del Brujo se sintetizan por código con el estilo del gachapón; el resto (golpes,
+escudos, heridas, héroes, enemigos, viaje, compra, victoria, fusión) son tomas de PixelLab:
 
 ```powershell
-python Tools/PixelLab/pixellab_sfx.py fetch all         # vuelve a bajar las tomas (no se suben al repositorio)
-python Tools/PixelLab/pixellab_sfx.py build all         # escribe Assets/Resources/Game/Audio/<efecto>_<n>.wav
-python Tools/PixelLab/pixellab_sfx.py build all --check # comprueba que los WAV coinciden con la configuración
+python Tools/GenerateGachaAudio.py              # el gachapón (menos recoger la reliquia, que es de PixelLab)
+python Tools/GenerateUiAudio.py                 # pasar, aceptar, volver, error, cartas, robar, elegir carta, sobre, purga
+python Tools/GenerateFeedbackAudio.py           # solo la mejora del Brujo (upgrade_cast, upgrade)
+#   los tres admiten --check (comprueba los WAV) y --preview CARPETA (mezclas para escuchar)
+python Tools/PixelLab/pixellab_sfx.py fetch all         # vuelve a bajar las tomas de PixelLab (no se suben al repositorio)
+python Tools/PixelLab/pixellab_sfx.py build all         # escribe los efectos de PixelLab (se salta los hechos por código)
+python Tools/PixelLab/pixellab_sfx.py build all --check # comprueba que coinciden con la configuración
 python Tools/PixelLab/pixellab_sfx.py preview           # Tools/PixelLab/sfx/preview.html: escenas y efectos, antes y ahora
 ```
 
 Los sonidos propios de cada enemigo (sus golpes y su muerte) están en `Tools/PixelLab/sfx/enemies.json` y se escriben en
 `Assets/Resources/Game/Audio/Enemies/`; `build enemies` o `build Enemies/bat_*` los rehacen.
-
-Los dos generadores por código de abajo son el método anterior: ejecutarlos sobrescribe los efectos de PixelLab.
-
-Sonidos propios del gachapón (no existen en el original; solo la biblioteca estándar de Python):
-
-```powershell
-python Tools/GenerateGachaAudio.py                      # escribe Assets/Resources/Game/Audio/gacha_*.wav y sus .meta
-python Tools/GenerateGachaAudio.py --check              # comprueba que los WAV coinciden con las recetas
-python Tools/GenerateGachaAudio.py --preview TestResults/audio   # mezcla tiradas completas para escucharlas
-```
-Sonidos de combate, mejora y fusión (sustituyen los golpes del original y añaden escudo, rotura, reacciones, Brujo y Alquimista):
-```powershell
-python Tools/GenerateFeedbackAudio.py                      # escribe attack_*, hit_*, guard_*, upgrade_*, fusion_*… y los .meta nuevos
-python Tools/GenerateFeedbackAudio.py --check              # comprueba que los WAV coinciden con las recetas
-python Tools/GenerateFeedbackAudio.py --preview TestResults/audio   # un combate corto y los dos espectáculos para escucharlos
-```
 
 El arte original se conserva sin redibujar. Consulta `THIRD_PARTY_NOTICES.md`.
 

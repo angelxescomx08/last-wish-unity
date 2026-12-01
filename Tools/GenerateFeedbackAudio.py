@@ -1,7 +1,8 @@
 """Synthesize the combat feedback, upgrade and fusion sounds of Last Wish (stdlib only, deterministic).
 
-Previous method: since 2026-11-30 the clips the game plays are made with PixelLab by Tools/PixelLab/pixellab_sfx.py.
-Running this script overwrites them, and --check reports them as different.
+Since 2026-11-30 most of these cues are PixelLab clips (Tools/PixelLab/pixellab_sfx.py). This script writes and checks
+only ACTIVE (El Brujo's upgrade_cast and upgrade): the user turned down two rounds of PixelLab upgrade sounds and asked for
+the kind of sound of the gachapón made by code, which these recipes share. Card sounds: Tools/GenerateUiAudio.py.
 
 Run from the project root:
     python Tools/GenerateFeedbackAudio.py                  # write Assets/Resources/Game/Audio/<cue>_<n>.wav (+ .meta)
@@ -340,8 +341,14 @@ def write_meta(path: Path) -> None:
     meta.write_text(kit.META.format(guid=guid), encoding='utf-8', newline='\n')
 
 
+# The cues this script still makes; the others are PixelLab clips now.
+ACTIVE = {'upgrade_cast', 'upgrade'}
+
+
 def files():
     for name, (_, variants, *_rest) in CUES.items():
+        if name not in ACTIVE:
+            continue
         for variant in range(variants):
             yield name, variant, AUDIO / f'{name}_{variant}.wav'
 
@@ -360,6 +367,8 @@ def check() -> int:
             print(f'differs: {path.name}')
             problems += 1
     for name, (_, variants, *_rest) in CUES.items():   # the backend loads every variant up to the first gap
+        if name not in ACTIVE:
+            continue
         stale = AUDIO / f'{name}_{variants}.wav'
         if stale.exists():
             print(f'stale: {stale.name}')

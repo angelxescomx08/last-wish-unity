@@ -134,47 +134,7 @@
         9,
         10
       ],
-      "installed": [
-        {
-          "seconds": 0.4,
-          "level_db": -29.1,
-          "level_k": -27.54,
-          "target_db": -27.54,
-          "got_db": -27.54,
-          "peak": 0.211,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "93d95ca3d399"
-        },
-        {
-          "seconds": 0.4,
-          "level_db": -27.21,
-          "level_k": -27.46,
-          "target_db": -27.46,
-          "got_db": -27.46,
-          "peak": 0.203,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "6601e2b475b5"
-        },
-        {
-          "seconds": 0.395,
-          "level_db": -30.13,
-          "level_k": -27.42,
-          "target_db": -27.42,
-          "got_db": -27.42,
-          "peak": 0.243,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "a8f1ad7f6e5e"
-        }
-      ]
+      "made_by": "Tools/GenerateUiAudio.py"
     },
     "attack": {
       "use": "El golpe de la heroína llega al enemigo (espada, dagas o hechizo). Tres pesos según el daño (ligero, medio, pesado), dos tomas de cada uno.",
@@ -1160,47 +1120,7 @@
       "pick_layers": [
         6
       ],
-      "installed": [
-        {
-          "seconds": 0.09,
-          "level_db": -34.22,
-          "level_k": -33.99,
-          "target_db": -33.99,
-          "got_db": -33.99,
-          "peak": 0.123,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "3fc670b11b57"
-        },
-        {
-          "seconds": 0.09,
-          "level_db": -34.53,
-          "level_k": -34.37,
-          "target_db": -34.37,
-          "got_db": -34.37,
-          "peak": 0.104,
-          "limited_db": 0.0,
-          "semitones": [
-            -0.6
-          ],
-          "sha1": "9a6693ffedaa"
-        },
-        {
-          "seconds": 0.09,
-          "level_db": -34.75,
-          "level_k": -34.5,
-          "target_db": -34.5,
-          "got_db": -34.5,
-          "peak": 0.113,
-          "limited_db": 0.0,
-          "semitones": [
-            0.6
-          ],
-          "sha1": "b4117bfc10f4"
-        }
-      ]
+      "made_by": "Tools/GenerateUiAudio.py"
     },
     "confirm": {
       "use": "Aceptar, elegir una opción o abrir algo.",
@@ -1270,47 +1190,7 @@
       "pick_layers": [
         3
       ],
-      "installed": [
-        {
-          "seconds": 0.35,
-          "level_db": -27.54,
-          "level_k": -26.95,
-          "target_db": -26.95,
-          "got_db": -26.95,
-          "peak": 0.219,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "debb787df4f8"
-        },
-        {
-          "seconds": 0.35,
-          "level_db": -28.38,
-          "level_k": -27.39,
-          "target_db": -27.39,
-          "got_db": -27.39,
-          "peak": 0.214,
-          "limited_db": 0.0,
-          "semitones": [
-            -0.25
-          ],
-          "sha1": "b6840fccc6e3"
-        },
-        {
-          "seconds": 0.35,
-          "level_db": -28.0,
-          "level_k": -26.97,
-          "target_db": -26.97,
-          "got_db": -26.97,
-          "peak": 0.209,
-          "limited_db": 0.0,
-          "semitones": [
-            0.25
-          ],
-          "sha1": "65470c00c3d5"
-        }
-      ]
+      "made_by": "Tools/GenerateUiAudio.py"
     },
     "cancel": {
       "use": "Volver, cerrar o deshacer una elección.",
@@ -1380,48 +1260,8 @@
       "pick_layers": [
         1
       ],
-      "installed": [
-        {
-          "seconds": 0.3,
-          "level_db": -31.69,
-          "level_k": -31.56,
-          "target_db": -31.56,
-          "got_db": -31.56,
-          "peak": 0.093,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "e2c3edf6a688"
-        },
-        {
-          "seconds": 0.3,
-          "level_db": -32.63,
-          "level_k": -32.52,
-          "target_db": -32.52,
-          "got_db": -32.52,
-          "peak": 0.083,
-          "limited_db": 0.0,
-          "semitones": [
-            -0.25
-          ],
-          "sha1": "542218514874"
-        },
-        {
-          "seconds": 0.286,
-          "level_db": -30.94,
-          "level_k": -30.8,
-          "target_db": -30.8,
-          "got_db": -30.8,
-          "peak": 0.105,
-          "limited_db": 0.0,
-          "semitones": [
-            0.25
-          ],
-          "sha1": "c596efaf78e1"
-        }
-      ],
-      "trim_db": 1.0
+      "trim_db": 1.0,
+      "made_by": "Tools/GenerateUiAudio.py"
     },
     "purchase": {
       "use": "Comprar en la tienda, pagar en una sala o recibir oro.",
@@ -1702,47 +1542,7 @@
         13,
         12
       ],
-      "installed": [
-        {
-          "seconds": 0.9,
-          "level_db": -29.37,
-          "level_k": -25.86,
-          "target_db": -25.86,
-          "got_db": -25.86,
-          "peak": 0.129,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "bb9e008c2dbe"
-        },
-        {
-          "seconds": 0.9,
-          "level_db": -29.5,
-          "level_k": -26.35,
-          "target_db": -26.35,
-          "got_db": -26.35,
-          "peak": 0.169,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "930e067e75ec"
-        },
-        {
-          "seconds": 0.847,
-          "level_db": -31.19,
-          "level_k": -27.83,
-          "target_db": -27.83,
-          "got_db": -27.83,
-          "peak": 0.119,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "2133a328dffc"
-        }
-      ]
+      "made_by": "Tools/GenerateUiAudio.py"
     },
     "reward": {
       "use": "Te quedas una carta de recompensa (de un combate, un sobre o un evento) o se revela una carta muy rara.",
@@ -1891,47 +1691,7 @@
         12,
         14
       ],
-      "installed": [
-        {
-          "seconds": 0.89,
-          "level_db": -23.72,
-          "level_k": -22.27,
-          "target_db": -22.27,
-          "got_db": -22.27,
-          "peak": 0.214,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "2032601d5462"
-        },
-        {
-          "seconds": 0.948,
-          "level_db": -25.96,
-          "level_k": -22.18,
-          "target_db": -22.18,
-          "got_db": -22.18,
-          "peak": 0.163,
-          "limited_db": 0.0,
-          "semitones": [
-            -1
-          ],
-          "sha1": "51183fafa2c6"
-        },
-        {
-          "seconds": 0.867,
-          "level_db": -26.03,
-          "level_k": -22.06,
-          "target_db": -22.06,
-          "got_db": -22.06,
-          "peak": 0.144,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "ebb2d089bc26"
-        }
-      ]
+      "made_by": "Tools/GenerateUiAudio.py"
     },
     "error": {
       "use": "Acción no permitida (sin oro, sin maná, una carta que no se puede elegir).",
@@ -1999,47 +1759,7 @@
       "pick_layers": [
         2
       ],
-      "installed": [
-        {
-          "seconds": 0.24,
-          "level_db": -29.29,
-          "level_k": -30.57,
-          "target_db": -30.57,
-          "got_db": -30.57,
-          "peak": 0.094,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "27002884e686"
-        },
-        {
-          "seconds": 0.248,
-          "level_db": -29.4,
-          "level_k": -30.72,
-          "target_db": -30.72,
-          "got_db": -30.72,
-          "peak": 0.094,
-          "limited_db": 0.0,
-          "semitones": [
-            -0.6
-          ],
-          "sha1": "826d345d19bd"
-        },
-        {
-          "seconds": 0.24,
-          "level_db": -29.48,
-          "level_k": -30.68,
-          "target_db": -30.68,
-          "got_db": -30.68,
-          "peak": 0.094,
-          "limited_db": 0.0,
-          "semitones": [
-            0.6
-          ],
-          "sha1": "73ebe1fe0e47"
-        }
-      ]
+      "made_by": "Tools/GenerateUiAudio.py"
     },
     "travel": {
       "use": "Eliges el siguiente lugar del mapa y la heroína se pone en marcha.",
@@ -2838,21 +2558,7 @@
       "pick": [
         8
       ],
-      "installed": [
-        {
-          "seconds": 0.34,
-          "level_db": -24.86,
-          "level_k": -22.97,
-          "target_db": -22.97,
-          "got_db": -22.97,
-          "peak": 0.197,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "6fe39edc17f5"
-        }
-      ]
+      "made_by": "Tools/GenerateFeedbackAudio.py"
     },
     "upgrade": {
       "use": "El rayo llega y la carta queda mejorada.",
@@ -2941,21 +2647,7 @@
       "pick": [
         7
       ],
-      "installed": [
-        {
-          "seconds": 1.72,
-          "level_db": -20.87,
-          "level_k": -20.57,
-          "target_db": -20.57,
-          "got_db": -20.57,
-          "peak": 0.218,
-          "limited_db": 0.0,
-          "semitones": [
-            -2
-          ],
-          "sha1": "4838e1d054bd"
-        }
-      ]
+      "made_by": "Tools/GenerateFeedbackAudio.py"
     },
     "fusion_swirl": {
       "use": "Las dos cosas de La Alquimista vuelan juntas: dura el vuelo (0,5 s) y acaba al juntarse.",
@@ -3230,47 +2922,7 @@
         12,
         6
       ],
-      "installed": [
-        {
-          "seconds": 0.882,
-          "level_db": -27.83,
-          "level_k": -23.83,
-          "target_db": -23.83,
-          "got_db": -23.83,
-          "peak": 0.124,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "6ee784cb240c"
-        },
-        {
-          "seconds": 0.788,
-          "level_db": -27.74,
-          "level_k": -23.76,
-          "target_db": -23.76,
-          "got_db": -23.76,
-          "peak": 0.128,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "82b343e2348b"
-        },
-        {
-          "seconds": 0.929,
-          "level_db": -27.71,
-          "level_k": -23.71,
-          "target_db": -23.71,
-          "got_db": -23.71,
-          "peak": 0.149,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "a03a0cf1bb55"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_coin_slot": {
       "use": "La moneda entra en la ranura, rueda por dentro y se encienden las luces de la máquina.",
@@ -3374,47 +3026,7 @@
         11,
         8
       ],
-      "installed": [
-        {
-          "seconds": 1.0,
-          "level_db": -26.56,
-          "level_k": -22.63,
-          "target_db": -22.63,
-          "got_db": -22.63,
-          "peak": 0.16,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "fe2ca4569014"
-        },
-        {
-          "seconds": 0.992,
-          "level_db": -26.45,
-          "level_k": -22.58,
-          "target_db": -22.58,
-          "got_db": -22.58,
-          "peak": 0.284,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "2ce119bbd2aa"
-        },
-        {
-          "seconds": 1.0,
-          "level_db": -26.5,
-          "level_k": -22.52,
-          "target_db": -22.52,
-          "got_db": -22.52,
-          "peak": 0.203,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "5fea38f8cd52"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_churn": {
       "use": "Las cápsulas giran cada vez más rápido mientras se gira la manivela y acaban justo en el KA-CHUNK (1,63 s, con un silencio antes).",
@@ -3507,34 +3119,7 @@
         5,
         9
       ],
-      "installed": [
-        {
-          "seconds": 1.654,
-          "level_db": -32.87,
-          "level_k": -29.11,
-          "target_db": -29.11,
-          "got_db": -29.11,
-          "peak": 0.184,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "dc2b41e5fdb7"
-        },
-        {
-          "seconds": 1.654,
-          "level_db": -32.55,
-          "level_k": -28.95,
-          "target_db": -28.95,
-          "got_db": -28.95,
-          "peak": 0.121,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "06500b5b381b"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_crank": {
       "use": "Cada diente de la manivela (12 por tirada); el tono sube a medida que se gira: seis pasos.",
@@ -3724,92 +3309,7 @@
         10,
         15
       ],
-      "installed": [
-        {
-          "seconds": 0.172,
-          "level_db": -32.92,
-          "level_k": -29.98,
-          "target_db": -29.98,
-          "got_db": -29.98,
-          "peak": 0.152,
-          "limited_db": 0.0,
-          "semitones": [
-            0,
-            2
-          ],
-          "sha1": "c14573d901ec"
-        },
-        {
-          "seconds": 0.172,
-          "level_db": -32.24,
-          "level_k": -29.13,
-          "target_db": -29.13,
-          "got_db": -29.13,
-          "peak": 0.123,
-          "limited_db": 0.0,
-          "semitones": [
-            1.5,
-            4
-          ],
-          "sha1": "c16baa5d72fc"
-        },
-        {
-          "seconds": 0.172,
-          "level_db": -31.44,
-          "level_k": -28.11,
-          "target_db": -28.11,
-          "got_db": -28.11,
-          "peak": 0.104,
-          "limited_db": 0.0,
-          "semitones": [
-            3,
-            7
-          ],
-          "sha1": "6643c550e532"
-        },
-        {
-          "seconds": 0.172,
-          "level_db": -30.66,
-          "level_k": -27.21,
-          "target_db": -27.21,
-          "got_db": -27.21,
-          "peak": 0.126,
-          "limited_db": 0.0,
-          "semitones": [
-            4.5,
-            9
-          ],
-          "sha1": "744d86db940d"
-        },
-        {
-          "seconds": 0.172,
-          "level_db": -29.73,
-          "level_k": -26.28,
-          "target_db": -26.28,
-          "got_db": -26.28,
-          "peak": 0.136,
-          "limited_db": 0.0,
-          "semitones": [
-            6,
-            12
-          ],
-          "sha1": "458924c050e4"
-        },
-        {
-          "seconds": 0.172,
-          "level_db": -28.88,
-          "level_k": -25.31,
-          "target_db": -25.31,
-          "got_db": -25.31,
-          "peak": 0.151,
-          "limited_db": 0.0,
-          "semitones": [
-            7.5,
-            14
-          ],
-          "sha1": "27c389658089"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_zap": {
       "use": "Chispas de magia sobre el cristal mientras gira la manivela (más fuertes en Épica y Legendaria).",
@@ -3900,47 +3400,7 @@
         7,
         8
       ],
-      "installed": [
-        {
-          "seconds": 0.14,
-          "level_db": -36.36,
-          "level_k": -32.36,
-          "target_db": -32.36,
-          "got_db": -32.36,
-          "peak": 0.057,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "f1de33313661"
-        },
-        {
-          "seconds": 0.14,
-          "level_db": -34.98,
-          "level_k": -30.98,
-          "target_db": -30.98,
-          "got_db": -30.98,
-          "peak": 0.065,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "fd711becfab3"
-        },
-        {
-          "seconds": 0.14,
-          "level_db": -34.71,
-          "level_k": -30.71,
-          "target_db": -30.71,
-          "got_db": -30.71,
-          "peak": 0.06,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "91c336add0d7"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_tease": {
       "use": "Épica o mejor: la luz se aspira hacia el cristal; algo grande viene (crece 0,5 s y cae).",
@@ -4033,34 +3493,7 @@
         8,
         5
       ],
-      "installed": [
-        {
-          "seconds": 1.0,
-          "level_db": -24.6,
-          "level_k": -23.72,
-          "target_db": -23.72,
-          "got_db": -23.72,
-          "peak": 0.193,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "4f075943f776"
-        },
-        {
-          "seconds": 1.0,
-          "level_db": -24.85,
-          "level_k": -24.07,
-          "target_db": -24.07,
-          "got_db": -24.07,
-          "peak": 0.197,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "64ea4453a65b"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_thunk": {
       "use": "KA-CHUNK: el pestillo suelta la cápsula. El golpe más fuerte de la manivela.",
@@ -4162,47 +3595,7 @@
         7,
         11
       ],
-      "installed": [
-        {
-          "seconds": 0.553,
-          "level_db": -22.89,
-          "level_k": -21.94,
-          "target_db": -21.94,
-          "got_db": -21.94,
-          "peak": 0.243,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "0b9d2d10e1cf"
-        },
-        {
-          "seconds": 0.586,
-          "level_db": -23.81,
-          "level_k": -21.94,
-          "target_db": -21.94,
-          "got_db": -21.94,
-          "peak": 0.25,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "368c31ff9dbd"
-        },
-        {
-          "seconds": 0.668,
-          "level_db": -23.04,
-          "level_k": -21.94,
-          "target_db": -21.94,
-          "got_db": -21.94,
-          "peak": 0.337,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "d15e40430c16"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_pop": {
       "use": "La cápsula empuja la trampilla y sale por el tobogán.",
@@ -4304,47 +3697,7 @@
         11,
         6
       ],
-      "installed": [
-        {
-          "seconds": 0.44,
-          "level_db": -26.55,
-          "level_k": -24.72,
-          "target_db": -24.72,
-          "got_db": -24.72,
-          "peak": 0.178,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "254b31f364f0"
-        },
-        {
-          "seconds": 0.48,
-          "level_db": -26.56,
-          "level_k": -24.66,
-          "target_db": -24.66,
-          "got_db": -24.66,
-          "peak": 0.171,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "a494ca0599ed"
-        },
-        {
-          "seconds": 0.47,
-          "level_db": -27.31,
-          "level_k": -24.62,
-          "target_db": -24.62,
-          "got_db": -24.62,
-          "peak": 0.301,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "6f977619a25c"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_bounce": {
       "use": "Los dos botes de la cápsula en el suelo; el segundo, más agudo y más suave.",
@@ -4445,34 +3798,7 @@
       "pick_layers": [
         6
       ],
-      "installed": [
-        {
-          "seconds": 0.435,
-          "level_db": -26.83,
-          "level_k": -26.68,
-          "target_db": -26.68,
-          "got_db": -26.68,
-          "peak": 0.169,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "8dde47db262a"
-        },
-        {
-          "seconds": 0.45,
-          "level_db": -28.94,
-          "level_k": -28.76,
-          "target_db": -28.76,
-          "got_db": -28.76,
-          "peak": 0.149,
-          "limited_db": 0.0,
-          "semitones": [
-            2
-          ],
-          "sha1": "9b605f7c6d5f"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_hop": {
       "use": "La cápsula salta al escenario; desde Poco común deja una estela de chispas.",
@@ -4632,34 +3958,7 @@
         12,
         15
       ],
-      "installed": [
-        {
-          "seconds": 0.21,
-          "level_db": -27.11,
-          "level_k": -27.69,
-          "target_db": -27.69,
-          "got_db": -27.69,
-          "peak": 0.26,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "993549d6a398"
-        },
-        {
-          "seconds": 0.904,
-          "level_db": -28.71,
-          "level_k": -24.83,
-          "target_db": -24.83,
-          "got_db": -24.83,
-          "peak": 0.133,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "1b998499200f"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_wobble": {
       "use": "La cápsula se balancea una vez por nivel de rareza; cada balanceo es una nota más alta (cinco pasos).",
@@ -4912,81 +4211,7 @@
         16,
         24
       ],
-      "installed": [
-        {
-          "seconds": 0.729,
-          "level_db": -26.69,
-          "level_k": -25.8,
-          "target_db": -25.8,
-          "got_db": -25.8,
-          "peak": 0.287,
-          "limited_db": 0.0,
-          "semitones": [
-            0,
-            1
-          ],
-          "sha1": "490cfc877af5"
-        },
-        {
-          "seconds": 0.74,
-          "level_db": -25.34,
-          "level_k": -24.4,
-          "target_db": -24.4,
-          "got_db": -24.4,
-          "peak": 0.344,
-          "limited_db": 0.0,
-          "semitones": [
-            1,
-            3
-          ],
-          "sha1": "480ef30440ce"
-        },
-        {
-          "seconds": 0.735,
-          "level_db": -24.29,
-          "level_k": -23.23,
-          "target_db": -23.23,
-          "got_db": -23.23,
-          "peak": 0.351,
-          "limited_db": 0.0,
-          "semitones": [
-            2,
-            6,
-            0
-          ],
-          "sha1": "ce57e07fcb5c"
-        },
-        {
-          "seconds": 0.727,
-          "level_db": -23.46,
-          "level_k": -22.21,
-          "target_db": -22.17,
-          "got_db": -22.21,
-          "peak": 0.414,
-          "limited_db": 1.0,
-          "semitones": [
-            3,
-            8,
-            0
-          ],
-          "sha1": "3ea97a5cee15"
-        },
-        {
-          "seconds": 0.742,
-          "level_db": -22.63,
-          "level_k": -21.11,
-          "target_db": -21.11,
-          "got_db": -21.11,
-          "peak": 0.31,
-          "limited_db": 0.0,
-          "semitones": [
-            4,
-            13,
-            0
-          ],
-          "sha1": "a8de7a52e902"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_open": {
       "use": "La cápsula se abre de golpe (también al abrir un cofre).",
@@ -5133,47 +4358,7 @@
         14,
         15
       ],
-      "installed": [
-        {
-          "seconds": 1.05,
-          "level_db": -21.74,
-          "level_k": -21.76,
-          "target_db": -21.76,
-          "got_db": -21.76,
-          "peak": 0.283,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "77d8625120db"
-        },
-        {
-          "seconds": 0.98,
-          "level_db": -22.37,
-          "level_k": -21.54,
-          "target_db": -21.5,
-          "got_db": -21.54,
-          "peak": 0.414,
-          "limited_db": 0.5,
-          "semitones": [
-            0
-          ],
-          "sha1": "bf02b483b408"
-        },
-        {
-          "seconds": 1.025,
-          "level_db": -21.58,
-          "level_k": -21.63,
-          "target_db": -21.63,
-          "got_db": -21.63,
-          "peak": 0.214,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "bda60380c3ca"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_tier": {
       "use": "La fanfarria de la rareza al abrirse (Común, Poco común, Rara, Épica, Legendaria; también en cofres y recompensas): cuanto más rara, más larga, más rica y más fuerte.",
@@ -5641,73 +4826,7 @@
         47,
         52
       ],
-      "installed": [
-        {
-          "seconds": 0.85,
-          "level_db": -26.2,
-          "level_k": -22.83,
-          "target_db": -22.83,
-          "got_db": -22.83,
-          "peak": 0.139,
-          "limited_db": 0.0,
-          "semitones": [
-            2
-          ],
-          "sha1": "aa4b415a5060"
-        },
-        {
-          "seconds": 0.97,
-          "level_db": -22.26,
-          "level_k": -20.33,
-          "target_db": -20.33,
-          "got_db": -20.33,
-          "peak": 0.229,
-          "limited_db": 0.0,
-          "semitones": [
-            -1
-          ],
-          "sha1": "79d27183c033"
-        },
-        {
-          "seconds": 1.435,
-          "level_db": -18.37,
-          "level_k": -18.02,
-          "target_db": -18.02,
-          "got_db": -18.02,
-          "peak": 0.305,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "3626cfdb8cec"
-        },
-        {
-          "seconds": 2.6,
-          "level_db": -17.68,
-          "level_k": -18.12,
-          "target_db": -18.12,
-          "got_db": -18.12,
-          "peak": 0.386,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "13925770986e"
-        },
-        {
-          "seconds": 4.026,
-          "level_db": -16.28,
-          "level_k": -16.58,
-          "target_db": -16.58,
-          "got_db": -16.58,
-          "peak": 0.414,
-          "limited_db": 0.6,
-          "semitones": [
-            2
-          ],
-          "sha1": "948304a426fc"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_golden": {
       "use": "La reliquia sale dorada: un destello justo después de la fanfarria.",
@@ -5795,21 +4914,7 @@
       "pick": [
         8
       ],
-      "installed": [
-        {
-          "seconds": 1.622,
-          "level_db": -23.97,
-          "level_k": -19.97,
-          "target_db": -19.97,
-          "got_db": -19.97,
-          "peak": 0.212,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "114ffaea03b0"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "gacha_keep": {
       "use": "Quedármela: la reliquia vuela al contador de reliquias (también al elegir la reliquia de un cofre o de una recompensa).",
@@ -6113,47 +5218,7 @@
         6,
         8
       ],
-      "installed": [
-        {
-          "seconds": 1.018,
-          "level_db": -30.77,
-          "level_k": -26.77,
-          "target_db": -26.77,
-          "got_db": -26.77,
-          "peak": 0.11,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "e9c447918798"
-        },
-        {
-          "seconds": 1.298,
-          "level_db": -30.71,
-          "level_k": -26.72,
-          "target_db": -26.72,
-          "got_db": -26.72,
-          "peak": 0.101,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "9d22a17bdeb6"
-        },
-        {
-          "seconds": 1.248,
-          "level_db": -30.56,
-          "level_k": -26.56,
-          "target_db": -26.56,
-          "got_db": -26.56,
-          "peak": 0.125,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "0ed6c70e734b"
-        }
-      ]
+      "made_by": "Tools/GenerateGachaAudio.py"
     },
     "card_lift": {
       "use": "Coger una carta de la mano para arrastrarla o apuntar con ella (antes sonaba el clic de aceptar).",
@@ -6224,47 +5289,7 @@
       "pick_layers": [
         4
       ],
-      "installed": [
-        {
-          "seconds": 0.218,
-          "level_db": -33.53,
-          "level_k": -31.0,
-          "target_db": -31.0,
-          "got_db": -31.0,
-          "peak": 0.205,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "064b7c9a2b75"
-        },
-        {
-          "seconds": 0.22,
-          "level_db": -33.44,
-          "level_k": -31.0,
-          "target_db": -31.0,
-          "got_db": -31.0,
-          "peak": 0.198,
-          "limited_db": 0.0,
-          "semitones": [
-            -0.5
-          ],
-          "sha1": "742a12bb2fcb"
-        },
-        {
-          "seconds": 0.218,
-          "level_db": -33.52,
-          "level_k": -31.0,
-          "target_db": -31.0,
-          "got_db": -31.0,
-          "peak": 0.191,
-          "limited_db": 0.0,
-          "semitones": [
-            0.5
-          ],
-          "sha1": "af3df1ba97d9"
-        }
-      ]
+      "made_by": "Tools/GenerateUiAudio.py"
     },
     "card_play": {
       "use": "Jugar una carta de la mano (antes era el toque de carta).",
@@ -6388,50 +5413,7 @@
         11,
         6
       ],
-      "installed": [
-        {
-          "seconds": 0.453,
-          "level_db": -29.95,
-          "level_k": -27.5,
-          "target_db": -27.5,
-          "got_db": -27.5,
-          "peak": 0.15,
-          "limited_db": 0.0,
-          "semitones": [
-            0,
-            0
-          ],
-          "sha1": "71073a21c7e8"
-        },
-        {
-          "seconds": 0.458,
-          "level_db": -29.88,
-          "level_k": -27.5,
-          "target_db": -27.5,
-          "got_db": -27.5,
-          "peak": 0.128,
-          "limited_db": 0.0,
-          "semitones": [
-            -0.4,
-            -0.4
-          ],
-          "sha1": "fbeb837d516e"
-        },
-        {
-          "seconds": 0.456,
-          "level_db": -29.98,
-          "level_k": -27.5,
-          "target_db": -27.5,
-          "got_db": -27.5,
-          "peak": 0.133,
-          "limited_db": 0.0,
-          "semitones": [
-            0.4,
-            0.4
-          ],
-          "sha1": "3b728fdda539"
-        }
-      ]
+      "made_by": "Tools/GenerateUiAudio.py"
     },
     "card_draw": {
       "use": "Robar: cada carta que llega a la mano; el tono sube con cada carta del mismo robo (cinco pasos).",
@@ -6550,73 +5532,7 @@
       "pick_layers": [
         8
       ],
-      "installed": [
-        {
-          "seconds": 0.193,
-          "level_db": -36.11,
-          "level_k": -33.0,
-          "target_db": -33.0,
-          "got_db": -33.0,
-          "peak": 0.073,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "dd9f42742082"
-        },
-        {
-          "seconds": 0.2,
-          "level_db": -35.76,
-          "level_k": -32.6,
-          "target_db": -32.6,
-          "got_db": -32.6,
-          "peak": 0.063,
-          "limited_db": 0.0,
-          "semitones": [
-            1
-          ],
-          "sha1": "77d912aaeadd"
-        },
-        {
-          "seconds": 0.2,
-          "level_db": -35.5,
-          "level_k": -32.2,
-          "target_db": -32.2,
-          "got_db": -32.2,
-          "peak": 0.061,
-          "limited_db": 0.0,
-          "semitones": [
-            2
-          ],
-          "sha1": "4036ef9521c5"
-        },
-        {
-          "seconds": 0.2,
-          "level_db": -35.19,
-          "level_k": -31.8,
-          "target_db": -31.8,
-          "got_db": -31.8,
-          "peak": 0.069,
-          "limited_db": 0.0,
-          "semitones": [
-            3
-          ],
-          "sha1": "05f61f7ec45f"
-        },
-        {
-          "seconds": 0.2,
-          "level_db": -34.86,
-          "level_k": -31.4,
-          "target_db": -31.4,
-          "got_db": -31.4,
-          "peak": 0.07,
-          "limited_db": 0.0,
-          "semitones": [
-            4
-          ],
-          "sha1": "b1a3c5d2e91f"
-        }
-      ]
+      "made_by": "Tools/GenerateUiAudio.py"
     },
     "card_burn": {
       "use": "La purga: la carta arde y se deshace en ceniza (dura la quema, 1,6 s).",
@@ -6672,34 +5588,7 @@
         1,
         4
       ],
-      "installed": [
-        {
-          "seconds": 2.005,
-          "level_db": -25.65,
-          "level_k": -24.0,
-          "target_db": -24.0,
-          "got_db": -24.0,
-          "peak": 0.19,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "fb8cc8b70bb3"
-        },
-        {
-          "seconds": 2.09,
-          "level_db": -27.55,
-          "level_k": -24.0,
-          "target_db": -24.0,
-          "got_db": -24.0,
-          "peak": 0.227,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "f00b1957cb9b"
-        }
-      ]
+      "made_by": "Tools/GenerateUiAudio.py"
     },
     "attack_warrior": {
       "use": "Los golpes de La Guerrera (espada larga) al enemigo con sus cartas: tres pesos según el daño, dos tomas de cada uno.",

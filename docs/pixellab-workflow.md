@@ -368,6 +368,24 @@ así, y suenan finas y chillonas). Por eso:
 
 Costó 878 generaciones (quedan 1075 hasta el 30-12).
 
+### Tercera vuelta (30-11-2026): el estilo del gachapón hecho por código
+
+El usuario: los sonidos de interacción (pasar el ratón, aceptar, volver, error) no le gustaba ninguno y apenas notaba el
+cambio; **«antes el gachapón sonaba bonito, esa clase de sonido era la que quería»**, y los efectos que había nombrado
+seguían feos. Ese gachapón era el sintetizado por código (`Tools/GenerateGachaAudio.py`: glockenspiel, celesta, campanas FM,
+notas «abiertas» de Re, una sala suave). Así que esos efectos ya **no se hacen con PixelLab**:
+
+| Efectos | Los hace |
+|---|---|
+| Todo el gachapón menos recoger la reliquia (restaurado, idéntico al de antes) | `Tools/GenerateGachaAudio.py` |
+| `gacha_keep`, `gacha_stash` (recoger la reliquia, lo único de PixelLab que le gustó del gachapón) | PixelLab |
+| `upgrade_cast`, `upgrade` (El Brujo, restaurados) | `Tools/GenerateFeedbackAudio.py` (solo esos dos) |
+| `nav`, `confirm`, `cancel`, `error`, `card`, `card_lift`, `card_play`, `card_draw`, `reward`, `open_pack`, `card_burn` (nuevos, con el mismo kit y paleta que el gachapón) | `Tools/GenerateUiAudio.py` |
+| Golpes, escudos, heridas, muertes, héroes, enemigos, viaje, compra, victoria, fusión | PixelLab (no se comentaron) |
+
+En `effects.json` esos efectos llevan `"made_by"`: `pixellab_sfx.py` no los construye, no los comprueba ni los elige, y
+`preview.html` dice quién los hace. Cada generador tiene su `--check`.
+
 ### Lo que hace el modelo (para la próxima vez)
 
 - Devuelve WAV estéreo de 44,1 kHz y 16 bits, un poco más corto de lo pedido (0,46 s para 0,5 s).

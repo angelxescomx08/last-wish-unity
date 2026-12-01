@@ -733,6 +733,8 @@ def cmd_build(args):
         keep_old()
     for eid in ids_of(cfg, args.ids):
         e = cfg['effects'][eid]
+        if e.get('made_by'):
+            continue   # synthesized by code (its own --check)
         if not (e.get('pick') or e.get('pick_layers')):
             print(eid, 'has no picks yet')
             continue
@@ -804,7 +806,7 @@ def cmd_pick(args):
     for eid in ids_of(cfg, args.ids):
         e = cfg['effects'][eid]
         takes = e.get('takes', [])
-        if not takes:
+        if not takes or e.get('made_by'):
             continue
         if (e.get('pick') or e.get('pick_layers')) and not args.force:
             continue
@@ -1130,6 +1132,8 @@ def cmd_preview(args):
             prompts = ''.join(f'<li>p{k} ({p["seconds"]} s): {html.escape(p["text"])}</li>' for k, p in enumerate(e['prompts']) if not p.get('old'))
             takes = ' '.join(f'<span>{"★" if n in used else ""}#{n} p{t["prompt"]}{audio(take_path(eid, n))}</span>'
                              for n, t in enumerate(e.get('takes', []), 1) if candidate(e, t) and os.path.exists(take_path(eid, n)))
+            if e.get('made_by'):
+                takes, prompts = '', f'<li>Hecho por código: <code>{e["made_by"]}</code> (con el estilo del gachapón).</li>'
             parts.append(f'<section><h3>{eid}</h3><p class="use">{html.escape(e["use"])}</p>'
                          f'<div class="row"><b>En el juego</b> {now}</div>'
                          + (f'<div class="row old"><b>Antes</b> {before}</div>' if before else '')
