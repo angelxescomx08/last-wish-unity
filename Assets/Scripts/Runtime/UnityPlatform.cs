@@ -92,21 +92,27 @@ namespace LastWish.Runtime
 
         public void LoadEffects()
         {
-            foreach (var name in SoundPlayer.Effects)
-            {
-                var list = new List<AudioClip>();
-                for (var v = 0; v < MaxVariants; v++)
-                {
-                    var clip = Resources.Load<AudioClip>("Game/Audio/" + name + "_" + v);
-                    if (clip == null) break;
-                    list.Add(clip);
-                }
-                clips[name] = list.ToArray();
-            }
+            foreach (var name in SoundPlayer.Effects) clips[name] = Load(name);
         }
-
+        private static AudioClip[] Load(string name)
+        {
+            var list = new List<AudioClip>();
+            for (var v = 0; v < MaxVariants; v++)
+            {
+                var clip = Resources.Load<AudioClip>("Game/Audio/" + name + "_" + v);
+                if (clip == null) break;
+                list.Add(clip);
+            }
+            return list.ToArray();
+        }
         public long Ticks => clock.ElapsedMilliseconds;
-        public int Variants(string name) => clips.TryGetValue(name, out var list) ? list.Length : 0;
+        /// <summary>Sounds outside <see cref="SoundPlayer.Effects"/> (Enemies/...) load the first time they are asked for.</summary>
+        public int Variants(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return 0;
+            if (!clips.TryGetValue(name, out var list)) clips[name] = list = Load(name);
+            return list.Length;
+        }
         public int BusyVoices { get { var n = 0; foreach (var v in voices) if (v.isPlaying) n++; return n; } }
 
         public bool Play(string name, int variant, float volume)

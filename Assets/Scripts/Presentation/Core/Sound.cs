@@ -26,9 +26,12 @@ namespace LastWish.Presentation
     /// Effects with ordered variants (a rising crank, one stinger per rarity) are picked by step instead of round-robin.</summary>
     public sealed class SoundPlayer
     {
-        /// <summary>Every effect the backend loads: Game/Audio/&lt;name&gt;_0.wav, _1… up to the first missing variant.</summary>
+        /// <summary>Every effect the backend loads: Game/Audio/&lt;name&gt;_0.wav, _1… up to the first missing variant.
+        /// Per-enemy sounds (Enemies/&lt;sheet&gt;_&lt;animation&gt;, Enemies/&lt;sheet&gt;_death) are not listed: the backend loads
+        /// them the first time they are asked for (<see cref="Preload"/>).</summary>
         public static readonly string[] Effects = {
             "card", "attack", "block", "death", "end_turn", "hit", "win", "nav", "confirm", "cancel", "purchase", "open_pack", "reward", "error", "travel",
+            "card_lift", "card_play", "card_draw", "card_burn", "attack_warrior", "attack_rogue", "attack_mage",
             "guard_hit", "guard_break", "enemy_guard", "buff", "debuff", "reaction", "upgrade_cast", "upgrade", "fusion_swirl", "fusion",
             "gacha_coin_toss", "gacha_coin_slot", "gacha_churn", "gacha_crank", "gacha_zap", "gacha_tease", "gacha_thunk", "gacha_pop",
             "gacha_bounce", "gacha_hop", "gacha_wobble", "gacha_open", "gacha_tier", "gacha_golden", "gacha_keep", "gacha_stash", "gacha_dust" };
@@ -39,11 +42,14 @@ namespace LastWish.Presentation
         /// more voices than the menus.</summary>
         public const int CombatVoices = 5;
         private static readonly HashSet<string> Combat = new HashSet<string> {
-            "attack", "hit", "block", "death", "guard_hit", "guard_break", "enemy_guard", "buff", "debuff", "reaction" };
+            "attack", "hit", "block", "death", "guard_hit", "guard_break", "enemy_guard", "buff", "debuff", "reaction",
+            "attack_warrior", "attack_rogue", "attack_mage", "card_lift", "card_play", "card_draw" };
+        /// <summary>Folder of the per-enemy sounds (combat voices too).</summary>
+        public const string EnemyPrefix = "Enemies/";
         /// <summary>Gain of the small electric arcs (the big Épica+ arcs play at full gain).</summary>
         public const float SmallZapGain = .55f;
         private static readonly Dictionary<string, int> Gaps = new Dictionary<string, int> {
-            { "nav", 120 }, { "error", 300 }, { "gacha_crank", 30 }, { "gacha_zap", 110 }, { "gacha_bounce", 60 } };
+            { "nav", 120 }, { "error", 300 }, { "gacha_crank", 30 }, { "gacha_zap", 110 }, { "gacha_bounce", 60 }, { "card_draw", 60 }, { "card_lift", 60 } };
         private static readonly HashSet<string> Important = new HashSet<string> { "win", "purchase", "open_pack", "reward", "travel", "gacha_tier", "gacha_stash" };
         /// <summary>Garnish keeps the usual voice limit, so it never crowds out the main cues.</summary>
         private static readonly HashSet<string> Garnish = new HashSet<string> { "gacha_zap" };
@@ -94,6 +100,32 @@ namespace LastWish.Presentation
         }
 
         public void PlayCard() => Play("card");
+        /// <summary>A card is picked up from the hand to drag it or aim with it.</summary>
+        public void PlayCardLift() => Play(Has("card_lift") ? "card_lift" : "confirm");
+        /// <summary>A card is played from the hand (thrown onto the field).</summary>
+        public void PlayCardPlay() => Play(Has("card_play") ? "card_play" : "card");
+        /// <summary>Card <paramref name="step"/> (0, 1, 2…) of one draw reaches the hand; the pitch climbs with the step.</summary>
+        public void PlayCardDraw(int step) => PlayStep("card_draw", step, 5);
+        /// <summary>The purge: the card burns to ash (lasts the burn).</summary>
+        public void PlayCardBurn() => Play(Has("card_burn") ? "card_burn" : "death");
+        /// <summary>Skipping the burn cuts its sound with a short fade.</summary>
+        public void StopCardBurn() => Stop("card_burn");
+
+        /// <summary>The hero's own blows (attack_warrior, attack_rogue, attack_mage; set by the combat scene), the generic
+        /// attack when that set has no clips.</summary>
+        public string HeroAttack { get; set; }
+        /// <summary>A blow of one of the hero's cards landing; same weights as <see cref="PlayAttack(int)"/>.</summary>
+        public void PlayHeroAttack(int weight) => PlayWeighted(Has(HeroAttack) ? HeroAttack : "attack", weight);
+        /// <summary>A named sound (a per-enemy one), or <paramref name="fallback"/> when it has no clips.</summary>
+        public void PlayNamed(string name, string fallback = null)
+        {
+            if (Has(name)) Play(name);
+            else if (fallback != null) Play(fallback);
+        }
+        /// <summary>Whether <paramref name="name"/> has clips (asking loads them).</summary>
+        public bool Has(string name) => backend != null && !string.IsNullOrEmpty(name) && backend.Variants(name) > 0;
+        /// <summary>Load these sounds now (an enemy's sounds when its fight starts), so the first blow does not wait for the disk.</summary>
+        public void Preload(IEnumerable<string> names) { if (backend != null) foreach (var n in names) backend.Variants(n); }
         public void PlayAttack() => PlayAttack(0);
         public void PlayBlock() => Play("block");
         public void PlayDeath() => Play("death");
@@ -187,7 +219,8 @@ namespace LastWish.Presentation
 
         /// <summary>Voices that may already be busy for this effect to start.</summary>
         public static int VoiceLimit(string name) =>
-            name.StartsWith("gacha_", StringComparison.Ordinal) && !Garnish.Contains(name) ? GachaVoices : Combat.Contains(name) ? CombatVoices : MaxVoices;
+            name.StartsWith("gacha_", StringComparison.Ordinal) && !Garnish.Contains(name) ? GachaVoices
+            : Combat.Contains(name) || name.StartsWith(EnemyPrefix, StringComparison.Ordinal) ? CombatVoices : MaxVoices;
 
         /// <summary>Variant of take <paramref name="take"/> at <paramref name="weight"/> (0–2) when <paramref name="variants"/> clips
         /// hold the weights in order, the same number of takes each (6 clips: 2 takes per weight). Fewer than 3 clips: round-robin.</summary>

@@ -232,9 +232,22 @@ Small domain additions for presentation (rules unchanged, tests green):
   K-weighted loudest 50 ms (`level_k`), with half-way trims where the new clip is much denser; peaks stay under 0.42
   (look-ahead limiter). `GachaSoundTests`' clip rules (format, silent ends, peak, DC, churn length, rarer = longer and
   louder, KA-CHUNK over the last tooth) hold. Method, research and design rules: `docs/pixellab-workflow.md` section 8.
-* `Tools/PixelLab/sfx/preview.html` has whole scenes mixed at the game's timing (a fight, both room shows, the five
-  pulls, menus and rewards), before and after, and every effect with its clips, the previous ones and all takes. Raw
-  takes, previous clips and mixes are not committed (`fetch`, `build`, `preview` recreate them).
+* `Tools/PixelLab/sfx/preview.html` has whole scenes mixed at the game's timing (a fight per hero, both room shows, the
+  purge, the five pulls, menus and rewards), before and after, and every effect with its clips, the previous ones and the
+  candidate takes. Raw takes, previous clips and mixes are not committed (`fetch`, `build`, `preview` recreate them).
+* Second round (user, same day): the pack opening, the upgrade, choosing a card, the gachapón (except collecting the
+  relic), the purge burn and the card tap were redone with clean, mid-range, musical prompts (the liked cues measured that
+  way; the disliked ones were noisy or only shimmer above 5 kHz). New cues in `SoundPlayer.Effects`: `card_lift`
+  (`CombatScene.PickCard`, was `confirm`), `card_play` (playing a card and each golden replay, was `card`), `card_draw`
+  (every card dealt into the hand, `CombatCue.Draw` scheduled with its deal delay, five rising steps),
+  `card_burn` (the purge, was `death`; `SkipBurn` stops it), `attack_warrior` / `attack_rogue` / `attack_mage`
+  (`CombatCue.HeroAttack`: the blows of the hero's cards; `SoundPlayer.HeroAttack` is set by the combat scene from its hero
+  id; other damage keeps the generic `attack`).
+* Per-enemy sounds: `Game/Audio/Enemies/<sheet>_<animation>_<0|1>.wav` for each of the 137 animations with strikes and
+  `<sheet>_death_0.wav` for the 66 sheets (`Tools/PixelLab/sfx/enemies.json`). `SoundCues.AddNamed` plays them on every strike
+  time of the enemy's move and on its death (fallback: the generic death), `SoundPlayer.Preload` loads them when the fight
+  starts (summons included) and `UnityAudio.Variants` loads any sound outside `Effects` the first time it is asked for.
+  Enemy sounds use the combat voice limit. `GachaSoundTests.EveryEnemyHasItsOwnStrikeAndDeathSounds` checks the files.
 
 ## Room NPC sheets made with PixelLab (2026-11-30, active)
 

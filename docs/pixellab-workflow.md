@@ -340,6 +340,34 @@ del último diente) las comprueba `build`.
 notas y dirección de la melodía) y mirando los espectrogramas; la decisión real es del usuario en `preview.html`: cambiar
 el número de toma en `pick` (o `pick_layers`) y `build <efecto>`.
 
+### Segunda ronda (30-11-2026): lo que dijo el usuario
+
+Al escuchar la primera ronda: **no le gustaron** abrir sobre, mejorar cartas (Brujo), elegir cartas, el gachapón entero, la
+quema de la purga y el «tap» al jugar y al arrastrar una carta. **Sí le gustó** recoger la reliquia (`gacha_keep` y
+`gacha_stash`). Y pidió los sonidos que se habían propuesto: robar cartas y sonidos propios de cada héroe y de cada enemigo.
+
+Lo que se dedujo comparando las medidas: los dos que le gustaron son **claros, musicales y con cuerpo en los medios**
+(250 Hz-2 kHz: una subida de notas limpias, un acorde cálido); los que no, eran **ruidosos y densos** (rasgados, chispazos,
+paredes de sonido) o **solo brillo por encima de 5 kHz** (el modelo hace casi todas las «chispas», monedas y campanillas
+así, y suenan finas y chillonas). Por eso:
+
+- Prompts nuevos para lo que no gustó: limpios, musicales, «warm, mid-range», «like a music box or a celesta», «not
+  shrill». Los prompts rechazados quedan con `"old": true` (sus tomas ya no se eligen; `review` y `preview` no las
+  enseñan); los de una ronda intermedia, solo `retired`.
+- `"clean": true` en esos efectos: la elección premia tonalidad y medios y castiga ruido, densidad y lo que sea solo agudos.
+- Efectos nuevos (en `SoundPlayer.Effects`): `card_lift` (coger una carta para arrastrarla; antes sonaba «aceptar»),
+  `card_play` (jugarla: el soplido de la tercera ronda con el golpe mágico suave de la segunda debajo; antes, el toque de
+  carta), `card_draw` (cada carta que llega a la mano, cinco pasos que suben un semitono), `card_burn` (la purga; antes, la
+  muerte de enemigo; se corta si se salta la quema), `attack_warrior` / `attack_rogue` / `attack_mage` (los golpes de las
+  cartas de cada héroe: espada larga, dagas, hechizos arcanos; tres pesos × dos tomas).
+- Sonidos propios de los 66 enemigos: `Tools/PixelLab/sfx/enemies.json`, `Game/Audio/Enemies/<hoja>_<animación>_<n>.wav`
+  (las 137 animaciones que golpean; dos variantes a 0,6 semitonos que se alternan) y `<hoja>_death_0.wav`. El combate toca
+  el de la animación en cada frame de golpe, encima de la herida o el escudo de la heroína, y el de muerte cuando ese
+  enemigo cae. Salían como paredes de sonido (79 de 203): llevan `decay` (golpes rápidos, muertes que se apagan).
+- `make`, `pick`, `build`, `review` aceptan `game`, `enemies` o un prefijo (`Enemies/bat_*`).
+
+Costó 878 generaciones (quedan 1075 hasta el 30-12).
+
 ### Lo que hace el modelo (para la próxima vez)
 
 - Devuelve WAV estéreo de 44,1 kHz y 16 bits, un poco más corto de lo pedido (0,46 s para 0,5 s).
@@ -350,6 +378,10 @@ el número de toma en `pick` (o `pick_layers`) y `build <efecto>`.
   y campanilla de tienda) para que tenga cuerpo.
 - «The hit is the very first thing heard» no basta: a veces hay un barrido antes; por eso `kind: impact`.
 - Rubber Band (tono y tempo en ffmpeg) retiene los últimos ~50 ms: se le pasa silencio detrás.
+- «Sparkling», «bright», «chime», monedas y destellos dan casi siempre algo solo por encima de 5 kHz. Para que tenga cuerpo
+  hay que pedirlo: «warm, mid-range», un instrumento concreto (celesta, caja de música, marimba) y «not shrill».
+- A veces una toma vuelve en silencio («came back silent»): no se cobra ni se guarda; se repite (mejor algo más larga).
+- Un golpe de criatura suele traer voz (gruñido, chillido); para los enemigos se quiso así.
 
 ## 9. Historial (30-11-2026)
 

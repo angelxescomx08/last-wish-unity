@@ -162,6 +162,7 @@ namespace LastWish.Presentation
             hasHeroSprites = Art.HeroIdFor(heroName) != null;
             heroSheets = game.Art.Hero(heroId);
             heroIdleCycle = heroSheets.Seconds("idle");
+            Sound.HeroAttack = "attack_" + heroId;   // her own blows: longsword, daggers or arcane spells
             IsBoss = isBoss;
             for (var i = 0; i < state.Enemies.Count; i++) { view.Add(i); if (state.Enemies[i].Definition.Elite) IsElite = true; }
             initialEnemyCount = state.Enemies.Count;
@@ -171,14 +172,15 @@ namespace LastWish.Presentation
             {
                 var enemy = state.Enemies[i];
                 var sheet = game.Art.SheetForEnemy(enemy.Definition.Name);
-                if (sheet != null) animById[enemy.Id] = new EnemyAnimator(sheet, 31 + 17 * i, 0.47f * i);
+                if (sheet != null) { animById[enemy.Id] = new EnemyAnimator(sheet, 31 + 17 * i, 0.47f * i); Sound.Preload(EnemySounds(sheet)); }
                 if (sheet != null && sheet.IsBoss) large++;
                 var profile = EnemyCatalog.Profile(enemy.Definition.Ai);
                 if (profile == null) continue;
                 foreach (var ai in profile.Summons.Concat(profile.Spawns))
                 {
                     var spawned = EnemyCatalog.Definition(ai);
-                    _ = game.Art.SheetForEnemy(spawned.Name);   // preload: the first arrival does not stall
+                    var spawnedSheet = game.Art.SheetForEnemy(spawned.Name);   // preload: the first arrival does not stall
+                    if (spawnedSheet != null) Sound.Preload(EnemySounds(spawnedSheet));
                     if (!EnemyField.IsLarge(spawned)) bringsSmall = true;
                 }
             }
@@ -476,8 +478,17 @@ namespace LastWish.Presentation
             }
             else play.Pick(index, kind, pos.Value);
             hoveredCard = null;
-            Sound.PlayConfirm();
+            Sound.PlayCardLift();
         }
+        /// <summary>The per-enemy sounds of a sheet: one per animation that strikes and its death (Tools/PixelLab/pixellab_sfx.py,
+        /// Game/Audio/Enemies/); an enemy without them uses the generic ones.</summary>
+        private static IEnumerable<string> EnemySounds(EnemySheet sheet)
+        {
+            foreach (var animation in sheet.Strikes.Keys) yield return StrikeSound(sheet, animation);
+            yield return DeathSound(sheet);
+        }
+        private static string StrikeSound(EnemySheet sheet, string animation) => SoundPlayer.EnemyPrefix + sheet.Id + "_" + animation;
+        private static string DeathSound(EnemySheet sheet) => SoundPlayer.EnemyPrefix + sheet.Id + "_death";
 
         private void Finish(PlayRequest? request)
         {

@@ -99,6 +99,9 @@ python Tools/PixelLab/pixellab_sfx.py build all --check # comprueba que los WAV 
 python Tools/PixelLab/pixellab_sfx.py preview           # Tools/PixelLab/sfx/preview.html: escenas y efectos, antes y ahora
 ```
 
+Los sonidos propios de cada enemigo (sus golpes y su muerte) están en `Tools/PixelLab/sfx/enemies.json` y se escriben en
+`Assets/Resources/Game/Audio/Enemies/`; `build enemies` o `build Enemies/bat_*` los rehacen.
+
 Los dos generadores por código de abajo son el método anterior: ejecutarlos sobrescribe los efectos de PixelLab.
 
 Sonidos propios del gachapón (no existen en el original; solo la biblioteca estándar de Python):

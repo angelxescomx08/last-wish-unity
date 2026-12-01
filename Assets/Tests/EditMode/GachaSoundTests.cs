@@ -55,6 +55,31 @@ namespace LastWish.Tests
                 }
         }
 
+        /// <summary>Every enemy sheet has its own sound for each animation that strikes (two variants) and its death
+        /// (Game/Audio/Enemies/, Tools/PixelLab/pixellab_sfx.py), clean like the other clips.</summary>
+        [Test] public void EveryEnemyHasItsOwnStrikeAndDeathSounds()
+        {
+            var sheets = Directory.GetFiles(Path.Combine(Clips.Root, "Enemies"), "*_sheet.json");
+            Assert.That(sheets.Length, Is.EqualTo(66));
+            foreach (var path in sheets)
+            {
+                var id = Path.GetFileName(path).Replace("_sheet.json", "");
+                var sheet = new EnemySheet(id, File.ReadAllText(path), key => new Tex(1, key, 1, 1));
+                var sounds = sheet.Strikes.Keys.Select(a => (name: id + "_" + a, variants: 2)).Append((name: id + "_death", variants: 1));
+                foreach (var (name, variants) in sounds)
+                    for (var v = 0; v < variants; v++)
+                    {
+                        var file = Path.Combine(Clips.AudioDir, "Enemies", name + "_" + v + ".wav");
+                        Assert.That(File.Exists(file) && File.Exists(file + ".meta"), name + "_" + v + " and its .meta");
+                        var wav = Wav.Load(file);
+                        Assert.That((wav.Channels, wav.Bits, wav.Rate), Is.EqualTo((1, 16, 44100)), name);
+                        Assert.That(wav.Samples[0] == 0 && wav.Samples[wav.Samples.Length - 1] == 0, name + " starts and ends silent");
+                        Assert.That(wav.Peak, Is.InRange(.03, .43), name + " level");
+                    }
+                Assert.That(File.Exists(Path.Combine(Clips.AudioDir, "Enemies", id + "_death_1.wav")), Is.False, id + ": one death");
+            }
+        }
+
         [Test] public void AudioMetaGuidsAreUnique()
         {
             var guids = Directory.GetFiles(Clips.AudioDir, "*.meta")

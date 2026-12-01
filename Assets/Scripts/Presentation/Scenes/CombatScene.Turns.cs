@@ -149,6 +149,7 @@ namespace LastWish.Presentation
                     pose = motion[key] = SpawnPose();
                     float delay;
                     if (dealPlan.Count > 0) { delay = dealPlan[0]; dealPlan.RemoveAt(0); } else delay = fresh * CardDeal.DealStagger;
+                    cues.Add(CombatCue.Draw, delay, fresh);   // each card of the draw a step higher
                     fresh++;
                     deals[key] = new Deal(delay, (pose.X, pose.Y));
                 }
@@ -213,7 +214,7 @@ namespace LastWish.Presentation
             if (!result.Success) { ShowError(result.Message); return; }
             feedbackTime = 0f;
             hoveredCard = null;
-            Sound.PlayCard();
+            Sound.PlayCardPlay();
             if (played != null) { motion.Remove(played); deals.Remove(played); }
             foreach (var (from, to) in state.CardsGilded)   // Baño de Oro: the golden card takes the place of the plain one, with a gold burst
                 if (motion.TryGetValue(from, out var gildPose))
@@ -280,7 +281,7 @@ namespace LastWish.Presentation
             for (var i = 0; i < Math.Min(oldHp.Length, EnemyCount); i++)
             {
                 var dmg = oldHp[i] - E(i).Hp;
-                if (dmg > 0 && i < enemyRects.Count) { HeroStrike(enemyRects[i], delay, isAttack, false); EnemyHit(i, dmg, !E(i).Alive, E(i).MaxHp, true, delay); }
+                if (dmg > 0 && i < enemyRects.Count) { HeroStrike(enemyRects[i], delay, isAttack, false); EnemyHit(i, dmg, !E(i).Alive, E(i).MaxHp, true, delay, true); }
                 else if ((isAttack || spell) && i < oldBlk.Length && E(i).Block < oldBlk[i])   // its block took it all
                 {
                     if (i < enemyRects.Count) HeroStrike(enemyRects[i], delay, isAttack, true);
@@ -553,7 +554,7 @@ namespace LastWish.Presentation
             fx.AddText(x, y - 120, "Lanzamiento " + (k + 1) + "/" + n, new Rgba(255, 214, 90), 0.9f);
             if (k > 0)
             {
-                Sound.PlayCard();
+                Sound.PlayCardPlay();
                 if (playerRect.HasValue) fx.AddText(playerRect.Value.CenterX, playerRect.Value.Y - 34, "¡x" + (k + 1) + "!", new Rgba(255, 210, 80), 1.0f);
             }
             var block = k < result.CastPlayerBlock.Count ? result.CastPlayerBlock[k] : seq.PrevBlock;
@@ -579,7 +580,7 @@ namespace LastWish.Presentation
                 {
                     var killed = i < hpAfter.Length && hpAfter[i] <= 0 && 0 < seq.PrevHp[i];
                     HeroStrike(enemyRects[i], delay, seq.Attack, false);
-                    EnemyHit(i, hits[i], killed, i < EnemyCount ? E(i).MaxHp : hits[i], false, delay);
+                    EnemyHit(i, hits[i], killed, i < EnemyCount ? E(i).MaxHp : hits[i], false, delay, true);
                 }
                 else if ((seq.Attack || spell) && BlockOnly(i))
                 {
@@ -804,16 +805,16 @@ namespace LastWish.Presentation
 
         /// <summary>Enemy <paramref name="i"/> (display index of the rects and animators) loses <paramref name="dmg"/> HP on the
         /// frame <paramref name="delay"/> seconds away: flash, hurt or death animation and the blow's sound, all on that frame.</summary>
-        private void EnemyHit(int i, int dmg, bool killed, int maxHp, bool hold = true, float delay = 0f)
+        private void EnemyHit(int i, int dmg, bool killed, int maxHp, bool hold = true, float delay = 0f, bool heroBlow = false)
         {
             var rect = enemyRects[i];
             enemyAnims.TryGetValue(i, out var anim);
             fx.AddHitFlash(rect, dmg, 0, delay, anim == null);
-            cues.Add(CombatCue.Attack, delay, SoundPlayer.BlowWeight(dmg, maxHp));
+            cues.Add(heroBlow ? CombatCue.HeroAttack : CombatCue.Attack, delay, SoundPlayer.BlowWeight(dmg, maxHp));   // her card: her own weapon
             if (killed)
             {
                 if (anim != null) anim.Play("death", delay); else fx.AddDeathFlash(rect, delay);
-                cues.Add(CombatCue.Death, delay + 0.04f);
+                if (anim != null) cues.AddNamed(DeathSound(anim.Sheet), delay + 0.04f, "death"); else cues.Add(CombatCue.Death, delay + 0.04f);
                 if (hold) holdTime = KillHold + delay;
             }
             else anim?.Play("hurt", delay);
@@ -1045,6 +1046,7 @@ namespace LastWish.Presentation
                 var hits = Math.Max(1, action.Hits.Count);
                 anim.Play(name, delay, hits);
                 var times = anim.StrikeTimes(name, hits).Select(t => delay + t).ToArray();
+                foreach (var t in times) cues.AddNamed(StrikeSound(anim.Sheet, name), t);   // its own bite, slash or spell on every strike
                 var cue = (times.Length > 0 ? times[0] : delay + anim.Seconds(name) * 0.5f) + 0.05f;
                 foreach (var id in action.Summoned) arrivalDelay[id] = cue;
                 if (action.Revived != null) arrivalDelay[action.Revived] = delay + anim.Seconds(name) + 0.1f;
@@ -1087,7 +1089,11 @@ namespace LastWish.Presentation
                 else if (enemy.Hp + later > old) { var rect = enemyRects[i]; fx.AddText(rect.CenterX, rect.Y + 20, "+" + (enemy.Hp + later - old), HealText, 1.2f, 0.55f); }
             }
             foreach (var i in exploded)
-                if (i < enemyRects.Count) { Sound.PlayDeath(); holdTime = Math.Max(holdTime, 1.2f); }
+                if (i < enemyRects.Count)
+                {
+                    if (animsBefore.TryGetValue(i, out var gone)) Sound.PlayNamed(DeathSound(gone.Sheet), "death"); else Sound.PlayDeath();
+                    holdTime = Math.Max(holdTime, 1.2f);
+                }
             var selfLost = state.TurnStartSelfLoss; var poisonLost = state.TurnStartPoison;
             ShowFusionStrikes(before, turnStartAt + (selfLost > 0 || poisonLost > 0 ? 0.35f : 0.1f));
             SyncEnemyAnims(before);

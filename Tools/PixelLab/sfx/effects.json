@@ -1,12 +1,26 @@
 {
   "style": "One-shot sound effect for a polished fantasy video game, clean, close and high quality.",
   "note": "level_k = K-weighted dB of the loudest 50 ms of the clip each variant replaced (the mix the earlier clips were balanced to; level is the older plain-RMS target, used only without level_k); trim_db corrects it; max_s caps the length (fade); kind impact = the clip starts on its main transient, onset = on the first sound; decay = [hold s, s per -20 dB]; fit = time-stretch so the loudest point lands at to seconds (risers that last an animation); tune = shift tonal clips up to 2 semitones toward the key of Music/game.ogg (key_chroma); derive = variants mixed from layers with pitch steps (pick_layers = the take of each layer); a prompt with slot replaces the retired one in that slot",
+  "key_chroma": [
+    0.0623,
+    0.0657,
+    0.0912,
+    0.0562,
+    0.148,
+    0.0431,
+    0.1012,
+    0.0668,
+    0.0798,
+    0.1059,
+    0.0485,
+    0.1314
+  ],
   "effects": {
     "card": {
       "use": "Jugar una carta; abrir el mazo o una pila; una carta que llega al mazo o sale de un sobre. Es el sonido más frecuente: corto y suave.",
       "variants": 3,
       "level": -30.5,
-      "max_s": 0.28,
+      "max_s": 0.4,
       "min_s": 0.08,
       "kind": "onset",
       "soft": true,
@@ -16,13 +30,23 @@
           "text": "A single playing card flicked off the top of a deck and slapped down on a felt table: one quick airy paper fwip that ends in a soft, crisp snap. Light, tactile and satisfying.",
           "seconds": 0.5,
           "takes": 6,
-          "retired": true
+          "retired": true,
+          "old": true
         },
         {
           "text": "One playing card flicked off a deck and snapped down onto a felt table: a single quick, airy paper fwip with a soft crisp snap, followed by silence. Light, tactile and satisfying.",
           "seconds": 0.5,
           "takes": 5,
-          "slot": 0
+          "slot": 0,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A playing card sliding softly into place: one short, smooth, airy paper swish with a gentle soft landing. Pleasant and subtle, no click.",
+          "seconds": 0.5,
+          "slot": 0,
+          "takes": 6,
+          "round": 2
         }
       ],
       "takes": [
@@ -61,57 +85,94 @@
           "id": "a8c7274c-274d-4924-81e6-ae0b3c519473",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e33a7c93-2964-49eb-9233-6244108d4110/last-wish-card-p1.wav",
           "duration_ms": 464
+        },
+        {
+          "prompt": 2,
+          "id": "1dad75da-fdc1-4295-8f56-2599c7aee271",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/4e2908f6-a178-4363-b9f5-2326474f07e4/last-wish-card-p2.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 2,
+          "id": "35bd4a1b-7054-458d-97f2-5068afdf6586",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/36dc6a0d-47b7-407c-a4d3-d4ddd4fb864e/last-wish-card-p2.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 2,
+          "id": "168a34cd-1ae8-4ac9-8533-b40a2f9b50ac",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ebd2f71b-ba49-4c8a-9db1-515adcf26292/last-wish-card-p2.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 2,
+          "id": "bb9ea81b-0a28-4cc2-b103-b2ce74cfa9f3",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/01435f0f-dd82-44ad-9802-444223129e9f/last-wish-card-p2.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 2,
+          "id": "f26129a6-cffa-4388-8e21-1289745a3a4c",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/98bb4fa4-0b96-41d4-952a-e652c0941cb7/last-wish-card-p2.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 2,
+          "id": "a2506673-fc99-4bd8-b67c-0ffc02585b59",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5ccbdc71-cf5b-4398-a5da-48ec7ec9a192/last-wish-card-p2.wav",
+          "duration_ms": 464
         }
-      ],
-      "pick": [
-        5,
-        2,
-        1
       ],
       "level_k": [
         -27.54,
         -27.46,
         -27.42
       ],
+      "clean": true,
+      "pick": [
+        7,
+        9,
+        10
+      ],
       "installed": [
         {
-          "seconds": 0.223,
-          "level_db": -29.23,
+          "seconds": 0.4,
+          "level_db": -29.1,
           "level_k": -27.54,
           "target_db": -27.54,
           "got_db": -27.54,
-          "peak": 0.35,
+          "peak": 0.211,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "049dfac10fd5"
+          "sha1": "93d95ca3d399"
         },
         {
-          "seconds": 0.226,
-          "level_db": -29.31,
-          "level_k": -27.52,
+          "seconds": 0.4,
+          "level_db": -27.21,
+          "level_k": -27.46,
           "target_db": -27.46,
-          "got_db": -27.52,
-          "peak": 0.414,
-          "limited_db": 0.4,
+          "got_db": -27.46,
+          "peak": 0.203,
+          "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "2a870fc672bb"
+          "sha1": "6601e2b475b5"
         },
         {
-          "seconds": 0.28,
-          "level_db": -29.16,
+          "seconds": 0.395,
+          "level_db": -30.13,
           "level_k": -27.42,
           "target_db": -27.42,
           "got_db": -27.42,
-          "peak": 0.326,
+          "peak": 0.243,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "bd82d22e451d"
+          "sha1": "a8f1ad7f6e5e"
         }
       ]
     },
@@ -1500,13 +1561,30 @@
       "use": "Abrir un sobre de cartas.",
       "variants": 3,
       "level": -27.0,
-      "max_s": 0.75,
+      "max_s": 0.9,
       "kind": "onset",
       "prompts": [
         {
           "text": "Tearing open a sealed foil card pack: one quick, crisp rip of paper and foil with a soft magical whoosh of sparkles bursting out.",
           "seconds": 0.8,
-          "takes": 5
+          "takes": 5,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "Opening a magic card pack: one quick, clean tear of crisp paper, then a bright burst of sparkling magical chimes rising upward. Exciting and satisfying, clear, not noisy.",
+          "seconds": 0.9,
+          "slot": 0,
+          "takes": 6,
+          "round": 2,
+          "retired": true
+        },
+        {
+          "text": "Opening a magic card pack: one quick, soft paper tear, then a warm burst of rising music box and celesta notes. Exciting and clear, not shrill.",
+          "seconds": 0.9,
+          "slot": 0,
+          "takes": 6,
+          "round": 3
         }
       ],
       "takes": [
@@ -1539,57 +1617,130 @@
           "id": "42161eda-0b27-4a7d-b3e3-0d876de2f869",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/21dec815-3c30-4077-88f1-dca4825eeb33/last-wish-open-pack-p0.wav",
           "duration_ms": 836
+        },
+        {
+          "prompt": 1,
+          "id": "622bd5e4-fbaa-45b8-bd66-96594a90c274",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e081188d-995c-4918-8920-4b6058c42cae/last-wish-open-pack-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "0c9d80ba-9839-404f-afa6-78eb6a66d984",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/8a966b6c-4941-496d-94c0-b67188b44a7e/last-wish-open-pack-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "e446bd0c-8f7d-489e-86eb-d523b5f45540",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9a015a8d-e433-4421-8e8d-42499348a2be/last-wish-open-pack-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "78c13e56-2d9d-4e85-8d4d-4a718c9422fb",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9f073098-fb88-4aef-aa11-cf7392d17e88/last-wish-open-pack-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "62215a77-e74f-4519-9238-dbc0fa188463",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/647d2837-b833-4125-b75e-150f2d7388a5/last-wish-open-pack-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "04827b9b-3a49-4f28-a015-8dc372bdc6e1",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/7bc065c8-f640-4b08-b649-73c346bc0c99/last-wish-open-pack-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "045e91c0-6aff-4039-9026-27a55d7de3b5",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/01fc2fe3-74eb-4aa6-97bf-e920282de743/last-wish-open-pack-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "116e1a83-64e3-4cd9-a133-c749cad668bb",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/093d64a6-35bf-4f79-a8b7-3ff5d1946d09/last-wish-open-pack-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "9a29bca6-1a46-4533-808d-30aaaf8754a2",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e1c853a2-26c7-40b9-8be5-105970fcd720/last-wish-open-pack-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "3ea7b0b9-2053-4046-9881-9de59906f3c4",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5e79cee0-7d79-4a41-9144-3d540d14b8d5/last-wish-open-pack-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "c8df2fda-d968-46bb-99b8-c11d8e7dcf45",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1992f71d-6df4-4306-a7ad-4d77e3d818af/last-wish-open-pack-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "b660c6a3-e81f-41a4-bf5d-a1a123d7da18",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a3defc81-f233-4902-9420-137ba7f8294f/last-wish-open-pack-p2.wav",
+          "duration_ms": 929
         }
-      ],
-      "pick": [
-        2,
-        1,
-        4
       ],
       "level_k": [
         -25.86,
         -26.35,
         -27.83
       ],
+      "clean": true,
+      "pick": [
+        16,
+        13,
+        12
+      ],
       "installed": [
         {
-          "seconds": 0.538,
-          "level_db": -29.66,
+          "seconds": 0.9,
+          "level_db": -29.37,
           "level_k": -25.86,
           "target_db": -25.86,
           "got_db": -25.86,
-          "peak": 0.135,
+          "peak": 0.129,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "665e25f0e7dc"
+          "sha1": "bb9e008c2dbe"
         },
         {
-          "seconds": 0.75,
-          "level_db": -30.13,
+          "seconds": 0.9,
+          "level_db": -29.5,
           "level_k": -26.35,
           "target_db": -26.35,
           "got_db": -26.35,
-          "peak": 0.177,
+          "peak": 0.169,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "5fd15e016199"
+          "sha1": "930e067e75ec"
         },
         {
-          "seconds": 0.75,
-          "level_db": -31.55,
+          "seconds": 0.847,
+          "level_db": -31.19,
           "level_k": -27.83,
           "target_db": -27.83,
           "got_db": -27.83,
-          "peak": 0.106,
+          "peak": 0.119,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "bd05cbc53fe9"
+          "sha1": "2133a328dffc"
         }
       ]
     },
@@ -1604,7 +1755,24 @@
         {
           "text": "Getting a new card as a reward: a quick card swish into a bright, sparkling magical chime that rises. Delightful and rewarding.",
           "seconds": 0.9,
-          "takes": 5
+          "takes": 5,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "Choosing a new card for your deck: a soft card whoosh that lands on a warm, bright magical chime chord with a gentle sparkle. Rewarding, clean and clear.",
+          "seconds": 0.9,
+          "slot": 0,
+          "takes": 6,
+          "round": 2,
+          "retired": true
+        },
+        {
+          "text": "Choosing a new card for your deck: a soft card whoosh landing on a warm, round, mid-range chime chord like a music box or a celesta, with a gentle sparkle. Rewarding and clear, not shrill.",
+          "seconds": 0.9,
+          "slot": 0,
+          "takes": 6,
+          "round": 3
         }
       ],
       "takes": [
@@ -1637,57 +1805,131 @@
           "id": "0d7e6d06-d1d4-4e01-ab97-0c37102d5676",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/7ae164a0-ef54-417f-921d-485f400320ed/last-wish-reward-p0.wav",
           "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "f715fe96-28ee-421e-bd02-0ab0d229542f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/37d21d19-d671-454e-9e3d-90a2e09035ac/last-wish-reward-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "b5261b99-3fbc-4fbd-b323-9111749cb36f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2b447fc6-4a94-4bbb-8e32-21e9da60fd20/last-wish-reward-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "337a3b47-5b61-4462-af09-5779293beccf",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ea38ffaa-79fb-42ea-860d-fb1a249f4954/last-wish-reward-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "1870194e-9489-45e9-8477-4fe69ac68571",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b2fb9303-eaae-4dfe-a2c7-3d415fc0affb/last-wish-reward-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "b783ce87-0322-489c-b639-16953247bf1f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b7713ea8-389e-4b28-a389-b9b1fd1d025e/last-wish-reward-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "8f879c64-c23e-409d-a017-2a4c9c6fac32",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/43722032-1ae9-4ed4-975a-6b82167afda4/last-wish-reward-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "a9ffa0c6-9fad-4eaf-b6a1-54dca2915fe0",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/46f09f24-acda-4fff-9b1c-fadbab5e926e/last-wish-reward-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "288b9bb0-95a0-48d6-9483-6e6bfd98f39d",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5d057bee-c368-4ba3-b858-8aa7ac3751a3/last-wish-reward-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "8d8381a0-a637-4ceb-8a18-4ed59f0b3c1e",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1aa4fffb-72dd-400a-8194-51f39ae0784f/last-wish-reward-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "7a2084c9-78e9-416c-9430-55fc438af7d0",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e288b154-fe22-488c-8032-7b1cdf82e3e2/last-wish-reward-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "a8037a45-bda1-4fb1-8f03-5310a4914aa5",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/91126bda-ed3f-4201-aae9-07de33e8ffc0/last-wish-reward-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "338c50bb-a4c2-4f96-805a-913d15cda06e",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/66926bb3-02ca-4ca0-8445-5045d50e83c2/last-wish-reward-p2.wav",
+          "duration_ms": 929
         }
-      ],
-      "pick": [
-        3,
-        4,
-        1
       ],
       "level_k": [
         -22.27,
         -22.18,
         -22.06
       ],
+      "tonal": true,
+      "clean": true,
+      "pick": [
+        15,
+        12,
+        14
+      ],
       "installed": [
         {
-          "seconds": 0.887,
-          "level_db": -24.0,
+          "seconds": 0.89,
+          "level_db": -23.72,
           "level_k": -22.27,
           "target_db": -22.27,
           "got_db": -22.27,
-          "peak": 0.213,
+          "peak": 0.214,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "c0795199bec7"
+          "sha1": "2032601d5462"
         },
         {
-          "seconds": 0.929,
-          "level_db": -25.88,
+          "seconds": 0.948,
+          "level_db": -25.96,
           "level_k": -22.18,
           "target_db": -22.18,
           "got_db": -22.18,
-          "peak": 0.184,
+          "peak": 0.163,
           "limited_db": 0.0,
           "semitones": [
-            0
+            -1
           ],
-          "sha1": "ec1a2cf28d2f"
+          "sha1": "51183fafa2c6"
         },
         {
-          "seconds": 0.771,
-          "level_db": -21.35,
+          "seconds": 0.867,
+          "level_db": -26.03,
           "level_k": -22.06,
           "target_db": -22.06,
           "got_db": -22.06,
-          "peak": 0.243,
+          "peak": 0.144,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "12f3c75d85c9"
+          "sha1": "ebb2d089bc26"
         }
       ]
     },
@@ -2509,12 +2751,22 @@
         {
           "text": "A green magic bolt shot from a flame: a rising, crackling energy zap that speeds up and grows brighter toward the end.",
           "seconds": 0.7,
-          "retired": true
+          "retired": true,
+          "old": true
         },
         {
           "text": "A green magic bolt shot from a flame: a crackling energy zap that rises in pitch and grows louder and brighter until the very end, where it is loudest.",
           "seconds": 0.6,
-          "slot": 0
+          "slot": 0,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A magic spell bolt flying: a smooth rising magical shimmer whose pitch sweeps upward and grows brighter until the very end. Clean and musical, no crackle.",
+          "seconds": 0.6,
+          "slot": 0,
+          "takes": 5,
+          "round": 2
         }
       ],
       "takes": [
@@ -2547,27 +2799,58 @@
           "id": "4ef725d5-e261-43b0-bbc6-25ec552740ce",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b0393f99-f5aa-4720-8920-e51c90a3054c/last-wish-upgrade-cast-p1.wav",
           "duration_ms": 557
+        },
+        {
+          "prompt": 2,
+          "id": "157a8077-92de-4173-8ca6-383fd05f4163",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c6b628fc-f5c0-494c-bd1d-8803ab27b408/last-wish-upgrade-cast-p2.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 2,
+          "id": "1f4267a6-7f7d-4801-ad88-10620c5859d7",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/27cc4717-57e1-468f-a507-64ba71c20c28/last-wish-upgrade-cast-p2.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 2,
+          "id": "612f7e94-b3fe-4304-a78f-6665d6ee6c2a",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/21d61667-2c86-4e1e-a67c-fbaa3b20f6cd/last-wish-upgrade-cast-p2.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 2,
+          "id": "e1ee149a-2535-4956-b3b3-bf72450d741a",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/faaaff53-440a-4c79-b1eb-160857d3db73/last-wish-upgrade-cast-p2.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 2,
+          "id": "7e0de531-4ec8-41e0-b8b0-48d3aea283bc",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a63fc516-74b3-4e5b-9999-9866fcdc2801/last-wish-upgrade-cast-p2.wav",
+          "duration_ms": 557
         }
-      ],
-      "pick": [
-        2
       ],
       "level_k": [
         -22.97
       ],
+      "clean": true,
+      "pick": [
+        8
+      ],
       "installed": [
         {
           "seconds": 0.34,
-          "level_db": -26.53,
+          "level_db": -24.86,
           "level_k": -22.97,
           "target_db": -22.97,
           "got_db": -22.97,
-          "peak": 0.209,
+          "peak": 0.197,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "2212bbd315da"
+          "sha1": "6fe39edc17f5"
         }
       ]
     },
@@ -2577,12 +2860,21 @@
       "level": -21.0,
       "max_s": 2.1,
       "min_s": 1.0,
-      "kind": "impact",
+      "kind": "onset",
       "tune": true,
       "prompts": [
         {
           "text": "A magic spell lands and empowers a card: a ringing anvil strike, then a bright rising run of magical bells and a shower of sparks. Triumphant and satisfying.",
-          "seconds": 2.0
+          "seconds": 2.0,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A card being magically upgraded: a bright metallic anvil ting, then a sparkling rising arpeggio of clear bell notes that ends on a warm, shining major chord. Triumphant, clean and satisfying.",
+          "seconds": 1.8,
+          "slot": 0,
+          "takes": 5,
+          "round": 2
         }
       ],
       "takes": [
@@ -2609,27 +2901,59 @@
           "id": "b067be12-9de4-4426-9cb9-b6cc7c6e614c",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1a51ba47-1321-462d-9edc-3e9df710228e/last-wish-upgrade-p0.wav",
           "duration_ms": 2044
+        },
+        {
+          "prompt": 1,
+          "id": "a91e10ea-1374-4ac5-af84-4d1a3e48993f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5340d5a9-a028-4b47-b8c4-73ba2b920859/last-wish-upgrade-p1.wav",
+          "duration_ms": 1765
+        },
+        {
+          "prompt": 1,
+          "id": "7667643a-fdd8-4b0b-918c-922819b5132d",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/76ace89b-5ff5-47cc-a941-c76174f58be2/last-wish-upgrade-p1.wav",
+          "duration_ms": 1765
+        },
+        {
+          "prompt": 1,
+          "id": "fc77611d-9361-4da9-9dc5-de5c4a8291e9",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/37c3f6f3-0fc9-48f4-86a7-e3aa65ad9352/last-wish-upgrade-p1.wav",
+          "duration_ms": 1765
+        },
+        {
+          "prompt": 1,
+          "id": "783e40c7-cbf8-4065-812d-d9f7b1ea4652",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/262e1c16-bef2-4c99-82ed-fbb77132b8f2/last-wish-upgrade-p1.wav",
+          "duration_ms": 1765
+        },
+        {
+          "prompt": 1,
+          "id": "ae2fe367-1e7c-4e25-aaf0-3f716b141963",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e1e1dcaa-fd70-4869-a271-45135bce9838/last-wish-upgrade-p1.wav",
+          "duration_ms": 1765
         }
-      ],
-      "pick": [
-        3
       ],
       "level_k": [
         -20.57
       ],
+      "tonal": true,
+      "clean": true,
+      "pick": [
+        7
+      ],
       "installed": [
         {
-          "seconds": 1.946,
-          "level_db": -24.36,
+          "seconds": 1.72,
+          "level_db": -20.87,
           "level_k": -20.57,
           "target_db": -20.57,
           "got_db": -20.57,
-          "peak": 0.213,
+          "peak": 0.218,
           "limited_db": 0.0,
           "semitones": [
-            -1
+            -2
           ],
-          "sha1": "c0d9956eb751"
+          "sha1": "4838e1d054bd"
         }
       ]
     },
@@ -2771,7 +3095,24 @@
         {
           "text": "A gold coin flicked up into the air with a thumb: a bright metallic ping and then the coin spinning with a shimmering ring.",
           "seconds": 1.0,
-          "takes": 5
+          "takes": 5,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A shiny gold coin flipped into the air: one clean, bright, musical metallic ping that rings and spins with a shimmering tone. Clear and satisfying.",
+          "seconds": 0.9,
+          "slot": 0,
+          "takes": 6,
+          "round": 2,
+          "retired": true
+        },
+        {
+          "text": "A heavy gold coin flipped into the air: one warm, round metallic ring like a small brass bell, spinning with a soft shimmer. Not shrill.",
+          "seconds": 0.9,
+          "slot": 0,
+          "takes": 6,
+          "round": 3
         }
       ],
       "takes": [
@@ -2804,57 +3145,130 @@
           "id": "9bdef709-5d83-4b29-b088-64753de3f17b",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f4b54983-861b-4521-81a8-f7c1bc3383dd/last-wish-gacha-coin-toss-p0.wav",
           "duration_ms": 1022
+        },
+        {
+          "prompt": 1,
+          "id": "b9f71b3f-6785-4906-80f0-2ddba783155b",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/3a2614ae-b718-4e0a-a545-63cef2c35013/last-wish-gacha-coin-toss-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "66470677-d3a1-4701-a4f9-3f5ca4b0793a",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/6c1b4ebe-e8bc-45d9-9a5b-d6498fdfb5a9/last-wish-gacha-coin-toss-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "49597df8-afa8-4bd9-9f2f-aac0d81743f4",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2989a1a6-fba3-4e15-9404-7270fd0697d8/last-wish-gacha-coin-toss-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "5ff889fe-b08e-40a2-a670-4b18e428e929",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2554830a-3ae6-4022-b64a-201d4b1f582d/last-wish-gacha-coin-toss-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "9d955160-ca7a-4652-b9fa-e01fe520694d",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/64a89ed4-8435-407b-88e0-447b6f9e1751/last-wish-gacha-coin-toss-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "baf6c410-8fa5-4a32-84b2-04bd8d4a4c05",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a9a2c240-1f28-4c66-85a6-817bc1719045/last-wish-gacha-coin-toss-p1.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "6a8e8689-00a4-487f-8576-7f58f6cd996f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/81be42ea-930e-4409-800b-01ab92715f1e/last-wish-gacha-coin-toss-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "7ba54b1c-48ee-4b0c-b3f2-ecaeb0fa2297",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/892e6c6b-54aa-4223-9291-ed26d913718c/last-wish-gacha-coin-toss-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "33a218e9-9c3e-4b73-893e-3454bfa5852f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/02e31473-574c-4d81-bca9-654fb62acf03/last-wish-gacha-coin-toss-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "b1adcc8a-8f9e-43bf-b881-95a3603f8b2f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b32a26ef-8865-4b63-b467-2ef2f762d09e/last-wish-gacha-coin-toss-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "2b45d2e5-f910-4f19-a8d3-57ecdfa44167",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/240dd302-589b-4116-b9f3-d05881f7b3c7/last-wish-gacha-coin-toss-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "9393a619-18b8-4354-a619-8184fde9f51a",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/00b8f2be-a31a-40b0-8ac0-1cc425373b98/last-wish-gacha-coin-toss-p2.wav",
+          "duration_ms": 929
         }
-      ],
-      "pick": [
-        3,
-        2,
-        1
       ],
       "level_k": [
         -23.83,
         -23.76,
         -23.71
       ],
+      "clean": true,
+      "pick": [
+        15,
+        12,
+        6
+      ],
       "installed": [
         {
-          "seconds": 0.95,
+          "seconds": 0.882,
           "level_db": -27.83,
           "level_k": -23.83,
           "target_db": -23.83,
           "got_db": -23.83,
-          "peak": 0.13,
+          "peak": 0.124,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "11d68a7e0309"
+          "sha1": "6ee784cb240c"
         },
         {
-          "seconds": 0.95,
+          "seconds": 0.788,
           "level_db": -27.74,
           "level_k": -23.76,
           "target_db": -23.76,
           "got_db": -23.76,
-          "peak": 0.184,
+          "peak": 0.128,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "8e9caae4256e"
+          "sha1": "82b343e2348b"
         },
         {
-          "seconds": 0.877,
+          "seconds": 0.929,
           "level_db": -27.71,
           "level_k": -23.71,
           "target_db": -23.71,
           "got_db": -23.71,
-          "peak": 0.185,
+          "peak": 0.149,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "0e287c612fd7"
+          "sha1": "a03a0cf1bb55"
         }
       ]
     },
@@ -2869,7 +3283,16 @@
         {
           "text": "A coin dropped into an arcade machine slot: a bright clink, a quick metallic rattle falling inside, then a cheerful rising power-up chime as the machine lights up.",
           "seconds": 1.0,
-          "takes": 5
+          "takes": 5,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A coin dropped into a toy capsule machine: a clean, bright clink into the slot, a short rolling rattle inside, then a cheerful rising arpeggio of little bell notes as the machine lights up.",
+          "seconds": 1.0,
+          "slot": 0,
+          "takes": 6,
+          "round": 2
         }
       ],
       "takes": [
@@ -2902,57 +3325,94 @@
           "id": "455dce78-1ee9-4d76-8727-a6b0adcc52ba",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/46354669-be20-435b-96eb-620eb147a014/last-wish-gacha-coin-slot-p0.wav",
           "duration_ms": 1022
+        },
+        {
+          "prompt": 1,
+          "id": "553981bb-596a-4061-bbbe-8f3f53ff54b1",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/cd01061f-2c0c-4afc-ae82-eab9aa0cb1dd/last-wish-gacha-coin-slot-p1.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 1,
+          "id": "34017b07-3d37-4298-89a8-b8e2fb527f47",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/dde59128-0fc8-4867-b90a-9fcaa72c9483/last-wish-gacha-coin-slot-p1.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 1,
+          "id": "f06ea421-4f25-4df4-a1e2-b6826c91e0fd",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/900d0f8c-bbc5-4d63-8680-093223ffbbe9/last-wish-gacha-coin-slot-p1.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 1,
+          "id": "65b5351a-c600-461b-ba6d-c56854149166",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f7ccb09a-5597-4607-8af6-dc84c6e60abc/last-wish-gacha-coin-slot-p1.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 1,
+          "id": "a74a299b-110d-448b-80b0-230255c7cb23",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a0895b27-229a-445b-adab-59c5db9caf5d/last-wish-gacha-coin-slot-p1.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 1,
+          "id": "7282f256-a1fa-4cc3-8384-b51c14a2d044",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/82bec2fc-ac3b-4e89-b1f5-7a1ff2ffacf4/last-wish-gacha-coin-slot-p1.wav",
+          "duration_ms": 1022
         }
-      ],
-      "pick": [
-        2,
-        1,
-        5
       ],
       "level_k": [
         -22.63,
         -22.58,
         -22.52
       ],
+      "clean": true,
+      "pick": [
+        10,
+        11,
+        8
+      ],
       "installed": [
         {
           "seconds": 1.0,
-          "level_db": -26.62,
+          "level_db": -26.56,
           "level_k": -22.63,
           "target_db": -22.63,
           "got_db": -22.63,
-          "peak": 0.193,
+          "peak": 0.16,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "b26218a1d9a5"
+          "sha1": "fe2ca4569014"
         },
         {
-          "seconds": 1.0,
-          "level_db": -26.56,
+          "seconds": 0.992,
+          "level_db": -26.45,
           "level_k": -22.58,
           "target_db": -22.58,
           "got_db": -22.58,
-          "peak": 0.218,
+          "peak": 0.284,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "66a837237b28"
+          "sha1": "2ce119bbd2aa"
         },
         {
-          "seconds": 0.98,
-          "level_db": -26.47,
+          "seconds": 1.0,
+          "level_db": -26.5,
           "level_k": -22.52,
           "target_db": -22.52,
           "got_db": -22.52,
-          "peak": 0.274,
+          "peak": 0.203,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "5f53b9728d74"
+          "sha1": "5fea38f8cd52"
         }
       ]
     },
@@ -2971,7 +3431,16 @@
       "prompts": [
         {
           "text": "Plastic toy capsules tumbling and rattling inside a spinning gachapon machine, spinning faster and faster under a rising, shimmering magical whoosh that builds suspense to a peak.",
-          "seconds": 2.0
+          "seconds": 2.0,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A toy capsule machine spinning: soft plastic capsules tumbling and clicking in a steady rhythm that speeds up, over a smooth rising magical shimmer that climbs in pitch to a peak. Clean, playful and full of suspense.",
+          "seconds": 2.0,
+          "slot": 0,
+          "takes": 5,
+          "round": 2
         }
       ],
       "takes": [
@@ -2998,42 +3467,72 @@
           "id": "a9e8d251-2400-4eb0-badf-195cf0a6cd15",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/70272689-171d-43f6-a848-2dc0eef8da05/last-wish-gacha-churn-p0.wav",
           "duration_ms": 2044
+        },
+        {
+          "prompt": 1,
+          "id": "f1974229-2c29-49dc-9c19-7ca612441a07",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/99a30c1e-ffae-4a3f-8a98-78129e26935e/last-wish-gacha-churn-p1.wav",
+          "duration_ms": 2044
+        },
+        {
+          "prompt": 1,
+          "id": "25834258-a9cc-480a-a86c-3c24a1e2da7b",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/6644a0c0-a51f-4efc-9cfb-618286b18c48/last-wish-gacha-churn-p1.wav",
+          "duration_ms": 2044
+        },
+        {
+          "prompt": 1,
+          "id": "61819532-a036-461d-bb38-79f948becf4a",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1249ec51-0b98-409e-95ca-530412ab4d9f/last-wish-gacha-churn-p1.wav",
+          "duration_ms": 2044
+        },
+        {
+          "prompt": 1,
+          "id": "595d8dc5-341f-4e5c-ab26-d4a2b313a80f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c825c10f-be82-411f-ba11-0115e613f4e1/last-wish-gacha-churn-p1.wav",
+          "duration_ms": 2044
+        },
+        {
+          "prompt": 1,
+          "id": "a25fae79-88f0-4b5d-8f68-64b9d5937316",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/3174de9e-1742-44bf-92b0-81cfe90952fb/last-wish-gacha-churn-p1.wav",
+          "duration_ms": 2044
         }
-      ],
-      "pick": [
-        2,
-        4
       ],
       "level_k": [
         -29.11,
         -28.95
       ],
+      "pick": [
+        5,
+        9
+      ],
       "installed": [
         {
           "seconds": 1.654,
-          "level_db": -30.52,
+          "level_db": -32.87,
           "level_k": -29.11,
           "target_db": -29.11,
           "got_db": -29.11,
-          "peak": 0.13,
+          "peak": 0.184,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "62c3595f049e"
+          "sha1": "dc2b41e5fdb7"
         },
         {
           "seconds": 1.654,
-          "level_db": -32.5,
+          "level_db": -32.55,
           "level_k": -28.95,
           "target_db": -28.95,
           "got_db": -28.95,
-          "peak": 0.128,
+          "peak": 0.121,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "2668e2929ca6"
+          "sha1": "06500b5b381b"
         }
       ]
     },
@@ -3078,11 +3577,29 @@
       "prompts": [
         {
           "text": "One single click of a small plastic ratchet gear on a toy capsule machine crank: a tiny, crisp, hollow tick, followed by silence.",
-          "seconds": 0.5
+          "seconds": 0.5,
+          "retired": true,
+          "old": true
         },
         {
           "text": "One single tiny glockenspiel note struck once: short, bright and clean, ringing briefly.",
-          "seconds": 0.5
+          "seconds": 0.5,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "One single click of a toy capsule machine crank: a tiny, clean, satisfying plastic ratchet tick, followed by silence.",
+          "seconds": 0.5,
+          "slot": 0,
+          "takes": 5,
+          "round": 2
+        },
+        {
+          "text": "One single tiny music box note: short, sweet, bright and clean, ringing briefly.",
+          "seconds": 0.5,
+          "slot": 1,
+          "takes": 5,
+          "round": 2
         }
       ],
       "takes": [
@@ -3133,11 +3650,67 @@
           "id": "b75dcaa1-0ea7-4c52-b380-648e057d8d59",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/fe08ed43-4cd6-4f07-be2c-e24323c5b585/last-wish-gacha-crank-p1.wav",
           "duration_ms": 464
+        },
+        {
+          "prompt": 2,
+          "id": "7b04de96-13a4-400c-a25a-3a2d8cf0fd8c",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2e26f6ff-84d9-4fec-b4ee-19100f490644/last-wish-gacha-crank-p2.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 2,
+          "id": "ce6ded6a-b005-4817-9d11-27e589b3ec98",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/131f0f59-8195-431e-97b2-2618928c7dfc/last-wish-gacha-crank-p2.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 2,
+          "id": "4506b7c6-0a6e-4c60-b151-3227528c46a9",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/986f78cf-554a-48c6-8606-1b31a235b422/last-wish-gacha-crank-p2.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 2,
+          "id": "f16cd315-38d0-491d-bc6d-506055aa2d47",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/fb4502d2-cf06-44e9-8652-0ebfc90b9a84/last-wish-gacha-crank-p2.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 2,
+          "id": "846b1f73-eef8-459e-87a5-4c9698ef84ac",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/daa956d4-4c0e-4d28-b6c6-591d25aa4829/last-wish-gacha-crank-p2.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 3,
+          "id": "f572c104-1201-4bc4-a56e-13edc9dea804",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/30567c51-cad4-42c7-93b5-42442c233d9a/last-wish-gacha-crank-p3.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 3,
+          "id": "3611565c-e164-4691-b79a-29a0c6ba2740",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e1ed7a2e-94a4-4ee9-82c5-90b20f94f9d7/last-wish-gacha-crank-p3.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 3,
+          "id": "4c9c0f85-be87-4e92-b347-6c17d9a7d7e7",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/08fd26cd-885f-46dd-a73e-6e29d2c60d1e/last-wish-gacha-crank-p3.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 3,
+          "id": "ff70a225-1c41-43ba-8b55-bf7f36a1027a",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ad419987-cd8f-455d-810d-3b1b32da0aee/last-wish-gacha-crank-p3.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 3,
+          "id": "24f100c1-e277-4c6b-aa43-0a173244b2ff",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/cc9aa134-40d6-4722-8a70-a615a6189896/last-wish-gacha-crank-p3.wav",
+          "duration_ms": 464
         }
-      ],
-      "pick_layers": [
-        4,
-        7
       ],
       "level_k": [
         -29.98,
@@ -3147,93 +3720,96 @@
         -26.28,
         -25.31
       ],
+      "pick_layers": [
+        10,
+        15
+      ],
       "installed": [
         {
           "seconds": 0.172,
-          "level_db": -34.99,
-          "level_k": -31.18,
-          "target_db": -31.18,
-          "got_db": -31.18,
-          "peak": 0.137,
+          "level_db": -32.92,
+          "level_k": -29.98,
+          "target_db": -29.98,
+          "got_db": -29.98,
+          "peak": 0.152,
           "limited_db": 0.0,
           "semitones": [
             0,
-            1
+            2
           ],
-          "sha1": "16ac5b4252a1"
+          "sha1": "c14573d901ec"
         },
         {
           "seconds": 0.172,
-          "level_db": -34.15,
-          "level_k": -30.33,
-          "target_db": -30.33,
-          "got_db": -30.33,
-          "peak": 0.184,
+          "level_db": -32.24,
+          "level_k": -29.13,
+          "target_db": -29.13,
+          "got_db": -29.13,
+          "peak": 0.123,
           "limited_db": 0.0,
           "semitones": [
             1.5,
-            3
+            4
           ],
-          "sha1": "ad3ed1361a54"
+          "sha1": "c16baa5d72fc"
         },
         {
           "seconds": 0.172,
-          "level_db": -33.18,
-          "level_k": -29.31,
-          "target_db": -29.31,
-          "got_db": -29.31,
-          "peak": 0.203,
+          "level_db": -31.44,
+          "level_k": -28.11,
+          "target_db": -28.11,
+          "got_db": -28.11,
+          "peak": 0.104,
           "limited_db": 0.0,
           "semitones": [
             3,
-            6
+            7
           ],
-          "sha1": "1588298661a4"
+          "sha1": "6643c550e532"
         },
         {
           "seconds": 0.172,
-          "level_db": -32.31,
-          "level_k": -28.41,
-          "target_db": -28.41,
-          "got_db": -28.41,
-          "peak": 0.218,
+          "level_db": -30.66,
+          "level_k": -27.21,
+          "target_db": -27.21,
+          "got_db": -27.21,
+          "peak": 0.126,
           "limited_db": 0.0,
           "semitones": [
             4.5,
-            8
+            9
           ],
-          "sha1": "9409907996e4"
+          "sha1": "744d86db940d"
         },
         {
           "seconds": 0.172,
-          "level_db": -31.4,
-          "level_k": -27.48,
-          "target_db": -27.48,
-          "got_db": -27.48,
-          "peak": 0.24,
+          "level_db": -29.73,
+          "level_k": -26.28,
+          "target_db": -26.28,
+          "got_db": -26.28,
+          "peak": 0.136,
           "limited_db": 0.0,
           "semitones": [
             6,
-            11
+            12
           ],
-          "sha1": "aed611d8ec57"
+          "sha1": "458924c050e4"
         },
         {
           "seconds": 0.172,
-          "level_db": -30.46,
-          "level_k": -26.51,
-          "target_db": -26.51,
-          "got_db": -26.51,
-          "peak": 0.297,
+          "level_db": -28.88,
+          "level_k": -25.31,
+          "target_db": -25.31,
+          "got_db": -25.31,
+          "peak": 0.151,
           "limited_db": 0.0,
           "semitones": [
             7.5,
-            13
+            14
           ],
-          "sha1": "e59e9a99b634"
+          "sha1": "27c389658089"
         }
-      ],
-      "trim_db": -1.2
+      ]
     },
     "gacha_zap": {
       "use": "Chispas de magia sobre el cristal mientras gira la manivela (más fuertes en Épica y Legendaria).",
@@ -3246,7 +3822,16 @@
         {
           "text": "A tiny crackle of magical electricity: one very short, fizzy spark zap, followed by silence.",
           "seconds": 0.5,
-          "takes": 5
+          "takes": 5,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "One tiny twinkle of magic: a very short, soft, bright sparkle sound, followed by silence.",
+          "seconds": 0.5,
+          "slot": 0,
+          "takes": 6,
+          "round": 2
         }
       ],
       "takes": [
@@ -3279,31 +3864,55 @@
           "id": "ed9b6a50-c19c-4b12-ad42-0f328d5656c8",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/38637c1a-42a6-4f5e-b65b-e4d1b56fbc0d/last-wish-gacha-zap-p0.wav",
           "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "561e2ce0-268f-4c31-8a10-c6da51a6f14e",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b2419e7a-29e4-4061-ba46-8b319b1d4ad6/last-wish-gacha-zap-p1.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "e72d7699-43cb-4787-ba03-b7ef20a123fc",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/122c46cc-92e0-4fae-b092-a0b4d8d456c3/last-wish-gacha-zap-p1.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "3f0a7924-1193-48e6-9fe0-f51807b21f0f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/8bde1463-c155-4a35-8b81-d0cbcd1a1707/last-wish-gacha-zap-p1.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "3bc83ae4-0591-4d35-9bf9-e6fff6d70f5d",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/aa75856a-479f-4916-97f8-b1a9920226ea/last-wish-gacha-zap-p1.wav",
+          "duration_ms": 464
         }
-      ],
-      "pick": [
-        3,
-        2,
-        5
       ],
       "level_k": [
         -32.36,
         -30.98,
         -30.71
       ],
+      "pick": [
+        6,
+        7,
+        8
+      ],
       "installed": [
         {
           "seconds": 0.14,
-          "level_db": -36.27,
+          "level_db": -36.36,
           "level_k": -32.36,
           "target_db": -32.36,
           "got_db": -32.36,
-          "peak": 0.13,
+          "peak": 0.057,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "da8f2530a30a"
+          "sha1": "f1de33313661"
         },
         {
           "seconds": 0.14,
@@ -3311,25 +3920,25 @@
           "level_k": -30.98,
           "target_db": -30.98,
           "got_db": -30.98,
-          "peak": 0.064,
+          "peak": 0.065,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "96afa7e646b3"
+          "sha1": "fd711becfab3"
         },
         {
           "seconds": 0.14,
-          "level_db": -34.55,
+          "level_db": -34.71,
           "level_k": -30.71,
           "target_db": -30.71,
           "got_db": -30.71,
-          "peak": 0.087,
+          "peak": 0.06,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "05afa21d1872"
+          "sha1": "91c336add0d7"
         }
       ]
     },
@@ -3347,7 +3956,16 @@
       "prompts": [
         {
           "text": "Magical light being sucked inward: a fast rising swell of breathy air and a choir crescendo building suspense, ending on a soft thump.",
-          "seconds": 1.2
+          "seconds": 1.2,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "Magical light being sucked inward before a big reveal: a fast, smooth rising swell of shimmering tones and a soft choir that climbs in pitch, then silence.",
+          "seconds": 1.0,
+          "slot": 0,
+          "takes": 5,
+          "round": 2
         }
       ],
       "takes": [
@@ -3374,42 +3992,73 @@
           "id": "e691ade2-8775-48b2-ba0e-a570edd3cb44",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2db3a8af-0bef-44e4-9405-fa16a003eed4/last-wish-gacha-tease-p0.wav",
           "duration_ms": 1208
+        },
+        {
+          "prompt": 1,
+          "id": "5fccb8ae-f121-4155-b32c-7b729016413b",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/d0f40a7e-c5fd-467c-8f31-33a08b8f4fda/last-wish-gacha-tease-p1.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 1,
+          "id": "65555cc7-6975-4cab-9dd6-b3230e7f16a8",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/bbda0148-ce74-4e81-968f-f462cbcb6fa1/last-wish-gacha-tease-p1.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 1,
+          "id": "53c8ca98-fcd8-4219-9de3-4cb225c82a7c",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e476e1b2-e3f1-436e-a210-3b10cae8b418/last-wish-gacha-tease-p1.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 1,
+          "id": "100c5ad7-ffad-4efe-860c-7c50a2c4551f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c4d1623e-4bd1-40e5-acfb-b92b453537d1/last-wish-gacha-tease-p1.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 1,
+          "id": "22d44e76-7eee-4e3f-ac57-70bacab4e061",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f1cc0e4c-6400-4ab9-a1bc-df5adcd964a8/last-wish-gacha-tease-p1.wav",
+          "duration_ms": 1022
         }
-      ],
-      "pick": [
-        1,
-        4
       ],
       "level_k": [
         -23.72,
         -24.07
       ],
+      "clean": true,
+      "pick": [
+        8,
+        5
+      ],
       "installed": [
         {
           "seconds": 1.0,
-          "level_db": -22.87,
+          "level_db": -24.6,
           "level_k": -23.72,
           "target_db": -23.72,
           "got_db": -23.72,
-          "peak": 0.217,
+          "peak": 0.193,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "3d9d499e444f"
+          "sha1": "4f075943f776"
         },
         {
           "seconds": 1.0,
-          "level_db": -23.97,
+          "level_db": -24.85,
           "level_k": -24.07,
           "target_db": -24.07,
           "got_db": -24.07,
-          "peak": 0.233,
+          "peak": 0.197,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "7027308908f2"
+          "sha1": "64ea4453a65b"
         }
       ]
     },
@@ -3423,7 +4072,16 @@
         {
           "text": "A heavy mechanical latch releasing inside a vending machine: one solid, satisfying KA-CHUNK of wood and metal, deep and weighty, then silence. The clunk is the very first thing heard.",
           "seconds": 0.7,
-          "takes": 5
+          "takes": 5,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A toy capsule machine releasing its capsule: one solid, satisfying, deep plastic and wood KA-CHUNK clunk, clean and weighty, followed by silence.",
+          "seconds": 0.7,
+          "slot": 0,
+          "takes": 6,
+          "round": 2
         }
       ],
       "takes": [
@@ -3456,57 +4114,93 @@
           "id": "bf00f9fa-01f1-46c2-b41c-0175791a5872",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c42e60fe-159b-4026-96eb-6f1c1b9c3fa0/last-wish-gacha-thunk-p0.wav",
           "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "db5b0b04-bbde-48aa-a54c-619f93d03230",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/8aee4a97-6e4f-4c70-ae2c-520904d84cde/last-wish-gacha-thunk-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "139a0827-a59c-483d-9402-5f12cd1bd513",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/beddc7e2-5ff3-427b-801a-fc11432daa83/last-wish-gacha-thunk-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "97f6c3ad-311b-4a89-8300-46d800281da6",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/768facee-0dfa-4bd7-87d2-5a546a47cf72/last-wish-gacha-thunk-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "071ec197-2ae9-4995-beb6-e884cdecedad",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a48c91a6-0ce6-473d-9ffb-7b61970bc4cb/last-wish-gacha-thunk-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "03d88fe6-a4f7-47df-9a86-0a9d978ba09f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/52293e9c-6fce-46f9-a0d5-469fb7bbfd89/last-wish-gacha-thunk-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "f2220a20-d82d-4f83-a55a-6a794e2da764",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/dddf0c50-69aa-4d88-a269-dfec0c652495/last-wish-gacha-thunk-p1.wav",
+          "duration_ms": 743
         }
-      ],
-      "pick": [
-        3,
-        2,
-        5
       ],
       "level_k": [
         -21.94,
         -21.94,
         -21.94
       ],
+      "pick": [
+        10,
+        7,
+        11
+      ],
       "installed": [
         {
-          "seconds": 0.62,
-          "level_db": -22.97,
+          "seconds": 0.553,
+          "level_db": -22.89,
           "level_k": -21.94,
           "target_db": -21.94,
           "got_db": -21.94,
-          "peak": 0.319,
+          "peak": 0.243,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "7e2df9a37a28"
+          "sha1": "0b9d2d10e1cf"
         },
         {
-          "seconds": 0.536,
-          "level_db": -23.31,
+          "seconds": 0.586,
+          "level_db": -23.81,
           "level_k": -21.94,
           "target_db": -21.94,
           "got_db": -21.94,
-          "peak": 0.267,
+          "peak": 0.25,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "0845bd19ef4f"
+          "sha1": "368c31ff9dbd"
         },
         {
-          "seconds": 0.593,
-          "level_db": -22.35,
+          "seconds": 0.668,
+          "level_db": -23.04,
           "level_k": -21.94,
           "target_db": -21.94,
           "got_db": -21.94,
-          "peak": 0.239,
+          "peak": 0.337,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "81f06121d704"
+          "sha1": "d15e40430c16"
         }
       ]
     },
@@ -3514,13 +4208,22 @@
       "use": "La cápsula empuja la trampilla y sale por el tobogán.",
       "variants": 3,
       "level": -25.5,
-      "max_s": 0.7,
+      "max_s": 0.6,
       "kind": "impact",
       "prompts": [
         {
           "text": "A plastic toy capsule pushing through a rubber flap and plopping out of a machine chute: a soft, bright pop with a little sparkle.",
           "seconds": 0.7,
-          "takes": 5
+          "takes": 5,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A plastic toy capsule popping out of a machine chute: one cute, soft, bright plastic pop with a tiny sparkle, followed by silence.",
+          "seconds": 0.6,
+          "slot": 0,
+          "takes": 6,
+          "round": 2
         }
       ],
       "takes": [
@@ -3553,60 +4256,95 @@
           "id": "96307c1a-ea9a-4b68-b7d2-9e08dcebcf77",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/21914d86-ef73-4c9d-97a6-c20354190955/last-wish-gacha-pop-p0.wav",
           "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "47df8f3b-baa0-4aba-bb35-5065369a9bd7",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/eaa6937b-26cb-4df2-9c11-f33e8d019213/last-wish-gacha-pop-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 1,
+          "id": "ebad7f73-d04d-4b0d-a0bc-8f0a509d155c",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/7fab72c4-78d5-4a2f-811e-a5c719918f76/last-wish-gacha-pop-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 1,
+          "id": "4592e321-0d5a-42c9-9e1c-3c0e8a7e9b54",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1868cd45-f638-430f-962e-b1387d1c5b35/last-wish-gacha-pop-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 1,
+          "id": "873b152a-3f42-48f9-b50f-a99d4d1877c0",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/0da51eaa-5be3-42c2-b733-a267d0694f74/last-wish-gacha-pop-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 1,
+          "id": "6065a195-9609-42ef-9d62-65211f4d7613",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1da30a3d-2781-4160-86b5-8c73137b5405/last-wish-gacha-pop-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 1,
+          "id": "888743e2-c61e-4ca3-9c8e-474e16faa78b",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/4100d68d-1a85-4ea3-89ec-50a5c7ca9e3c/last-wish-gacha-pop-p1.wav",
+          "duration_ms": 557
         }
-      ],
-      "pick": [
-        2,
-        1,
-        4
       ],
       "level_k": [
         -24.72,
         -24.66,
         -24.62
       ],
+      "pick": [
+        9,
+        11,
+        6
+      ],
       "installed": [
         {
-          "seconds": 0.358,
-          "level_db": -24.16,
-          "level_k": -23.72,
-          "target_db": -23.72,
-          "got_db": -23.72,
-          "peak": 0.255,
+          "seconds": 0.44,
+          "level_db": -26.55,
+          "level_k": -24.72,
+          "target_db": -24.72,
+          "got_db": -24.72,
+          "peak": 0.178,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "5bc7a508718d"
+          "sha1": "254b31f364f0"
         },
         {
-          "seconds": 0.388,
-          "level_db": -24.41,
-          "level_k": -23.66,
-          "target_db": -23.66,
-          "got_db": -23.66,
-          "peak": 0.175,
+          "seconds": 0.48,
+          "level_db": -26.56,
+          "level_k": -24.66,
+          "target_db": -24.66,
+          "got_db": -24.66,
+          "peak": 0.171,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "c2ca773ca38f"
+          "sha1": "a494ca0599ed"
         },
         {
-          "seconds": 0.669,
-          "level_db": -24.53,
-          "level_k": -23.62,
-          "target_db": -23.62,
-          "got_db": -23.62,
-          "peak": 0.205,
+          "seconds": 0.47,
+          "level_db": -27.31,
+          "level_k": -24.62,
+          "target_db": -24.62,
+          "got_db": -24.62,
+          "peak": 0.301,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "906a8428a5dc"
+          "sha1": "6f977619a25c"
         }
-      ],
-      "trim_db": 1.0
+      ]
     },
     "gacha_bounce": {
       "use": "Los dos botes de la cápsula en el suelo; el segundo, más agudo y más suave.",
@@ -3632,7 +4370,16 @@
       "prompts": [
         {
           "text": "A hollow plastic toy capsule bouncing once on a stone floor: one bright, hollow plastic bonk, followed by silence.",
-          "seconds": 0.5
+          "seconds": 0.5,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A hollow plastic toy ball bouncing once on a hard floor: one cute, clean, hollow plastic bonk, followed by silence.",
+          "seconds": 0.5,
+          "slot": 0,
+          "takes": 5,
+          "round": 2
         }
       ],
       "takes": [
@@ -3659,41 +4406,71 @@
           "id": "4c0b05e4-ca9d-436c-8bba-d51804bcb044",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/bd5fc224-bf5a-4ebf-a268-f893a09c279c/last-wish-gacha-bounce-p0.wav",
           "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "82876f10-ed7d-4ffb-8c5f-b3c3ee274266",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/12387b2c-ec40-4830-a60e-add3c26332e3/last-wish-gacha-bounce-p1.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "a4b902a4-5afc-42a4-bac0-440bfd7cb866",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f95a0572-ca82-4523-9808-bed72da03846/last-wish-gacha-bounce-p1.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "91e8b71f-d457-44ae-9dcf-1507bc84b4c0",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c99f1360-7944-4bb1-9cdc-b2999204f21e/last-wish-gacha-bounce-p1.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "776cbb2c-ca30-4661-99d2-3ae5c5eae116",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9d47c617-dd0d-41b8-941a-448d573904e7/last-wish-gacha-bounce-p1.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "644cbcc9-d51e-4ee9-837c-ca9e569d6f67",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c7785a05-aa3c-4546-bc72-dbcbd659ef91/last-wish-gacha-bounce-p1.wav",
+          "duration_ms": 464
         }
-      ],
-      "pick_layers": [
-        4
       ],
       "level_k": [
         -26.68,
         -28.76
       ],
+      "pick_layers": [
+        6
+      ],
       "installed": [
         {
-          "seconds": 0.45,
-          "level_db": -28.0,
+          "seconds": 0.435,
+          "level_db": -26.83,
           "level_k": -26.68,
           "target_db": -26.68,
           "got_db": -26.68,
-          "peak": 0.157,
+          "peak": 0.169,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "2d9a047be073"
+          "sha1": "8dde47db262a"
         },
         {
           "seconds": 0.45,
-          "level_db": -30.27,
+          "level_db": -28.94,
           "level_k": -28.76,
           "target_db": -28.76,
           "got_db": -28.76,
-          "peak": 0.121,
+          "peak": 0.149,
           "limited_db": 0.0,
           "semitones": [
             2
           ],
-          "sha1": "62733b6864b3"
+          "sha1": "9b605f7c6d5f"
         }
       ]
     },
@@ -3711,11 +4488,29 @@
       "prompts": [
         {
           "text": "A quick, soft whoosh of a small object hopping up into the air.",
-          "seconds": 0.8
+          "seconds": 0.8,
+          "retired": true,
+          "old": true
         },
         {
           "text": "A quick whoosh of a small object hopping up into the air, trailing a rising run of glittering magical sparkles.",
-          "seconds": 1.0
+          "seconds": 1.0,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A small object hopping up: one quick, soft, clean whoosh upward, followed by silence.",
+          "seconds": 0.6,
+          "slot": 0,
+          "takes": 5,
+          "round": 2
+        },
+        {
+          "text": "A small object hopping up with magic: a quick soft whoosh upward with a rising trail of tiny, bright sparkle chimes.",
+          "seconds": 0.9,
+          "slot": 1,
+          "takes": 5,
+          "round": 2
         }
       ],
       "takes": [
@@ -3766,42 +4561,103 @@
           "id": "02c6b7a1-b1c1-4879-857d-82fb5206ed51",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/86244dbf-6d0e-4f23-9177-2666aef7edb2/last-wish-gacha-hop-p1.wav",
           "duration_ms": 1022
+        },
+        {
+          "prompt": 2,
+          "id": "66fdc11a-8c20-4c5d-bba7-2184d40b660d",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/cbbe2c03-b3a3-42ce-bd3f-9fb046af6502/last-wish-gacha-hop-p2.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 2,
+          "id": "0fa85726-b616-426b-8014-6e73261749a7",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/928c000f-8da6-4dba-8cd1-ec0d0d2dec4e/last-wish-gacha-hop-p2.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 2,
+          "id": "cddc234b-0d2b-4215-8670-393736e31e9d",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c4f7e0a6-ef44-48bb-b479-b3878a088695/last-wish-gacha-hop-p2.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 2,
+          "id": "c0f8d874-a721-4a60-b632-4009f67119b4",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e074a4ad-a40f-4b9c-bf12-b42b46b30d12/last-wish-gacha-hop-p2.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 2,
+          "id": "aef258e3-fee6-4943-9d78-379e85d99a95",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/8769c1f3-e404-4df9-ae7f-ceee27e4c2d7/last-wish-gacha-hop-p2.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 3,
+          "id": "dc2bbb15-cf61-4796-9f53-5552c941d24b",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/3a7d22c7-0493-4edb-bf72-af6b1e3f6c21/last-wish-gacha-hop-p3.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 3,
+          "id": "17458e55-6255-44b2-844f-f012ef402a1c",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a4bf8b16-a932-4231-8881-c73bc3ad312b/last-wish-gacha-hop-p3.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 3,
+          "id": "461eca77-2a19-411f-a439-16d43cdfcf9e",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/81b33e70-7767-4ecd-ab7f-0b6ae977cbf1/last-wish-gacha-hop-p3.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 3,
+          "id": "6deb83f9-2dc7-4419-97e7-1a3afac77f91",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/7836549a-d950-4fb8-bb05-cd346510d00c/last-wish-gacha-hop-p3.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 3,
+          "id": "975869fb-bab9-464d-aa25-2084fd756a18",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/14368ca5-59e2-45e1-bcf9-c49649786061/last-wish-gacha-hop-p3.wav",
+          "duration_ms": 929
         }
-      ],
-      "pick": [
-        1,
-        6
       ],
       "level_k": [
         -27.69,
         -24.83
       ],
+      "clean": true,
+      "pick": [
+        12,
+        15
+      ],
       "installed": [
         {
-          "seconds": 0.538,
-          "level_db": -26.96,
+          "seconds": 0.21,
+          "level_db": -27.11,
           "level_k": -27.69,
           "target_db": -27.69,
           "got_db": -27.69,
-          "peak": 0.142,
+          "peak": 0.26,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "6086e46d61ec"
+          "sha1": "993549d6a398"
         },
         {
-          "seconds": 0.945,
-          "level_db": -28.78,
+          "seconds": 0.904,
+          "level_db": -28.71,
           "level_k": -24.83,
           "target_db": -24.83,
           "got_db": -24.83,
-          "peak": 0.121,
+          "peak": 0.133,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "b930640abca9"
+          "sha1": "1b998499200f"
         }
       ]
     },
@@ -3853,16 +4709,43 @@
       "prompts": [
         {
           "text": "A plastic capsule rocking on a wooden table: two quick, soft, hollow plastic knocks, followed by silence.",
-          "seconds": 0.5
+          "seconds": 0.5,
+          "retired": true,
+          "old": true
         },
         {
           "text": "One single soft, bright bell note, like a music box, struck once and ringing.",
-          "seconds": 0.7
+          "seconds": 0.7,
+          "retired": true,
+          "old": true
         },
         {
           "text": "A soft, airy magical shimmer of tiny high sparkles.",
           "seconds": 0.6,
-          "takes": 3
+          "takes": 3,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A plastic capsule rocking on a table: two quick, soft, clean hollow plastic knocks, followed by silence.",
+          "seconds": 0.5,
+          "slot": 0,
+          "takes": 5,
+          "round": 2
+        },
+        {
+          "text": "One single soft, sweet music box note, clean and bright, struck once and ringing.",
+          "seconds": 0.7,
+          "slot": 1,
+          "takes": 5,
+          "round": 2
+        },
+        {
+          "text": "A soft, airy magical shimmer of tiny high sparkles, clean and gentle.",
+          "seconds": 0.6,
+          "slot": 2,
+          "takes": 4,
+          "round": 2
         }
       ],
       "takes": [
@@ -3931,12 +4814,91 @@
           "id": "b62e0df9-33ea-494a-8aae-dc97c45b7be0",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/df895d3a-52f4-4932-b3e5-d4535712f930/last-wish-gacha-wobble-p2.wav",
           "duration_ms": 557
+        },
+        {
+          "prompt": 3,
+          "id": "983e01d0-cc9a-4a15-8eac-f2c66e45e935",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/8ed539f0-c4c2-4bae-b1c1-6f84434a3f66/last-wish-gacha-wobble-p3.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 3,
+          "id": "1a0df257-e03e-435d-a27b-3293a143c4b3",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e1ad5cdf-da15-46c6-97c1-e315d199f38c/last-wish-gacha-wobble-p3.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 3,
+          "id": "b45dee34-163c-4301-9792-383a37c23206",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5b715c2e-5d23-475e-9ba1-ead7b231c4cd/last-wish-gacha-wobble-p3.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 4,
+          "id": "e5e57507-42b4-4c35-b5d1-7323e927edad",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/267c6bd5-c8e4-41ea-83ee-c1a0ac58ab96/last-wish-gacha-wobble-p4.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 4,
+          "id": "d60e6c51-e690-4b61-87e4-7a1091dee8d5",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/7c8cb0c0-0eb4-4c6d-b068-92540fd87609/last-wish-gacha-wobble-p4.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 4,
+          "id": "99b4973a-812b-4eff-a2c0-63893925ae60",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ccb79da4-6ce2-4681-b1a9-79238ac32f58/last-wish-gacha-wobble-p4.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 3,
+          "id": "c94c8792-2668-431e-bfe7-9e2cbdb41086",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/712508f9-0da3-4dc3-b89b-d664d0dc8c60/last-wish-gacha-wobble-p3.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 3,
+          "id": "45c90918-8e12-4856-8c3e-3e084e3d4523",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/8a4638b8-448d-4d82-967c-34d667f72882/last-wish-gacha-wobble-p3.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 4,
+          "id": "de85391c-31f6-4e2e-a76b-310c0006ef25",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2a5d7888-a28c-46a4-85f0-3f6724c4c01c/last-wish-gacha-wobble-p4.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 4,
+          "id": "afefffa8-b532-412b-b27e-211bb9bc3fdb",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ff7f9f70-57c7-4c43-a13c-4b9cdfed5976/last-wish-gacha-wobble-p4.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 5,
+          "id": "cec06f1b-1ffd-4c59-9fc4-92323a31bdd3",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/72155683-64db-454b-bcf3-2b8779f9df29/last-wish-gacha-wobble-p5.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 5,
+          "id": "d61c941d-ffce-4db9-a141-6ea37b3c1cd6",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/06c78f11-9ead-4081-a865-700adb69fba4/last-wish-gacha-wobble-p5.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 5,
+          "id": "72836836-af8c-40fc-8933-de6e1d2159e4",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/08a99871-c26a-416d-a4d2-9ad4c98db599/last-wish-gacha-wobble-p5.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 5,
+          "id": "49721454-b901-428f-b0f5-b315f7e9ad27",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/200b6e49-f680-4f76-973b-553038a9a8bc/last-wish-gacha-wobble-p5.wav",
+          "duration_ms": 557
         }
-      ],
-      "pick_layers": [
-        4,
-        7,
-        10
       ],
       "level_k": [
         -25.8,
@@ -3945,79 +4907,84 @@
         -22.17,
         -21.11
       ],
+      "pick_layers": [
+        12,
+        16,
+        24
+      ],
       "installed": [
         {
-          "seconds": 0.754,
-          "level_db": -29.44,
+          "seconds": 0.729,
+          "level_db": -26.69,
           "level_k": -25.8,
           "target_db": -25.8,
           "got_db": -25.8,
-          "peak": 0.096,
+          "peak": 0.287,
           "limited_db": 0.0,
           "semitones": [
             0,
             1
           ],
-          "sha1": "912aa6951bdb"
+          "sha1": "490cfc877af5"
         },
         {
-          "seconds": 0.757,
-          "level_db": -27.92,
+          "seconds": 0.74,
+          "level_db": -25.34,
           "level_k": -24.4,
           "target_db": -24.4,
           "got_db": -24.4,
-          "peak": 0.117,
+          "peak": 0.344,
           "limited_db": 0.0,
           "semitones": [
             1,
             3
           ],
-          "sha1": "ebfd20a0cd30"
+          "sha1": "480ef30440ce"
         },
         {
-          "seconds": 0.752,
-          "level_db": -26.76,
+          "seconds": 0.735,
+          "level_db": -24.29,
           "level_k": -23.23,
           "target_db": -23.23,
           "got_db": -23.23,
-          "peak": 0.173,
+          "peak": 0.351,
           "limited_db": 0.0,
           "semitones": [
             2,
             6,
             0
           ],
-          "sha1": "7ddcc739ea28"
+          "sha1": "ce57e07fcb5c"
         },
         {
-          "seconds": 0.747,
-          "level_db": -25.77,
-          "level_k": -22.17,
+          "seconds": 0.727,
+          "level_db": -23.46,
+          "level_k": -22.21,
           "target_db": -22.17,
-          "got_db": -22.17,
-          "peak": 0.19,
-          "limited_db": 0.0,
+          "got_db": -22.21,
+          "peak": 0.414,
+          "limited_db": 1.0,
           "semitones": [
             3,
             8,
             0
           ],
-          "sha1": "e8e579149c4e"
+          "sha1": "3ea97a5cee15"
         },
         {
-          "seconds": 0.762,
-          "level_db": -25.02,
+          "seconds": 0.742,
+          "level_db": -22.63,
           "level_k": -21.11,
           "target_db": -21.11,
           "got_db": -21.11,
-          "peak": 0.158,
+          "peak": 0.31,
           "limited_db": 0.0,
           "semitones": [
             4,
             13,
             0
           ],
-          "sha1": "174a97abf678"
+          "sha1": "a8de7a52e902"
         }
       ]
     },
@@ -4031,7 +4998,24 @@
         {
           "text": "A toy capsule popping open: a crisp plastic pop as the two halves fly apart, with a bright burst of magical sparkles and a puff of air. The pop is the very first thing heard.",
           "seconds": 1.2,
-          "takes": 5
+          "takes": 5,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A toy capsule popping open: one crisp, clean plastic pop as the halves fly apart, then a bright, sparkling burst of magical chimes. Exciting and satisfying.",
+          "seconds": 1.2,
+          "slot": 0,
+          "takes": 6,
+          "round": 2,
+          "retired": true
+        },
+        {
+          "text": "A toy capsule popping open: one round, soft plastic pop, then a warm burst of rising celesta and music box notes. Exciting and clear, not shrill.",
+          "seconds": 1.2,
+          "slot": 0,
+          "takes": 6,
+          "round": 3
         }
       ],
       "takes": [
@@ -4064,60 +5048,132 @@
           "id": "e8501b7f-06ff-4c72-b38d-53ad3b5efee5",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1e066f61-66e1-41d2-bc38-257d191184af/last-wish-gacha-open-p0.wav",
           "duration_ms": 1208
+        },
+        {
+          "prompt": 1,
+          "id": "c6ae00c2-ae51-40df-983d-ed7036713f82",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/dfa4a200-aff0-48b4-97b9-27a65298cd7d/last-wish-gacha-open-p1.wav",
+          "duration_ms": 1208
+        },
+        {
+          "prompt": 1,
+          "id": "87212773-2e17-4c1e-87f6-ad101f81e6c7",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/381f5ded-01f8-4e12-a21f-ce7f801223b8/last-wish-gacha-open-p1.wav",
+          "duration_ms": 1208
+        },
+        {
+          "prompt": 1,
+          "id": "fcdb764a-a8fe-4320-b291-a05cc34a18c7",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/d72f05be-72d7-48c6-b254-daa075edccea/last-wish-gacha-open-p1.wav",
+          "duration_ms": 1208
+        },
+        {
+          "prompt": 1,
+          "id": "99fc87a6-a59e-44ca-9011-17ed59105472",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/20f9a6d2-5f64-43ab-a2a1-3eaacb5a797c/last-wish-gacha-open-p1.wav",
+          "duration_ms": 1208
+        },
+        {
+          "prompt": 1,
+          "id": "b293ba9a-1512-4d74-a225-127bdb70f5a0",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/cc6c46a9-53ed-4ea4-a573-c36abb6061b2/last-wish-gacha-open-p1.wav",
+          "duration_ms": 1208
+        },
+        {
+          "prompt": 1,
+          "id": "18686482-3656-4982-aea2-7d8ab6caa594",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/05d10036-8ca1-46a8-b5d3-ae31862cbd11/last-wish-gacha-open-p1.wav",
+          "duration_ms": 1208
+        },
+        {
+          "prompt": 2,
+          "id": "8a74f9f3-1db1-42d3-914e-7287d23d6944",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/68ec7514-dcdb-443d-b8f8-c7de08b1624c/last-wish-gacha-open-p2.wav",
+          "duration_ms": 1208
+        },
+        {
+          "prompt": 2,
+          "id": "aba49712-8a21-40a9-bf89-4de57598d52b",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/6c84f965-0ede-4602-aa31-1217eba194c9/last-wish-gacha-open-p2.wav",
+          "duration_ms": 1208
+        },
+        {
+          "prompt": 2,
+          "id": "ded371a6-9977-47f3-af88-b44e433e7357",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/39bb6b6a-3927-477c-b5fc-7eea64a8aa0d/last-wish-gacha-open-p2.wav",
+          "duration_ms": 1208
+        },
+        {
+          "prompt": 2,
+          "id": "e622826f-526e-4a2b-b91e-70a8bbe98354",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a15cc860-2672-4965-a545-a2a6727ca19b/last-wish-gacha-open-p2.wav",
+          "duration_ms": 1208
+        },
+        {
+          "prompt": 2,
+          "id": "8e8efe59-8507-4d5c-af29-dc947783235c",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/779f9a88-353e-4800-af12-1e18e4b0ee41/last-wish-gacha-open-p2.wav",
+          "duration_ms": 1208
+        },
+        {
+          "prompt": 2,
+          "id": "e33c6ea3-cd92-4044-b4e3-5c0fcc5701f2",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9d2863f7-88da-4ded-a95a-28cf2ce57ce8/last-wish-gacha-open-p2.wav",
+          "duration_ms": 1208
         }
-      ],
-      "pick": [
-        4,
-        3,
-        2
       ],
       "level_k": [
         -21.76,
         -21.5,
         -21.63
       ],
+      "clean": true,
+      "pick": [
+        16,
+        14,
+        15
+      ],
       "installed": [
         {
-          "seconds": 0.941,
-          "level_db": -23.92,
-          "level_k": -22.76,
-          "target_db": -22.76,
-          "got_db": -22.76,
+          "seconds": 1.05,
+          "level_db": -21.74,
+          "level_k": -21.76,
+          "target_db": -21.76,
+          "got_db": -21.76,
+          "peak": 0.283,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "77d8625120db"
+        },
+        {
+          "seconds": 0.98,
+          "level_db": -22.37,
+          "level_k": -21.54,
+          "target_db": -21.5,
+          "got_db": -21.54,
+          "peak": 0.414,
+          "limited_db": 0.5,
+          "semitones": [
+            0
+          ],
+          "sha1": "bf02b483b408"
+        },
+        {
+          "seconds": 1.025,
+          "level_db": -21.58,
+          "level_k": -21.63,
+          "target_db": -21.63,
+          "got_db": -21.63,
           "peak": 0.214,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "038a49967db1"
-        },
-        {
-          "seconds": 1.008,
-          "level_db": -26.49,
-          "level_k": -22.5,
-          "target_db": -22.5,
-          "got_db": -22.5,
-          "peak": 0.171,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "fb46ca990d07"
-        },
-        {
-          "seconds": 1.04,
-          "level_db": -25.94,
-          "level_k": -22.63,
-          "target_db": -22.63,
-          "got_db": -22.63,
-          "peak": 0.173,
-          "limited_db": 0.0,
-          "semitones": [
-            0
-          ],
-          "sha1": "0255dcb21ef2"
+          "sha1": "bda60380c3ca"
         }
-      ],
-      "trim_db": -1.0
+      ]
     },
     "gacha_tier": {
       "use": "La fanfarria de la rareza al abrirse (Común, Poco común, Rara, Épica, Legendaria; también en cofres y recompensas): cuanto más rara, más larga, más rica y más fuerte.",
@@ -4145,48 +5201,97 @@
       "prompts": [
         {
           "text": "A small, pleasant reward chime: two quick, soft glockenspiel notes going up. Simple and modest.",
-          "seconds": 0.8
+          "seconds": 0.8,
+          "retired": true,
+          "old": true
         },
         {
           "text": "A nice reward chime: three quick, bright glockenspiel notes rising, short-short-long, with a few sparkles.",
-          "seconds": 1.0
+          "seconds": 1.0,
+          "retired": true,
+          "old": true
         },
         {
           "text": "A bright rare item reveal: a quick rising arpeggio of shimmering bells blooming into a sparkling chord, with a short shower of coins.",
           "seconds": 1.5,
-          "retired": true
+          "retired": true,
+          "old": true
         },
         {
           "text": "An epic item reveal: a deep timpani boom, a choir swelling under a fast rising arpeggio of bells, blooming into a wide, shimmering magical chord with a shower of sparkles. Exciting.",
           "seconds": 2.4,
-          "retired": true
+          "retired": true,
+          "old": true
         },
         {
           "text": "A legendary treasure reveal: a timpani roll into a huge boom, a triumphant brass fanfare and a radiant choir with a huge shining bell chord, then a long glittering rain of gold coins and sparkles. Majestic and euphoric.",
           "seconds": 4.0,
-          "retired": true
+          "retired": true,
+          "old": true
         },
         {
           "text": "A rare item reveal in a fantasy game: a quick rising arpeggio of four bright bell notes blooming into a sparkling major chord that rings out and fades, with a few twinkling sparkles.",
           "seconds": 1.5,
-          "slot": 2
+          "slot": 2,
+          "retired": true,
+          "old": true
         },
         {
           "text": "An epic item reveal in a fantasy game: a deep timpani hit, then a fast rising arpeggio of shimmering bells over a choir swell, blooming into a wide magical major chord that rings out and fades with sparkles.",
           "seconds": 2.2,
           "slot": 3,
-          "retired": true
+          "retired": true,
+          "old": true
         },
         {
           "text": "A legendary treasure reveal in a fantasy game: a short timpani roll into a big boom, a triumphant three-note brass fanfare, short-short-long, landing on a huge shining major chord with choir and bells, then a glittering rain of coins and sparkles that slowly fades out.",
           "seconds": 3.8,
-          "slot": 4
+          "slot": 4,
+          "retired": true,
+          "old": true
         },
         {
           "text": "An epic item reveal in a fantasy game: one deep timpani hit, a fast rising arpeggio of shimmering bells over a short choir swell, blooming into a wide magical major chord that then rings out and slowly fades away to silence.",
           "seconds": 3.0,
           "slot": 3,
-          "takes": 4
+          "takes": 4,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A small, sweet reward jingle: two quick, clean glockenspiel notes going up, ding-ding, then silence. Simple and pleasant.",
+          "seconds": 0.8,
+          "slot": 0,
+          "takes": 6,
+          "round": 2
+        },
+        {
+          "text": "A happy reward jingle: three quick, clean glockenspiel notes rising, short-short-long, with a little sparkle.",
+          "seconds": 1.0,
+          "slot": 1,
+          "takes": 6,
+          "round": 2
+        },
+        {
+          "text": "A bright rare item jingle: a quick rising arpeggio of clean bell notes that blooms into a sparkling major chord and rings out.",
+          "seconds": 1.5,
+          "slot": 2,
+          "takes": 6,
+          "round": 2
+        },
+        {
+          "text": "An epic item reveal jingle: a soft timpani hit, a fast rising arpeggio of shimmering bells with a short choir swell, landing on a wide, bright major chord that rings out and slowly fades away.",
+          "seconds": 3.0,
+          "slot": 3,
+          "takes": 5,
+          "round": 2
+        },
+        {
+          "text": "A legendary treasure reveal jingle: a short timpani roll, a triumphant three-note brass fanfare, short-short-long, landing on a huge, shining major chord with choir and bells, then a long, sparkling rain of chimes that slowly fades out. Majestic and euphoric.",
+          "seconds": 4.0,
+          "slot": 4,
+          "takes": 5,
+          "round": 2
         }
       ],
       "takes": [
@@ -4351,14 +5456,175 @@
           "id": "3a28bb03-108e-4c5d-85be-3fdd82a6f958",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a95b2114-bbd0-48fb-9c3c-625605fbbf30/last-wish-gacha-tier-p8.wav",
           "duration_ms": 2972
+        },
+        {
+          "prompt": 9,
+          "id": "2b5f2ffc-5654-4547-a23e-ffb9377143f6",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/402e7718-a4ec-4579-bd33-816f3024842f/last-wish-gacha-tier-p9.wav",
+          "duration_ms": 836
+        },
+        {
+          "prompt": 9,
+          "id": "723f8a93-9407-437a-82b5-20748ace4799",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/aa216ccf-6e6f-4b86-89f4-6335b5767790/last-wish-gacha-tier-p9.wav",
+          "duration_ms": 836
+        },
+        {
+          "prompt": 9,
+          "id": "8897963d-3e87-4ca2-bd3d-bf1027f8fa88",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/d7c208f2-dd2a-477c-91e8-45ae3da987e2/last-wish-gacha-tier-p9.wav",
+          "duration_ms": 836
+        },
+        {
+          "prompt": 9,
+          "id": "e087fc0d-2a88-4008-9008-06fb10ad929a",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f76bc423-e2b7-4623-92bc-d1c7aca1ee27/last-wish-gacha-tier-p9.wav",
+          "duration_ms": 836
+        },
+        {
+          "prompt": 9,
+          "id": "c3de3481-9c82-4b79-a1dd-f92fbbce818b",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f08a6014-8f3e-4667-b0de-330b12c821c9/last-wish-gacha-tier-p9.wav",
+          "duration_ms": 836
+        },
+        {
+          "prompt": 9,
+          "id": "ab7e611f-1a63-4096-acdc-bb35e83f3b29",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/62129a6f-55f6-4d22-a946-9c5bbceece53/last-wish-gacha-tier-p9.wav",
+          "duration_ms": 836
+        },
+        {
+          "prompt": 10,
+          "id": "0b11d12d-5553-4ec4-86a1-d2a945b8435f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/4e63527b-ea5d-4a62-b84d-ce5fca5ede53/last-wish-gacha-tier-p10.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 10,
+          "id": "ed6951dd-73f6-469d-98ac-d6baf028d11e",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9a27604d-165d-4cb4-bf68-09879008bc35/last-wish-gacha-tier-p10.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 10,
+          "id": "0a4da7e3-5c20-4300-92e6-05e1ee9874d6",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9df45c55-df87-4afe-8795-47183da01a75/last-wish-gacha-tier-p10.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 10,
+          "id": "6da441da-5fe0-48c9-886a-7cb062f891ae",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/31af94f3-b196-4996-b35d-6dd6963f79e7/last-wish-gacha-tier-p10.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 10,
+          "id": "aaf0d4dc-6ef4-4c87-a6b9-0b11affe0869",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/268ea125-4b4f-489a-8c83-4ddff171217c/last-wish-gacha-tier-p10.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 10,
+          "id": "6baa484a-5bcb-422e-b24e-a4895ba80593",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/6ce99ac9-3467-4fc1-8c3f-2558ccfd16e6/last-wish-gacha-tier-p10.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 11,
+          "id": "71f73aa9-5610-49a7-a142-1e8683a1fded",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2d197c80-92bf-4308-b856-69f7d0c49bf5/last-wish-gacha-tier-p11.wav",
+          "duration_ms": 1486
+        },
+        {
+          "prompt": 11,
+          "id": "334e61be-e271-4d4b-88f7-3d3c45d5102f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a041719b-4a07-4524-8c1c-349db0316f86/last-wish-gacha-tier-p11.wav",
+          "duration_ms": 1486
+        },
+        {
+          "prompt": 11,
+          "id": "654a1964-ca30-450e-8cb7-c09ff220f104",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/114fffb5-f45e-475c-aa8e-c264e770ace8/last-wish-gacha-tier-p11.wav",
+          "duration_ms": 1486
+        },
+        {
+          "prompt": 11,
+          "id": "a4823041-fc41-4821-898a-36aa1d66f43c",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c3c6c1c3-fc9c-47c5-8787-bde67e3b4f20/last-wish-gacha-tier-p11.wav",
+          "duration_ms": 1486
+        },
+        {
+          "prompt": 11,
+          "id": "976cd7a3-522a-40fd-9138-b2a8c6209bcd",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e82ccf28-9c6a-41cb-a769-a84635ec4f26/last-wish-gacha-tier-p11.wav",
+          "duration_ms": 1486
+        },
+        {
+          "prompt": 11,
+          "id": "1ebb39b9-711f-47cb-8a9c-7352e4af9858",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/05aa5fc1-1df3-4493-82c4-24613baeaedf/last-wish-gacha-tier-p11.wav",
+          "duration_ms": 1486
+        },
+        {
+          "prompt": 12,
+          "id": "3281fbb9-52d5-42aa-acec-7bc98c7bab48",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a0068273-bcf3-489e-8e4f-335bda022622/last-wish-gacha-tier-p12.wav",
+          "duration_ms": 2972
+        },
+        {
+          "prompt": 12,
+          "id": "6bd25dcd-a0c6-4923-9a6b-ce182c9b4957",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/598316c0-fc8f-4c8d-aa94-037b0b43d8ed/last-wish-gacha-tier-p12.wav",
+          "duration_ms": 2972
+        },
+        {
+          "prompt": 12,
+          "id": "d47d2b75-b6d5-4401-9ac4-10646cabc0b1",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/962050a1-dd7b-415e-a473-5cd4f009f439/last-wish-gacha-tier-p12.wav",
+          "duration_ms": 2972
+        },
+        {
+          "prompt": 12,
+          "id": "26765838-e3bf-4ea1-889e-86764a7f84fa",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e95ca54f-8076-4ec5-be4d-ae599d3914f0/last-wish-gacha-tier-p12.wav",
+          "duration_ms": 2972
+        },
+        {
+          "prompt": 12,
+          "id": "761e9a99-0663-4401-8013-4530e3ccdd7e",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e153cd1f-81c6-4b34-a2c7-aa6805866363/last-wish-gacha-tier-p12.wav",
+          "duration_ms": 2972
+        },
+        {
+          "prompt": 13,
+          "id": "a50328c7-f20d-4956-877c-d5bff77516eb",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b9cddd17-aeed-422e-8d3a-e983c35a9f1f/last-wish-gacha-tier-p13.wav",
+          "duration_ms": 3994
+        },
+        {
+          "prompt": 13,
+          "id": "1a1f84fb-2a05-4937-920d-87ac801f794a",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/4fbf3516-f241-4101-8fbe-c975e3b2cdd0/last-wish-gacha-tier-p13.wav",
+          "duration_ms": 3994
+        },
+        {
+          "prompt": 13,
+          "id": "1682e951-7fa9-42fd-a45e-049c440910c8",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/80d4ba3a-8026-4287-981b-8359e9461527/last-wish-gacha-tier-p13.wav",
+          "duration_ms": 3994
+        },
+        {
+          "prompt": 13,
+          "id": "cdf2efe3-eeee-4a6d-a501-14c5ad40858c",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/347fbab6-b76e-4ef6-a32a-9618818549c7/last-wish-gacha-tier-p13.wav",
+          "duration_ms": 3994
+        },
+        {
+          "prompt": 13,
+          "id": "62b3a4f3-9975-46af-900d-5ad5624022e1",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/8fc4e3cd-988c-4186-a36f-d555e6d6f804/last-wish-gacha-tier-p13.wav",
+          "duration_ms": 3994
         }
-      ],
-      "pick": [
-        1,
-        9,
-        14,
-        26,
-        22
       ],
       "level_k": [
         -22.83,
@@ -4367,79 +5633,80 @@
         -18.12,
         -16.58
       ],
+      "clean": true,
+      "pick": [
+        28,
+        34,
+        41,
+        47,
+        52
+      ],
       "installed": [
         {
           "seconds": 0.85,
-          "level_db": -26.03,
+          "level_db": -26.2,
           "level_k": -22.83,
           "target_db": -22.83,
           "got_db": -22.83,
-          "peak": 0.185,
+          "peak": 0.139,
           "limited_db": 0.0,
           "semitones": [
-            1
+            2
           ],
-          "sha1": "b793d1a2d325"
+          "sha1": "aa4b415a5060"
         },
         {
-          "seconds": 1.028,
-          "level_db": -23.7,
+          "seconds": 0.97,
+          "level_db": -22.26,
           "level_k": -20.33,
           "target_db": -20.33,
           "got_db": -20.33,
-          "peak": 0.254,
+          "peak": 0.229,
           "limited_db": 0.0,
           "semitones": [
-            2
+            -1
           ],
-          "sha1": "af62a3ac516e"
+          "sha1": "79d27183c033"
         },
         {
-          "seconds": 1.285,
-          "level_db": -20.97,
+          "seconds": 1.435,
+          "level_db": -18.37,
           "level_k": -18.02,
           "target_db": -18.02,
           "got_db": -18.02,
-          "peak": 0.308,
-          "limited_db": 0.0,
-          "semitones": [
-            2
-          ],
-          "sha1": "fe62949a22cb"
-        },
-        {
-          "seconds": 2.6,
-          "level_db": -18.57,
-          "level_k": -19.12,
-          "target_db": -19.12,
-          "got_db": -19.12,
-          "peak": 0.3,
+          "peak": 0.305,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "43fdb6fe3346"
+          "sha1": "3626cfdb8cec"
         },
         {
-          "seconds": 3.448,
-          "level_db": -17.34,
-          "level_k": -15.11,
-          "target_db": -15.08,
-          "got_db": -15.11,
+          "seconds": 2.6,
+          "level_db": -17.68,
+          "level_k": -18.12,
+          "target_db": -18.12,
+          "got_db": -18.12,
+          "peak": 0.386,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "13925770986e"
+        },
+        {
+          "seconds": 4.026,
+          "level_db": -16.28,
+          "level_k": -16.58,
+          "target_db": -16.58,
+          "got_db": -16.58,
           "peak": 0.414,
-          "limited_db": 1.1,
+          "limited_db": 0.6,
           "semitones": [
             2
           ],
-          "sha1": "9dca9efef42f"
+          "sha1": "948304a426fc"
         }
-      ],
-      "trim_db": [
-        0.0,
-        0.0,
-        0.0,
-        -1.0,
-        1.5
       ]
     },
     "gacha_golden": {
@@ -4453,7 +5720,16 @@
       "prompts": [
         {
           "text": "A golden glint: a glittering, shimmering 'shiiing' of bright metal and sparkles, like light flashing across polished gold.",
-          "seconds": 1.6
+          "seconds": 1.6,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A golden shine: one clean, bright, shimmering 'shiiing' of a polished gold glint with sparkling high chimes.",
+          "seconds": 1.6,
+          "slot": 0,
+          "takes": 5,
+          "round": 2
         }
       ],
       "takes": [
@@ -4480,27 +5756,58 @@
           "id": "ffb0313a-318e-4d8f-8fb9-8334328b8572",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1b2a7247-4701-45c0-b830-af672e019983/last-wish-gacha-golden-p0.wav",
           "duration_ms": 1579
+        },
+        {
+          "prompt": 1,
+          "id": "17aa4801-44ea-43d2-9cdd-095740854555",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/911e95ed-a43b-4279-b8f2-b4979b1ed52c/last-wish-gacha-golden-p1.wav",
+          "duration_ms": 1579
+        },
+        {
+          "prompt": 1,
+          "id": "beb7bf98-0fc0-465a-b328-ec6305fd29bd",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5c1b8ee6-0dd0-4ad8-870b-93780fcd1826/last-wish-gacha-golden-p1.wav",
+          "duration_ms": 1579
+        },
+        {
+          "prompt": 1,
+          "id": "3a52bcf6-4353-4341-b40d-5124c669d328",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/592d2379-d431-4aca-a58a-b6123b662ac9/last-wish-gacha-golden-p1.wav",
+          "duration_ms": 1579
+        },
+        {
+          "prompt": 1,
+          "id": "ae4a4987-06d8-4b8a-a18e-2a04400097b4",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/300b3d65-9980-4e6a-87be-9c28f9ead1df/last-wish-gacha-golden-p1.wav",
+          "duration_ms": 1579
+        },
+        {
+          "prompt": 1,
+          "id": "4b52fff8-776e-4a6c-ac7d-9a5d857b8a7f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5e250e08-3799-493a-9629-ef115ac8ee5a/last-wish-gacha-golden-p1.wav",
+          "duration_ms": 1579
         }
-      ],
-      "pick": [
-        3
       ],
       "level_k": [
         -19.97
       ],
+      "clean": true,
+      "pick": [
+        8
+      ],
       "installed": [
         {
-          "seconds": 1.613,
+          "seconds": 1.622,
           "level_db": -23.97,
           "level_k": -19.97,
           "target_db": -19.97,
           "got_db": -19.97,
-          "peak": 0.214,
+          "peak": 0.212,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "851da7f90c6c"
+          "sha1": "114ffaea03b0"
         }
       ]
     },
@@ -4715,7 +6022,16 @@
         {
           "text": "A magical relic gently crumbling into dust: a soft, sandy dissolve with tiny falling sparkles fading away. Calm, not sad.",
           "seconds": 1.3,
-          "takes": 5
+          "takes": 5,
+          "retired": true,
+          "old": true
+        },
+        {
+          "text": "A magical relic gently turning into stardust: a soft, airy downward shimmer of tiny falling sparkle chimes that fades away. Calm and gentle.",
+          "seconds": 1.3,
+          "slot": 0,
+          "takes": 6,
+          "round": 2
         }
       ],
       "takes": [
@@ -4748,73 +6064,1368 @@
           "id": "8f6000d0-6b2d-441b-be30-932e1596875d",
           "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f2ac8ca3-81e5-4107-afb2-d1585eb13bf2/last-wish-gacha-dust-p0.wav",
           "duration_ms": 1300
+        },
+        {
+          "prompt": 1,
+          "id": "4b82822a-ed63-46da-b820-aae0db406b96",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/92162809-02af-4fa1-9cbf-69192afecb1b/last-wish-gacha-dust-p1.wav",
+          "duration_ms": 1300
+        },
+        {
+          "prompt": 1,
+          "id": "7a0eab2b-4276-4e12-8174-54867e4289fa",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/3fc6932c-2578-4106-8228-9c8d49f1beb6/last-wish-gacha-dust-p1.wav",
+          "duration_ms": 1300
+        },
+        {
+          "prompt": 1,
+          "id": "ee7e4bfa-1522-4b32-8a6f-34c32bf8acd3",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/0409688f-3ee5-4aef-8918-9163087070ec/last-wish-gacha-dust-p1.wav",
+          "duration_ms": 1300
+        },
+        {
+          "prompt": 1,
+          "id": "cb3c5395-0b27-4eac-823a-c74e85dd39a6",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/3191ac5e-8c43-4aa0-ad2b-1be4f0522d83/last-wish-gacha-dust-p1.wav",
+          "duration_ms": 1300
+        },
+        {
+          "prompt": 1,
+          "id": "9cf50887-d379-4d3e-95c5-0987e451b5a5",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b319d4e3-4766-4429-b806-607e3d880120/last-wish-gacha-dust-p1.wav",
+          "duration_ms": 1300
+        },
+        {
+          "prompt": 1,
+          "id": "cc076057-3fff-4290-990f-df6e4c1e97aa",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/d799854d-8676-4d32-964e-4fa74d73cf11/last-wish-gacha-dust-p1.wav",
+          "duration_ms": 1300
         }
-      ],
-      "pick": [
-        1,
-        3,
-        5
       ],
       "level_k": [
         -26.77,
         -26.72,
         -26.56
       ],
+      "clean": true,
+      "pick": [
+        10,
+        6,
+        8
+      ],
       "installed": [
         {
-          "seconds": 1.276,
-          "level_db": -30.72,
+          "seconds": 1.018,
+          "level_db": -30.77,
           "level_k": -26.77,
           "target_db": -26.77,
           "got_db": -26.77,
-          "peak": 0.411,
+          "peak": 0.11,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "5ddb1cb8bfc7"
+          "sha1": "e9c447918798"
         },
         {
-          "seconds": 1.3,
-          "level_db": -30.69,
+          "seconds": 1.298,
+          "level_db": -30.71,
           "level_k": -26.72,
           "target_db": -26.72,
           "got_db": -26.72,
-          "peak": 0.378,
+          "peak": 0.101,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "d47ece281ce7"
+          "sha1": "9d22a17bdeb6"
         },
         {
-          "seconds": 1.162,
-          "level_db": -30.45,
+          "seconds": 1.248,
+          "level_db": -30.56,
           "level_k": -26.56,
           "target_db": -26.56,
           "got_db": -26.56,
-          "peak": 0.345,
+          "peak": 0.125,
           "limited_db": 0.0,
           "semitones": [
             0
           ],
-          "sha1": "cae8543d3ec6"
+          "sha1": "0ed6c70e734b"
+        }
+      ]
+    },
+    "card_lift": {
+      "use": "Coger una carta de la mano para arrastrarla o apuntar con ella (antes sonaba el clic de aceptar).",
+      "variants": 3,
+      "level": -31.0,
+      "level_k": [
+        -31.0,
+        -31.0,
+        -31.0
+      ],
+      "max_s": 0.25,
+      "kind": "onset",
+      "clean": true,
+      "prompts": [
+        {
+          "text": "Picking up a playing card from a hand: a very short, soft, airy paper lift, smooth and light, followed by silence.",
+          "seconds": 0.5,
+          "takes": 5,
+          "round": 2
+        }
+      ],
+      "soft": true,
+      "single": true,
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              -0.5,
+              0.5
+            ]
+          }
+        ]
+      },
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "b3579066-767f-4cbc-8de5-1f89eb3570ae",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ab76cc49-d95a-426b-8475-3e1461d87c9b/last-wish-card-lift-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "9b04f22a-d6da-4380-88cc-9e8ad34f945d",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/652d56a8-10f2-4779-ae73-18c78efad875/last-wish-card-lift-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "fc891062-f4df-4b18-a025-afffd39ab0b9",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/024cfb1e-afec-40b5-b0dd-e147ead3de73/last-wish-card-lift-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "fd17878a-5e8c-4a3b-934f-92921177adad",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/40c06d82-03fc-4d33-832e-f723ec907e41/last-wish-card-lift-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "55278799-1f34-4a49-819b-4ff9c4d9180f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/11563f3a-5c4d-4dfb-9a7e-467e681a003a/last-wish-card-lift-p0.wav",
+          "duration_ms": 464
+        }
+      ],
+      "pick_layers": [
+        4
+      ],
+      "installed": [
+        {
+          "seconds": 0.218,
+          "level_db": -33.53,
+          "level_k": -31.0,
+          "target_db": -31.0,
+          "got_db": -31.0,
+          "peak": 0.205,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "064b7c9a2b75"
+        },
+        {
+          "seconds": 0.22,
+          "level_db": -33.44,
+          "level_k": -31.0,
+          "target_db": -31.0,
+          "got_db": -31.0,
+          "peak": 0.198,
+          "limited_db": 0.0,
+          "semitones": [
+            -0.5
+          ],
+          "sha1": "742a12bb2fcb"
+        },
+        {
+          "seconds": 0.218,
+          "level_db": -33.52,
+          "level_k": -31.0,
+          "target_db": -31.0,
+          "got_db": -31.0,
+          "peak": 0.191,
+          "limited_db": 0.0,
+          "semitones": [
+            0.5
+          ],
+          "sha1": "af3df1ba97d9"
+        }
+      ]
+    },
+    "card_play": {
+      "use": "Jugar una carta de la mano (antes era el toque de carta).",
+      "variants": 3,
+      "level": -27.5,
+      "level_k": [
+        -27.5,
+        -27.5,
+        -27.5
+      ],
+      "max_s": 0.45,
+      "kind": "onset",
+      "clean": true,
+      "prompts": [
+        {
+          "text": "Throwing a magic playing card onto the battlefield: one fast, smooth whoosh through the air that ends in a soft, deep magical thump with a tiny sparkle. Satisfying and clean, no click.",
+          "seconds": 0.6,
+          "takes": 6,
+          "round": 2,
+          "retired": true
+        },
+        {
+          "text": "Throwing a magic playing card onto the battlefield: one fast, airy whoosh through the air that ends in a soft magical shimmer. Light and satisfying, no click.",
+          "seconds": 0.6,
+          "slot": 0,
+          "takes": 6,
+          "round": 3
+        }
+      ],
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "0c4f3378-111e-43d4-ba35-7a342d2393db",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/da16ddee-3c99-49eb-bbcc-cd042421e829/last-wish-card-play-p0.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 0,
+          "id": "5d55a74b-2c44-44b2-8fed-bd6b7baa4655",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/73d1e1bf-0a27-4ae1-9f2b-d034f72efece/last-wish-card-play-p0.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 0,
+          "id": "b6658840-4c65-4fe9-a637-d9eb2f095032",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/d9dec9f3-7b7c-4649-aa17-83771aada7f8/last-wish-card-play-p0.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 0,
+          "id": "4dd843fe-459c-4b11-b8f3-57e2a696cda5",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b171faa5-b01d-4ff4-b9a7-fd9009abf462/last-wish-card-play-p0.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 0,
+          "id": "41cc2c80-680a-4b48-a70a-5cbeebc50694",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f1e64d07-cdb7-40f1-bb1a-0fb7f79d781e/last-wish-card-play-p0.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 0,
+          "id": "1353fef5-958e-4cba-ad88-7083c2fbc34d",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/bbb1736b-6c52-4e6f-8834-e5ebe43d4522/last-wish-card-play-p0.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 1,
+          "id": "74b74baa-a982-491d-b8a1-8b5675f431cc",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/905a1854-6097-4d65-805c-71e401db5e2f/last-wish-card-play-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 1,
+          "id": "c37edf3f-0c73-4870-ac40-2c6e2e969997",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/d524bdc5-c257-49de-af63-db015f6be4c0/last-wish-card-play-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 1,
+          "id": "d9ab6a33-1fb5-4962-b218-7609d8cf7625",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2edffb41-db51-4c3c-9696-48c5be00f416/last-wish-card-play-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 1,
+          "id": "b64b521d-8813-4bc0-8b88-c4824aa4e758",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/0dfee08b-ab22-4604-a6af-1e82277e6074/last-wish-card-play-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 1,
+          "id": "ed17c1ef-84ae-49bf-a014-4f3b934850cf",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/7e6bb94a-b6e6-4701-8581-db68013b758f/last-wish-card-play-p1.wav",
+          "duration_ms": 557
+        }
+      ],
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              -0.4,
+              0.4
+            ]
+          },
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              -0.4,
+              0.4
+            ],
+            "gain_db": -8,
+            "at": 0.15
+          }
+        ]
+      },
+      "pick_layers": [
+        11,
+        6
+      ],
+      "installed": [
+        {
+          "seconds": 0.453,
+          "level_db": -29.95,
+          "level_k": -27.5,
+          "target_db": -27.5,
+          "got_db": -27.5,
+          "peak": 0.15,
+          "limited_db": 0.0,
+          "semitones": [
+            0,
+            0
+          ],
+          "sha1": "71073a21c7e8"
+        },
+        {
+          "seconds": 0.458,
+          "level_db": -29.88,
+          "level_k": -27.5,
+          "target_db": -27.5,
+          "got_db": -27.5,
+          "peak": 0.128,
+          "limited_db": 0.0,
+          "semitones": [
+            -0.4,
+            -0.4
+          ],
+          "sha1": "fbeb837d516e"
+        },
+        {
+          "seconds": 0.456,
+          "level_db": -29.98,
+          "level_k": -27.5,
+          "target_db": -27.5,
+          "got_db": -27.5,
+          "peak": 0.133,
+          "limited_db": 0.0,
+          "semitones": [
+            0.4,
+            0.4
+          ],
+          "sha1": "3b728fdda539"
+        }
+      ]
+    },
+    "card_draw": {
+      "use": "Robar: cada carta que llega a la mano; el tono sube con cada carta del mismo robo (cinco pasos).",
+      "variants": 5,
+      "level": -33.0,
+      "level_k": [
+        -33.0,
+        -32.6,
+        -32.2,
+        -31.8,
+        -31.4
+      ],
+      "max_s": 0.2,
+      "kind": "onset",
+      "clean": true,
+      "prompts": [
+        {
+          "text": "Dealing one playing card from a deck: a single quick, soft, airy card flick, light and smooth, followed by silence.",
+          "seconds": 0.5,
+          "takes": 5,
+          "round": 2,
+          "retired": true
+        },
+        {
+          "text": "Drawing one playing card from a deck: one soft, quick paper swish, light and smooth, followed by silence.",
+          "seconds": 0.5,
+          "slot": 0,
+          "takes": 6,
+          "round": 3
+        }
+      ],
+      "soft": true,
+      "single": true,
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              1,
+              2,
+              3,
+              4
+            ]
+          }
+        ]
+      },
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "b77375cb-45c3-4861-b3e8-2e03df04a4e1",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/64bb367d-bc42-491e-a036-e9f18d99eb2d/last-wish-card-draw-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "73b7f8d3-bbb6-4459-a2de-ddd689dbf8f3",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/3191133d-b1bf-4236-a237-60a80f78d786/last-wish-card-draw-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "cb134d78-1729-48dd-bb4a-e17988423d9c",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1e18f3a5-f31c-47e4-93ac-130b86ec5fc7/last-wish-card-draw-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "7654ad4d-5dc5-4634-84aa-95314b728c77",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/aa7f1147-73e3-4ad4-bb6c-b805222ce82f/last-wish-card-draw-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "e29db880-5281-4504-9b25-bdaca3e8695e",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2eaaef49-e681-4696-a3d6-dd3c54ed85b1/last-wish-card-draw-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "e389205f-cce4-4d32-bb28-2659037404a3",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/fc7cfff5-b57e-4065-b81f-875fd7b8b233/last-wish-card-draw-p1.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "e21411ba-7538-435d-baf5-8278f7f10a64",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c630d009-68d4-42c5-b16d-2be0f59038ed/last-wish-card-draw-p1.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "d05c2e0f-095d-42f1-8ea8-0e54b66fa269",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/df9dd989-28be-4251-afe1-74e52f381a6f/last-wish-card-draw-p1.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "f069eb20-78ba-4d69-9346-aad1de415b50",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/75a98d24-2ba3-4eec-8047-d776d15ffea7/last-wish-card-draw-p1.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "de434e48-9316-48cb-817d-2bab0b6bac53",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f24d6810-481c-4c40-824a-d16da4463dc2/last-wish-card-draw-p1.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "4e9600f7-25ab-40f3-86be-ba51919bf0ea",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5a7d6ac3-4b34-4867-b0c8-ae62ec05154e/last-wish-card-draw-p1.wav",
+          "duration_ms": 464
+        }
+      ],
+      "pick_layers": [
+        8
+      ],
+      "installed": [
+        {
+          "seconds": 0.193,
+          "level_db": -36.11,
+          "level_k": -33.0,
+          "target_db": -33.0,
+          "got_db": -33.0,
+          "peak": 0.073,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "dd9f42742082"
+        },
+        {
+          "seconds": 0.2,
+          "level_db": -35.76,
+          "level_k": -32.6,
+          "target_db": -32.6,
+          "got_db": -32.6,
+          "peak": 0.063,
+          "limited_db": 0.0,
+          "semitones": [
+            1
+          ],
+          "sha1": "77d912aaeadd"
+        },
+        {
+          "seconds": 0.2,
+          "level_db": -35.5,
+          "level_k": -32.2,
+          "target_db": -32.2,
+          "got_db": -32.2,
+          "peak": 0.061,
+          "limited_db": 0.0,
+          "semitones": [
+            2
+          ],
+          "sha1": "4036ef9521c5"
+        },
+        {
+          "seconds": 0.2,
+          "level_db": -35.19,
+          "level_k": -31.8,
+          "target_db": -31.8,
+          "got_db": -31.8,
+          "peak": 0.069,
+          "limited_db": 0.0,
+          "semitones": [
+            3
+          ],
+          "sha1": "05f61f7ec45f"
+        },
+        {
+          "seconds": 0.2,
+          "level_db": -34.86,
+          "level_k": -31.4,
+          "target_db": -31.4,
+          "got_db": -31.4,
+          "peak": 0.07,
+          "limited_db": 0.0,
+          "semitones": [
+            4
+          ],
+          "sha1": "b1a3c5d2e91f"
+        }
+      ]
+    },
+    "card_burn": {
+      "use": "La purga: la carta arde y se deshace en ceniza (dura la quema, 1,6 s).",
+      "variants": 2,
+      "level": -24.0,
+      "level_k": [
+        -24.0,
+        -24.0
+      ],
+      "max_s": 2.2,
+      "kind": "onset",
+      "prompts": [
+        {
+          "text": "A magic playing card catching fire and burning away: a soft whoosh as it ignites, warm crackling flames eating the paper, then glowing embers and a gentle magical sigh as it turns to ash.",
+          "seconds": 2.2,
+          "takes": 5,
+          "round": 2
+        }
+      ],
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "7cf3dd40-965b-4d94-ab93-b9738a1fbcc6",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/93746645-abba-442d-8311-2cdbf26d1150/last-wish-card-burn-p0.wav",
+          "duration_ms": 2229
+        },
+        {
+          "prompt": 0,
+          "id": "0183dc13-313e-4095-857b-272b917e4847",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ebc8c67e-6e90-4e26-96e2-52e4b494d639/last-wish-card-burn-p0.wav",
+          "duration_ms": 2229
+        },
+        {
+          "prompt": 0,
+          "id": "b608eb26-f4d8-44d4-b4c0-5effc92f6269",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a3cd511e-293f-446b-a8f5-86fa37b8a0a0/last-wish-card-burn-p0.wav",
+          "duration_ms": 2229
+        },
+        {
+          "prompt": 0,
+          "id": "50992cc9-0ac0-41b6-b134-1db908cbede4",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/269adae2-7b08-45be-908c-6aa15dda35b9/last-wish-card-burn-p0.wav",
+          "duration_ms": 2229
+        },
+        {
+          "prompt": 0,
+          "id": "4f77790a-8c34-4f9f-b79a-de8f22792cd9",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b8a0afe8-430b-45eb-afbe-b28357ed070a/last-wish-card-burn-p0.wav",
+          "duration_ms": 2229
+        }
+      ],
+      "pick": [
+        1,
+        4
+      ],
+      "installed": [
+        {
+          "seconds": 2.005,
+          "level_db": -25.65,
+          "level_k": -24.0,
+          "target_db": -24.0,
+          "got_db": -24.0,
+          "peak": 0.19,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "fb8cc8b70bb3"
+        },
+        {
+          "seconds": 2.09,
+          "level_db": -27.55,
+          "level_k": -24.0,
+          "target_db": -24.0,
+          "got_db": -24.0,
+          "peak": 0.227,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "f00b1957cb9b"
+        }
+      ]
+    },
+    "attack_warrior": {
+      "use": "Los golpes de La Guerrera (espada larga) al enemigo con sus cartas: tres pesos según el daño, dos tomas de cada uno.",
+      "variants": 6,
+      "level": -22.47,
+      "level_k": [
+        -22.47,
+        -22.36,
+        -20.89,
+        -20.83,
+        -19.79,
+        -19.68
+      ],
+      "max_s": [
+        0.3,
+        0.3,
+        0.6,
+        0.6,
+        0.95,
+        0.95
+      ],
+      "kind": "impact",
+      "clean": false,
+      "prompts": [
+        {
+          "text": "A knight's longsword slicing a monster: one quick, clean, sharp blade slash impact with a bright steel ring, decaying quickly to silence.",
+          "seconds": 0.5,
+          "takes": 4,
+          "round": 2,
+          "slot": 0
+        },
+        {
+          "text": "A knight's longsword striking a monster hard: one punchy, meaty blade impact with a bright steel clang and a short crunch, then a quick decay to silence.",
+          "seconds": 0.7,
+          "takes": 4,
+          "round": 2,
+          "slot": 1
+        },
+        {
+          "text": "A knight's huge longsword blow crashing into a big monster: one massive punchy impact with a deep boom, a steel clang and a crunchy crack, then a short rumble fading to silence.",
+          "seconds": 1.0,
+          "takes": 4,
+          "round": 2,
+          "slot": 2
+        }
+      ],
+      "groups": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2
+      ],
+      "decay": [
+        [
+          0.03,
+          0.1
+        ],
+        [
+          0.03,
+          0.1
+        ],
+        [
+          0.05,
+          0.18
+        ],
+        [
+          0.05,
+          0.18
+        ],
+        [
+          0.08,
+          0.3
+        ],
+        [
+          0.08,
+          0.3
+        ]
+      ],
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "4d37e8cf-387c-43d0-8a1f-72b88a1ef796",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/227ae969-e5df-40c4-9e5f-7b554e2305aa/last-wish-attack-warrior-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "49b4b881-4324-478b-b12f-cccbc768c07b",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/cb578342-cfd8-4ca0-b8c7-18de4a3e80b0/last-wish-attack-warrior-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "4f41ea5d-485e-4d64-94b6-963fcf984db1",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/3e4cb7ed-e9da-459f-994c-e084b9268625/last-wish-attack-warrior-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "445574ae-153d-44e1-938f-d9f68bd65b06",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/14df153f-6c3c-4c17-ae44-d12ee576d00a/last-wish-attack-warrior-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "fdd0e8b4-63e5-4d1c-baf4-2b2109702561",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/01285bf4-5934-41c2-bdea-396490808da8/last-wish-attack-warrior-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "79f691a6-acaa-49e6-8b8f-94cc886f1a31",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e6c90f1d-43be-4d14-9e5d-5b660ddbb2ee/last-wish-attack-warrior-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "36cf6ce2-1281-4da8-8941-7f1cb0224088",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e1923285-b433-4447-97b9-7079f1604211/last-wish-attack-warrior-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "65e2d53c-d59f-4c4e-a45c-d7d06ad6f88f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/43209775-2650-4c94-9a19-fa31e1904e95/last-wish-attack-warrior-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 2,
+          "id": "625f9e38-52c1-45f5-ae2e-605534adc157",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/67113e25-4ea0-411a-a767-d6a01335056f/last-wish-attack-warrior-p2.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 2,
+          "id": "453e6f19-0fa8-4159-a06d-cbbbc446e092",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/45c7f72d-bf1e-4089-a3e9-1a257ed45c2f/last-wish-attack-warrior-p2.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 2,
+          "id": "bc53677c-6e78-4e80-9795-3ac06562cf13",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/cf7c0da8-0dc0-4dec-9a50-d475ccce369a/last-wish-attack-warrior-p2.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 2,
+          "id": "21f0effa-b545-444e-82a1-7ea01f4d8558",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/8048e406-9721-4440-8e1e-81bd84cf37b5/last-wish-attack-warrior-p2.wav",
+          "duration_ms": 1022
+        }
+      ],
+      "pick": [
+        1,
+        2,
+        8,
+        7,
+        11,
+        9
+      ],
+      "installed": [
+        {
+          "seconds": 0.245,
+          "level_db": -26.39,
+          "level_k": -22.47,
+          "target_db": -22.47,
+          "got_db": -22.47,
+          "peak": 0.196,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "8a2977aa8bce"
+        },
+        {
+          "seconds": 0.29,
+          "level_db": -26.16,
+          "level_k": -22.36,
+          "target_db": -22.36,
+          "got_db": -22.36,
+          "peak": 0.204,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "f89288ce832e"
+        },
+        {
+          "seconds": 0.437,
+          "level_db": -24.76,
+          "level_k": -20.89,
+          "target_db": -20.89,
+          "got_db": -20.89,
+          "peak": 0.191,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "deba4f77d406"
+        },
+        {
+          "seconds": 0.402,
+          "level_db": -24.54,
+          "level_k": -20.83,
+          "target_db": -20.83,
+          "got_db": -20.83,
+          "peak": 0.21,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "ba042d56106d"
+        },
+        {
+          "seconds": 0.707,
+          "level_db": -21.38,
+          "level_k": -19.79,
+          "target_db": -19.79,
+          "got_db": -19.79,
+          "peak": 0.233,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "a47b4140fa3d"
+        },
+        {
+          "seconds": 0.692,
+          "level_db": -21.96,
+          "level_k": -19.68,
+          "target_db": -19.68,
+          "got_db": -19.68,
+          "peak": 0.233,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "ec309c97fcb1"
+        }
+      ]
+    },
+    "attack_rogue": {
+      "use": "Los golpes de La Pícara (dagas) al enemigo con sus cartas: tres pesos según el daño, dos tomas de cada uno.",
+      "variants": 6,
+      "level": -22.47,
+      "level_k": [
+        -22.47,
+        -22.36,
+        -20.89,
+        -20.83,
+        -19.79,
+        -19.68
+      ],
+      "max_s": [
+        0.3,
+        0.3,
+        0.6,
+        0.6,
+        0.95,
+        0.95
+      ],
+      "kind": "impact",
+      "clean": false,
+      "prompts": [
+        {
+          "text": "A quick dagger stab into a monster: one fast, sharp, crisp slicing stab, light and precise, followed by silence.",
+          "seconds": 0.5,
+          "takes": 4,
+          "round": 2,
+          "slot": 0
+        },
+        {
+          "text": "Two quick dagger slashes hitting a monster: a fast double slice with a sharp metallic edge and a meaty cut, then silence.",
+          "seconds": 0.6,
+          "takes": 4,
+          "round": 2,
+          "slot": 1
+        },
+        {
+          "text": "A brutal backstab with two daggers into a monster: a deep, punchy stabbing impact with a sharp metallic slice and a heavy thud, then a quick fade to silence.",
+          "seconds": 0.9,
+          "takes": 4,
+          "round": 2,
+          "slot": 2
+        }
+      ],
+      "groups": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2
+      ],
+      "decay": [
+        [
+          0.03,
+          0.1
+        ],
+        [
+          0.03,
+          0.1
+        ],
+        [
+          0.05,
+          0.18
+        ],
+        [
+          0.05,
+          0.18
+        ],
+        [
+          0.08,
+          0.3
+        ],
+        [
+          0.08,
+          0.3
+        ]
+      ],
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "a4bb3024-8771-40f1-8296-0d32ecae61a3",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/ff0ed01a-bf8e-41dc-bf65-9eca4b732abf/last-wish-attack-rogue-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "1ebf780e-4fef-4a73-8551-2c2584d1fb0d",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/3d7c9bac-be37-4818-ae99-cef24ade150f/last-wish-attack-rogue-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "e0834a37-2f2e-4a2c-a4ef-88d116e566bd",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/18ead217-0483-48d1-b0e2-8dc5121797ca/last-wish-attack-rogue-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "4d4b3778-a8a8-47e9-b905-3c8728368ee3",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b27e1e1b-b742-46d6-82e3-40fff20ea489/last-wish-attack-rogue-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "e9c5b217-3756-4b6c-9684-9ea0a1ade6c2",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/8a192945-6916-4236-a09e-932ce85d5937/last-wish-attack-rogue-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 1,
+          "id": "b9d09115-1932-4ca7-93ac-bdf91dcedfcb",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/4f8a0e11-d2da-4a1b-8fa5-1a493bf280f9/last-wish-attack-rogue-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 1,
+          "id": "20aef28f-64c7-43ed-951a-c3bd77c99b08",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/619d7271-2772-43d6-8a50-47fc118256ab/last-wish-attack-rogue-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 2,
+          "id": "d60abc4e-65f5-49f9-930d-e65cf18cd2e7",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/dccebdde-c20f-4cb5-8869-f7b54f240a21/last-wish-attack-rogue-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 1,
+          "id": "69955d39-aeb7-438a-a3b5-658e6688aa56",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/828d3aa6-b185-4078-8cfe-1db29c236997/last-wish-attack-rogue-p1.wav",
+          "duration_ms": 557
+        },
+        {
+          "prompt": 2,
+          "id": "0dd1d50b-c58c-4404-86a3-6f4a45010d5b",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/7755757e-7c18-4030-8b4c-4967c5f96861/last-wish-attack-rogue-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "a5599682-3ecf-4046-b278-170e770c51a4",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/6b593bb2-020f-4673-a7c6-a8fd96d088c9/last-wish-attack-rogue-p2.wav",
+          "duration_ms": 929
+        },
+        {
+          "prompt": 2,
+          "id": "d7c3cc77-83fd-43c5-b9ea-e65f5a850914",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/b172a751-d6bc-4bbe-87b1-9736b4d49f97/last-wish-attack-rogue-p2.wav",
+          "duration_ms": 929
+        }
+      ],
+      "pick": [
+        1,
+        2,
+        6,
+        7,
+        10,
+        8
+      ],
+      "installed": [
+        {
+          "seconds": 0.225,
+          "level_db": -26.34,
+          "level_k": -22.47,
+          "target_db": -22.47,
+          "got_db": -22.47,
+          "peak": 0.161,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "772c8eae8123"
+        },
+        {
+          "seconds": 0.177,
+          "level_db": -26.11,
+          "level_k": -22.36,
+          "target_db": -22.36,
+          "got_db": -22.36,
+          "peak": 0.221,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "8bb9ed29163a"
+        },
+        {
+          "seconds": 0.292,
+          "level_db": -24.85,
+          "level_k": -20.89,
+          "target_db": -20.89,
+          "got_db": -20.89,
+          "peak": 0.19,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "5eb01addc3bd"
+        },
+        {
+          "seconds": 0.305,
+          "level_db": -20.86,
+          "level_k": -20.83,
+          "target_db": -20.83,
+          "got_db": -20.83,
+          "peak": 0.28,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "3a6a92c15588"
+        },
+        {
+          "seconds": 0.58,
+          "level_db": -19.28,
+          "level_k": -19.79,
+          "target_db": -19.79,
+          "got_db": -19.79,
+          "peak": 0.294,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "112e58656309"
+        },
+        {
+          "seconds": 0.572,
+          "level_db": -18.4,
+          "level_k": -19.68,
+          "target_db": -19.68,
+          "got_db": -19.68,
+          "peak": 0.376,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "2dac8bd0beea"
+        }
+      ]
+    },
+    "attack_mage": {
+      "use": "Los golpes de El Mago (hechizos arcanos) al enemigo con sus cartas: tres pesos según el daño, dos tomas de cada uno.",
+      "variants": 6,
+      "level": -22.47,
+      "level_k": [
+        -22.47,
+        -22.36,
+        -20.89,
+        -20.83,
+        -19.79,
+        -19.68
+      ],
+      "max_s": [
+        0.3,
+        0.3,
+        0.6,
+        0.6,
+        0.95,
+        0.95
+      ],
+      "kind": "impact",
+      "clean": false,
+      "prompts": [
+        {
+          "text": "A small magic missile hitting a monster: one quick, bright arcane zap impact with a crisp magical pop, decaying quickly to silence.",
+          "seconds": 0.5,
+          "takes": 4,
+          "round": 2,
+          "slot": 0
+        },
+        {
+          "text": "An arcane spell blasting a monster: one punchy magical impact with a bright crystalline crack and a burst of energy, then a quick decay to silence.",
+          "seconds": 0.7,
+          "takes": 4,
+          "round": 2,
+          "slot": 1
+        },
+        {
+          "text": "A powerful arcane explosion hitting a huge monster: one massive magical impact with a deep boom, a bright crystal shatter and a shimmering energy burst fading to silence.",
+          "seconds": 1.0,
+          "takes": 4,
+          "round": 2,
+          "slot": 2
+        }
+      ],
+      "groups": [
+        0,
+        0,
+        1,
+        1,
+        2,
+        2
+      ],
+      "decay": [
+        [
+          0.03,
+          0.1
+        ],
+        [
+          0.03,
+          0.1
+        ],
+        [
+          0.05,
+          0.18
+        ],
+        [
+          0.05,
+          0.18
+        ],
+        [
+          0.08,
+          0.3
+        ],
+        [
+          0.08,
+          0.3
+        ]
+      ],
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "01908a94-f1b1-4912-a706-f494766e953a",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2a3a0fce-df95-40a7-a8af-5c147837835d/last-wish-attack-mage-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "790c4dbc-d23a-481a-8f51-5b7048a3d0cb",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c8fbef48-bd0c-4b6b-ba76-c6cbad344ac9/last-wish-attack-mage-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "459173be-66f0-4854-b6d2-2cfcc0daea50",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/63f44d34-1948-41ba-9498-16e4c92a632e/last-wish-attack-mage-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 0,
+          "id": "728ee495-0aa9-4c0e-ad43-893f92e4f51b",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/54b50658-1148-4dd1-9987-6cadd040ed27/last-wish-attack-mage-p0.wav",
+          "duration_ms": 464
+        },
+        {
+          "prompt": 1,
+          "id": "7b64d538-633d-4ce4-b1b3-49f2d4d50538",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/339fc17e-3154-4c9b-baef-44777d68bdfe/last-wish-attack-mage-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "760d3bc3-3780-427a-a9e3-d8033433d7f3",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9b4c484b-5789-4dc7-a750-21f757fd95b1/last-wish-attack-mage-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "ee227440-8f67-4919-9f70-6a66259d66f0",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5bd1c76b-e632-48f9-8b27-55f3753932fc/last-wish-attack-mage-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 1,
+          "id": "327a78ed-251c-4a20-b1ab-1173270b1342",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9329cec0-1045-45e8-a9b6-38cd6047d6b2/last-wish-attack-mage-p1.wav",
+          "duration_ms": 743
+        },
+        {
+          "prompt": 2,
+          "id": "16a825d2-1dcd-48c9-8004-4b109ccc7a4e",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c5676bed-1d69-4fef-b03a-da9bf6259bc7/last-wish-attack-mage-p2.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 2,
+          "id": "2fb11f7c-41d0-4a43-9b8f-184ca49444db",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/df9ff6b7-da89-464b-91d9-e0d5544dc9f1/last-wish-attack-mage-p2.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 2,
+          "id": "7a76b7ed-5ba4-47e1-9e48-0058852f37e1",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/487ade67-be07-4cd4-9077-b0856701e5a7/last-wish-attack-mage-p2.wav",
+          "duration_ms": 1022
+        },
+        {
+          "prompt": 2,
+          "id": "f888355f-4dd0-4737-9e7f-11d563bc6c4d",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e5050502-dded-4f3e-9bbd-66844cb0ff6b/last-wish-attack-mage-p2.wav",
+          "duration_ms": 1022
+        }
+      ],
+      "pick": [
+        1,
+        3,
+        7,
+        5,
+        10,
+        9
+      ],
+      "installed": [
+        {
+          "seconds": 0.275,
+          "level_db": -22.09,
+          "level_k": -22.47,
+          "target_db": -22.47,
+          "got_db": -22.47,
+          "peak": 0.232,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "a87581f88a2b"
+        },
+        {
+          "seconds": 0.3,
+          "level_db": -22.25,
+          "level_k": -22.36,
+          "target_db": -22.36,
+          "got_db": -22.36,
+          "peak": 0.29,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "a8b6f892a9a4"
+        },
+        {
+          "seconds": 0.485,
+          "level_db": -21.39,
+          "level_k": -20.89,
+          "target_db": -20.89,
+          "got_db": -20.89,
+          "peak": 0.247,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "b7ad87881b94"
+        },
+        {
+          "seconds": 0.525,
+          "level_db": -20.26,
+          "level_k": -20.83,
+          "target_db": -20.83,
+          "got_db": -20.83,
+          "peak": 0.338,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "96bb1c77e718"
+        },
+        {
+          "seconds": 0.745,
+          "level_db": -19.46,
+          "level_k": -19.79,
+          "target_db": -19.79,
+          "got_db": -19.79,
+          "peak": 0.255,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "bf36523f8c67"
+        },
+        {
+          "seconds": 0.765,
+          "level_db": -18.83,
+          "level_k": -19.68,
+          "target_db": -19.68,
+          "got_db": -19.68,
+          "peak": 0.312,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "68e7a66357e6"
         }
       ]
     }
-  },
-  "key_chroma": [
-    0.0623,
-    0.0657,
-    0.0912,
-    0.0562,
-    0.148,
-    0.0431,
-    0.1012,
-    0.0668,
-    0.0798,
-    0.1059,
-    0.0485,
-    0.1314
-  ]
+  }
 }

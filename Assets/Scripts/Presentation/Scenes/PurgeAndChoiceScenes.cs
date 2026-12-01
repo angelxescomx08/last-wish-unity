@@ -143,12 +143,12 @@ namespace LastWish.Presentation
             Removed = removed; selected = null; grid.Sync();
             burn = new CardBurn(face, MathX.Round(CardWidget.CardW * BurnScale), MathX.Round(CardWidget.CardH * BurnScale), run.Deck.Count);
             burnT = 0; burntName = removed.Name;
-            Sound.PlayPurchase(); Sound.PlayDeath();
+            Sound.PlayPurchase(); Sound.PlayCardBurn();
             return true;
         }
 
         public void Cancel() { if (selected.HasValue) { selected = null; Sound.PlayCancel(); } }
-        public void SkipBurn() { if (burn != null) burnT = CardBurn.BurnSeconds + AfterBurn; }
+        public void SkipBurn() { if (burn != null) { burnT = CardBurn.BurnSeconds + AfterBurn; Sound.StopCardBurn(); } }
 
         public override void HandleEvent(in InputEvent e)
         {

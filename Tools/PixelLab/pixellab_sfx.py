@@ -3,11 +3,12 @@
 Assets/Resources/Game/Audio/<name>_<n>.wav with the names and number of variants the game loads (mono, 16-bit, 44.1 kHz,
 PCM). Method and design rules: docs/pixellab-workflow.md, section 8.
 
-Config: Tools/PixelLab/sfx/effects.json. Per effect: what it is for, its prompts, the PixelLab takes made from them,
-which take (or which mix of takes) is each variant, its level and its length rules. The raw takes are not committed
-(Tools/PixelLab/sfx/takes/, re-downloaded by `fetch`).
+Config: Tools/PixelLab/sfx/effects.json (the cues of SoundPlayer.Effects) and Tools/PixelLab/sfx/enemies.json (the
+per-enemy sounds, Enemies/<sheet>_<animation> and Enemies/<sheet>_death, written to Game/Audio/Enemies/). Per effect: what
+it is for, its prompts, the PixelLab takes made from them, which take (or which mix of takes) is each variant, its level
+and its length rules. The raw takes are not committed (Tools/PixelLab/sfx/takes/, re-downloaded by `fetch`).
 
-Commands (effect names, or "all"):
+Commands (effect names, "all", "game", "enemies" or a prefix ending in * such as Enemies/bat_*):
   make    <ids> [--takes N] [--prompt K] [--add]  generate the missing takes of every prompt (N each; --add: N more)
   fetch   <ids>              download every take listed in the config that is missing on disk
   pick    <ids> [--force]    choose each variant's takes from the measures (keeps the picks already made unless --force)
@@ -48,6 +49,7 @@ HERE = pe.HERE
 ROOT = pe.ROOT
 DIR = os.path.join(HERE, 'sfx')
 CONFIG = os.path.join(DIR, 'effects.json')
+ENEMY_CONFIG = os.path.join(DIR, 'enemies.json')
 TAKES = os.path.join(DIR, 'takes')
 OLD = os.path.join(DIR, 'old')
 MIXES = os.path.join(DIR, 'mixes')
@@ -89,28 +91,72 @@ AudioImporter:
 
 # ---------------------------------------------------------------- config
 
+ENEMY_PREFIX = 'Enemies/'
+
+
 def load():
+    """effects.json (the cues of SoundPlayer.Effects) plus enemies.json (Enemies/<sheet>_<animation|death>, played by the
+    combat scene for that enemy), as one dict of effects."""
     with open(CONFIG, encoding='utf-8') as f:
-        return json.load(f)
+        cfg = json.load(f)
+    if os.path.exists(ENEMY_CONFIG):
+        with open(ENEMY_CONFIG, encoding='utf-8') as f:
+            extra = json.load(f)
+        cfg['enemy_note'] = extra.get('note', '')
+        cfg['effects'].update(extra['effects'])
+    return cfg
 
 
-def save(cfg):
-    with open(CONFIG, 'w', encoding='utf-8', newline='\n') as f:
-        json.dump(cfg, f, ensure_ascii=False, indent=2)
+def write_json(path, data):
+    with open(path, 'w', encoding='utf-8', newline='\n') as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
         f.write('\n')
 
 
+def save(cfg):
+    main = {k: v for k, v in cfg.items() if k not in ('effects', 'enemy_note')}
+    main['effects'] = {k: v for k, v in cfg['effects'].items() if not k.startswith(ENEMY_PREFIX)}
+    write_json(CONFIG, main)
+    enemies = {k: v for k, v in cfg['effects'].items() if k.startswith(ENEMY_PREFIX)}
+    if enemies:
+        write_json(ENEMY_CONFIG, {'note': cfg.get('enemy_note', ''), 'effects': enemies})
+
+
+def flat(eid):
+    """File-name form of an effect name (Enemies/x -> Enemies__x)."""
+    return eid.replace('/', '__')
+
+
+def clip_path(eid, v):
+    return os.path.join(AUDIO, *eid.split('/')[:-1], f'{eid.split("/")[-1]}_{v}.wav')
+
+
 def ids_of(cfg, ids):
-    if ids == ['all']:
-        return list(cfg['effects'])
-    bad = [i for i in ids if i not in cfg['effects']]
-    if bad:
-        sys.exit('unknown effects: ' + ', '.join(bad))
-    return ids
+    """'all', 'game' (the cues of SoundPlayer.Effects), 'enemies', a prefix ending in '*' (Enemies/bat_*), or names."""
+    out = []
+    for i in ids:
+        if i == 'all':
+            out += list(cfg['effects'])
+        elif i == 'game':
+            out += [k for k in cfg['effects'] if not k.startswith(ENEMY_PREFIX)]
+        elif i == 'enemies':
+            out += [k for k in cfg['effects'] if k.startswith(ENEMY_PREFIX)]
+        elif i.endswith('*'):
+            out += [k for k in cfg['effects'] if k.startswith(i[:-1])]
+        elif i in cfg['effects']:
+            out.append(i)
+        else:
+            sys.exit('unknown effect: ' + i)
+    return list(dict.fromkeys(out))
 
 
 def take_path(eid, n):
-    return os.path.join(TAKES, f'{eid}_{n}.wav')
+    return os.path.join(TAKES, f'{flat(eid)}_{n}.wav')
+
+
+def candidate(e, take):
+    """Takes of prompts marked 'old' (an earlier round the user turned down) are kept on disk but never picked."""
+    return not e['prompts'][take['prompt']].get('old')
 
 
 def prompt_text(cfg, p):
@@ -353,6 +399,11 @@ def measure(x):
     flat_frames = np.exp(np.log(band).mean(axis=0)) / band.mean(axis=0)
     wts = band.sum(axis=0)
     flatness = float((flat_frames * wts).sum() / wts.sum())
+    # tonality: share of each frame's energy in its 8 strongest bins (bells and chimes high, hiss and rumble low)
+    top8 = np.sort(band, axis=0)[-8:].sum(axis=0) / band.sum(axis=0)
+    tonality = float((top8 * wts).sum() / wts.sum())
+    total = spec[f > 40].sum()
+    bands = [float(spec[(f > a) & (f <= b)].sum() / total) for a, b in ((40, 250), (250, 2000), (2000, 5000), (5000, 22050))]
     # dominant pitch drift (semitones, first third to last third of the active part)
     act = slice(int(onset_f * FRAME * RATE), int((end_f + 1) * FRAME * RATE))
     drift = pitch_drift(x[act])
@@ -370,6 +421,9 @@ def measure(x):
         'centroid': centroid,
         'harsh': harsh,
         'flatness': flatness,
+        'tonality': tonality,
+        'lo': bands[0], 'mid': bands[1], 'hi': bands[2], 'air': bands[3],
+        'dense': float((env[onset_f:end_f + 1] > top - 10).mean()),
         'rise_db': float(active[-third:].mean() - active[:third].mean()),
         'climax_rel': float((np.argmax(climax[onset_f:end_f + 1])) / max(1, end_f - onset_f)),
         'drift': drift,
@@ -618,7 +672,23 @@ def check_rules(eid, e, infos):
     return bad
 
 
+FOLDER_META = """fileFormatVersion: 2
+guid: {guid}
+folderAsset: yes
+DefaultImporter:
+  externalObjects: {{}}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+"""
+
+
 def write_meta(path):
+    folder = os.path.dirname(path)
+    if os.path.normpath(folder) != os.path.normpath(AUDIO) and not os.path.exists(folder + '.meta'):
+        guid = hashlib.md5(f'last-wish/pixellab-sfx/folder/{os.path.basename(folder)}'.encode()).hexdigest()
+        with open(folder + '.meta', 'w', encoding='utf-8', newline='\n') as f:
+            f.write(FOLDER_META.format(guid=guid))
     meta = path + '.meta'
     if os.path.exists(meta):
         return
@@ -668,11 +738,12 @@ def cmd_build(args):
             continue
         results = build_effect(eid, e, key)
         problems += check_rules(eid, e, [i for *_, i in results])
-        stale = os.path.join(AUDIO, f'{eid}_{e["variants"]}.wav')
+        stale = clip_path(eid, e['variants'])
         if os.path.exists(stale):
             problems.append(f'stale: {os.path.basename(stale)} (the game would load it)')
         for v, data, info in results:
-            path = os.path.join(AUDIO, f'{eid}_{v}.wav')
+            path = clip_path(eid, v)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
             digest = hashlib.sha1(data).hexdigest()[:12]
             if args.check:
                 same = os.path.exists(path) and hashlib.sha1(open(path, 'rb').read()).hexdigest()[:12] == digest
@@ -719,6 +790,11 @@ def score(m, e, k=0):
         s -= 3 * m['flatness']
     if e.get('soft'):
         s -= 5 * max(0.0, m['harsh'] - 0.25)
+    if e.get('clean'):
+        # the cues the user liked are clear and musical: reward tonal peaks, punish noise and flat walls of sound
+        s += 2.5 * m['tonality'] - 2.0 * m['flatness'] - 2.0 * max(0.0, m['dense'] - 0.5)
+        # ...and warm: the liked ones sit in the middle (250 Hz-2 kHz); takes that are only shimmer above 5 kHz sound thin and shrill
+        s += 1.5 * m['mid'] - 1.5 * max(0.0, m['air'] - 0.6)
     s -= 20 * m['clipped']
     return s
 
@@ -730,10 +806,12 @@ def cmd_pick(args):
         takes = e.get('takes', [])
         if not takes:
             continue
-        ms = {n: measure(read_take(eid, n)) for n in range(1, len(takes) + 1)}
+        if (e.get('pick') or e.get('pick_layers')) and not args.force:
+            continue
+        ms = {n: measure(read_take(eid, n)) for n in range(1, len(takes) + 1) if candidate(e, takes[n - 1]) and os.path.exists(take_path(eid, n))}
         ranked = {}
         for k in sorted({slot_of(e, i) for i in range(len(e['prompts']))}):
-            ns = [n for n in ms if slot_of(e, takes[n - 1]['prompt']) == k]
+            ns = [n for n in ms if slot_of(e, takes[n - 1]['prompt']) == k and candidate(e, takes[n - 1])]
             ranked[k] = sorted(ns, key=lambda n: -score(ms[n], e, k))
         if e.get('derive'):
             if e.get('pick_layers') and not args.force:
@@ -797,6 +875,8 @@ def cmd_review(args):
             picked |= set(e['pick_layers'])
         rows = []
         for n, t in enumerate(takes, 1):
+            if not candidate(e, t) or not os.path.exists(take_path(eid, n)):
+                continue
             x = read_take(eid, n)
             m = measure(x)
             w = max(60, int(len(x) / RATE * px_s))
@@ -811,7 +891,7 @@ def cmd_review(args):
             d.line(pts, fill=(255, 255, 255), width=1)
             label = (f'{"*" if n in picked else " "}#{n} p{t["prompt"]} raw {m["raw_s"]:.2f}s len {m["len_s"]:.2f}s lead {m["lead_ms"]:.0f}ms '
                      f'hit {m["hit_ms"]:.0f}ms att {m["attack_ms"]:.0f}ms ev {m["events"]} cen {m["centroid"] / 1000:.1f}k '
-                     f'harsh {m["harsh"]:.2f} flat {m["flatness"]:.2f} rise {m["rise_db"]:+.0f}dB clim {m["climax_rel"]:.2f} '
+                     f'harsh {m["harsh"]:.2f} flat {m["flatness"]:.2f} ton {m["tonality"]:.2f} dense {m["dense"]:.2f} rise {m["rise_db"]:+.0f}dB clim {m["climax_rel"]:.2f} '
                      f'drift {m["drift"]:+.1f}st pk {m["peak"]:.2f} sc {score(m, e, slot_of(e, t["prompt"])):+.2f}')
             rows.append((label, im))
         W = max(900, max(im.width for _, im in rows) + 10)
@@ -824,16 +904,17 @@ def cmd_review(args):
             d.text((6, y), label, fill=(230, 220, 160) if label.startswith('*') else (200, 200, 210), font=font)
             sheet.paste(im, (6, y + 18))
             y += im.height + 22
-        path = os.path.join(REVIEW, f'{eid}.png')
+        path = os.path.join(REVIEW, f'{flat(eid)}.png')
         sheet.save(path)
         print(path)
 
 
 # ---------------------------------------------------------------- preview
 
-SECTIONS = [('Combate', ['card', 'attack', 'hit', 'block', 'guard_hit', 'guard_break', 'enemy_guard', 'buff', 'debuff', 'reaction',
-                         'death', 'end_turn', 'win']),
-            ('Menús, mapa y recompensas', ['nav', 'confirm', 'cancel', 'error', 'travel', 'purchase', 'open_pack', 'reward']),
+SECTIONS = [('Cartas', ['card_lift', 'card_play', 'card_draw', 'card', 'reward', 'open_pack', 'card_burn']),
+            ('Combate', ['attack_warrior', 'attack_rogue', 'attack_mage', 'attack', 'hit', 'block', 'guard_hit', 'guard_break',
+                         'enemy_guard', 'buff', 'debuff', 'reaction', 'death', 'end_turn', 'win']),
+            ('Menús y mapa', ['nav', 'confirm', 'cancel', 'error', 'travel', 'purchase']),
             ('El Brujo y La Alquimista', ['upgrade_cast', 'upgrade', 'fusion_swirl', 'fusion']),
             ('Gachapón', ['gacha_coin_toss', 'gacha_coin_slot', 'gacha_churn', 'gacha_crank', 'gacha_zap', 'gacha_tease', 'gacha_thunk',
                           'gacha_pop', 'gacha_bounce', 'gacha_hop', 'gacha_wobble', 'gacha_open', 'gacha_tier', 'gacha_golden',
@@ -843,6 +924,11 @@ SECTIONS = [('Combate', ['card', 'attack', 'hit', 'block', 'guard_hit', 'guard_b
 def read_clip(path):
     with wave.open(path) as w:
         return np.frombuffer(w.readframes(w.getnframes()), '<i2').astype(np.float64) / 32768.0
+
+
+def t_round(t):
+    """A take index that changes from one card to the next (round-robin like SoundPlayer)."""
+    return int(round(t * 10)) % 3
 
 
 class Mix:
@@ -862,35 +948,58 @@ class Mix:
 
 
 def scene_mixes(folder):
-    """Whole scenes at the game's timing (the same schedules as the earlier generators' previews), from the clips in
-    `folder`: a fight, the two room shows, the five pulls of the gachapón and a reward screen."""
+    """Whole scenes at the game's timing from the clips in `folder`: fights (one per hero, with enemies' own sounds), the
+    two room shows, a purge, the five pulls of the gachapón and a reward screen. A cue missing in `folder` (the clips before
+    the new cues existed) plays what played then, or nothing."""
     clips = {}
+    then = {'card_lift': 'confirm', 'card_play': 'card', 'card_burn': 'death', 'attack_warrior': 'attack', 'attack_rogue': 'attack',
+            'attack_mage': 'attack'}
 
     def c(name, v=0):
         if (name, v) not in clips:
-            clips[(name, v)] = read_clip(os.path.join(folder, f'{name}_{v}.wav'))
+            path = os.path.join(folder, *name.split('/')[:-1], f'{name.split("/")[-1]}_{v}.wav')
+            if not os.path.exists(path) and name in then:
+                return c(then[name], v)
+            if not os.path.exists(path) and name.endswith('_death'):
+                return c('death', 0)
+            clips[(name, v)] = read_clip(path) if os.path.exists(path) else np.zeros(1)
         return clips[(name, v)]
 
     out = {}
     strike = 4 / 12
-    m = Mix(14)
-    t = 0.3
-    for w in range(3):
-        m.add(t, c('card', w % 3)); m.add(t + strike, c('attack', 2 * w)); t += 0.9
-    m.add(t, c('card', 1)); m.add(t + 0.02, c('block', 0)); t += 0.7
-    m.add(t, c('card', 2)); m.add(t + 0.1, c('buff', 0)); t += 0.8
-    m.add(t, c('card', 0)); m.add(t + strike, c('enemy_guard', 0)); t += 0.8
-    m.add(t, c('card', 1)); m.add(t + strike, c('attack', 1)); m.add(t + strike + 0.38, c('reaction', 0)); t += 1.3
-    m.add(t, c('card', 2)); m.add(t + strike, c('attack', 5)); m.add(t + strike, c('death', 0)); t += 1.4
-    m.add(t, c('end_turn', 0)); t += 0.6
-    for k, (name, v) in enumerate((('guard_hit', 0), ('guard_hit', 1), ('guard_break', 0), ('hit', 0), ('hit', 3), ('debuff', 0))):
-        m.add(t, c(name, v))
-        if name == 'guard_break':
-            m.add(t, c('hit', 2))
-        t += 0.32 if k < 4 else 0.6
-    m.add(t + 0.3, c('hit', 5)); t += 1.2
-    m.add(t, c('win', 0)); t += 1.6
-    out['combate'] = (m, t)
+
+    def draw(m, t, n):
+        for k in range(n):
+            m.add(t + 0.12 * k, c('card_draw', min(k, 4)))
+
+    def play(m, t, blow=None, weight=0, hero='warrior'):
+        m.add(t, c('card_lift', t_round(t)))
+        t += 0.4
+        m.add(t, c('card_play', t_round(t)))
+        if blow == 'attack':
+            m.add(t + strike, c('attack_' + hero, 2 * weight + t_round(t) % 2))
+        return t
+
+    for hero, foes in (('warrior', ('skeleton', 'bat')), ('rogue', ('slime', 'crow')), ('mage', ('wraith', 'golem'))):
+        m = Mix(16)
+        t = 0.3
+        draw(m, t, 5); t += 1.0
+        for w in range(3):
+            play(m, t, 'attack', w, hero); t += 1.1
+        t0 = play(m, t); m.add(t0 + 0.02, c('block', 0)); t += 0.9
+        t0 = play(m, t); m.add(t0 + strike, c('enemy_guard', 0)); t += 1.0
+        t0 = play(m, t, 'attack', 2, hero); m.add(t0 + strike + 0.04, c(f'Enemies/{foes[0]}_death', 0)); t += 1.6
+        m.add(t, c('end_turn', 0)); t += 0.6
+        for k, (name, v) in enumerate((('guard_hit', 0), ('hit', 0), ('hit', 3))):
+            m.add(t, c(f'Enemies/{foes[1]}_attack', k % 2)); m.add(t, c(name, v)); t += 0.45
+        t += 0.4
+        draw(m, t, 5); t += 1.0
+        t0 = play(m, t, 'attack', 1, hero); m.add(t0 + strike + 0.04, c(f'Enemies/{foes[1]}_death', 0)); t += 1.5
+        m.add(t, c('win', 0)); t += 1.6
+        out['combate-' + {'warrior': 'guerrera', 'rogue': 'picara', 'mage': 'mago'}[hero]] = (m, t)
+    m = Mix(3.5)
+    m.add(0.2, c('purchase', 0)); m.add(0.2, c('card_burn', 0))
+    out['purga'] = (m, 3.0)
     m = Mix(3)
     m.add(0.2, c('confirm', 0)); m.add(8 / 12 + 0.2, c('upgrade_cast', 0)); m.add(8 / 12 + 0.2 + 0.30, c('upgrade', 0))
     out['brujo-mejora'] = (m, 3.0)
@@ -904,7 +1013,7 @@ def scene_mixes(folder):
     m.add(t, c('confirm', 0)); t += 0.6
     m.add(t, c('open_pack', 0)); t += 0.5
     for k in range(3):
-        m.add(t + 0.18 * k, c('card', k))
+        m.add(t + 0.09 * k, c('card', k))
     t += 1.0
     m.add(t, c('reward', 0)); t += 0.9
     m.add(t, c('card', 1)); t += 0.6
@@ -999,7 +1108,13 @@ def cmd_preview(args):
         old = old_mixes.get(label)
         parts.append(f'<div class="card"><b>{label}</b><br>Ahora {audio(p)}' + (f'<br>Antes {audio(old)}' if old else '') + '</div>')
     parts.append('</div>')
-    for title, names in SECTIONS:
+    sheets = sorted((f[:-5] for f in os.listdir(os.path.join(HERE, 'enemies')) if f.endswith('.json')), key=len, reverse=True)
+    by_enemy = {}
+    for k in cfg['effects']:
+        if k.startswith(ENEMY_PREFIX):
+            name = k[len(ENEMY_PREFIX):]
+            by_enemy.setdefault(next((s for s in sheets if name.startswith(s + '_')), name), []).append(k)
+    for title, names in SECTIONS + [(f'Enemigo: {n}', ks) for n, ks in sorted(by_enemy.items())]:
         parts.append(f'<h2>{title}</h2>')
         for eid in names:
             e = cfg['effects'].get(eid)
@@ -1009,13 +1124,12 @@ def cmd_preview(args):
             for p in e.get('pick') or []:
                 used.add(p if isinstance(p, int) else p['take'])
             used |= set(e.get('pick_layers') or [])
-            now = ' '.join(f'<span>{v}{audio(os.path.join(AUDIO, f"{eid}_{v}.wav"))}</span>' for v in range(e['variants'])
-                           if os.path.exists(os.path.join(AUDIO, f'{eid}_{v}.wav')))
+            now = ' '.join(f'<span>{v}{audio(clip_path(eid, v))}</span>' for v in range(e['variants']) if os.path.exists(clip_path(eid, v)))
             before = ' '.join(f'<span>{v}{audio(os.path.join(OLD, f"{eid}_{v}.wav"))}</span>' for v in range(8)
-                              if os.path.exists(os.path.join(OLD, f'{eid}_{v}.wav')))
-            prompts = ''.join(f'<li>p{k} ({p["seconds"]} s): {html.escape(p["text"])}</li>' for k, p in enumerate(e['prompts']))
+                              if '/' not in eid and os.path.exists(os.path.join(OLD, f'{eid}_{v}.wav')))
+            prompts = ''.join(f'<li>p{k} ({p["seconds"]} s): {html.escape(p["text"])}</li>' for k, p in enumerate(e['prompts']) if not p.get('old'))
             takes = ' '.join(f'<span>{"★" if n in used else ""}#{n} p{t["prompt"]}{audio(take_path(eid, n))}</span>'
-                             for n, t in enumerate(e.get('takes', []), 1) if os.path.exists(take_path(eid, n)))
+                             for n, t in enumerate(e.get('takes', []), 1) if candidate(e, t) and os.path.exists(take_path(eid, n)))
             parts.append(f'<section><h3>{eid}</h3><p class="use">{html.escape(e["use"])}</p>'
                          f'<div class="row"><b>En el juego</b> {now}</div>'
                          + (f'<div class="row old"><b>Antes</b> {before}</div>' if before else '')
