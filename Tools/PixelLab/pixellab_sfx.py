@@ -8,8 +8,15 @@ per-enemy sounds, Enemies/<sheet>_<animation> and Enemies/<sheet>_death, written
 it is for, its prompts, the PixelLab takes made from them, which take (or which mix of takes) is each variant, its level
 and its length rules. The raw takes are not committed (Tools/PixelLab/sfx/takes/, re-downloaded by `fetch`).
 
+Round 4 (2026-12-12): every cue is PixelLab (none is made by code). kit_* entries (variants 0, never installed) hold
+instrument notes and hits (glockenspiel, marimba, harp, bell, choir, brass, boom, shimmer); a derive layer takes one with
+"source", is moved to an exact note of the game's key with "note" (measured fundamental), and may set take_rank, only,
+lp/hp, reverse, kind, max_s and its own decay. Rewards, ladders and stingers are built that way.
+
 Commands (effect names, "all", "game", "enemies" or a prefix ending in * such as Enemies/bat_*):
-  make    <ids> [--takes N] [--prompt K] [--add]  generate the missing takes of every prompt (N each; --add: N more)
+  make    <ids> [--takes N] [--prompt K] [--add] [--budget S]  generate the missing takes of every prompt (N each; --add:
+                             N more; --budget: stop queueing after S seconds, for shells that end the run)
+  recover --since ISO        add takes of this round that PixelLab made but a stopped run never saved
   fetch   <ids>              download every take listed in the config that is missing on disk
   pick    <ids> [--force]    choose each variant's takes from the measures (keeps the picks already made unless --force)
   review  <ids>              one contact sheet per effect (spectrogram, envelope and measures of every take):
@@ -51,7 +58,8 @@ DIR = os.path.join(HERE, 'sfx')
 CONFIG = os.path.join(DIR, 'effects.json')
 ENEMY_CONFIG = os.path.join(DIR, 'enemies.json')
 TAKES = os.path.join(DIR, 'takes')
-OLD = os.path.join(DIR, 'old')
+OLD = os.path.join(DIR, 'old')          # the clips before PixelLab (rounds 1-3 measured their levels on them)
+BEFORE = os.path.join(DIR, 'round3', 'clips')   # what played before round 4 (preview: «Antes»)
 MIXES = os.path.join(DIR, 'mixes')
 REVIEW = os.path.join(HERE, 'review', 'sfx')
 AUDIO = os.path.join(ROOT, 'Assets', 'Resources', 'Game', 'Audio')
@@ -60,7 +68,7 @@ RATE = 44100
 PEAK_CAP = 0.42          # GachaSoundTests: every clip peaks under 0.43
 TAIL_FLOOR = 2e-3        # -54 dB: inaudible under the music, and a clip that ends frees its voice
 MAX_LIMIT_DB = 6.0       # the limiter may take this much off the peaks; beyond it the clip plays quieter
-IN_FLIGHT = 8            # PixelLab tier 2 runs 10 jobs at a time
+IN_FLIGHT = 10         # PixelLab tier 2 runs 10 jobs at a time
 FRAME = 0.0025           # envelope hop (s)
 DEFAULT_TAKES = 4
 META = """fileFormatVersion: 2
@@ -76,11 +84,11 @@ AudioImporter:
     compressionFormat: 0
     quality: 0.7
     conversionMode: 0
-    preloadAudioData: 0
+    preloadAudioData: 1
   platformSettingOverrides: {{}}
   forceToMono: 1
   normalize: 1
-  loadInBackground: 0
+  loadInBackground: 1
   ambisonic: 0
   3D: 1
   userData: 
@@ -206,6 +214,9 @@ def cmd_make(args):
     os.makedirs(TAKES, exist_ok=True)
     pending, t0 = {}, time.time()
     while jobs or pending:
+        if args.budget and time.time() - t0 > args.budget and jobs:
+            print(f'  budget reached: {len(jobs)} takes left for the next run', flush=True)
+            jobs = []          # stop queueing; the takes in flight still finish and are saved
         while jobs and len(pending) < IN_FLIGHT:
             eid, k = jobs.pop(0)
             p = cfg['effects'][eid]['prompts'][k]
@@ -234,6 +245,37 @@ def cmd_make(args):
             save(cfg)
             pe.download(s['audio_url'], take_path(eid, len(takes)))
             print(f'  {eid} take {len(takes)} (p{k}) {s.get("duration_ms")} ms  [{time.time() - t0:.0f} s, {len(jobs)} queued]', flush=True)
+
+
+def cmd_recover(args):
+    """Takes PixelLab made for this config but a run never saved (the run was stopped while they were in flight): found
+    in the library by their name ('Last Wish <effect> p<k>') and added like a normal take."""
+    cfg = load()
+    known = {t.get('id') for e in cfg['effects'].values() for t in e.get('takes', [])}
+    found = []
+    for offset in range(0, args.scan, 100):
+        r = pe.api('GET', f'/sound-effects?limit=100&offset={offset}')
+        items = r.get('sound_effects') or r.get('items') or r.get('data') or []
+        if not items:
+            break
+        found += items
+    for it in found:
+        name, sid = it.get('name') or '', it.get('id')
+        if (not name.startswith('Last Wish ') or sid in known or it.get('status') not in (None, 'completed')
+                or (it.get('created_at') or '') < args.since):
+            continue
+        eid, _, k = name[len('Last Wish '):].rpartition(' p')
+        if eid not in cfg['effects'] or not k.isdigit():
+            continue
+        s = pe.api('GET', f'/sound-effects/{sid}')
+        if s.get('status') != 'completed' or not s.get('audio_url'):
+            continue
+        takes = cfg['effects'][eid].setdefault('takes', [])
+        takes.append({'prompt': int(k), 'id': sid, 'url': s['audio_url'], 'duration_ms': s.get('duration_ms')})
+        pe.download(s['audio_url'], take_path(eid, len(takes)))
+        known.add(sid)
+        print('recovered', eid, 'take', len(takes), flush=True)
+    save(cfg)
 
 
 def cmd_fetch(args):
@@ -485,6 +527,50 @@ def best_shift(x, key):
     return best if np.corrcoef(np.roll(c, best), key)[0, 1] - base >= 0.08 else 0
 
 
+NOTE_INDEX = {n: i for i, n in enumerate(NAMES)}
+
+
+def note_midi(note):
+    """'E5' -> 76; a bare pitch class ('E') -> its index (0-11)."""
+    name = note.rstrip('-0123456789')
+    pc = NOTE_INDEX[name]
+    return pc if name == note else pc + 12 * (int(note[len(name):]) + 1)
+
+
+def note_shift(midi, note):
+    """Semitones from a measured pitch to a note: the nearest octave of a pitch class, or that exact note."""
+    target = note_midi(note)
+    if target < 12 and not any(c.isdigit() for c in note):
+        d = (target - midi) % 12
+        return d - 12 if d > 6 else d
+    return target - midi
+
+
+def fundamental(x, win=0.25):
+    """Fundamental (Hz, MIDI, confidence) of a tonal one-shot: harmonic sum of candidates from 70 Hz to 2 kHz in the
+    quarter second after its attack, refined to the strongest bin near the winner."""
+    m = measure(x)
+    s = int((m['hit_ms'] / 1000 + 0.015) * RATE)
+    seg = x[s:s + int(win * RATE)]
+    if len(seg) < 2048:
+        seg = np.pad(seg, (0, 2048 - len(seg)))
+    n = 1 << 17
+    sp = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), n))
+    fr = np.fft.rfftfreq(n, 1 / RATE)
+    smax = np.maximum.reduce([np.roll(sp, k) for k in range(-3, 4)])
+    cands = np.exp(np.linspace(np.log(70), np.log(2000), 1400))
+    score = np.zeros(len(cands))
+    for h in range(1, 7):
+        f = cands * h
+        ok = f < 9000
+        score[ok] += smax[np.searchsorted(fr, f[ok])] / h ** 0.5
+    best = cands[int(np.argmax(score))]
+    i = int(np.searchsorted(fr, best))
+    j = i - 40 + int(np.argmax(sp[i - 40:i + 40]))
+    hz = float(fr[j])
+    return hz, float(69 + 12 * np.log2(hz / 440.0)), float(score.max() / (np.median(score) + 1e-12))
+
+
 # ---------------------------------------------------------------- build
 
 def trimmed(x, e, spec):
@@ -559,12 +645,17 @@ def variant_layers(e, v):
     if e.get('derive'):
         out = []
         for li, layer in enumerate(e['derive']['layers']):
-            if layer.get('from', 0) > v:
+            if layer.get('from', 0) > v or ('only' in layer and v not in layer['only']):
                 continue
             out.append({'take': e['pick_layers'][li], 'semitones': per_variant(layer.get('semitones', 0), v),
-                        'gain_db': per_variant(layer.get('gain_db', 0.0), v), 'at': layer.get('at', 0.0),
-                        'tune': layer.get('tune', False), 'max_s': max_s,
-                        **{k: layer[k] for k in ('start', 'end', 'decay') if k in layer}})
+                        'gain_db': per_variant(layer.get('gain_db', 0.0), v), 'at': per_variant(layer.get('at', 0.0), v),
+                        'tune': layer.get('tune', False), 'max_s': per_variant(layer.get('max_s', max_s), v),
+                        **{k: per_variant(layer[k], v) for k in ('start', 'end', 'note', 'lp', 'hp', 'reverse', 'kind',
+                                                                 'stretch', 'source')
+                           if k in layer},
+                        # decay is [hold, s per -20 dB], or one such pair per variant
+                        **({'decay': layer['decay'][v] if isinstance(layer['decay'][0], list) else layer['decay']}
+                           if layer.get('decay') else {})})
         return out
     p = e['pick'][v]
     if isinstance(p, int):
@@ -575,18 +666,40 @@ def variant_layers(e, v):
 def render_variant(eid, e, v, key, cache, shifts):
     layers = []
     for spec in variant_spec(e, v):
-        n = spec['take']
+        # a layer may come from a kit (kit_celesta, kit_boom...): instrument notes and hits shared by many cues, so the
+        # whole game speaks with one palette
+        src = spec.get('source') or eid
+        n = spec['take'] if src == eid else (src, spec['take'])
         if n not in cache:
-            cache[n] = read_take(eid, n)
+            cache[n] = read_take(src, spec['take'])
         x = cache[n]
         st = spec['semitones']
-        if spec['tune']:
+        le = {**e, 'kind': spec['kind']} if spec.get('kind') else e
+        if spec.get('note'):
+            # an exact note of the game's key: the take's own fundamental is measured and moved there (a pitch class
+            # such as 'E' goes to the nearest E; 'E5' to that octave), then the variant's interval is added
+            if ('f0', n) not in shifts:
+                shifts[('f0', n)] = fundamental(trimmed(x, le, {**spec, 'decay': None}))[1]
+            st += note_shift(shifts[('f0', n)], spec['note'])
+        elif spec['tune']:
             if n not in shifts:
-                shifts[n] = best_shift(trimmed(x, e, spec), key)
+                shifts[n] = best_shift(trimmed(x, le, spec), key)
             st += shifts[n]
+        if spec.get('stretch'):
+            x = tempo(x, 1 / spec['stretch'])
         if st:
             x = pitch(x, st)
-        layers.append((trimmed(x, e, spec), spec['gain_db'], spec['at'], st))
+        y = trimmed(x, le, spec)
+        if spec.get('hp'):
+            y = signal.sosfilt(signal.butter(2, spec['hp'], 'highpass', fs=RATE, output='sos'), y)
+        if spec.get('lp'):
+            y = signal.sosfilt(signal.butter(2, spec['lp'], 'lowpass', fs=RATE, output='sos'), y)
+        if spec.get('reverse'):
+            # a swell that sucks in towards the moment it ends on (the tail of a chime played backwards)
+            y = y[::-1].copy()
+            k = min(len(y), int(0.006 * RATE))
+            y[-k:] *= fade(k, rising=False)
+        layers.append((y, spec['gain_db'], spec['at'], st))
     end = max(int(round(at * RATE)) + len(y) for y, _, at, _ in layers)
     mix = np.zeros(end)
     for y, g, at, _ in layers:
@@ -733,8 +846,8 @@ def cmd_build(args):
         keep_old()
     for eid in ids_of(cfg, args.ids):
         e = cfg['effects'][eid]
-        if e.get('made_by'):
-            continue   # synthesized by code (its own --check)
+        if e.get('made_by') or e.get('variants', 1) == 0:
+            continue   # synthesized by code (its own --check), or a kit of notes other cues are built from
         if not (e.get('pick') or e.get('pick_layers')):
             print(eid, 'has no picks yet')
             continue
@@ -797,8 +910,36 @@ def score(m, e, k=0):
         s += 2.5 * m['tonality'] - 2.0 * m['flatness'] - 2.0 * max(0.0, m['dense'] - 0.5)
         # ...and warm: the liked ones sit in the middle (250 Hz-2 kHz); takes that are only shimmer above 5 kHz sound thin and shrill
         s += 1.5 * m['mid'] - 1.5 * max(0.0, m['air'] - 0.6)
+    # every cue (round 4): not harsh (2-5 kHz), not only shimmer, not a wall of sound, few separate events, some body
+    s -= 3.0 * max(0.0, m['harsh'] - 0.3) + 2.0 * max(0.0, m['air'] - 0.5) + 2.0 * max(0.0, m['dense'] - 0.65)
+    s -= 0.4 * max(0, m['events'] - 2) - 0.8 * m['mid']
     s -= 20 * m['clipped']
     return s
+
+
+_MEASURES = {}
+
+
+def measure_cached(eid, n):
+    if (eid, n) not in _MEASURES:
+        _MEASURES[(eid, n)] = measure(read_take(eid, n))
+    return _MEASURES[(eid, n)]
+
+
+def note_clarity(eid, n):
+    """Bonus for a take that is one clear note (a ladder built from it must sound in tune)."""
+    conf = fundamental(read_take(eid, n))[2]
+    return min(3.0, np.log10(max(conf, 1.0)))
+
+
+def note_fit(eid, n, layer):
+    """Clear single note, and close to where the layer needs it: Rubber Band keeps a mallet note natural for a few
+    semitones; beyond that it turns glassy or dull, so far shifts lose points."""
+    hz, midi, conf = fundamental(read_take(eid, n))
+    st = layer.get('semitones', 0)
+    mean = float(np.mean(st)) if isinstance(st, list) else st
+    shift = abs(note_shift(midi, layer['note']) + mean)
+    return min(3.0, np.log10(max(conf, 1.0))) - 0.35 * max(0.0, shift - 3.0)
 
 
 def cmd_pick(args):
@@ -806,11 +947,11 @@ def cmd_pick(args):
     for eid in ids_of(cfg, args.ids):
         e = cfg['effects'][eid]
         takes = e.get('takes', [])
-        if not takes or e.get('made_by'):
+        if e.get('made_by') or e.get('variants', 1) == 0 or not takes and not e.get('derive'):
             continue
         if (e.get('pick') or e.get('pick_layers')) and not args.force:
             continue
-        ms = {n: measure(read_take(eid, n)) for n in range(1, len(takes) + 1) if candidate(e, takes[n - 1]) and os.path.exists(take_path(eid, n))}
+        ms = {n: measure_cached(eid, n) for n in range(1, len(takes) + 1) if candidate(e, takes[n - 1]) and os.path.exists(take_path(eid, n))}
         ranked = {}
         for k in sorted({slot_of(e, i) for i in range(len(e['prompts']))}):
             ns = [n for n in ms if slot_of(e, takes[n - 1]['prompt']) == k and candidate(e, takes[n - 1])]
@@ -818,7 +959,27 @@ def cmd_pick(args):
         if e.get('derive'):
             if e.get('pick_layers') and not args.force:
                 continue
-            e['pick_layers'] = [ranked[layer['prompt']][0] for layer in e['derive']['layers']]
+            picks, used = [], {}
+            for layer in e['derive']['layers']:
+                k = layer['prompt']
+                src = layer.get('source') or eid
+                le = {**(cfg['effects'][src] if src != eid else e), **layer.get('score', {})}
+                if layer.get('kind'):
+                    le['kind'] = layer['kind']
+                if src == eid:
+                    pool, mm = ranked[k], ms
+                else:
+                    st = cfg['effects'][src]['takes']
+                    pool = [n for n in range(1, len(st) + 1) if slot_of(cfg['effects'][src], st[n - 1]['prompt']) == k
+                            and candidate(cfg['effects'][src], st[n - 1]) and os.path.exists(take_path(src, n))]
+                    mm = {n: measure_cached(src, n) for n in pool}
+                order = sorted(pool, key=lambda n: -(score(mm[n], le, k) + (note_fit(src, n, layer) if layer.get('note') else 0)))
+                if not order:
+                    sys.exit(f'{eid}: no takes for layer {layer}')
+                nth = layer['take_rank'] if 'take_rank' in layer else used.get((src, k), 0) if layer.get('own_take') else 0
+                picks.append(order[min(nth, len(order) - 1)])
+                used[(src, k)] = used.get((src, k), 0) + 1
+            e['pick_layers'] = picks
         else:
             if e.get('pick') and not args.force:
                 continue
@@ -914,13 +1075,15 @@ def cmd_review(args):
 # ---------------------------------------------------------------- preview
 
 SECTIONS = [('Cartas', ['card_lift', 'card_play', 'card_draw', 'card', 'reward', 'open_pack', 'card_burn']),
-            ('Combate', ['attack_warrior', 'attack_rogue', 'attack_mage', 'attack', 'hit', 'block', 'guard_hit', 'guard_break',
+            ('Combate', ['attack_warrior', 'attack_rogue', 'attack_mage', 'attack', 'hit', 'poison', 'self_wound', 'block', 'guard_hit', 'guard_break',
                          'enemy_guard', 'buff', 'debuff', 'reaction', 'death', 'end_turn', 'win']),
             ('Menús y mapa', ['nav', 'confirm', 'cancel', 'error', 'travel', 'purchase']),
             ('El Brujo y La Alquimista', ['upgrade_cast', 'upgrade', 'fusion_swirl', 'fusion']),
             ('Gachapón', ['gacha_coin_toss', 'gacha_coin_slot', 'gacha_churn', 'gacha_crank', 'gacha_zap', 'gacha_tease', 'gacha_thunk',
                           'gacha_pop', 'gacha_bounce', 'gacha_hop', 'gacha_wobble', 'gacha_open', 'gacha_tier', 'gacha_golden',
-                          'gacha_keep', 'gacha_stash', 'gacha_dust'])]
+                          'gacha_keep', 'gacha_stash', 'gacha_dust']),
+            ('Kit (notas y golpes que usan los demás; no se instalan)', ['kit_celesta', 'kit_marimba', 'kit_harp', 'kit_bell', 'kit_choir',
+                                                                         'kit_brass', 'kit_boom', 'kit_shimmer'])]
 
 
 def read_clip(path):
@@ -955,7 +1118,7 @@ def scene_mixes(folder):
     the new cues existed) plays what played then, or nothing."""
     clips = {}
     then = {'card_lift': 'confirm', 'card_play': 'card', 'card_burn': 'death', 'attack_warrior': 'attack', 'attack_rogue': 'attack',
-            'attack_mage': 'attack'}
+            'attack_mage': 'attack', 'poison': 'hit', 'self_wound': 'hit'}
 
     def c(name, v=0):
         if (name, v) not in clips:
@@ -995,7 +1158,10 @@ def scene_mixes(folder):
         for k, (name, v) in enumerate((('guard_hit', 0), ('hit', 0), ('hit', 3))):
             m.add(t, c(f'Enemies/{foes[1]}_attack', k % 2)); m.add(t, c(name, v)); t += 0.45
         t += 0.4
+        m.add(t, c('poison', 0)); t += 0.5          # her poison ticks at the start of her turn
         draw(m, t, 5); t += 1.0
+        if hero == 'warrior':                       # a Furia card: she pays HP
+            t0 = play(m, t); m.add(t0 + 0.1, c('self_wound', 0)); t += 0.9
         t0 = play(m, t, 'attack', 1, hero); m.add(t0 + strike + 0.04, c(f'Enemies/{foes[1]}_death', 0)); t += 1.5
         m.add(t, c('win', 0)); t += 1.6
         out['combate-' + {'warrior': 'guerrera', 'rogue': 'picara', 'mage': 'mago'}[hero]] = (m, t)
@@ -1094,8 +1260,8 @@ def cmd_preview(args):
         m.write(p, end)
         names_now.append((label, p))
     old_mixes = {}
-    if os.path.isdir(OLD):
-        for label, (m, end) in scene_mixes(OLD).items():
+    if os.path.isdir(BEFORE):
+        for label, (m, end) in scene_mixes(BEFORE).items():
             p = os.path.join(MIXES, f'{label}-antes.wav')
             m.write(p, end)
             old_mixes[label] = p
@@ -1127,8 +1293,8 @@ def cmd_preview(args):
                 used.add(p if isinstance(p, int) else p['take'])
             used |= set(e.get('pick_layers') or [])
             now = ' '.join(f'<span>{v}{audio(clip_path(eid, v))}</span>' for v in range(e['variants']) if os.path.exists(clip_path(eid, v)))
-            before = ' '.join(f'<span>{v}{audio(os.path.join(OLD, f"{eid}_{v}.wav"))}</span>' for v in range(8)
-                              if '/' not in eid and os.path.exists(os.path.join(OLD, f'{eid}_{v}.wav')))
+            old_clip = lambda v: os.path.join(BEFORE, *eid.split('/')[:-1], f'{eid.split("/")[-1]}_{v}.wav')
+            before = ' '.join(f'<span>{v}{audio(old_clip(v))}</span>' for v in range(8) if os.path.exists(old_clip(v)))
             prompts = ''.join(f'<li>p{k} ({p["seconds"]} s): {html.escape(p["text"])}</li>' for k, p in enumerate(e['prompts']) if not p.get('old'))
             takes = ' '.join(f'<span>{"★" if n in used else ""}#{n} p{t["prompt"]}{audio(take_path(eid, n))}</span>'
                              for n, t in enumerate(e.get('takes', []), 1) if candidate(e, t) and os.path.exists(take_path(eid, n)))
@@ -1160,7 +1326,12 @@ def main():
     a.add_argument('--prompt', type=int)
     a.add_argument('--add', action='store_true', help='make N more takes even if the prompt has some')
     a.add_argument('--dry', action='store_true', help='only count the takes and generations')
+    a.add_argument('--budget', type=float, help='stop queueing new takes after this many seconds (shells that end a run)')
     a.set_defaults(func=cmd_make)
+    a = sub.add_parser('recover')
+    a.add_argument('--scan', type=int, default=200, help='how many of the newest library clips to look through')
+    a.add_argument('--since', required=True, help='only clips made at or after this ISO time (the start of the round)')
+    a.set_defaults(func=cmd_recover)
     a = sub.add_parser('fetch')
     a.add_argument('ids', nargs='+')
     a.set_defaults(func=cmd_fetch)

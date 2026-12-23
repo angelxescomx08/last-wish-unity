@@ -92,6 +92,7 @@ namespace LastWish.Presentation
         {
             if (overlay != null && overlay.Dismissed) { overlay = null; Sound.PlayCancel(); }
             overlay?.Update(dt);
+            if (Plan != null) CardArtAnimations.PreloadNext(Art, run.Deck);   // one texture per frame: the fight opens with the hand ready
         }
 
         public override void Draw(Canvas canvas)

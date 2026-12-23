@@ -31,7 +31,7 @@ namespace LastWish.Presentation
         /// them the first time they are asked for (<see cref="Preload"/>).</summary>
         public static readonly string[] Effects = {
             "card", "attack", "block", "death", "end_turn", "hit", "win", "nav", "confirm", "cancel", "purchase", "open_pack", "reward", "error", "travel",
-            "card_lift", "card_play", "card_draw", "card_burn", "attack_warrior", "attack_rogue", "attack_mage",
+            "card_lift", "card_play", "card_draw", "card_burn", "attack_warrior", "attack_rogue", "attack_mage", "poison", "self_wound",
             "guard_hit", "guard_break", "enemy_guard", "buff", "debuff", "reaction", "upgrade_cast", "upgrade", "fusion_swirl", "fusion",
             "gacha_coin_toss", "gacha_coin_slot", "gacha_churn", "gacha_crank", "gacha_zap", "gacha_tease", "gacha_thunk", "gacha_pop",
             "gacha_bounce", "gacha_hop", "gacha_wobble", "gacha_open", "gacha_tier", "gacha_golden", "gacha_keep", "gacha_stash", "gacha_dust" };
@@ -43,7 +43,7 @@ namespace LastWish.Presentation
         public const int CombatVoices = 5;
         private static readonly HashSet<string> Combat = new HashSet<string> {
             "attack", "hit", "block", "death", "guard_hit", "guard_break", "enemy_guard", "buff", "debuff", "reaction",
-            "attack_warrior", "attack_rogue", "attack_mage", "card_lift", "card_play", "card_draw" };
+            "attack_warrior", "attack_rogue", "attack_mage", "card_lift", "card_play", "card_draw", "poison", "self_wound" };
         /// <summary>Folder of the per-enemy sounds (combat voices too).</summary>
         public const string EnemyPrefix = "Enemies/";
         /// <summary>Gain of the small electric arcs (the big Épica+ arcs play at full gain).</summary>
@@ -138,6 +138,10 @@ namespace LastWish.Presentation
         public void PlayAttack(int weight) => PlayWeighted("attack", weight);
         /// <summary>The hero losing HP to a blow; same weights.</summary>
         public void PlayHit(int weight) => PlayWeighted("hit", weight);
+        /// <summary>The hero loses HP to poison (a sizzle, not a blow); the light wound when it has no clips.</summary>
+        public void PlayPoison() { if (Has("poison")) Play("poison"); else PlayHit(0); }
+        /// <summary>The hero loses HP to one of her own cards (a blood cut); the light wound when it has no clips.</summary>
+        public void PlaySelfWound() { if (Has("self_wound")) Play("self_wound"); else PlayHit(0); }
         /// <summary>An enemy blow the hero's shield stops completely.</summary>
         public void PlayGuardHit() => Play("guard_hit");
         /// <summary>A blow that breaks the hero's shield (the wound plays with it).</summary>

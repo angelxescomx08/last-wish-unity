@@ -90,17 +90,15 @@ python Tools/ExportCardFx.py --source-dir RUTA_PYTHON
 python Tools/ExportPixelFonts.py --source-dir RUTA_PYTHON
 ```
 
-Efectos de sonido (desde el 30-11-2026; método y quién hace cada uno en `docs/pixellab-workflow.md` §8). El gachapón,
-la interfaz, las cartas y la mejora del Brujo se sintetizan por código con el estilo del gachapón; el resto (golpes,
-escudos, heridas, héroes, enemigos, viaje, compra, victoria, fusión) son tomas de PixelLab:
+Efectos de sonido (cuarta vuelta, 12-12-2026; método en `docs/pixellab-workflow.md` §8): **todos** salen de tomas de
+PixelLab, también el gachapón, la interfaz, las cartas y la mejora del Brujo. Los premios se montan con notas de un kit
+de instrumentos de PixelLab (`kit_*`: glockenspiel, marimba, arpa, campana, coro, metales, golpe grave, brillo) afinadas a
+la tonalidad de la música. `Tools/GenerateGachaAudio.py`, `GenerateUiAudio.py` y `GenerateFeedbackAudio.py` quedan como
+método anterior: ejecutarlos sobrescribiría los efectos actuales.
 
 ```powershell
-python Tools/GenerateGachaAudio.py              # el gachapón (menos recoger la reliquia, que es de PixelLab)
-python Tools/GenerateUiAudio.py                 # pasar, aceptar, volver, error, cartas, robar, elegir carta, sobre, purga
-python Tools/GenerateFeedbackAudio.py           # solo la mejora del Brujo (upgrade_cast, upgrade)
-#   los tres admiten --check (comprueba los WAV) y --preview CARPETA (mezclas para escuchar)
 python Tools/PixelLab/pixellab_sfx.py fetch all         # vuelve a bajar las tomas de PixelLab (no se suben al repositorio)
-python Tools/PixelLab/pixellab_sfx.py build all         # escribe los efectos de PixelLab (se salta los hechos por código)
+python Tools/PixelLab/pixellab_sfx.py build all         # escribe todos los efectos
 python Tools/PixelLab/pixellab_sfx.py build all --check # comprueba que coinciden con la configuración
 python Tools/PixelLab/pixellab_sfx.py preview           # Tools/PixelLab/sfx/preview.html: escenas y efectos, antes y ahora
 ```

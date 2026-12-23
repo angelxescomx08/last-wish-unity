@@ -386,6 +386,45 @@ notas «abiertas» de Re, una sala suave). Así que esos efectos ya **no se hace
 En `effects.json` esos efectos llevan `"made_by"`: `pixellab_sfx.py` no los construye, no los comprueba ni los elige, y
 `preview.html` dice quién los hace. Cada generador tiene su `--check`.
 
+### Cuarta vuelta (12-12-2026): todo con PixelLab, premios compuestos y afinados
+
+El usuario: los efectos «salieron muy mal»; quería que lo importante (fusiones, gachapón) fuera **adictivo** y que los
+ataques y el daño a la heroína **tuvieran sentido**; «obviamente usa pixel ia»; la música no se toca. Se rehicieron los
+51 efectos del juego y los 203 de enemigos (unas 740 generaciones). Ningún efecto lleva ya `made_by`: los tres
+generadores por código quedan como método anterior y **no se ejecutan** (sobrescribirían los WAV).
+
+**Kit de instrumentos** (efectos `kit_*` de `effects.json`, `variants: 0`, nunca se instalan): notas sueltas y golpes de
+PixelLab que muchos efectos comparten, para que el juego suene con una sola paleta. `kit_celesta` es en realidad un
+glockenspiel (registro natural ~La6), `kit_marimba` (~Si4-Do5), `kit_harp` (~Mi3-La3), `kit_bell` (~Re#4), `kit_choir`,
+`kit_brass` (acordes en Mi), `kit_boom` (graves) y `kit_shimmer` (colas de brillo, siempre bajas y con paso bajo).
+Las capas que vienen de un kit llevan `source`; `note` («E6», o una clase como «E» para la octava más cercana) mide la
+fundamental de la toma y la lleva a esa nota exacta, y `semitones` añade el intervalo de cada variante. `pick` elige para
+cada nota la toma más clara y más cercana (menos de unos 3 semitonos de desplazamiento suena natural).
+
+**Escala**: la de `Music/game.ogg` (Mi, con Re natural): Mi Fa# La Si Re. Todo lo que sube va por ella.
+
+| Momento | Cómo está hecho |
+|---|---|
+| Manivela (`gacha_crank`) | clic de trinquete que sube 1 semitono por paso + glockenspiel Mi6 Fa#6 La6 Si6 Re7 Mi7 debajo |
+| Balanceos de la cápsula, cartas robadas | traqueteo o roce + glockenspiel Mi6 Fa#6 La6 Si6 Re7; los dos últimos balanceos con brillo |
+| Rarezas (`gacha_tier`) | Común: dos notas. Poco común: tres + arpa. Rara: cinco + arpa + brillo. Épica: seis + golpe grave + coro + campana. Legendaria: seis + marimba grave + metales + coro + campana + dos golpes graves + brillo. Cada una más larga y más fuerte |
+| Dorada | campana Mi4 + glockenspiel Mi6 Si6 Mi7 + brillo |
+| Fusión, mejora del Brujo | golpe grave + estallido propio + arpegio Mi6 La6 Si6 Mi7 + coro que se apaga + brillo |
+| Aceptar / volver | marimba Si4 → Mi5 (sube) / Mi5 → Si4 (baja) |
+| Compra, recompensa, sobre | monedas / chasquido / desgarro propios + dos o tres notas que suben |
+| Golpes de la heroína | tres pesos por héroe (espada, dagas, hechizo), dos tomas por peso, golpe grave debajo del medio y del fuerte |
+| Golpes recibidos | sordos y oscuros (paso bajo a 7 kHz), tres pesos; veneno y Furia tienen sonido propio (`poison`, `self_wound`) |
+| Enemigos | las mismas identidades con prompts más limpios («one short, clean, punchy hit, mid-range and not shrill») y tomas nuevas |
+
+Elección por medidas (no se puede escuchar desde aquí): todas las tomas puntúan contra aspereza (2-5 kHz), solo agudos,
+paredes de sonido y demasiados golpes, y a favor del cuerpo en medios. Para oírlo: `preview.html` (escenas ahora/antes y
+cada efecto con sus tomas) y la página publicada «Efectos de sonido de Last Wish». Lo de la tercera vuelta (configs,
+tomas y clips) está en `Tools/PixelLab/sfx/round3/`, sin subir.
+
+Comandos nuevos: `make … --budget S` deja de encolar tras S segundos y termina las que están en marcha (las shells que
+cortan los procesos al acabar pierden lo que estaba en vuelo); `recover --since <ISO>` recupera de la biblioteca de
+PixelLab las tomas de esta ronda que se pagaron pero no se guardaron.
+
 ### Lo que hace el modelo (para la próxima vez)
 
 - Devuelve WAV estéreo de 44,1 kHz y 16 bits, un poco más corto de lo pedido (0,46 s para 0,5 s).
@@ -400,6 +439,10 @@ En `effects.json` esos efectos llevan `"made_by"`: `pixellab_sfx.py` no los cons
   hay que pedirlo: «warm, mid-range», un instrumento concreto (celesta, caja de música, marimba) y «not shrill».
 - A veces una toma vuelve en silencio («came back silent»): no se cobra ni se guarda; se repite (mejor algo más larga).
 - Un golpe de criatura suele traer voz (gruñido, chillido); para los enemigos se quiso así.
+- Una nota pedida «soft, round attack» sale como un tono casi puro (una sinusoide). Para un instrumento de verdad hay que
+  pedir el golpe: «struck with a hard mallet», «plucked firmly».
+- El coro llena los 3 s pedidos a volumen constante: lleva `decay` por capa para que se apague.
+- Un proceso en segundo plano no sobrevive a la shell del equipo de Cowork: generar por tandas con `--budget`.
 
 ## 9. Historial (30-11-2026)
 

@@ -73,7 +73,8 @@ namespace LastWish.Tests
             private readonly Stack<string> targets = new Stack<string>();
             private int next = 1;
             public Tex WhiteTexture { get; } = new Tex(0, "white", 1, 1);
-            public Tex LoadTexture(string key) { var (w, h) = Clips.PngSize(key); return new Tex(next++, key, w, h); }
+            public readonly List<string> Loaded = new List<string>();
+            public Tex LoadTexture(string key) { Loaded.Add(key); var (w, h) = Clips.PngSize(key); return new Tex(next++, key, w, h); }
             public Tex CreateTexture(string key, int width, int height, Rgba[] pixels, bool smooth = false) => new Tex(next++, key, width, height, smooth);
             public void BeginFrame() { }
             public void Quad(Tex tex, float u0, float v0, float u1, float v1, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, Rgba color, Blend blend)
@@ -244,6 +245,77 @@ namespace LastWish.Tests
                 Assert.That(anim, Is.Not.Null, id);
                 Assert.That((anim.Frames, anim.Fps, anim.Duration), Is.EqualTo((24, 12f, 2f)), id);
                 Assert.That(anim.Still, Is.InRange(0, anim.Frames - 1), id);
+            }
+        }
+
+        // ------------------------------------------------------------------ loading (2026-12-22: the first card shown loaded all 370 textures)
+
+        private static List<string> Sheets(Recorder render) => render.Loaded.Where(k => k.StartsWith(CardArtAnimations.Folder, StringComparison.Ordinal)).ToList();
+
+        [Test] public void DrawingACardLoadsOnlyItsOwnSheets()
+        {
+            var (g, render) = Game();
+            Assert.That(CardArtAnimations.Ids(g.Art).Count, Is.EqualTo(All.Length));
+            Assert.That(Sheets(render), Is.Empty, "reading the metadata loads no texture");
+            CardWidget.Draw(g.Canvas, g, Starter(HeroKind.Rogue, "punalada_base"), 100, 300, Fresh(9001));
+            Assert.That(Sheets(render), Is.EquivalentTo(new[] { "Cards/Anim/punalada_base", "Cards/Anim/punalada_base_halo" }));
+            for (var i = 0; i < 100; i++) CardWidget.Draw(g.Canvas, g, Starter(HeroKind.Rogue, "punalada_base"), 100, 300, Fresh(9001));
+            Assert.That(Sheets(render).Count, Is.EqualTo(2), "once");
+        }
+
+        [Test] public void PreloadingLoadsOneTextureAtATimeUntilTheDeckIsReady()
+        {
+            foreach (var hero in new[] { HeroKind.Warrior, HeroKind.Mage, HeroKind.Rogue })
+            {
+                var (g, render) = Game();
+                var deck = RunContent.StarterDeck(hero).ToList();
+                var ids = deck.Select(c => c.Id).Distinct().ToList();
+                for (var step = 1; step <= ids.Count * 2; step++)
+                {
+                    Assert.That(CardArtAnimations.PreloadNext(g.Art, deck), Is.True, hero + " step " + step);
+                    Assert.That(Sheets(render).Count, Is.EqualTo(step), "one per call");
+                }
+                Assert.That(CardArtAnimations.PreloadNext(g.Art, deck), Is.False, "nothing left");
+                Assert.That(Sheets(render), Is.EquivalentTo(ids.SelectMany(id => new[] { "Cards/Anim/" + id, "Cards/Anim/" + id + "_halo" })));
+            }
+            var (other, _) = Game();
+            Assert.That(CardArtAnimations.PreloadNext(other.Art, null), Is.False);
+            Assert.That(CardArtAnimations.PreloadNext(other.Art, new List<CardDefinition>()), Is.False);
+        }
+
+        [Test] public void PreloadingAFusedCardLoadsItsParts()
+        {
+            var (g, render) = Game();
+            var parts = new[] { RunContent.Cards.First(c => c.Id == "a_tajo"), RunContent.Cards.First(c => c.Id == "e_agilidad") };
+            var fused = CardFusion.Fuse(parts[0], parts[1]);
+            while (CardArtAnimations.PreloadNext(g.Art, new[] { fused })) { }
+            Assert.That(Sheets(render), Is.EquivalentTo(parts.SelectMany(c => new[] { "Cards/Anim/" + c.Id, "Cards/Anim/" + c.Id + "_halo" })));
+        }
+
+        [Test] public void TheMapGetsTheDeckReadyWithoutLoadingTwoSheetsInAFrame()
+        {
+            var (g, render) = Game();
+            var run = new RunState(HeroKind.Mage, 7, EnemyRoster.Expanded); var map = new MapScene(g, run);
+            var deck = run.Deck.Select(c => c.Id).Distinct().Count();
+            for (var frame = 0; frame < deck * 2 + 5; frame++)
+            {
+                var before = Sheets(render).Count;
+                map.Update(1f / 60f); g.Canvas.BeginFrame(); map.Draw(g.Canvas); g.Canvas.EndFrame();
+                Assert.That(Sheets(render).Count - before, Is.LessThanOrEqualTo(frame == 0 ? 0 : 1), "frame " + frame);
+            }
+            Assert.That(Sheets(render).Count, Is.EqualTo(deck * 2), "the deck and nothing else");
+        }
+
+        /// <summary>The first Play of a clip must not read the disk on the main thread.</summary>
+        [Test] public void EveryEffectIsPreloadedInTheBackground()
+        {
+            var metas = Directory.GetFiles(Clips.AudioDir, "*.wav.meta").Concat(Directory.GetFiles(Path.Combine(Clips.AudioDir, "Enemies"), "*.wav.meta"))
+                .Where(f => !f.EndsWith("last_wish_theme.wav.meta", StringComparison.Ordinal)).ToList();
+            Assert.That(metas.Count, Is.GreaterThan(400));
+            foreach (var meta in metas)
+            {
+                var text = File.ReadAllText(meta);
+                Assert.That(text.Contains("preloadAudioData: 1") && text.Contains("loadInBackground: 1"), Is.True, Path.GetFileName(meta));
             }
         }
 

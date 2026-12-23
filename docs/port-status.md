@@ -248,12 +248,27 @@ Small domain additions for presentation (rules unchanged, tests green):
   time of the enemy's move and on its death (fallback: the generic death), `SoundPlayer.Preload` loads them when the fight
   starts (summons included) and `UnityAudio.Variants` loads any sound outside `Effects` the first time it is asked for.
   Enemy sounds use the combat voice limit. `GachaSoundTests.EveryEnemyHasItsOwnStrikeAndDeathSounds` checks the files.
+  Every effect and enemy clip is imported with Preload Audio Data and Load In Background (2026-12-22), so its first play
+  does not read the disk on the main thread (`CardArtAnimationTests.EveryEffectIsPreloadedInTheBackground`).
 * Third pass (user: none of the interface sounds pleased; the gachapón made by code "sonaba bonito, esa clase de sonido era
   la que quería"): the gachapón is restored from `Tools/GenerateGachaAudio.py` (byte-identical to before; it no longer writes
   `gacha_keep`/`gacha_stash`, which stay PixelLab), El Brujo's `upgrade_cast`/`upgrade` from `Tools/GenerateFeedbackAudio.py`
   (which now writes only those two), and `nav`, `confirm`, `cancel`, `error`, `card`, `card_lift`, `card_play`, `card_draw`,
   `reward`, `open_pack`, `card_burn` are synthesized by the new `Tools/GenerateUiAudio.py` with the same kit and palette
   (`--check`, `--preview DIR`). These carry `made_by` in `effects.json`, so `pixellab_sfx.py` skips them.
+* Fourth pass (2026-12-12, active; user: the effects "salieron muy mal"; important moments such as fusions and the
+  gachapón should be addictive, attacks and damage to the hero should make sense; music untouched): **every** effect is
+  PixelLab again, the code generators are no longer used (running them would overwrite the clips; their `--check` reports
+  differences) and no cue carries `made_by`. Rewards are composed from a PixelLab instrument kit (`kit_celesta` =
+  glockenspiel, `kit_marimba`, `kit_harp`, `kit_bell`, `kit_choir`, `kit_brass`, `kit_boom`, `kit_shimmer`; config entries
+  with `variants: 0`, never installed) tuned to exact notes of the game's key (E F# A B D) from their measured fundamental:
+  the crank, the capsule's rocks and each card drawn climb that scale; the five rarities grow from two glockenspiel notes
+  to a run with brass, choir, bell and two low booms; fusion and upgrade are boom + burst + arpeggio + choir + shimmer.
+  Hero blows have three weights per hero (two takes each, a low boom under medium and heavy); wounds are darker and
+  low-passed. New cues `poison` (`CombatCue.Poison`, HP lost to poison at turn start) and `self_wound`
+  (`CombatCue.SelfWound`, HP paid by her own cards), both falling back to the light wound. The 203 enemy sounds keep their
+  identities with cleaner prompts and new takes. Round 3 configs, takes and clips: `Tools/PixelLab/sfx/round3/` (not
+  committed). EditMode (.NET 8, cloud): `GachaSoundTests` 22/22 and `FusionTests` 13/13 pass.
 
 ## Room NPC sheets made with PixelLab (2026-11-30, active)
 
@@ -422,7 +437,9 @@ Small domain additions for presentation (rules unchanged, tests green):
   against bilinear bleed), a native-size halo sheet (blurred emissive, the stand-in for bloom)
   and `anim.json` (fps, grid, still frame, twinkle colours). `--check` verifies them.
 * `CardArtAnimations.For(art, id)` (Presentation/Cards/CardArtAnimation.cs) loads that metadata
-  once per `Art` (`Art.ReadText`). `CardWidget.Draw`/`DrawAt` compose a *hollow* face (a
+  once per `Art` (`Art.ReadText`); the sheet and halo of a card load when it is first drawn (2026-12-22: all 370 textures,
+  533 MB, used to load in one frame with the first card shown). `MapScene.Update` calls `CardArtAnimations.PreloadNext`,
+  which loads one missing texture of the deck per frame, so a fight opens with its hand ready. `CardWidget.Draw`/`DrawAt` compose a *hollow* face (a
   `FaceKey.Hollow` variant whose art window is left transparent) and draw, before it and inside
   the same tilt transform, the current frame, the additive halo and a few deterministic
   twinkles and motes; the opaque frame hides the window margin, so nothing is clipped. Cached

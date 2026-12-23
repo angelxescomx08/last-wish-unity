@@ -1133,8 +1133,8 @@ namespace LastWish.Presentation
             HeroBlows(blows, oldBlock > 0);
             if (frost > 0) { cues.Add(CombatCue.Hit, 0.05f, SoundPlayer.BlowWeight(frost, state.Hero.MaxHp)); combatFx.Hurt(0.05f, 0); }
             if (other > 0 && blows.Count == 0) { cues.Add(CombatCue.Hit, otherAt, SoundPlayer.BlowWeight(other, state.Hero.MaxHp)); combatFx.Hurt(otherAt, 0); }
-            if (poisonLost > 0) { cues.Add(CombatCue.Hit, poisonAt, 0); combatFx.Hurt(poisonAt, 0); combatFx.Rise(HeroArea, poisonAt, CombatFx.Toxic, true); }
-            if (selfLost > 0) { cues.Add(CombatCue.Hit, selfAt, 0); combatFx.Rise(HeroArea, selfAt, CombatFx.Blood, true); }
+            if (poisonLost > 0) { cues.Add(CombatCue.Poison, poisonAt); combatFx.Hurt(poisonAt, 0); combatFx.Rise(HeroArea, poisonAt, CombatFx.Toxic, true); }
+            if (selfLost > 0) { cues.Add(CombatCue.SelfWound, selfAt); combatFx.Rise(HeroArea, selfAt, CombatFx.Blood, true); }
         }
 
         private static readonly Rgba SelfCostInk = new Rgba(255, 150, 120);

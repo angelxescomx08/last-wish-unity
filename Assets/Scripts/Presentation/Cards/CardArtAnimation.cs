@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using LastWish.Domain;
 
 namespace LastWish.Presentation
 {
@@ -27,8 +28,12 @@ namespace LastWish.Presentation
         /// <summary>Seconds added to the clock, from the id: copies animate in step and a card rebuilt every frame never jumps.</summary>
         public float Phase { get; }
         public float Duration => Frames / Fps;
-        public Tex Sheet { get; }
-        public Tex HaloSheet { get; }
+        /// <summary>The colour sheet and its halo, loaded the first time they are drawn: all of them together are 370 textures
+        /// (533 MB uncompressed), which used to load in one frame with the first card shown.</summary>
+        public Tex Sheet => sheet ?? (sheet = load(CardArtAnimations.Folder + Id));
+        public Tex HaloSheet => haloSheet ?? (haloSheet = load(CardArtAnimations.Folder + Id + "_halo"));
+        private readonly Func<string, Tex> load;
+        private Tex sheet, haloSheet;
         private readonly int columns, pad, cellW, cellH, frameW, frameH, haloCellW, haloCellH, haloW, haloH;
         private readonly uint seed;
 
@@ -46,8 +51,14 @@ namespace LastWish.Presentation
             (haloCellW, haloCellH) = Pair(meta.Get("halo_cell")); (haloW, haloH) = Pair(meta.Get("halo_frame"));
             seed = StableHash(id);
             Phase = seed % 1000003u / 1000003f * Duration;   // ~10^6 steps: every card of the game gets its own phase
-            Sheet = load(CardArtAnimations.Folder + id);
-            HaloSheet = load(CardArtAnimations.Folder + id + "_halo");
+            this.load = load;
+        }
+
+        /// <summary>Loads one of its textures still missing; false when both are ready.</summary>
+        internal bool LoadNext()
+        {
+            if (sheet == null) return Sheet != null;
+            return haloSheet == null && HaloSheet != null;
         }
 
         private static (int, int) Pair(object o) { var a = Json.Ints(o); return a != null && a.Length == 2 ? (Math.Max(1, a[0]), Math.Max(1, a[1])) : (1, 1); }
@@ -162,7 +173,8 @@ namespace LastWish.Presentation
         }
     }
 
-    /// <summary>The animated illustrations listed in Cards/Anim/anim.json, loaded once per <see cref="Art"/>.</summary>
+    /// <summary>The animated illustrations listed in Cards/Anim/anim.json: the metadata is read once per <see cref="Art"/>, the
+    /// textures of each card when it is first drawn (or before, by <see cref="PreloadNext"/>).</summary>
     public static class CardArtAnimations
     {
         public const string Folder = "Cards/Anim/";
@@ -178,6 +190,20 @@ namespace LastWish.Presentation
         }
 
         public static IReadOnlyCollection<string> Ids(Art art) { Load(art); return byId.Keys; }
+
+        /// <summary>Loads at most one missing texture of these cards (a fused card shows its parts), so a deck gets ready a
+        /// little per frame while the map is on screen; false when nothing is missing.</summary>
+        public static bool PreloadNext(Art art, IReadOnlyList<CardDefinition> cards)
+        {
+            if (cards == null) return false;
+            for (var i = 0; i < cards.Count; i++)
+            {
+                var parts = cards[i].Parts;
+                if (parts == null) { if (For(art, cards[i].Id)?.LoadNext() == true) return true; }
+                else for (var k = 0; k < parts.Count; k++) if (For(art, parts[k].Id)?.LoadNext() == true) return true;
+            }
+            return false;
+        }
 
         private static void Load(Art art)
         {

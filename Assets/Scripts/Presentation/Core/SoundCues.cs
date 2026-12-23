@@ -2,8 +2,9 @@ using System.Collections.Generic;
 namespace LastWish.Presentation
 {
     /// <summary>The combat feedback sounds a scene can wait for. <see cref="HeroAttack"/> is a blow of one of the hero's cards
-    /// (her own weapon or spell); <see cref="Draw"/> is a card reaching the hand (its weight is its step in the draw).</summary>
-    public enum CombatCue { Attack, Hit, GuardHit, GuardBreak, EnemyGuard, Death, Buff, Debuff, Reaction, Block, HeroAttack, Draw }
+    /// (her own weapon or spell); <see cref="Draw"/> is a card reaching the hand (its weight is its step in the draw);
+    /// <see cref="Poison"/> and <see cref="SelfWound"/> are HP she loses to poison and to her own cards (not blows).</summary>
+    public enum CombatCue { Attack, Hit, GuardHit, GuardBreak, EnemyGuard, Death, Buff, Debuff, Reaction, Block, HeroAttack, Draw, Poison, SelfWound }
     /// <summary>
     /// Sounds that wait for the frame they belong to: a blow on the attacker's strike frame, a kill on the blow that kills, a
     /// reaction on its clash. The scene's own clock drives them, so they pause with the scene and go with it. Cues due on the
@@ -62,6 +63,8 @@ namespace LastWish.Presentation
                 case CombatCue.Reaction: sound.PlayReaction(); break;
                 case CombatCue.Block: sound.PlayBlock(); break;
                 case CombatCue.Draw: sound.PlayCardDraw(weight); break;
+                case CombatCue.Poison: sound.PlayPoison(); break;
+                case CombatCue.SelfWound: sound.PlaySelfWound(); break;
             }
         }
     }
