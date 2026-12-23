@@ -39,8 +39,10 @@ namespace LastWish.Domain
         public string Kind { get; }
         public int Count { get; }
         public bool Remove => Kind == "remove";
+        /// <summary>A choice of relics, not of cards: "paw" (Pata de Mono) or "mask" (Máscara Partida).</summary>
+        public bool Relic => Kind == "paw" || Kind == "mask";
         public DeckChoice(string kind, int count)
-        { if (kind != "remove" && kind != "innate") throw new ArgumentException(nameof(kind)); if (count < 0 || count > 10000) throw new ArgumentOutOfRangeException(); Kind = kind; Count = count; }
+        { if (kind != "remove" && kind != "innate" && kind != "paw" && kind != "mask") throw new ArgumentException(nameof(kind)); if (count < 0 || count > 10000) throw new ArgumentOutOfRangeException(); Kind = kind; Count = count; }
     }
 
     /// <summary>
@@ -249,6 +251,7 @@ namespace LastWish.Domain
             var hero = Hero.WithBonuses(t.ExtraDamage, t.ExtraMana, MaxHp - Hero.MaxHp, Luck - Hero.Luck, t.ExtraDexterity);
             var seed = combatSeed ?? unchecked((int)(uint)(EnemySeed(CurrentRoomId ?? "combat") & uint.MaxValue));
             var state = new CombatState(hero, deck, seed, Math.Min(Hp, hero.MaxHp), enemies, Math.Max(0, t.ExtraDraw), ownedRelics) { Invincible = t.Invincible };
+            ReleaseCaptive(state);  // Jaula Vacía
             state.UsePurse(this);   // Soborno and Monedero de Cuero pay into the run at once
             return state;
         }
@@ -327,18 +330,21 @@ namespace LastWish.Domain
             return cards.Select(c => new OfferedCard(c.WithChroma(RollChroma(rng, "card", luck)), lucky)).ToList();
         }
 
-        /// <summary>The Unity cards and relics (<see cref="SynergyContent"/>) are offered only on the expanded roster (the menu run);
+        /// <summary>The Unity cards and relics (<see cref="SynergyContent"/>, <see cref="UniqueContent"/>) are offered only on the expanded roster (the menu run);
         /// the original roster keeps the Python pools.</summary>
-        public bool Offers(string id) => Roster == EnemyRoster.Expanded || !SynergyContent.IsCard(id) && !SynergyContent.IsRelic(id) && !FusionContent.IsRelic(id);
+        public bool Offers(string id) => Roster == EnemyRoster.Expanded ? !UniqueContent.IsMaskVariant(id) : !SynergyContent.IsCard(id) && !SynergyContent.IsRelic(id) && !FusionContent.IsRelic(id)
+            && !UniqueContent.IsCard(id) && !UniqueContent.IsRelic(id);
 
         private IEnumerable<CardDefinition> PoolForClasses(HashSet<string> allowed) => RunContent.Cards.Where(c => allowed.Contains(c.ClassId) && Offers(c.Id));
 
-        public List<OfferedCard> PickRewardCards(string roomId, int count = RewardCount, int luckBonus = 0)
+        /// <summary><paramref name="loot"/>: enemies killed with Desvalijar in the fight (one more card each, Rara or better).</summary>
+        public List<OfferedCard> PickRewardCards(string roomId, int count = RewardCount, int luckBonus = 0, int loot = 0)
         {
             var seed = RewardSeed(roomId);
             var rng = new PyRandom(seed);
             var chosen = PickCards(PoolForClasses(AllowedCardClasses()), RewardCardCount(count), rng, Luck + Math.Max(0, luckBonus));
             var cards = WithChromas(chosen, seed, Luck);
+            if (loot > 0) cards.AddRange(LootCards(roomId, loot, cards));
             cards.AddRange(LuckyCards(seed, new HashSet<string>(cards.Select(c => c.Card.Id))));
             return cards;
         }
@@ -492,6 +498,8 @@ namespace LastWish.Domain
                     break;
                 case "tailor_scissors": choices.Add(new DeckChoice("remove", 3 * times)); break;
                 case "marked_cards": choices.Add(new DeckChoice("innate", times)); break;
+                case UniqueContent.MonkeyPaw: choices.Add(new DeckChoice("paw", 1)); break;
+                case UniqueContent.SplitMask: choices.Add(new DeckChoice("mask", 1)); break;
             }
         }
 
@@ -516,7 +524,7 @@ namespace LastWish.Domain
         }
 
         // ------------------------------------------------------------ warlock / purge
-        public static bool CanUpgrade(CardDefinition card) => !card.Upgraded;
+        public static bool CanUpgrade(CardDefinition card) => !card.Upgraded && !card.Id.StartsWith("status_", StringComparison.Ordinal);   // a Herida left in the deck has nothing to improve
         public int UpgradePrice(CardDefinition card) => UpgradePriceFor(card.Rarity, card.Upgraded);
         /// <summary>What El Brujo charges for a card of <paramref name="rarity"/> (the Martillo del Herrero halves it).</summary>
         public int UpgradePriceFor(int rarity, bool upgraded = false)

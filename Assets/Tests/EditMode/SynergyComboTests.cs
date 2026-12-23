@@ -25,6 +25,7 @@ namespace LastWish.Tests
         {
             public int Gold { get; set; }
             public int GainGold(int amount) { Gold += amount; return 0; }
+            public bool Spend(int amount) { if (amount > Gold) return false; Gold -= amount; return true; }
         }
 
         // ------------------------------------------------------------ Sangría infinita

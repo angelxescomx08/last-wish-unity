@@ -19,7 +19,12 @@ namespace LastWish.Domain
         HideDaggers, LuckyCut, Decoy, Counter, Pickpocket, PoisonBlade, RollDice, Scavenge,
         DaggerMaster, TwinShadow, BoldFortune, NothingToLose, PerfectChain, Assassin, ThousandCuts, MageArea,
         // Unity cards (SynergyContent)
-        ReturnToHand, ElementSwing, PoisonDouble, Contagion, DrawBlades, Bribe, Gild
+        ReturnToHand, ElementSwing, PoisonDouble, Contagion, DrawBlades, Bribe, Gild,
+        // Unity cards with one-of-a-kind effects (UniqueContent; the rules are in CombatState.Unique)
+        Taunt, EyeForEye, ShatterArmor, Duel, BloodDebt, Forge, InstantFoe, PainLesson, PlantBanner, BareArmor,
+        Comet, RuneTrap, FlameCloak, ArcaneLink, Pocket, Overflow, FamiliarAct, SwapLife, TurnBack, LearnMove, Learned,
+        LeftHand, TrapCard, SwapBlock, Bluff, StealStrength, PlayDead, Loot, Thirteen, GhostStep, FalseIdentity,
+        HandCharm, ExactKill, DestinyDie, Truce, CurseDeck, Farewell, StolenTurn
     }
     public readonly struct CardCommand
     {
@@ -47,7 +52,12 @@ namespace LastWish.Domain
         private bool doubleComboUsed, executeWounded;
         private bool selfDamageCap, retainBlock, comboAlways, archmage;
         private static int Saturate(long value) => (int)Math.Min(int.MaxValue, Math.Max(0, value));
-        private void AddBlock(long amount) => Block = Saturate(Block + amount);
+        private void AddBlock(long amount)
+        {
+            if (amount <= 0) return;
+            if (bareArmor) { HitRandom(Saturate(amount)); return; }   // Sin Armadura: the block she would gain is a blow
+            Block = Saturate(Block + amount);
+        }
         private void GainEffectBlock(long amount) => AddBlock(HeroStatuses[StatusKind.Frail] > 0 ? amount * 3 / 4 : amount);
         private void GainMana(long amount) => Mana = (int)Math.Min(ManaCap, Mana + amount);
         private void GainStrength(int amount)
@@ -96,7 +106,8 @@ namespace LastWish.Domain
         public int CardCost(CardDefinition card)
         {
             if (cardsPlayed == 2 && HasRelic("silk_glove") || card.Kind == CardKind.Skill && !skillPlayedCombat && HasRelic("old_scroll")) return 0;
-            var cost = Math.Max(0, card.Cost - nextDiscount - (cardsPlayed == 0 ? firstDiscount + (singularDeck ? RelicPower("unique_piece") : 0) : 0));
+            if (UniqueContent.SpendsAllMana(card)) return Mana;   // X: all the mana there is
+            var cost = Math.Max(0, card.Cost + PositionCost(card) - nextDiscount - (cardsPlayed == 0 ? firstDiscount + (singularDeck ? RelicPower("unique_piece") : 0) : 0));
             return card.Chroma != ChromaKind.None && cost > 1 ? Math.Max(1, cost - RelicPower("prism")) : cost;
         }
         private void TriggerPowers()
@@ -208,7 +219,7 @@ namespace LastWish.Domain
                     case CommandKind.DrawBlades: DrawBlades(n); break;
                     case CommandKind.Bribe: GainGold(n); break;
                     case CommandKind.Gild: GildPriciest(); break;
-                    default: throw new InvalidOperationException("Unhandled card command");
+                    default: if (!ExecuteUnique(command, enemy, target)) throw new InvalidOperationException("Unhandled card command"); break;
                 }
             }
         }
@@ -224,8 +235,9 @@ namespace LastWish.Domain
         { for (var i = 0; i < count; i++) draw.Insert(random.Next(draw.Count + 1), new CardDefinition("t_daga_oculta", "Daga Oculta", 0, 0, 0, playOnDraw: true)); }
         private CardDefinition DiscardAt(int index)
         {
-            var card = hand[index]; hand.RemoveAt(index); discard.Add(card); discardsThisTurn++;
+            var card = hand[index]; hand.RemoveAt(index); (borrowed.Remove(card) ? exhausted : discard).Add(Behind(card)); jokers.Remove(card); discardsThisTurn++;
             if (discardDamage > 0) HitRandom(discardDamage);
+            SpringTrap(card);
             var glove=RelicPower("thief_glove");if (glove>0 && thiefGold<10L*glove) { thiefGold+=glove;GoldEarned=Saturate((long)GoldEarned+glove); }
             EffectVersion++; return card;
         }
@@ -244,7 +256,7 @@ namespace LastWish.Domain
             foreach (var layer in layers)
             {
                 if (layer.Element.HasValue && layer.Stacks > 0)
-                { if (layer.AllEnemies) for (var i = 0; i < enemies.Count; i++) ApplyElement(i, layer.Element.Value, layer.Stacks); else ApplyElement(target, layer.Element.Value, layer.Stacks); }
+                { var stacks = Charged(layer.Element.Value, layer.Stacks); if (layer.AllEnemies) for (var i = 0; i < enemies.Count; i++) ApplyElement(i, layer.Element.Value, stacks); else ApplyElement(target, layer.Element.Value, stacks); }
             }
             foreach (var layer in layers) ExecuteCommands(layer.Commands, target);
             var total = Saturate((long)draws + pendingDraws); pendingDraws = 0; DrawCards(total);

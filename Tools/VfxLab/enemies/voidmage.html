@@ -269,7 +269,7 @@
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
     EVENTS: { attack: { strikes: [STRIKE] }, drain: { strikes: [DRAIN] } }, META: { moves: { void_orb: 'attack', mana_drain: 'drain', arcane_barrier: 'cast', vengeance: 'cast' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: F.orb }; },
+    points: () => { const F = figure(idlePose(0, 0)), H = figure(withP(IDLE, POSES.attack[4])).hand; return { chest: F.chest, eyes: F.eyes[0], body: F.body, claw: [H[0] - 32, H[1] - 6] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: el orbe del vacío late sobre su palma; el bajo de la túnica se abre a un vacío estrellado que se mueve y le brillan los ojos violetas.'],
       attack: ['Orbe del Vacío', 'Recoge el orbe contra el pecho y lo alimenta hasta que se hincha; luego adelanta la palma y el orbe sale volando y golpea en el fotograma 6. En la palma se forma otro.'],
       drain: ['Drenar Maná', 'Tiende la palma abierta y arrastra hacia ella un chorro del maná del héroe (el drenaje entra en el fotograma 6); el orbe crece mientras bebe y retira la mano.'],

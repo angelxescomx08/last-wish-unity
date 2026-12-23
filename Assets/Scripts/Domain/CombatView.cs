@@ -37,6 +37,8 @@ namespace LastWish.Domain
         public readonly Dictionary<string, int> HeadsCut = new Dictionary<string, int>();
         /// <summary>Strength each enemy gained from Cólera during the card.</summary>
         public readonly Dictionary<string, int> RageGains = new Dictionary<string, int>();
+        /// <summary>What an enemy did in the middle of the play (Verdugo Impaciente: it acts at once if it survives).</summary>
+        public readonly List<EnemyAction> Instant = new List<EnemyAction>();
     }
 
     /// <summary>One enemy's action in the last enemy turn (combat.EnemyAction).</summary>
@@ -112,7 +114,8 @@ namespace LastWish.Domain
             resolvingCard = card; resolvingMask = ActiveConditions(card);
             try
             {
-                BigInteger damage = (BigInteger)Hero.AttackBonus + Strength + nextDamage + MainRelicDamage(-1) + GoldDamage(card);
+                BigInteger damage = (BigInteger)Hero.AttackBonus + Strength + nextDamage + MainRelicDamage(-1) + GoldDamage(card) + PositionDamage(card, hand.IndexOf(card));
+                damage = PainfulBonus(card, damage);
                 long block = (long)Hero.Dexterity + bonusDexterity + MainRelicBlock();
                 return (damage, block);
             }
@@ -125,7 +128,8 @@ namespace LastWish.Domain
             if (target.HasValue && target.Value >= 0 && target.Value < enemies.Count && enemies[target.Value].Alive) SelectedEnemy = target.Value;
             if (index < 0 || index >= hand.Count) return new PlayResult { Message = "Carta no válida" };
             if (!CanPlay(index))
-                return new PlayResult { Message = Finished ? "El combate terminó" : CardCost(hand[index]) > Mana ? "Maná insuficiente" : "Esta carta no se puede jugar" };
+                return new PlayResult { Message = Finished ? "El combate terminó" : PlayBlock(hand[index]) is var why && why != "" ? why : "Maná insuficiente" };
+            if (!TargetAccepts(hand[index])) return new PlayResult { Message = "No funciona con jefes" };
             PlayCard(index);
             return lastPlay;
         }
@@ -178,6 +182,7 @@ namespace LastWish.Domain
             copy.thirstFeeds = new List<(string, int)>(thirstFeeds); copy.dispelled = new HashSet<string>(dispelled);
             copy.gilded = new List<(CardDefinition, CardDefinition)>(gilded);
             copy.strikes = new List<FusionStrike>(strikes);
+            CloneUnique(copy, map);
             copy.purse = DetachedPurse();   // a preview's gold never reaches the run
             return copy;
         }

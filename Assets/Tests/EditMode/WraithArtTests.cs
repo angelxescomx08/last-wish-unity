@@ -6,9 +6,9 @@ using NUnit.Framework;
 
 namespace LastWish.Tests
 {
-    /// <summary>El Espectro drawn by code in Tools/VfxLab/enemies/wraith.html (one complete figure per frame, its sleeves and
-    /// claws written frame by frame, exported by export_enemy_art.py through Node) at 12 fps like the heroes: animations,
-    /// timing, strike events, every frame and halo cell inside its sheet, and the additive halo the animator adds, headless.</summary>
+    /// <summary>El Espectro, designed in Tools/VfxLab/enemies/wraith.html and redrawn with PixelLab
+    /// (Tools/PixelLab/pixellab_enemy.py) at 12 fps like the heroes: animations, timing, strike events, every frame and halo
+    /// cell inside its sheet, and the additive halo the animator adds, headless.</summary>
     public sealed class WraithArtTests
     {
         private static readonly (string name, int frames, bool loop)[] Clips_ =
@@ -42,12 +42,13 @@ namespace LastWish.Tests
             return (art, render);
         }
 
-        [Test] public void TheEspectroUsesTheSheetDrawnByCode()
+        [Test] public void TheEspectroUsesItsPixelLabSheet()
         {
             var art = Load().art;
             var sheet = art.SheetForEnemy("Espectro");
             Assert.That(sheet.Id, Is.EqualTo("wraith"));
-            Assert.That(sheet.Meta["generator"] as string, Is.EqualTo("Tools/VfxLab/enemies/wraith.html"));
+            Assert.That(sheet.Meta["generator"] as string, Is.EqualTo("Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/wraith.json)"));
+            Assert.That((sheet.Texture.Key, sheet.HaloTexture?.Key), Is.EqualTo(("Enemies/wraith_new_sheet", "Enemies/wraith_new_halo")), "the redrawn sheet, not the original");
             Assert.That((sheet.CellW, sheet.CellH, sheet.Scale), Is.EqualTo((128, 96, 2)), "128x96 native cells (room for the lunge and the wail), drawn x2");
             Assert.That(sheet.Anchor, Is.EqualTo((84 * 2, 93 * 2)), "the anchor is the shadow line under the figure");
             Assert.That(sheet.Top, Is.InRange(2, 40), "name and intent go above the hood");
@@ -83,7 +84,7 @@ namespace LastWish.Tests
         [Test] public void EveryFrameAndHaloCellIsInsideItsSheet()
         {
             var sheet = Load().art.EnemySheetById("wraith");
-            foreach (var key in new[] { "Enemies/wraith_sheet", "Enemies/wraith_halo" })
+            foreach (var key in new[] { "Enemies/wraith_new_sheet", "Enemies/wraith_new_halo" })
                 Assert.That(File.Exists(Path.Combine(Clips.Root, key + ".png")), Is.True, key);
             Assert.That(sheet.HasHalo, Is.True);
             Assert.That(sheet.HaloGain, Is.InRange(0.1f, 1f));
@@ -107,12 +108,12 @@ namespace LastWish.Tests
             var canvas = new Canvas(render);
             var anim = new EnemyAnimator(art.EnemySheetById("wraith"), 5);
             anim.Draw(canvas, art, (400f, 300f));
-            var halo = render.Quads.Where(q => q.tex == "Enemies/wraith_halo").ToList();
+            var halo = render.Quads.Where(q => q.tex == "Enemies/wraith_new_halo").ToList();
             Assert.That(halo.Count, Is.EqualTo(1));
             Assert.That(halo[0].blend, Is.EqualTo(Blend.Add));
             Assert.That(halo[0].color.R, Is.EqualTo(MathX.Round(255 * anim.Sheet.HaloGain)));
-            var sprite = render.Quads.FindIndex(q => q.tex == "Enemies/wraith_sheet");
-            Assert.That(sprite, Is.GreaterThanOrEqualTo(0).And.LessThan(render.Quads.FindIndex(q => q.tex == "Enemies/wraith_halo")), "light goes over the sprite");
+            var sprite = render.Quads.FindIndex(q => q.tex == "Enemies/wraith_new_sheet");
+            Assert.That(sprite, Is.GreaterThanOrEqualTo(0).And.LessThan(render.Quads.FindIndex(q => q.tex == "Enemies/wraith_new_halo")), "light goes over the sprite");
             render.Quads.Clear();
             canvas.PushAlpha(0.5f); anim.DrawHalo(canvas, 0, 0); canvas.PopAlpha();
             Assert.That(render.Quads.Single().color.R, Is.EqualTo(MathX.Round(255 * anim.Sheet.HaloGain * 0.5f)), "fades with the canvas");

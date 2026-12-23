@@ -24,6 +24,8 @@ namespace LastWish.Domain
         public SavedEffect[] effects;
         /// <summary>A fused card: its plain cards (it is rebuilt from them; chroma and innate are the fused card's own).</summary>
         public SavedCard[] parts;
+        /// <summary>Fights won with a Semilla Dormida (0 in older checkpoints).</summary>
+        public int growth;
     }
     /// <summary><c>group</c>: relics fused together share a number above 0.</summary>
     [Serializable] public sealed class SavedRelic { public string id; public int chroma, uses, group; public bool active = true; }
@@ -38,6 +40,9 @@ namespace LastWish.Domain
         /// <summary><see cref="EnemyRoster"/> of the run (0 = Original in older checkpoints).</summary>
         public int roster;
         public int cardFusionFloor, relicFusionFloor, fusionsMade;
+        /// <summary>Mapa Rasgado, Jaula Vacía (0 and null in older checkpoints).</summary>
+        public int skipFloor, cageFloor;
+        public string cagedAi;
         public SavedRelic[] ownedRelics;
         public SavedChoice[] pendingChoices;
         public string currentRoom;
@@ -56,6 +61,7 @@ namespace LastWish.Domain
                 bonusHp = BonusMaxHp, bonusLuck = BonusLuck, freeGachaFloor = FreeGachaFloor, interestEarned = InterestEarned, lastInterest = LastInterest,
                 ownedRelics = ownedRelics.Select((r, i) => new SavedRelic { id = r.Definition.Id, chroma = (int)r.Chroma, uses = r.TimesTriggered, active = r.Active, group = groups[i] }).ToArray(),
                 cardFusionFloor = CardFusionFloor, relicFusionFloor = RelicFusionFloor, fusionsMade = FusionsMade,
+                skipFloor = SkipFloor, cageFloor = CageFloor, cagedAi = CagedAi,
                 pendingChoices = choices.Select(c => new SavedChoice { kind = c.Kind, count = c.Count }).ToArray(),
                 currentRoom = CurrentRoomId, visited = Map.Nodes.Where(n => n.Visited).Select(n => n.Id).ToArray(),
                 available = Map.Nodes.Where(n => n.Available).Select(n => n.Id).ToArray(),
@@ -64,7 +70,7 @@ namespace LastWish.Domain
         }
         public static SavedCard SaveCard(CardDefinition c) => c.IsFusion ? new SavedCard { id = c.Id, name = c.Name, damage = "0", rarity = c.Rarity,
             classId = c.ClassId, theme = c.Theme, kind = (int)c.Kind, chroma = (int)c.Chroma, innate = c.Innate, parts = c.Parts.Select(SaveCard).ToArray() } : new SavedCard { id = c.Id, name = c.Name, cost = c.Cost, damage = c.Damage.Value.ToString(),
-            block = c.Block, draw = c.Draw, mana = c.ManaGain, upgraded = c.Upgraded, rarity = c.Rarity, classId = c.ClassId, theme = c.Theme, comboBlock = c.ComboBlock, endureStrength = c.EndureStrength, fireStacks = c.FireStacks, kind = (int)c.Kind, chroma = (int)c.Chroma, playOnDraw = c.PlayOnDraw, innate = c.Innate,
+            block = c.Block, draw = c.Draw, mana = c.ManaGain, upgraded = c.Upgraded, rarity = c.Rarity, classId = c.ClassId, theme = c.Theme, comboBlock = c.ComboBlock, endureStrength = c.EndureStrength, fireStacks = c.FireStacks, kind = (int)c.Kind, chroma = (int)c.Chroma, playOnDraw = c.PlayOnDraw, innate = c.Innate, growth = c.Growth,
             effects = c.Effects == null ? null : c.Effects.Select(e => new SavedEffect { condition = (int)e.Condition, damage = e.Damage.ToString(), block = e.Block,
                 draw = e.Draw, mana = e.Mana, element = e.Element.HasValue ? (int)e.Element.Value : -1, stacks = e.Stacks, allEnemies = e.AllEnemies, text = e.Text, commands = SaveCommands(e.Commands), turnCommands = SaveCommands(e.TurnCommands) }).ToArray() };
         private static SavedCommand[] SaveCommands(System.Collections.Generic.IEnumerable<CardCommand> commands) =>
@@ -104,6 +110,8 @@ namespace LastWish.Domain
             if (!string.IsNullOrEmpty(save.currentRoom) && run.Map.Find(save.currentRoom) == null) throw new ArgumentException("Unknown current room");
             run.CurrentRoomId = string.IsNullOrEmpty(save.currentRoom) ? null : save.currentRoom;
             run.RestoreFusions(save);
+            run.SkipFloor = Math.Max(0, save.skipFloor); run.CageFloor = Math.Max(0, save.cageFloor);
+            run.CagedAi = EnemyCatalog.AllDefinitions.Any(d => d.Ai == save.cagedAi) ? save.cagedAi : "";
             run.Map.Restore(save.visited, save.available);
             return run;
         }
@@ -128,7 +136,7 @@ namespace LastWish.Domain
                     || e.element < -1 || e.element > 3 || !Enum.IsDefined(typeof(EffectCondition), e.condition)) throw new ArgumentException("Invalid saved effect");
                 return new EffectLayer((EffectCondition)e.condition, value, e.block, e.draw, e.mana, e.element < 0 ? (ElementKind?)null : (ElementKind)e.element, e.stacks, e.allEnemies, LoadCommands(e.commands), LoadCommands(e.turnCommands), e.text);
             }).ToArray();
-            return new CardDefinition(card.id, card.name, card.cost, damage, card.block, card.draw, card.mana, card.upgraded, Math.Max(1, Math.Min(5, card.rarity)), card.classId ?? "neutral", card.theme ?? "acero", card.comboBlock, card.endureStrength, card.fireStacks, effects, (CardKind)card.kind, (ChromaKind)card.chroma, card.playOnDraw, card.innate);
+            return new CardDefinition(card.id, card.name, card.cost, damage, card.block, card.draw, card.mana, card.upgraded, Math.Max(1, Math.Min(5, card.rarity)), card.classId ?? "neutral", card.theme ?? "acero", card.comboBlock, card.endureStrength, card.fireStacks, effects, (CardKind)card.kind, (ChromaKind)card.chroma, card.playOnDraw, card.innate).WithGrowth(card.growth);
         }
     }
 }

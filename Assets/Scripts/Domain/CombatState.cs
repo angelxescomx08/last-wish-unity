@@ -86,7 +86,10 @@ namespace LastWish.Domain
             turnStartAlive = enemies.Count;
             Hp = initialHp == -1 ? hero.MaxHp : initialHp; Mana = ManaMaximum;
             Hand = hand.AsReadOnly(); Enemies = enemies.AsReadOnly(); Reactions = reactions.AsReadOnly();
+            if (HasRelic("burnt_abacus")) Mana = manaMaximum = Saturate((long)RelicPower("burnt_abacus", UniqueContent.AbacusMana) + RelicPower("combat_amulet"));
+            SwapForeignCards();
             Shuffle(); CombatStartRelics(); DrawCards(handSize + RelicPower("silent_boots", 2)); OpeningHandRelics(); AfterHandDrawn();
+            hpAtTurn.Add(Hp);
         }
         public bool SelectEnemy(int index)
         {
@@ -99,22 +102,26 @@ namespace LastWish.Domain
             for (var i = 0; i < enemies.Count; i++) if (enemies[i].Alive) { SelectedEnemy = i; return; }
         }
         public bool CanPlay(int index) => !Finished && index >= 0 && index < hand.Count && CardCost(hand[index]) <= Mana
-            && hand[index].Id != "status_moho" && hand[index].Id != "status_herida";
+            && (Mana > 0 || !UniqueContent.SpendsAllMana(hand[index])) && PlayBlock(hand[index]) == "";
         public bool PlayCard(int index)
         {
-            if (!CanPlay(index)) return false;
+            if (!CanPlay(index) || !TargetAccepts(hand[index])) return false;
+            uniqueEvents.Clear(); handChanges.Clear(); freePlays = 0;
             var snapshot = ExpansionSnapshot();
             var card = hand[index]; var target = SelectedEnemy; var endure = Block > 0;
             var mask = ActiveConditions(card); resolvingCard = card; resolvingMask = mask; var paidCost = CardCost(card); reactions.Clear(); gilded.Clear(); strikes.Clear();
-            Mana -= CardCost(card); nextDiscount = 0; hand.RemoveAt(index);
-            (card.Kind == CardKind.Power ? powers : card.Id == "status_espora" || CardFusion.Exhausts(card) ? exhausted : discard).Add(card);
+            spentMana = UniqueContent.SpendsAllMana(card) ? Mana : 0; var placeDamage = PositionDamage(card, index);
+            Mana -= paidCost; nextDiscount = 0; hand.RemoveAt(index);
+            if (card.Kind == CardKind.Power) powers.Add(card);
+            else (card.Id == "status_espora" || CardFusion.Exhausts(card) || borrowed.Contains(card) ? exhausted : discard).Add(Behind(card));
+            borrowed.Remove(card); jokers.Remove(card);
             if (card.Chroma != ChromaKind.None) crucibleCharges = Saturate((long)crucibleCharges + RelicPower("crucible"));   // Crisol: the next card drawn turns golden
             var extraCombo = card.Effects != null && (mask & 1u << (int)EffectCondition.Combo) != 0 && card.Effects.Any(e => e.Condition == EffectCondition.Combo) && !doubleComboUsed ? ComboMultiplier - 1 : 0;
             if (extraCombo > 0) doubleComboUsed = true;
             var casts = card.CastCount + (echoFifth > 0 && (cardsPlayed + 1) % 5 == 0 ? echoFifth : 0) + CrownCasts();
             var printedDamage = card.Damage.Value;
             if (card.Effects != null) { printedDamage = 0; foreach (var layer in card.Effects) if (Active(layer, mask)) printedDamage += layer.Damage; }
-            var damageBonus = printedDamage > 0 ? Saturate((long)nextDamage + GoldDamage(card)) : 0; if (printedDamage > 0) nextDamage = 0;
+            var damageBonus = printedDamage > 0 ? Saturate((long)nextDamage + GoldDamage(card) + placeDamage) : 0; if (printedDamage > 0) nextDamage = 0;
             var result = lastPlay = new PlayResult { Success = true, Casts = casts, ComboTimes = 1 + extraCombo };
             result.Combo = KeywordResolved(EffectCondition.Combo); result.Singular = KeywordResolved(EffectCondition.Singular); result.Void = KeywordResolved(EffectCondition.Void);
             result.Spoil = KeywordResolved(EffectCondition.Spoil); result.Reaction = KeywordResolved(EffectCondition.Reaction); result.Fury = KeywordResolved(EffectCondition.Fury); result.Endure = KeywordResolved(EffectCondition.Endure);
@@ -131,14 +138,7 @@ namespace LastWish.Domain
                     if (card.TurnPart != null && budget > 0) { budget--; ResolveTurnPart(card); } }   // a fused power's attack or skill part: on a random enemy
                 else
                 {
-                    budget--;
-                    if (card.Id == "t_daga_oculta") DaggerHit();
-                    DamageFromCard(target, card.Damage.Value, damageBonus);
-                    GainCardBlock((long)card.Block + (cardsPlayed > 0 ? card.ComboBlock : 0));
-                    if (endure) GainStrength(card.EndureStrength);
-                    GainMana(card.ManaGain);
-                    if (card.FireStacks > 0) ApplyElement(target, ElementKind.Fire, card.FireStacks);
-                    DrawCards(card.Draw);
+                    budget--; ResolvePlain(card, target, damageBonus, endure);
                 }
                 if (card.IsAttack && (poisonAttacks > 0 || attacksPlayed == 0 && HasRelic("poison_vial")))
                 {
@@ -153,51 +153,68 @@ namespace LastWish.Domain
             }
             var tailHp = enemies.Select(e => e.Hp).ToArray(); var tailDrawn = drawnToHand;
             AfterPlayRelics(target, paidCost);
-            cardsPlayed++; EffectVersion++; AfterCompletedPlay();
+            cardsPlayed++; EffectVersion++; AfterPlayUnique(card); AfterCompletedPlay();
             AfterCardExpansion(result, snapshot);
             EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(); EnsureTarget();
-            MergeTail(result, tailHp, tailDrawn);
+            RefreshJokers(); MergeTail(result, tailHp, tailDrawn);
             return true;
+        }
+        /// <summary>A card that keeps its numbers in the plain fields (starter cards, tokens).</summary>
+        private void ResolvePlain(CardDefinition card, int target, int damageBonus, bool endure)
+        {
+            if (card.Id == "t_daga_oculta") DaggerHit();
+            DamageFromCard(target, card.Damage.Value, damageBonus);
+            GainCardBlock((long)card.Block + (cardsPlayed > 0 ? card.ComboBlock : 0));
+            if (endure) GainStrength(card.EndureStrength);
+            GainMana(card.ManaGain);
+            if (card.FireStacks > 0) ApplyElement(target, ElementKind.Fire, CardStacks(card, ElementKind.Fire, card.FireStacks));
+            DrawCards(card.Draw);
         }
         public bool EndTurn()
         {
             if (Finished) return false;
-            enemyLog.Clear(); strikes.Clear();
+            enemyLog.Clear(); strikes.Clear(); uniqueEvents.Clear(); handChanges.Clear(); freePlays = 0; stolenTurn = false;
             SettlePickpocket();
-            AddBlock(endTurnBlock); EndTurnRelics();
+            AddBlock(endTurnBlock); EndTurnRelics(); EndTurnUnique();
             nextDiscount = 0; nextDamage = 0; pickpocketGold = 0;
             FrostbiteLost = HeroStatuses[StatusKind.Frostbite] > 0 && hand.Count > 0 ? FrostbiteHero(hand.Count) : 0;   // Congelación: cards still in hand
-            foreach (var card in hand)
+            for (var i = 0; i < hand.Count;)
             {
-                if (card.Id == "status_espora" && !HasRelic("antidote")) HeroStatuses.Add(StatusKind.Poison, 3);
-                (card.Id == "status_moho" || fading.Contains(card) ? exhausted : discard).Add(card);
+                if (hand[i].Id == "status_espora" && !HasRelic("antidote")) HeroStatuses.Add(StatusKind.Poison, 3);
+                if (LeavesHand(hand[i])) hand.RemoveAt(i); else i++;
             }
-            hand.Clear();
             HeroStatuses.Tick(StatusKind.Weak); HeroStatuses.Tick(StatusKind.Vulnerable); HeroStatuses.Tick(StatusKind.Frail);
             HeroStatuses.Tick(StatusKind.Bleed); HeroStatuses.Tick(StatusKind.Necrosis); HeroStatuses.Tick(StatusKind.Exhaustion); HeroStatuses.Tick(StatusKind.Frostbite);
-            foreach (var enemy in enemies) { enemy.KeepBlock(enemy.Statuses[StatusKind.Shell]); if (ClearMarked(enemy)) enemy.Statuses.Remove(StatusKind.Marked); enemy.Statuses.Remove(StatusKind.Ward); }
-            hitLastEnemyTurn = false; deathEvents.Clear(); thirstFeeds.Clear();
-            if (legacy) ExecuteLegacy(); else for (var i = 0; i < enemies.Count; i++) ExecuteEnemy(enemies[i]);
-            AppendQueuedSummons();
-            if (!legacy)
-                foreach (var enemy in enemies) if (enemy.Alive) PlanEnemy(enemy);
+            if (!StealTurn())
+                for (var acts = 1 + TakeOwedTurns(); acts > 0 && !Defeat; acts--)   // once, and once more per stolen turn
+                {
+                    foreach (var enemy in enemies) { enemy.KeepBlock(enemy.Statuses[StatusKind.Shell]); if (ClearMarked(enemy)) enemy.Statuses.Remove(StatusKind.Marked); enemy.Statuses.Remove(StatusKind.Ward); }
+                    hitLastEnemyTurn = false; deathEvents.Clear(); thirstFeeds.Clear();
+                    if (legacy) ExecuteLegacy(); else for (var i = 0; i < enemies.Count; i++) ExecuteEnemy(enemies[i]);
+                    AppendQueuedSummons();
+                    if (!legacy)
+                        foreach (var enemy in enemies) if (enemy.Alive) PlanEnemy(enemy);
+                }
+            EndPromises();
             EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(false); CheckRelicDeaths(); SpreadPoison();
-            if (!retainBlock && !(Turn == 1 && HasRelic("anchor"))) Block = HasRelic("worn_roundel") ? Block / 2 : 0; retainBlock = false; catalyst = 0;
+            if (!stolenTurn && !retainBlock && !(Turn == 1 && HasRelic("anchor"))) Block = HasRelic("worn_roundel") ? Block / 2 : 0; retainBlock = false; catalyst = 0;
             cardsPlayed = 0; discardsThisTurn = 0; decoys = 0; counterDamage = 0; doubleComboUsed = false; turnStartAlive = enemies.Count(e => e.Alive); HpLostThisTurn = 0; thirstFed = false; EffectVersion++; ResetRelicTurn();
             {
                 Turn++; manaMaximum = Saturate((long)manaMaximum + RelicPower("eternal_fount"));
-                ManaExhausted = HeroStatuses[StatusKind.Exhaustion] > 0 ? Math.Min(1, ManaMaximum) : 0; Mana = ManaMaximum - ManaExhausted;   // Agotamiento
+                ManaExhausted = HeroStatuses[StatusKind.Exhaustion] > 0 ? Math.Min(1, ManaMaximum) : 0;   // Agotamiento
+                Mana = HasRelic("burnt_abacus") ? Math.Max(0, Mana + RelicPower("eternal_fount") - ManaExhausted) : ManaMaximum - ManaExhausted;
                 reactions.Clear(); var relicDraw = StartTurnRelics();
-                var poison = Invincible ? 0 : Math.Min(Hp, HeroStatuses[StatusKind.Poison]); Hp -= poison; OnHpLost(poison, true); Revive(); HeroStatuses.Tick(StatusKind.Poison);
+                var poison = Invincible ? 0 : Math.Min(Hp, HeroStatuses[StatusKind.Poison]); hitBlock = Block; fatalExcess = Math.Max(0, HeroStatuses[StatusKind.Poison] - Hp); Hp -= poison; OnHpLost(poison, true); if (poison > 0) Revive(); HeroStatuses.Tick(StatusKind.Poison);
                 TurnStartPoison = poison; TurnStartSelfLoss = 0;
-                var drawCount = Math.Max(0, handSize - HeroStatuses[StatusKind.Entangled]); HeroStatuses.Remove(StatusKind.Entangled);
+                var drawCount = Math.Max(0, handSize - HeroStatuses[StatusKind.Entangled] - (HasRelic("upside_candle") ? UniqueContent.CandleDraw : 0)); HeroStatuses.Remove(StatusKind.Entangled);
                 turnStartTracking = true;
-                try { TriggerPowers(); var extra = pendingDraws; pendingDraws = 0; DrawCards(drawCount + extra + relicDraw); AfterHandDrawn(); FusedTurnParts(); }
+                try { StartTurnUnique(); TriggerPowers(); var extra = pendingDraws; pendingDraws = 0; DrawCards(drawCount + extra + relicDraw); AfterHandDrawn(); FusedTurnParts(); GhostRepeats(); }
                 finally { turnStartTracking = false; }
             }
             EnemyPatterns.ExpansionReact(enemies); HandleEnemyDeaths();   // deaths and broken Carga at the start of the hero's turn
             FeedThirst(); EnemyPatterns.ExpansionReact(enemies);          // Ansia de Sangre: poison at the start of the turn counts
             foreach (var enemy in enemies) enemy.HpAtTurnStart = enemy.Hp;   // Rebobinar heals back up to this
+            hpAtTurn.Add(Hp); RefreshJokers();
             EnsureTarget(); return true;
         }
         private void ExecuteLegacy()
@@ -230,6 +247,7 @@ namespace LastWish.Domain
         private void ActOut(EnemyState enemy, EnemyIntent intent, IntentExtras x, EnemyAction action, ref long lost)
         {
             if (x.Any) BeforeHitsExpansion(enemy, x, action);
+            if (intent.Kind == IntentKind.Attack && BurstRune(enemy)) return;   // Runa Trampa: it does not live to strike
             if (intent.Kind == IntentKind.Attack)
                 for (var hit = 0; hit < Math.Max(1, intent.Hits) && !Defeat && enemy.Alive; hit++)
                 {
@@ -238,11 +256,11 @@ namespace LastWish.Domain
                     if (x.Pierce) action.Pierced = Saturate((long)action.Pierced + Math.Min(blockBefore, l));   // Perforante: what the block would have stopped
                 }
             if (intent.Kind == IntentKind.Block) enemy.GainBlock(intent.Value);
-            if (intent.Id == "" && intent.Kind == IntentKind.Debuff) if (!BlocksDebuff(StatusKind.Weak)) { HeroStatuses.Add(StatusKind.Weak, 2); action.Debuffs.Add(new StatusAmount(StatusKind.Weak, 2)); }
+            if (intent.Id == "" && intent.Kind == IntentKind.Debuff) if (!BlocksDebuff(StatusKind.Weak, 2, enemy)) { HeroStatuses.Add(StatusKind.Weak, 2); action.Debuffs.Add(new StatusAmount(StatusKind.Weak, 2)); }
             if (intent.Lifesteal) action.Healed += enemy.Heal((int)Math.Min(int.MaxValue, lost));
             enemy.GainBlock(intent.Block);
             foreach (var buff in intent.Buffs) enemy.Statuses.Add(buff.Kind, buff.Amount);
-            foreach (var debuff in intent.Debuffs) if (!BlocksDebuff(debuff.Kind)) { HeroStatuses.Add(debuff.Kind, debuff.Amount); action.Debuffs.Add(debuff); }
+            foreach (var debuff in intent.Debuffs) if (!BlocksDebuff(debuff.Kind, debuff.Amount, enemy)) { HeroStatuses.Add(debuff.Kind, debuff.Amount); action.Debuffs.Add(debuff); }
             foreach (var spawn in intent.Cards) { SpawnStatusCards(spawn); action.Cards.Add(spawn); }
             foreach (var ally in enemies)
             {
@@ -261,20 +279,23 @@ namespace LastWish.Domain
         }
         private int EnemyHit(EnemyState enemy, int damage, bool pierce = false)
         {
+            if (HitsPrevented(enemy)) return 0;
             if (decoys > 0)
             {
                 var others = enemies.Where(e => e != enemy && e.Alive).ToArray();
                 if (others.Length > 0) { decoys--; others[random.Next(others.Length)].Damage(damage); return 0; }
             }
+            if (BannerTakes(enemy, damage)) return 0;
             damage = RelicIncomingDamage(damage, enemy);
             var fullyBlocked = damage > 0 && !pierce && Block >= damage;
             var lost = HitHero(damage, pierce); if (fullyBlocked && counterDamage > 0) enemy.Damage(counterDamage);
+            CloakBurns(enemy);
             return lost;
         }
         private int HitHero(int damage, bool pierce = false)
         {
-            var absorbed = pierce ? 0 : Math.Min(Block, damage); Block -= absorbed;   // Perforante ignores the block (and keeps it)
-            var lost = Invincible ? 0 : Math.Min(Hp, damage - absorbed); Hp -= lost; OnHpLost(lost, false); if (lost > 0) hitLastEnemyTurn = true; Revive(); return lost;
+            var lost = TakeHit(damage, pierce ? 0 : Math.Min(Block, damage));   // Perforante ignores the block (and keeps it)
+            OnHpLost(lost, false); if (lost > 0) { hitLastEnemyTurn = true; painHit = lost; } Revive(); return lost;
         }
         private void PlanEnemy(EnemyState enemy)
         {
@@ -284,7 +305,13 @@ namespace LastWish.Domain
                 : roll < .80 ? new EnemyIntent(IntentKind.Block, random.Next(4, 11))
                 : new EnemyIntent(roll < .92 ? IntentKind.Buff : IntentKind.Debuff);
         }
-        public bool ApplyElement(int index, ElementKind element, int stacks) => ApplyElement(index, element, stacks, true);
+        public bool ApplyElement(int index, ElementKind element, int stacks)
+        {
+            var linked = index >= 0 && index < enemies.Count && enemies[index].LinkedTo != null ? enemies.IndexOf(enemies[index].LinkedTo) : -1;
+            var reacted = ApplyElement(index, element, stacks, true);
+            if (linked >= 0 && stacks > 0) ApplyElement(linked, element, (stacks + 1) / 2, true);   // Cadena Arcana: half for the other
+            return reacted;
+        }
         private bool ApplyElement(int index, ElementKind element, int stacks, bool spread)
         {
             if (index < 0 || index >= enemies.Count || !enemies[index].Alive || stacks <= 0) return false;
@@ -313,7 +340,7 @@ namespace LastWish.Domain
                 reaction = ReactionKind.Wildfire; enemy.Statuses.Add(StatusKind.Fire, total);
                 if (spread) for (var i = 0; i < enemies.Count; i++) if (i != index) ApplyElement(i, ElementKind.Fire, Saturate((long)total + RelicPower("lava_stone")), false);
             }
-            else if (a == (int)StatusKind.Water && b == (int)StatusKind.Earth) { reaction = ReactionKind.Mud; Block = (int)Math.Min(int.MaxValue, Block + 3L * total); }
+            else if (a == (int)StatusKind.Water && b == (int)StatusKind.Earth) { reaction = ReactionKind.Mud; AddBlock(3L * total); }
             else if (a == (int)StatusKind.Water && b == (int)StatusKind.Air) { reaction = ReactionKind.Freeze; foreach (var other in enemies) if ((other == enemy || archmage && other.Alive) && other.Statuses[StatusKind.Frozen] == 0) other.Statuses.Add(StatusKind.Frozen, 1 + (other.Definition.Boss || other.Definition.Elite ? 0 : RelicPower("frost_crystal"))); }
             else { reaction = ReactionKind.Sandstorm; foreach (var other in enemies) if (other.Alive) other.Statuses.Add(StatusKind.Weak, 1 + RelicPower("witch_broom")); }
             HitRandom(RelicPower("storm_orb", 3));

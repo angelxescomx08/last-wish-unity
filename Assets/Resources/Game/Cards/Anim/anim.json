@@ -2592,6 +2592,566 @@
         208,
         138
       ]
+    },
+    "wr_provocar": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_ojo_por_ojo": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_armadura_hecha_anicos": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        150,
+        240,
+        255
+      ],
+      "mote": [
+        236,
+        240,
+        255
+      ]
+    },
+    "wr_duelo_a_muerte": {
+      "frames": 24,
+      "still": 9,
+      "spark": [
+        150,
+        240,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "wr_deuda_de_sangre": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        110,
+        176,
+        255
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_forjar_en_combate": {
+      "frames": 24,
+      "still": 5,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "wr_verdugo_impaciente": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        236,
+        240,
+        255
+      ]
+    },
+    "wr_leccion_de_dolor": {
+      "frames": 24,
+      "still": 15,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_estandarte_clavado": {
+      "frames": 24,
+      "still": 5,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "wr_sin_armadura": {
+      "frames": 24,
+      "still": 11,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "mg_cometa_lejano": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        150,
+        240,
+        255
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_runa_trampa": {
+      "frames": 24,
+      "still": 11,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "mg_envolverse_en_llamas": {
+      "frames": 24,
+      "still": 13,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_cadena_arcana": {
+      "frames": 24,
+      "still": 7,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        150,
+        240,
+        255
+      ]
+    },
+    "mg_bolsillo_dimensional": {
+      "frames": 24,
+      "still": 5,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        150,
+        240,
+        255
+      ]
+    },
+    "mg_desbordar": {
+      "frames": 24,
+      "still": 5,
+      "spark": [
+        110,
+        176,
+        255
+      ],
+      "mote": [
+        255,
+        176,
+        74
+      ]
+    },
+    "mg_familiar_de_ceniza": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        200,
+        196,
+        208
+      ]
+    },
+    "mg_intercambio_astral": {
+      "frames": 24,
+      "still": 7,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_volver_atras": {
+      "frames": 24,
+      "still": 10,
+      "spark": [
+        150,
+        240,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "mg_libro_de_monstruos": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "r_mano_izquierda": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        150,
+        240,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "r_carta_trampa": {
+      "frames": 24,
+      "still": 10,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        236,
+        240,
+        255
+      ]
+    },
+    "r_cambiazo": {
+      "frames": 24,
+      "still": 8,
+      "spark": [
+        150,
+        240,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "r_farol": {
+      "frames": 24,
+      "still": 10,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "r_manos_largas": {
+      "frames": 24,
+      "still": 7,
+      "spark": [
+        150,
+        240,
+        255
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "r_hacerse_la_muerta": {
+      "frames": 24,
+      "still": 9,
+      "spark": [
+        150,
+        240,
+        255
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "r_desvalijar": {
+      "frames": 24,
+      "still": 16,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        150,
+        240,
+        255
+      ]
+    },
+    "r_numero_trece": {
+      "frames": 24,
+      "still": 13,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        150,
+        240,
+        255
+      ]
+    },
+    "r_huella_fantasma": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        150,
+        240,
+        255
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "r_identidad_falsa": {
+      "frames": 24,
+      "still": 0,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "a_ultimo_cartucho": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "m_talisman_cosido": {
+      "frames": 24,
+      "still": 1,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "m_semilla_dormida": {
+      "frames": 24,
+      "still": 15,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        150,
+        236,
+        150
+      ]
+    },
+    "a_golpe_justo": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "m_dado_del_destino": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "e_tregua": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        236,
+        240,
+        255
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "m_comodin": {
+      "frames": 24,
+      "still": 8,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "m_herencia_maldita": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "m_carta_de_despedida": {
+      "frames": 24,
+      "still": 11,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "m_turno_robado": {
+      "frames": 24,
+      "still": 19,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
     }
   },
   "cell": [

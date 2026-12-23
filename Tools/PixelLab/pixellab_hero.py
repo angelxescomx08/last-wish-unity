@@ -273,6 +273,8 @@ def cmd_build(args):
         want = len(meta['animations'][name]['durations_ms'])
         if len(rows[name]) != want:
             problems.append(f'{name}: {len(rows[name])} frames, the original has {want}')
+    if len(cfg['sheet']['cast'].get('point', [])) != 2:
+        problems.append('cast: write "point": [x, y], the middle of the burst on the cast frame (96 px cell)')
     if np.where(base[..., 3] > 0)[0].max() != GROUND:
         problems.append(f'base pose: soles not on row {GROUND}')
     if problems:
@@ -292,8 +294,8 @@ def cmd_build(args):
     ys, xs = np.where(px[..., 3] > 0)
     sel = xs >= xs.max() - 2
     meta['events']['attack']['strike_point'] = [round(float(xs[sel].mean()), 3), round(float(ys[sel].mean()), 3)]
-    ys, xs = np.where(rows['cast'][meta['events']['cast']['cast_frame']][..., 3] > 0)
-    meta['events']['cast']['cast_point'] = [round(float(xs[ys == ys.min()].mean()), 3), float(ys.min())]
+    # the middle of the burst, read off the cast frame and written in the config: the topmost pixel can be a loose speck
+    meta['events']['cast']['cast_point'] = [float(v) for v in cfg['sheet']['cast']['point']]
     new = f'{hero}_new'
     meta['sheets'] = {'192': f'Heroes/{new}_192', '96': f'Heroes/{new}_96'}
     meta['halo']['sheet'] = f'Heroes/{new}_halo_96'

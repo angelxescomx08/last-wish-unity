@@ -46,14 +46,14 @@ namespace LastWish.Domain
             if (alive.Length == 0) return;
             var enemy = alive[random.Next(alive.Length)]; var target = enemies.IndexOf(enemy);
             var hp = enemy.Hp; var block = Block;
-            var savedCard = resolvingCard; var savedMask = resolvingMask;
-            resolvingCard = null; resolvingMask = 0;
+            var savedCard = resolvingCard; var savedMask = resolvingMask; var savedMana = spentMana;
+            resolvingCard = null; resolvingMask = 0; spentMana = 1;   // an X part counts 1 mana
             try
             {
                 var mask = ActiveConditions(part, target) & ~(1u << (int)EffectCondition.Void);
                 ResolveNumeric(part, target, mask, GoldDamage(part));
             }
-            finally { resolvingCard = savedCard; resolvingMask = savedMask; }
+            finally { resolvingCard = savedCard; resolvingMask = savedMask; spentMana = savedMana; }
             strikes.Add(new FusionStrike(power, enemy.Id, enemy.Definition.Name, Math.Max(0, hp - enemy.Hp), !enemy.Alive, Math.Max(0, Block - block)));
             EffectVersion++;
         }

@@ -55,7 +55,9 @@ namespace LastWish.Presentation
         private readonly List<string> nodeOrder = new List<string>();
         private string hoveredId;
         private (float x, float y) mouse = (0, 0);
-        private readonly IRect relicRect = new IRect(24, 16, 194, 36), deckRect = new IRect(1062, 16, 194, 36);
+        private readonly IRect relicRect = new IRect(24, 16, 194, 36), deckRect = new IRect(1062, 16, 194, 36), skipRect = new IRect(232, 16, 190, 36);
+        /// <summary>Mapa Rasgado: the next room clicked is skipped instead of entered.</summary>
+        public bool Skipping { get; private set; }
         private IOverlay overlay;
         // the plan of the floor on screen and its textures
         private RunMap planMap;
@@ -103,7 +105,7 @@ namespace LastWish.Presentation
             if (Plan != null) DrawFloor(canvas);
             DrawHeader(canvas);
             if (Plan != null) { DrawLegend(canvas); DrawStories(canvas); DrawHoverTip(canvas); }
-            Fonts.Get(11).DrawCentered(canvas, "Haz clic en una sala iluminada para avanzar", 640, 710, Colors.TextSecondary);
+            Fonts.Get(11).DrawCentered(canvas, Skipping ? "Elige la sala que quieres saltarte" : "Haz clic en una sala iluminada para avanzar", 640, 710, Colors.TextSecondary);
             overlay?.Draw(canvas);
         }
 
@@ -296,6 +298,7 @@ namespace LastWish.Presentation
             Txt.OutlinedAt(canvas, Fonts.Get(11), run.Hp + "/" + run.MaxHp, Anchor.Center, bar.CenterX, bar.CenterY, Colors.Cream);
             PixelUi.Button(canvas, Art, relicRect, "Reliquias (" + run.RelicSlots.Count + ")", icon: "bag", state: PixelUi.StateOf(relicRect, mouse, false), size: 15, t: Game.Time);
             PixelUi.Button(canvas, Art, deckRect, "Mazo (" + run.Deck.Count + ")", icon: "deck", state: PixelUi.StateOf(deckRect, mouse, false), size: 15, t: Game.Time);
+            if (run.CanSkipRooms) PixelUi.Button(canvas, Art, skipRect, Skipping ? "Cancelar" : "Saltar una sala", icon: "cards", state: PixelUi.StateOf(skipRect, mouse, Skipping), size: 15, t: Game.Time);
         }
 
         /// <summary>The kinds of room on this floor, in <see cref="LegendOrder"/>.</summary>
@@ -417,7 +420,7 @@ namespace LastWish.Presentation
                 var story = NextStory();
                 content.Lines.Add("[[" + StoryIcon + "]]Aquí sigue tu historia: " + story.StoryName + " (capítulo " + story.Chapter + " de " + story.Chapters + ").");
             }
-            content.Lines.Add(node.Visited ? "Ya pasaste por aquí." : node.Available ? "Haz clic para entrar." : "Aún no puedes llegar.");
+            content.Lines.Add(node.Visited ? "Ya pasaste por aquí." : node.Available ? Skipping && run.CanSkip(node) ? "Haz clic para saltártela: contará como visitada." : "Haz clic para entrar." : "Aún no puedes llegar.");
             Tooltip.Draw(canvas, Game, content, mouse);
         }
 
@@ -443,12 +446,18 @@ namespace LastWish.Presentation
             if (SelectedNode != null) return;
             if (relicRect.Contains(x, y)) { overlay = new RelicViewer(Game, run.RelicSlots); Sound.PlayConfirm(); return; }
             if (deckRect.Contains(x, y)) { overlay = new PileViewer(Game, "Tu mazo", run.Deck, CardBonus.ForRun(run)); Sound.PlayCard(); return; }
+            if (run.CanSkipRooms && skipRect.Contains(x, y)) { Skipping = !Skipping; if (Skipping) Sound.PlayConfirm(); else Sound.PlayCancel(); return; }
             EnsurePlan();
             var gm = run.Map; if (gm == null) return;
             foreach (var id in nodeOrder)
             {
                 if (!nodeRects[id].Contains(x, y)) continue;
                 var node = gm.Find(id);
+                if (Skipping)
+                {
+                    if (!run.CanSkip(node)) { Sound.PlayError(); return; }
+                    run.SkipRoom(id); Skipping = false; Sound.PlayTravel(); return;
+                }
                 if (node != null && Reachable(node)) { Sound.PlayTravel(); SelectedNode = node; }
                 return;
             }

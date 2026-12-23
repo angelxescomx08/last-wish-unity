@@ -208,7 +208,8 @@ namespace LastWish.Presentation
             var bonuses = played != null ? Bonuses(played) : (BigInteger.Zero, 0L);
             var cost = played != null ? state.CardCost(played) : 0;     // power telemetry: mana paid
             var names = new List<string>(); var before = new List<EnemyState>();
-            for (var i = 0; i < EnemyCount; i++) { names.Add(E(i).Definition.Name); before.Add(E(i)); }
+            var planned = new List<EnemyIntent>();
+            for (var i = 0; i < EnemyCount; i++) { names.Add(E(i).Definition.Name); before.Add(E(i)); planned.Add(E(i).Intent); }
 
             var result = state.Play(cardIdx, Domain(targetView));
             if (!result.Success) { ShowError(result.Message); return; }
@@ -216,12 +217,7 @@ namespace LastWish.Presentation
             hoveredCard = null;
             Sound.PlayCardPlay();
             if (played != null) { motion.Remove(played); deals.Remove(played); }
-            foreach (var (from, to) in state.CardsGilded)   // Baño de Oro: the golden card takes the place of the plain one, with a gold burst
-                if (motion.TryGetValue(from, out var gildPose))
-                {
-                    motion.Remove(from); deals.Remove(from); motion[to] = gildPose;
-                    bursts.Burst(gildPose.X, gildPose.Y - 40, 14, CardDeal.TrailGold, (40f, 160f), null, (0.25f, 0.55f), (1.5f, 2.5f), ParticleStyle.Spark, 3.0f, 0f, 30f);
-                }
+            MoveChangedCards();   // Baño de Oro, Comodín, Identidad Falsa, Forjar: the new card takes the place of the old one
             var blockGained = state.Block - oldBlock;
             Game.Track(p => p.CardPlayed(played, cost, result, blockGained));
             var action = isAttack ? "attack" : blockGained > 0 ? "guard" : "cast";
@@ -243,7 +239,8 @@ namespace LastWish.Presentation
                 (result.Spoil, "¡DESPOJO!", new Rgba(240, 150, 60)), (result.Reaction, "¡REACCIÓN!", new Rgba(255, 130, 205)) })
                 if (flag && playerRect.HasValue) { fx.AddText(playerRect.Value.CenterX, playerRect.Value.Y - 10 - 24 * shownCount, label, color, 1.1f); shownCount++; }
             AnnounceReactions(isAttack ? ReactionDelay : spell ? spellAt : 0.1f);
-            ShowExpansionPlay(result, isAttack && heroFx != null ? heroSheets.StrikeSeconds : spell ? spellAt : 0.1f);
+            var landsAt = isAttack && heroFx != null ? heroSheets.StrikeSeconds : spell ? spellAt : 0.1f;
+            ShowExpansionPlay(result, landsAt); ShowUnique(landsAt, landsAt); ShowInstant(result, planned, landsAt);
             if (played != null)
             {
                 var viewResult = ViewResult(result);
@@ -987,6 +984,8 @@ namespace LastWish.Presentation
             }
             powerBar.FlashWhere(c => PowerText.AtTurnEnd.Contains(c.Id));
             state.EndTurn();
+            var keepsHand = RelicTotal("upside_candle", 1) > 0;   // Vela al Revés: the hand stays where it is
+            if (keepsHand) leaving.RemoveAll(l => l.Age <= 0 && state.Hand.Contains(l.Card));
             foreach (var a in state.EnemyLog)   // a broken Carga (poison before acting) turns the planned blow into Aturdido
             {
                 var vi = ToBefore(a.Index);
@@ -1025,8 +1024,12 @@ namespace LastWish.Presentation
             }
             var grudgeLost = GrudgeLostNow();
             ShowDeathEvents(1.0f); ShowThirst(1.6f);
-            motion.Clear(); deals.Clear();
-            dealPlan.Clear(); for (var j = 0; j < state.Hand.Count; j++) dealPlan.Add(DrawAfterEnemyTurn + j * CardDeal.DealStagger);
+            MoveChangedCards();
+            var kept = keepsHand ? new HashSet<CardDefinition>(state.Hand) : new HashSet<CardDefinition>();
+            foreach (var card in motion.Keys.ToList()) if (!kept.Contains(card)) motion.Remove(card);
+            deals.Clear();
+            var drawAt = state.StolenTurn ? DrawAfterCast : DrawAfterEnemyTurn;
+            dealPlan.Clear(); for (var j = 0; j < state.Hand.Count - motion.Count; j++) dealPlan.Add(drawAt + j * CardDeal.DealStagger);
             AnnounceActions(state.EnemyLog, intents, names, ToBefore);
 
             // animated enemies act out their move; each hit lands on its strike
@@ -1072,13 +1075,16 @@ namespace LastWish.Presentation
             }
             var lastBlow = 0f; foreach (var b in blows) lastBlow = Math.Max(lastBlow, b.T);
             // her turn begins once the enemies are done: poison, the costs of her powers, then her fused powers' parts
-            var turnStartAt = Math.Max(EnemyPhaseTime, lastBlow + 0.35f);
+            var turnStartAt = state.StolenTurn ? 0.35f : Math.Max(EnemyPhaseTime, lastBlow + 0.35f);
+            if (state.StolenTurn) enemyPhase = 0.5f;
+            ShowUnique(0.2f, turnStartAt, before);
             var exploded = new HashSet<int>();
             foreach (var a in state.EnemyLog) if (a.Exploded || a.Split) { var vi = ToBefore(a.Index); if (vi.HasValue) exploded.Add(vi.Value); }
             // _enemy_hit still works on the old indices here: rects and animators are re-keyed by SyncEnemyAnims below; what the
             // fused powers took at the start of the turn is shown later, when their bolts land
             var fusionLoss = new Dictionary<string, int>();
             foreach (var s in state.FusionStrikes) { fusionLoss.TryGetValue(s.EnemyId, out var sum); fusionLoss[s.EnemyId] = sum + s.HpLost; }
+            foreach (var e in state.UniqueEvents) if (e.Kind == "comet") { fusionLoss.TryGetValue(e.EnemyId, out var sum); fusionLoss[e.EnemyId] = sum + e.Amount; }
             for (var i = 0; i < before.Count; i++)
             {
                 if (i >= enemyRects.Count) continue;
@@ -1150,6 +1156,7 @@ namespace LastWish.Presentation
                 if (p.TurnPart?.Effects != null) foreach (var layer in p.TurnPart.Effects) foreach (var c in layer.Commands) costs |= c.Kind == CommandKind.LoseHp;
                 if (costs && !names.Contains(p.Name)) names.Add(p.Name);
             }
+            foreach (var e in state.UniqueEvents) if (e.TurnStart && (e.Kind == "debt" || e.Kind == "cloak_out")) names.Add(e.Kind == "debt" ? "Deuda de Sangre" : "Fuego");
             return names.Count == 0 ? "Coste de tus poderes" : names.Count == 1 ? "Coste: " + names[0] : "Coste de " + names.Count + " poderes";
         }
 
@@ -1184,6 +1191,13 @@ namespace LastWish.Presentation
                     combatFx.Shield(HeroFront, at, CombatFx.ShieldMode.Gain);
                     cues.Add(CombatCue.Block, at);
                 }
+            }
+            foreach (var e in state.UniqueEvents)   // Cometa Lejano: its number waits for the fall
+            {
+                if (e.Kind != "comet") continue;
+                var vi = before.FindIndex(x => x.Id == e.EnemyId); var at = at0 + CometFlight + FusionGap * k++; last = at;
+                if (vi < 0 || vi >= enemyRects.Count || e.Amount <= 0) continue;
+                EnemyHit(vi, e.Amount, !before[vi].Alive, before[vi].MaxHp, true, at); heldLoss.Add((e.EnemyId, e.Amount, at));
             }
             if (k > 0) enemyPhase = Math.Max(enemyPhase, last + 0.2f);
         }

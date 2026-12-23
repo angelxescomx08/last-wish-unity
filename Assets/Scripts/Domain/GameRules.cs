@@ -66,11 +66,11 @@ namespace LastWish.Domain
         public string Id { get; }
         public string Name { get; }
         public int Cost { get; }
-        public BigValue Damage { get; }
+        public BigValue Damage { get; private set; }
         public int Block { get; }
         public CardKind Kind { get; }
         public bool IsAttack => Kind == CardKind.Attack;
-        public ReadOnlyCollection<EffectLayer> Effects { get; }
+        public ReadOnlyCollection<EffectLayer> Effects { get; private set; }
         public int Draw { get; }
         public int ManaGain { get; }
         public bool Upgraded { get; }
@@ -84,6 +84,8 @@ namespace LastWish.Domain
         public int CastCount => (int)Chroma + 1;
         public bool PlayOnDraw { get; }
         public bool Innate { get; private set; }
+        /// <summary>Fights won with a Semilla Dormida in the deck (it blooms at <see cref="UniqueContent.SeedWins"/>).</summary>
+        public int Growth { get; private set; }
 
         // ------------------------------------------------------------------ fusion (CardFusion)
         private CardDefinition[] parts;
@@ -116,10 +118,12 @@ namespace LastWish.Domain
         {
             if (Upgraded) return this;
             if (upgradedMemo != null) return upgradedMemo;   // the card never changes, so neither does its upgrade
+            var unique = UniqueContent.UpgradeOf(this);      // the number is in its rule: its own upgrade
+            if (unique != null) return upgradedMemo = unique;
             return upgradedMemo = parts != null ? CardFusion.Upgrade(this) : new CardDefinition(Id, Name + "+", Damage.Value == 0 && Block == 0 && Cost > 0 ? Cost - 1 : Cost,
                 Damage.Value > 0 ? Damage.Value + BigInteger.Max(3, Damage.Value / 3) : Damage.Value,
                 Block > 0 ? (int)Math.Min(int.MaxValue, Block + (long)Math.Max(3, Block / 3)) : 0,
-                Draw + (Damage.Value == 0 && Block == 0 && Cost == 0 ? 1 : 0), ManaGain, true, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, UpgradedEffects(), Kind, Chroma, PlayOnDraw, Innate);
+                Draw + (Damage.Value == 0 && Block == 0 && Cost == 0 ? 1 : 0), ManaGain, true, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, UpgradedEffects(), Kind, Chroma, PlayOnDraw, Innate) { Growth = Growth };
         }
 
         public CardDefinition WithChroma(ChromaKind chroma) => Copy(chroma, Innate);
@@ -138,7 +142,28 @@ namespace LastWish.Domain
                 return copy;
             }
             return new CardDefinition(Id, Name, Cost, Damage.Value, Block, Draw, ManaGain,
-                Upgraded, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, Effects?.ToArray(), Kind, chroma, PlayOnDraw, innate);
+                Upgraded, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, Effects?.ToArray(), Kind, chroma, PlayOnDraw, innate) { Growth = Growth };
+        }
+
+        // ------------------------------------------------------------------ UniqueContent
+        /// <summary>A copy with the chroma, innate flag and growth of <paramref name="other"/>.</summary>
+        internal CardDefinition WithMarks(CardDefinition other)
+        { var copy = Copy(); copy.Chroma = other.Chroma; copy.Innate = other.Innate; copy.Growth = other.Growth; copy.upgradedMemo = null; return copy; }
+        public CardDefinition WithGrowth(int growth)
+        { var copy = Copy(); copy.Growth = Math.Max(0, growth); copy.upgradedMemo = null; return copy; }
+        /// <summary>Forjar en Combate: the same attack with <paramref name="extra"/> more printed damage.</summary>
+        internal CardDefinition WithExtraDamage(BigInteger extra)
+        {
+            if (extra <= 0) return this;
+            var copy = Copy(); copy.upgradedMemo = null; copy.byCondition = null;
+            copy.Damage = new BigValue(Damage.Value + extra);
+            if (Effects != null)
+            {
+                var layers = Effects.ToArray(); var at = Array.FindIndex(layers, l => l.Condition == EffectCondition.Always && l.Damage > 0);
+                if (at >= 0) layers[at] = layers[at].WithExtraDamage(extra);
+                copy.Effects = new List<EffectLayer>(layers).AsReadOnly();
+            }
+            return copy;
         }
 
         private EffectLayer[] UpgradedEffects()

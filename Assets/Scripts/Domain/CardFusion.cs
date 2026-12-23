@@ -23,9 +23,11 @@ namespace LastWish.Domain
     {
         public const string IdPrefix = "fusion:";
 
-        /// <summary>Status cards and the Daga Oculta token never sit in a deck; everything else can be fused.</summary>
+        /// <summary>Status cards and the tokens (Daga Oculta, learned moves) never sit in a deck, and a few cards change shape, grow or
+        /// must happen only once (<see cref="UniqueContent.CanFuse"/>); everything else can be fused.</summary>
         public static bool Fusible(CardDefinition card) => card != null && !card.PlayOnDraw && card.Kind != CardKind.Status
-            && !card.Id.StartsWith("status_", StringComparison.Ordinal) && card.Id != "t_daga_oculta";
+            && !card.Id.StartsWith("status_", StringComparison.Ordinal) && card.Id != "t_daga_oculta"
+            && UniqueContent.CanFuse(card.Id) && !card.Id.StartsWith(UniqueContent.LearnedPrefix, StringComparison.Ordinal);
 
         /// <summary>The plain cards of <paramref name="card"/> (itself when it is not a fusion).</summary>
         public static IReadOnlyList<CardDefinition> Leaves(CardDefinition card) => card.Parts ?? new[] { card };
@@ -107,6 +109,6 @@ namespace LastWish.Domain
         }
 
         /// <summary>Exhausted when played (Agotar): any part that exhausts (Baño de Oro), unless the fusion is a power.</summary>
-        public static bool Exhausts(CardDefinition card) => card.Kind != CardKind.Power && Leaves(card).Any(l => SynergyContent.Exhausts(l.Id));
+        public static bool Exhausts(CardDefinition card) => card.Kind != CardKind.Power && Leaves(card).Any(l => SynergyContent.Exhausts(l.Id) || UniqueContent.Exhausts(l.Id));
     }
 }

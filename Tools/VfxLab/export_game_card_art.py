@@ -2,8 +2,8 @@
 """Exports the animated card illustrations to the game (Last Wish, Unity port): the rogue's basic cards (rogue_art.py,
 the VFX Lab art) and all her loot cards (rogue_pool_art.py .. rogue_pool_art_6.py), the mage's (mage_art.py) and the
 warrior's (warrior_art.py) basic cards, the warrior's and the mage's loot cards (warrior_pool_art.py ..,
-mage_pool_art.py ..), the neutral cards (neutral_art.py), the status cards and tokens (status_art.py) and the Unity
-combo cards (synergy_art.py).
+mage_pool_art.py ..), the neutral cards (neutral_art.py), the status cards and tokens (status_art.py) the Unity
+combo cards (synergy_art.py) and the one-of-a-kind cards (unique_art.py .. unique_art_4.py).
 
 The game draws cards on its own canvas without HDR or bloom, so each illustration is baked into two sheets:
   Assets/Resources/Game/Cards/Anim/<card id>.png       colour frames, already lit (base + emissive, hot cores to white), x2
@@ -50,6 +50,10 @@ import warrior_pool_art_3  # noqa: E402
 import warrior_pool_art_4  # noqa: E402
 import status_art  # noqa: E402
 import synergy_art  # noqa: E402
+import unique_art  # noqa: E402
+import unique_art_2  # noqa: E402
+import unique_art_3  # noqa: E402
+import unique_art_4  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 FPS = 12
@@ -246,6 +250,50 @@ CARDS = [
     (synergy_art, 'desenvainar', 'r_desenvainar', 6, (199, 155, 255), (150, 240, 255)),
     (synergy_art, 'soborno', 'a_soborno', 8, (244, 220, 156), (255, 176, 74)),
     (synergy_art, 'bano_de_oro', 'm_bano_de_oro', 14, (244, 220, 156), (255, 208, 138)),
+    # one-of-a-kind cards: warrior
+    (unique_art, 'provocar', 'wr_provocar', 17, (255, 224, 150), (255, 116, 100)),
+    (unique_art, 'ojo_por_ojo', 'wr_ojo_por_ojo', 14, (255, 224, 150), (255, 116, 100)),
+    (unique_art, 'armadura_hecha_anicos', 'wr_armadura_hecha_anicos', 12, (150, 240, 255), (236, 240, 255)),
+    (unique_art, 'duelo_a_muerte', 'wr_duelo_a_muerte', 9, (150, 240, 255), (255, 224, 150)),
+    (unique_art, 'deuda_de_sangre', 'wr_deuda_de_sangre', 14, (110, 176, 255), (255, 116, 100)),
+    (unique_art, 'forjar_en_combate', 'wr_forjar_en_combate', 5, (255, 176, 74), (110, 176, 255)),
+    (unique_art, 'verdugo_impaciente', 'wr_verdugo_impaciente', 14, (255, 116, 100), (236, 240, 255)),
+    (unique_art, 'leccion_de_dolor', 'wr_leccion_de_dolor', 15, (255, 224, 150), (255, 116, 100)),
+    (unique_art, 'estandarte_clavado', 'wr_estandarte_clavado', 5, (255, 116, 100), (255, 224, 150)),
+    (unique_art, 'sin_armadura', 'wr_sin_armadura', 11, (255, 116, 100), (110, 176, 255)),
+    # one-of-a-kind cards: mage
+    (unique_art_2, 'cometa_lejano', 'mg_cometa_lejano', 14, (150, 240, 255), (199, 155, 255)),
+    (unique_art_2, 'runa_trampa', 'mg_runa_trampa', 11, (199, 155, 255), (255, 116, 100)),
+    (unique_art_2, 'envolverse_en_llamas', 'mg_envolverse_en_llamas', 13, (255, 176, 74), (199, 155, 255)),
+    (unique_art_2, 'cadena_arcana', 'mg_cadena_arcana', 7, (199, 155, 255), (150, 240, 255)),
+    (unique_art_2, 'bolsillo_dimensional', 'mg_bolsillo_dimensional', 5, (199, 155, 255), (150, 240, 255)),
+    (unique_art_2, 'desbordar', 'mg_desbordar', 5, (110, 176, 255), (255, 176, 74)),
+    (unique_art_2, 'familiar_de_ceniza', 'mg_familiar_de_ceniza', 12, (255, 176, 74), (200, 196, 208)),
+    (unique_art_2, 'intercambio_astral', 'mg_intercambio_astral', 7, (255, 116, 100), (199, 155, 255)),
+    (unique_art_2, 'volver_atras', 'mg_volver_atras', 10, (150, 240, 255), (255, 224, 150)),
+    (unique_art_2, 'libro_de_monstruos', 'mg_libro_de_monstruos', 17, (199, 155, 255), (255, 116, 100)),
+    # one-of-a-kind cards: rogue
+    (unique_art_3, 'mano_izquierda', 'r_mano_izquierda', 12, (150, 240, 255), (255, 224, 150)),
+    (unique_art_3, 'carta_trampa', 'r_carta_trampa', 10, (255, 116, 100), (236, 240, 255)),
+    (unique_art_3, 'cambiazo', 'r_cambiazo', 8, (150, 240, 255), (255, 224, 150)),
+    (unique_art_3, 'farol', 'r_farol', 10, (255, 224, 150), (255, 116, 100)),
+    (unique_art_3, 'manos_largas', 'r_manos_largas', 7, (150, 240, 255), (255, 116, 100)),
+    (unique_art_3, 'hacerse_la_muerta', 'r_hacerse_la_muerta', 9, (150, 240, 255), (199, 155, 255)),
+    (unique_art_3, 'desvalijar', 'r_desvalijar', 16, (255, 224, 150), (150, 240, 255)),
+    (unique_art_3, 'numero_trece', 'r_numero_trece', 13, (255, 116, 100), (150, 240, 255)),
+    (unique_art_3, 'huella_fantasma', 'r_huella_fantasma', 14, (150, 240, 255), (255, 116, 100)),
+    (unique_art_3, 'identidad_falsa', 'r_identidad_falsa', 0, (255, 224, 150), (199, 155, 255)),
+    # one-of-a-kind cards: neutral
+    (unique_art_4, 'ultimo_cartucho', 'a_ultimo_cartucho', 14, (255, 176, 74), (255, 224, 150)),
+    (unique_art_4, 'talisman_cosido', 'm_talisman_cosido', 1, (255, 116, 100), (255, 224, 150)),
+    (unique_art_4, 'semilla_dormida', 'm_semilla_dormida', 15, (255, 224, 150), (150, 236, 150)),
+    (unique_art_4, 'golpe_justo', 'a_golpe_justo', 12, (255, 224, 150), (110, 176, 255)),
+    (unique_art_4, 'dado_del_destino', 'm_dado_del_destino', 17, (255, 224, 150), (199, 155, 255)),
+    (unique_art_4, 'tregua', 'e_tregua', 12, (236, 240, 255), (199, 155, 255)),
+    (unique_art_4, 'comodin', 'm_comodin', 8, (255, 224, 150), (199, 155, 255)),
+    (unique_art_4, 'herencia_maldita', 'm_herencia_maldita', 14, (255, 116, 100), (110, 176, 255)),
+    (unique_art_4, 'carta_de_despedida', 'm_carta_de_despedida', 11, (255, 224, 150), (199, 155, 255)),
+    (unique_art_4, 'turno_robado', 'm_turno_robado', 19, (255, 224, 150), (255, 116, 100)),
 ]
 
 def lit(base, glow):

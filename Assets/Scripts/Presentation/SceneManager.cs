@@ -124,8 +124,15 @@ namespace LastWish.Presentation
             var run = Run;
             if (run == null || run.PendingChoices.Count == 0) return;
             var top = Top;
-            if (top is DeckChoiceScene || top is CombatScene || top is PackOpeningScene || top is MainMenuScene || top is CharacterSelectScene || top is DeathScene) return;
+            if (top is DeckChoiceScene || top is CombatScene || top is PackOpeningScene || top is MainMenuScene || top is CharacterSelectScene || top is DeathScene
+                || top is TreasureScene || top is CombatRewardScene || top is BossRewardScene) return;
             var choice = run.NextChoice();
+            if (choice != null && choice.Relic)
+            {
+                var offers = run.ChoiceRelics(choice);
+                if (offers.Count > 0) Push(new TreasureScene(game, run, offers, choice));
+                return;
+            }
             if (choice != null) Push(new DeckChoiceScene(game, run, choice.Kind, choice.Count));
         }
 
@@ -199,6 +206,12 @@ namespace LastWish.Presentation
             {
                 scene.Confirmed = false;
                 Run = new RunState(scene.SelectedCharacter, scene.Seed, EnemyRoster.Expanded);   // the menu plays the floor-1 expansion
+                var gift = Farewell.Take(game.Storage);   // Carta de Despedida: what the last hero left
+                if (gift != null)
+                {
+                    Run.Inherit(gift);
+                    goldRun = Run; GoldHud.Sync(Run.Gold); interestSeen = Run.InterestEarned; GoldHud.Note("Despedida: " + gift.Name);
+                }
                 BeginTracking(Run);
                 Pop();
                 Push(new MapScene(game, Run));
@@ -252,6 +265,7 @@ namespace LastWish.Presentation
                 var enemies = scene.ListedEnemies();      // the original's list: dead from earlier turns already dropped
                 var room = run.CurrentRoomId ?? "unknown";
                 game.Track(p => p.EndCombat(state, CombatOutcome.Won));
+                AfterCombat(run, state);
                 if (scene.IsBoss)
                 {
                     var gold = run.ApplyCombatVictory(state.Hp, enemies, state.GoldEarned, state.HpLostCombat, state.Turn, boss: true);
@@ -263,14 +277,14 @@ namespace LastWish.Presentation
                 {
                     var gold = run.ApplyCombatVictory(state.Hp, enemies, state.GoldEarned, state.HpLostCombat, state.Turn, elite: true);
                     var relic = run.PickEliteRelic(room);
-                    var cards = run.PickRewardCards(room, luckBonus: RunState.EliteCardLuck);
+                    var cards = run.PickRewardCards(room, luckBonus: RunState.EliteCardLuck, loot: state.LootBonus);
                     cardChoice = game.Track(p => p.OfferCards(run, "elite_reward", cards.Select(c => c.Card)));
                     Push(new CombatRewardScene(game, run, gold, cards, relic, elite: true));
                 }
                 else
                 {
                     var gold = run.ApplyCombatVictory(state.Hp, enemies, state.GoldEarned, state.HpLostCombat, state.Turn);
-                    var cards = run.PickRewardCards(room);
+                    var cards = run.PickRewardCards(room, loot: state.LootBonus);
                     cardChoice = game.Track(p => p.OfferCards(run, "reward", cards.Select(c => c.Card)));
                     Push(new CombatRewardScene(game, run, gold, cards));
                 }
@@ -278,10 +292,21 @@ namespace LastWish.Presentation
             else if (scene.DeathOccurred && !scene.DeathAcknowledged)
             {
                 scene.DeathAcknowledged = true;
+                if (scene.State.FarewellGift != null) Farewell.Leave(game.Storage, scene.State.FarewellGift);   // Carta de Despedida
                 Sound.PlayDeath();
                 EndTracking(RunEnd.Death);
                 Push(new DeathScene(game, scene.TurnReached));
             }
+        }
+
+        /// <summary>What a won fight leaves on the run (seeds that bloom, the captive, the wounds), with a note by the gold.</summary>
+        private void AfterCombat(RunState run, CombatState state)
+        {
+            var caged = run.CagedAi; var cagedFloor = run.CageFloor;
+            run.AfterCombat(state);
+            if (run.LastBloom != null) GoldHud.Note("Tu semilla florece: " + run.LastBloom.Name);
+            if (run.CagedAi != "" && (run.CagedAi != caged || run.CageFloor != cagedFloor)) GoldHud.Note("Jaula: " + EnemyCatalog.Definition(run.CagedAi).Name);
+            if (state.CursesForDeck > 0) GoldHud.Note("+" + state.CursesForDeck + " Herida en tu mazo");
         }
 
         private void TCombatReward(CombatRewardScene scene)
@@ -300,6 +325,18 @@ namespace LastWish.Presentation
         {
             if (!scene.Cleared) return;
             scene.Cleared = false;
+            if (scene.Choice != null)
+            {
+                // Pata de Mono, Máscara Partida: the relic that asked settles its price
+                if (scene.ChosenRelic != null)
+                {
+                    var gone = Run.ResolveRelicChoice(scene.Choice, scene.ChosenRelic);
+                    game.Track(p => p.RelicGained(Run, scene.ChosenRelic.Definition, scene.Choice.Kind));
+                    if (gone != null) GoldHud.Note("La pata se lleva: " + gone.Definition.Name);
+                }
+                Pop();
+                return;
+            }
             if (scene.ChosenRelic != null) TakeRelic(scene.ChosenRelic, "treasure");
             relicChoice = null;
             Pop();

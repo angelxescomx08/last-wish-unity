@@ -6,9 +6,9 @@ using NUnit.Framework;
 
 namespace LastWish.Tests
 {
-    /// <summary>La Pícara's sheets in the approved art style (Tools/VfxLab/export_hero_art.py, one row-scanned mass animated
-    /// at 12 fps like her card illustrations): animations, timing, events, every frame inside its sheet and the additive
-    /// halo, headless.</summary>
+    /// <summary>La Pícara's sheets, redrawn with PixelLab (Tools/PixelLab/pixellab_hero.py) on the clips and timing of the ones
+    /// they replace (Tools/VfxLab/export_hero_art.py), at 12 fps like her card illustrations: animations, timing, events, every
+    /// frame inside its sheet and the additive halo, headless.</summary>
     public sealed class RogueHeroArtTests
     {
         private static readonly (string name, int frames, bool loop)[] Clips_ =
@@ -74,7 +74,7 @@ namespace LastWish.Tests
         [Test] public void EveryFrameAndHaloCellIsInsideItsSheet()
         {
             var sheets = Load().art.Hero("rogue");
-            foreach (var key in new[] { "Heroes/rogue_96", "Heroes/rogue_192", "Heroes/rogue_halo_96" })
+            foreach (var key in new[] { "Heroes/rogue_new_96", "Heroes/rogue_new_192", "Heroes/rogue_new_halo_96" })
                 Assert.That(File.Exists(Path.Combine(Clips.Root, key + ".png")), Is.True, key);
             Assert.That(sheets.HasHalo, Is.True);
             Assert.That(sheets.HaloGain, Is.InRange(0.1f, 1f));

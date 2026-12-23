@@ -29,6 +29,8 @@ namespace LastWish.Domain
             Text = text ?? "";
             Condition = condition; Damage = damage; Block = block; Draw = draw; Mana = mana; Element = element; Stacks = stacks; AllEnemies = allEnemies;
         }
+        internal EffectLayer WithExtraDamage(BigInteger extra) => new EffectLayer(Condition, Damage + extra, Block, Draw, Mana, Element, Stacks, AllEnemies,
+            System.Linq.Enumerable.ToArray(Commands), System.Linq.Enumerable.ToArray(TurnCommands), Text);
         public EffectLayer UpgradeBase(int extraDraw) => new EffectLayer(Condition,
             Damage > 0 ? Damage + BigInteger.Max(3, Damage / 3) : Damage,
             Block > 0 ? (int)Math.Min(int.MaxValue, (long)Block + Math.Max(3, Block / 3)) : 0,
@@ -77,12 +79,12 @@ namespace LastWish.Domain
             }
             DamageFromCard(target, damage, damageBonus);
             GainCardBlock(block);
-            Mana = (int)Math.Min(ManaCap, Mana + mana);
+            if (mana > 0) GainMana(mana);
             foreach (var effect in card.Effects)
             {
                 if (!Active(effect, mask) || !effect.Element.HasValue || effect.Stacks == 0) continue;
-                if (effect.AllEnemies) for (var i = 0; i < enemies.Count; i++) ApplyElement(i, effect.Element.Value, Saturate((long)effect.Stacks + ElementBonus(card, effect.Element.Value)));
-                else ApplyElement(target, effect.Element.Value, Saturate((long)effect.Stacks + ElementBonus(card, effect.Element.Value)));
+                if (effect.AllEnemies) for (var i = 0; i < enemies.Count; i++) ApplyElement(i, effect.Element.Value, CardStacks(card, effect.Element.Value, effect.Stacks));
+                else ApplyElement(target, effect.Element.Value, CardStacks(card, effect.Element.Value, effect.Stacks));
             }
             foreach (var effect in card.Effects) if (Active(effect, mask)) ExecuteCommands(effect.Commands, target);
             var totalDraws = (int)Math.Min(10, draws + pendingDraws); pendingDraws = 0; DrawCards(totalDraws);
@@ -94,14 +96,14 @@ namespace LastWish.Domain
             damage += Hero.AttackBonus + (BigInteger)Strength + damageBonus + MainRelicDamage(target);
             if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4;
             if (enemies[target].Statuses[StatusKind.Vulnerable] > 0) damage = damage * 3 / 2;
-            LastHit = enemies[target].Damage(damage);
+            LastHit = enemies[target].Damage(PainfulDamage(damage));
         }
         private void GainCardBlock(long amount)
         {
             if (amount <= 0) return;
             amount += Hero.Dexterity + bonusDexterity + MainRelicBlock();
             if (HeroStatuses[StatusKind.Frail] > 0) amount = amount * 3 / 4;
-            Block = (int)Math.Min(int.MaxValue, Block + amount);
+            AddBlock(amount);
         }
         public CardDefinition DiscardRandom()
         {
@@ -127,9 +129,10 @@ namespace LastWish.Domain
             if (card.Effects != null)
             { damage = 0; foreach (var effect in card.Effects) if (Active(effect, mask)) damage += effect.Damage; }
             if (damage <= 0) return 0;
-            damage += Hero.AttackBonus + (BigInteger)Strength + GoldDamage(card);
+            damage += Hero.AttackBonus + (BigInteger)Strength + GoldDamage(card) + PositionDamage(card, hand.IndexOf(card)) + (card.IsAttack ? CharmDamage() : 0);
             if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4;
             if (Target.Statuses[StatusKind.Vulnerable] > 0) damage = damage * 3 / 2;
+            if (painLessons > 0 && attacksPlayed == 0 && card.IsAttack && damage < painHit) damage = painHit;
             return damage + Target.Statuses[StatusKind.Earth] + Target.Statuses[StatusKind.Marked];
         }
     }

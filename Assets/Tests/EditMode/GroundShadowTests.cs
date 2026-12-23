@@ -97,11 +97,11 @@ namespace LastWish.Tests
                         var g = sheets.GroundAt(pair.Key, pair.Value.SecondsUntil(f) + 0.01f).Value;
                         Assert.That(g.y, Is.EqualTo(94f), $"{id} {pair.Key} {f}: the line under the soles (row 93)");
                         Assert.That(g.x, Is.InRange(12f, 84f), $"{id} {pair.Key} {f}");
-                        Assert.That(g.w, Is.InRange(8f, 60f), $"{id} {pair.Key} {f}");
+                        Assert.That(g.w, Is.InRange(6f, 60f), $"{id} {pair.Key} {f}");   // 7 px: on one foot, mid-step
                     }
                 var idle = sheets.GroundAt("idle", 0f).Value;
                 Assert.That(idle.x, Is.InRange(36f, 46f), $"{id}: the figure stands left of the cell's middle, facing the enemies");
-                Assert.That(sheets.GroundAt("attack", sheets.StrikeSeconds + 0.01f).Value.x, Is.GreaterThan(idle.x), $"{id}: the shadow follows the lunge");
+                Assert.That(sheets.GroundAt("attack", sheets.StrikeSeconds + 0.01f).Value, Is.Not.EqualTo(idle), $"{id}: the shadow follows the stance of the blow (HeroSheetPixelsTests checks every frame)");
                 foreach (var t in new[] { float.NaN, -5f, 1e9f }) Assert.DoesNotThrow(() => sheets.GroundAt("death", t));
                 Assert.That(sheets.GroundAt("nope", 0f), Is.EqualTo(sheets.GroundAt("idle", 0f)), "unknown clips fall back to idle");
             }
@@ -133,7 +133,8 @@ namespace LastWish.Tests
             var (art, render, canvas) = Load();
             Looks.Hero(canvas, art, "La Guerrera", 192, 0f, 300, 670, shadow: true);
             var shadowAt = render.Quads.FindIndex(q0 => q0.tex != null && q0.tex.StartsWith("ground_shadow_"));
-            var spriteAt = render.Quads.FindIndex(q0 => q0.tex != null && q0.tex.StartsWith("Heroes/warrior_192"));
+            var spriteAt = render.Quads.FindIndex(q0 => q0.tex != null && q0.tex == art.Hero("warrior").Frame("idle", 0f, 192, out _).Texture.Key);
+            Assert.That(spriteAt, Is.GreaterThanOrEqualTo(0), "the hero is drawn");
             Assert.That(shadowAt, Is.GreaterThanOrEqualTo(0).And.LessThan(spriteAt), "the shadow is under the sprite");
             var q = render.Shadows.Single();
             var g = art.Hero("warrior").GroundAt("idle", 0f).Value;

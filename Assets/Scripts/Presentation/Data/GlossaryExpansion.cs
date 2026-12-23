@@ -72,6 +72,29 @@ namespace LastWish.Presentation
                 Rule = "Mientras la tengas, al terminar tu turno pierdes 1 de vida por cada carta que te quede en la mano (ignora el escudo). Baja 1 al final de tu turno." },
         };
 
+        /// <summary>What the cards of Domain UniqueContent leave on an enemy (Duelo, Runa, Cometa, Encadenado: shown as marks) and
+        /// on the hero.</summary>
+        private static readonly StatusEntry[] UniqueStatuses = {
+            new StatusEntry { Kind = StatusKind.Duel, Icon = "duel", Debuff = true, Short = "solo él y tú se pueden golpear",
+                Rule = "Hasta tu próximo turno, solo este enemigo puede golpearte y tus golpes solo le hacen daño a él." },
+            new StatusEntry { Kind = StatusKind.Rune, Icon = "rune", Debuff = true, Short = "antes de atacar recibe {n}",
+                Rule = "La próxima vez que ataque, antes del primer golpe recibe tantos puntos de daño como acumulaciones. Después la runa desaparece." },
+            new StatusEntry { Kind = StatusKind.Comet, Icon = "comet", Debuff = true, Short = "le cae un cometa en {n} turnos",
+                Rule = "Un cometa viene hacia él: cae al empezar tu turno, dentro de tantos turnos como marca." },
+            new StatusEntry { Kind = StatusKind.Linked, Icon = "chain", Debuff = true, Short = "comparte la mitad de lo que recibe",
+                Rule = "Este turno, la mitad del daño y de los elementos que reciba también los recibe el otro enemigo encadenado." },
+            new StatusEntry { Kind = StatusKind.Debt, Icon = "debt", Debuff = true, Short = "si no matas a nadie, pierdes {n} de vida",
+                Rule = "Si al terminar este turno no ha muerto ningún enemigo, al empezar el siguiente pierdes tanta vida como acumulaciones (te deja al menos en 1)." },
+            new StatusEntry { Kind = StatusKind.Hidden, Icon = "ethereal", Short = "nadie te ataca este turno",
+                Rule = "Te haces la muerta: los enemigos no pueden golpearte este turno. En el siguiente no podrás jugar Ataques." },
+            new StatusEntry { Kind = StatusKind.Still, Icon = "unplayable", Debuff = true, Short = "no puedes jugar Ataques",
+                Rule = "Sigues en el suelo: este turno no puedes jugar Ataques." },
+            new StatusEntry { Kind = StatusKind.Truce, Icon = "truce", Short = "nadie puede golpear",
+                Rule = "Hasta tu próximo turno nadie puede hacer daño con golpes: ni tú ni los enemigos." },
+            new StatusEntry { Kind = StatusKind.Standard, Icon = "banner", Short = "aguanta {n} de daño por ti",
+                Rule = "Tu estandarte: los enemigos lo golpean a él. Aguanta tanto daño como acumulaciones y, mientras siga en pie, tienes más Fuerza." },
+        };
+
         private static Regex WordPattern(string name) =>
             new Regex("(?<![\\wÁÉÍÓÚáéíóúñÑ])(" + Regex.Escape(name) + ")(?![\\wáéíóúñ])", RegexOptions.CultureInvariant);
 
@@ -100,6 +123,7 @@ namespace LastWish.Presentation
                 var term = Register(g, s, EnemyCatalog.Floor3StatusNames[s.Kind]);
                 if (s.Debuff) g.AllTerms.Add(term);
             }
+            foreach (var s in UniqueStatuses) Register(g, s, UniqueContent.StatusNames[s.Kind]);
             var stunned = EnemyCatalog.ExpansionTermNames[0]; var minion = EnemyCatalog.ExpansionTermNames[1];
             g.AllTerms.Add(new Term { Name = stunned, Rule = "Pierde su próximo turno.", Icon = "unplayable", Color = g.Keyword, Pattern = WordPattern(stunned), Lines = Array.Empty<string>() });
             g.AllTerms.Add(new Term { Name = minion, Rule = "Enemigo invocado durante el combate. No da oro. Nunca hay más de 3 enemigos en pantalla.",

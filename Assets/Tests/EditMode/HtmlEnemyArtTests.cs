@@ -5,11 +5,11 @@ using LastWish.Presentation;
 using NUnit.Framework;
 namespace LastWish.Tests
 {
-    /// <summary>Enemies redrawn with the HTML method (docs/art-style.md section 3.1): one page per enemy in
-    /// Tools/VfxLab/enemies/&lt;id&gt;.html, one complete figure per frame, exported by export_enemy_art.py through Node at
-    /// 12 fps. For each one: the sheet the game picks, its cells and anchor, every clip the game expects with its timing,
-    /// the strike events, the move map, every frame and halo cell inside its sheet, the additive halo, and that every action
-    /// plays and the death finishes, headless. The Espectro has its own WraithArtTests.</summary>
+    /// <summary>The enemies' sheets: designed one by one in Tools/VfxLab/enemies/&lt;id&gt;.html and redrawn frame by frame with
+    /// PixelLab (docs/pixellab-workflow.md section 5, Tools/PixelLab/pixellab_enemy.py), which keeps the cells, the clips, the
+    /// timing and the events of the page. For each one: the sheet the game picks, its cells and anchor, every clip the game
+    /// expects with its timing, the strike events, the move map, every frame and halo cell inside its sheet, the additive halo,
+    /// and that every action plays and the death finishes, headless. The Espectro has its own WraithArtTests.</summary>
     public sealed class HtmlEnemyArtTests
     {
         public sealed class Spec
@@ -516,16 +516,18 @@ namespace LastWish.Tests
         }
 
         [TestCaseSource(nameof(Specs))]
-        public void TheEnemyUsesTheSheetDrawnByCode(Spec e)
+        public void TheEnemyUsesItsPixelLabSheet(Spec e)
         {
             var sheet = Load().art.SheetForEnemy(e.Name);
             Assert.That(sheet.Id, Is.EqualTo(e.Id));
-            Assert.That(sheet.Meta["generator"] as string, Is.EqualTo($"Tools/VfxLab/enemies/{e.Id}.html"));
+            Assert.That(sheet.Meta["generator"] as string, Is.EqualTo($"Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/{e.Id}.json)"));
+            Assert.That(Json.Str(Json.Obj(sheet.Meta["original"])["generator"]), Is.EqualTo($"Tools/VfxLab/enemies/{e.Id}.html"), "and remembers the page it was redrawn from");
+            Assert.That((sheet.Texture.Key, sheet.HaloTexture?.Key), Is.EqualTo(($"Enemies/{e.Id}_new_sheet", $"Enemies/{e.Id}_new_halo")), "the redrawn sheet, not the original");
             Assert.That((sheet.CellW, sheet.CellH, sheet.Scale), Is.EqualTo((e.CellW, e.CellH, 2)), "native cells, drawn x2");
             Assert.That(sheet.Anchor, Is.EqualTo((e.AnchorX * 2, e.AnchorY * 2)), "the anchor is the shadow line under the figure");
             Assert.That(sheet.Top, Is.InRange(2, e.CellH * 2 - 40), "name and intent go above the figure");
             Assert.That(sheet.IdleBox.w > 20 && sheet.IdleBox.h >= 16, Is.True, "the portrait holds the whole figure (the Larva and the Cieno Menor are 20 px tall)");
-            Assert.That(sheet.HasHalo, Is.True, "drawn by code: it has its halo");
+            Assert.That(sheet.HasHalo, Is.True, "it has its halo");
             Assert.That((sheet.IsBoss, sheet.IsElite), Is.EqualTo((e.Boss, e.Elite)), "boss and elite keys kept from the old sheet");
             Assert.That(sheet.BladeTexture != null && sheet.BladeSize == 52 && sheet.BladeRotations == 16, Is.EqualTo(e.Blades), "its floating swords");
             if (e.Blades) Assert.That(EnemyAnimator.StyleFor(e.Id).Blades, Is.True, "the game flies the swords of its command");
@@ -569,7 +571,7 @@ namespace LastWish.Tests
         public void EveryFrameAndHaloCellIsInsideItsSheet(Spec e)
         {
             var sheet = Load().art.EnemySheetById(e.Id);
-            foreach (var key in new[] { $"Enemies/{e.Id}_sheet", $"Enemies/{e.Id}_halo" })
+            foreach (var key in new[] { $"Enemies/{e.Id}_new_sheet", $"Enemies/{e.Id}_new_halo" })
                 Assert.That(File.Exists(Path.Combine(Clips.Root, key + ".png")), Is.True, key);
             Assert.That(sheet.HaloGain, Is.InRange(0.1f, 1f));
             foreach (var (name, frames, _) in e.Clips)
@@ -591,11 +593,11 @@ namespace LastWish.Tests
             var canvas = new Canvas(render);
             var anim = new EnemyAnimator(art.EnemySheetById(e.Id), 5);
             anim.Draw(canvas, art, (400f, 300f));
-            var halo = render.Quads.Where(q => q.tex == $"Enemies/{e.Id}_halo").ToList();
+            var halo = render.Quads.Where(q => q.tex == $"Enemies/{e.Id}_new_halo").ToList();
             Assert.That(halo.Count, Is.EqualTo(1));
             Assert.That(halo[0].blend, Is.EqualTo(Blend.Add));
-            var sprite = render.Quads.FindIndex(q => q.tex == $"Enemies/{e.Id}_sheet");
-            Assert.That(sprite, Is.GreaterThanOrEqualTo(0).And.LessThan(render.Quads.FindIndex(q => q.tex == $"Enemies/{e.Id}_halo")), "light goes over the sprite");
+            var sprite = render.Quads.FindIndex(q => q.tex == $"Enemies/{e.Id}_new_sheet");
+            Assert.That(sprite, Is.GreaterThanOrEqualTo(0).And.LessThan(render.Quads.FindIndex(q => q.tex == $"Enemies/{e.Id}_new_halo")), "light goes over the sprite");
         }
 
         [TestCaseSource(nameof(Specs))]

@@ -42,8 +42,7 @@ namespace LastWish.Domain
         private int HitHeroDirect(int damage, bool ownTurn)
         {
             if (damage <= 0) return 0;
-            var absorbed = Math.Min(Block, damage); Block -= absorbed;
-            var lost = Invincible ? 0 : Math.Min(Hp, damage - absorbed); Hp -= lost; OnHpLost(lost, ownTurn); Revive();
+            var lost = TakeHit(damage, Math.Min(Block, damage)); OnHpLost(lost, ownTurn); Revive();
             return lost;
         }
 
@@ -87,7 +86,7 @@ namespace LastWish.Domain
                 if (n <= 0) continue;
                 enemy.Statuses.Remove(kind);
                 action.DebuffsReturned = Saturate((long)action.DebuffsReturned + n);
-                if (!BlocksDebuff(kind)) { HeroStatuses.Add(kind, n); action.Debuffs.Add(new StatusAmount(kind, n)); }
+                if (!BlocksDebuff(kind, n, enemy)) { HeroStatuses.Add(kind, n); action.Debuffs.Add(new StatusAmount(kind, n)); }
             }
             enemy.Statuses.Remove(StatusKind.Marked);
         }

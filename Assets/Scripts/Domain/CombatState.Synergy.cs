@@ -31,6 +31,7 @@ namespace LastWish.Domain
             private readonly int interestPercent;
             public int Gold { get; private set; }
             public LocalPurse(int gold, int interestPercent) { Gold = Math.Max(0, gold); this.interestPercent = Math.Max(0, interestPercent); }
+            public bool Spend(int amount) { if (amount < 0 || amount > Gold) return false; Gold -= amount; return true; }
             public int GainGold(int amount)
             {
                 if (amount <= 0) return 0;
@@ -80,8 +81,7 @@ namespace LastWish.Domain
         {
             if (target < 0 || target >= enemies.Count || !enemies[target].Alive) return;
             var element = ElementOf(enemies[target]) == ElementKind.Fire ? ElementKind.Water : ElementKind.Fire;
-            var bonus = resolvingCard != null ? ElementBonus(resolvingCard, element) : 0;
-            ApplyElement(target, element, Saturate((long)stacks + bonus));
+            ApplyElement(target, element, resolvingCard != null ? CardStacks(resolvingCard, element, stacks) : Charged(element, stacks));
         }
 
         /// <summary>Piedra de Eco: after a reaction the enemy keeps 1 of the element that set it off (Incendio already leaves Fire).</summary>
@@ -140,7 +140,7 @@ namespace LastWish.Domain
                 if (Gildable(hand[i]) && (best < 0 || hand[i].Cost > hand[best].Cost)) best = i;
             if (best < 0) return;
             var from = hand[best]; var to = Gilded(from);
-            hand[best] = to; gilded.Add((from, to)); EffectVersion++;
+            ReplaceInHand(best, to); gilded.Add((from, to));
         }
 
         /// <summary>Crisol: a card drawn while it holds a charge comes into the hand golden.</summary>

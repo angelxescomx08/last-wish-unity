@@ -232,7 +232,8 @@ namespace LastWish.Presentation
         private int? Domain(int? viewIndex) => viewIndex.HasValue && viewIndex.Value >= 0 && viewIndex.Value < view.Count ? view[viewIndex.Value] : (int?)null;
         private CardInfo Info(CardDefinition card) => Game.Data.Card(card);
         private bool Unplayable(CardDefinition card) => Info(card).Unplayable;
-        private bool Affordable(CardDefinition card) => state.CardCost(card) <= state.Mana;
+        private bool Affordable(CardDefinition card) => state.CardCost(card) <= state.Mana && (state.Mana > 0 || !UniqueContent.SpendsAllMana(card));
+        private bool CanPlayNow(CardDefinition card) => !Unplayable(card) && Affordable(card) && state.PlayBlock(card) == "";
         /// <summary>Mana the orb shows: the real value, or the cast being replayed.</summary>
         private int ShownMana => shownMana ?? state.Mana;
         private float HeroSeconds(string name) => name != null ? heroSheets.Seconds(name) : 0f;
@@ -314,6 +315,7 @@ namespace LastWish.Presentation
             foreach (var pair in enemyAnims)
                 if (pair.Value.Style.Blades && pair.Key < EnemyCount) { pair.Value.Blades = E(pair.Key).Statuses[StatusKind.Blades]; pair.Value.Target = hero; }
             foreach (var anim in animById.Values) anim.Update(dt);
+            UpdateAlly(dt);
             gone.RemoveAll(g => !g.anim.Busy);
             AnnounceVengeance();
             heroFx?.Update(dt);
@@ -468,7 +470,8 @@ namespace LastWish.Presentation
         private void PickCard(int index, (float x, float y)? pos)
         {
             var card = state.Hand[index];
-            if (Unplayable(card)) { ShowError("Esta carta no se puede jugar"); return; }
+            var why = Unplayable(card) ? "Esta carta no se puede jugar" : state.PlayBlock(card);
+            if (why != "") { ShowError(why); return; }
             if (!Affordable(card)) { orb.Error(); ShowError("Maná insuficiente"); return; }
             var kind = KindOf(Info(card));
             if (!pos.HasValue)
@@ -542,17 +545,21 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ derived values
         public bool NothingToPlay
         {
-            get { foreach (var c in state.Hand) if (!Unplayable(c) && Affordable(c)) return false; return true; }
+            get { foreach (var c in state.Hand) if (CanPlayNow(c)) return false; return true; }
         }
 
-        /// <summary>Damage every living enemy's ATTACK intent will deal this enemy turn (before block).</summary>
+        /// <summary>Damage every living enemy's ATTACK intent will deal this enemy turn (before block); the standing banner takes
+        /// whole blows until it falls, and the enemies that cannot hit her now do not count.</summary>
         private int IncomingDamage()
         {
-            long total = 0;
+            long total = 0, banner = state.BannerHp;
             for (var i = 0; i < EnemyCount; i++)
             {
                 var e = E(i);
-                if (e.Alive && e.Intent.Kind == IntentKind.Attack) total += (long)e.HitDamage(state.HeroStatuses) * Math.Max(1, e.Intent.Hits);
+                if (!e.Alive || e.Intent.Kind != IntentKind.Attack || !state.CanHit(e)) continue;
+                var hit = e.HitDamage(state.HeroStatuses);
+                if (banner <= 0) { total += (long)hit * Math.Max(1, e.Intent.Hits); continue; }
+                for (var h = Math.Max(1, e.Intent.Hits); h > 0; h--) if (banner > 0) banner -= hit; else total += hit;
             }
             return (int)Math.Min(int.MaxValue, total);
         }
@@ -572,7 +579,7 @@ namespace LastWish.Presentation
         private CardShow HandShow(CardDefinition card, int? target = null)
         {
             var (dmg, blk) = Bonuses(card);
-            return new CardShow { Unaffordable = !Affordable(card), BonusDamage = dmg, BonusBlock = blk, Ready = Ready(card, target), Cost = state.CardCost(card) };
+            return new CardShow { Unaffordable = !Affordable(card) || !Unplayable(card) && state.PlayBlock(card) != "", BonusDamage = dmg, BonusBlock = blk, Ready = Ready(card, target), Cost = state.CardCost(card) };
         }
 
         private bool ElementsRelevant()

@@ -567,6 +567,34 @@ que brilla y sube dorada a la mano; otra carta ocupa su sitio). Las reliquias so
 hierro con un chorro verde, una piedra con espiral y ondas de eco rosas, una funda con tres empuñaduras, un monedero con
 monedas, un crisol con una carta dorada y una corona de plata con una sola gema.
 
+**Cartas y reliquias de efectos únicos** (`unique_art.py`, `unique_art_2.py`, `unique_art_3.py`, `unique_art_4.py`,
+`unique_relic_icons.py`, `unique_status_icons.py`, 22-12-2026: las 40 cartas y 12 reliquias de `Domain/UniqueContent.cs`). Cada
+ilustración cuenta la regla entera en cada vuelta, con el vocabulario de siempre (sigilo = enemigo, corazón = su vida, rombo azul =
+escudo, galones = Fuerza, cristal = maná):
+
+- Guerrera: Provocar (el cuerno rompe el plan que flota sobre el sigilo y este embiste el escudo), Ojo por Ojo (un ojo rojo da un
+  latigazo; uno dorado se abre y devuelve el mismo), Armadura Hecha Añicos (el escudo estalla y cada esquirla busca un sigilo), Duelo
+  a Muerte (una cúpula de luz donde mueren las flechas de los demás), Deuda de Sangre (una gota firma un contrato y saltan tres
+  cristales), Forjar en Combate (tres martillazos, un cristal en cada uno), Verdugo Impaciente (el hacha cae y el ojo del sigilo
+  contesta), Lección de Dolor (el tajo del corazón sube a la espada), Estandarte Clavado (las flechas se quedan en la tela) y Sin
+  Armadura (el rombo azul se quiebra en cuchillas rojas).
+- Mago: Cometa Lejano (dos relojes se apagan mientras se acerca una estrella), Runa Trampa, Envolverse en Llamas (una capa vacía que
+  arde), Cadena Arcana (el golpe corre por los eslabones), Bolsillo Dimensional (un remolino guarda el abanico y lo devuelve),
+  Desbordar (un cristal lanza cuatro ondas, una por elemento), Familiar de Ceniza (un pájaro de ceniza con brasas dentro),
+  Intercambio Astral (la vida y el vacío se cruzan por un ocho de estrellas), Volver Atrás (un reloj al revés; las gotas suben al
+  corazón) y Libro de Monstruos (la tinta del ataque cae en la página y sale hecha carta). Las cartas aprendidas usan esta última.
+- Pícara: Mano Izquierda, Carta Trampa (la carta se abre en un cepo), Cambiazo (dos escudos como en el trile), Farol, Manos Largas (un
+  guante con cuerda se lleva los galones), Hacerse la Muerta (la mirada del sigilo barre una capa sobre una losa), Desvalijar,
+  Número Trece (trece marcas en una esfera), Huella Fantasma (la silueta cian de la carta repite el golpe) e Identidad Falsa (la
+  máscara gira y las cartas cambian de color).
+- Neutrales: Último Cartucho, Talismán Cosido, Semilla Dormida (cinco anillos y una flor dorada), Golpe Justo (la barra llega a 0
+  exacto y los cristales se encienden), Dado del Destino, Tregua (dos espadas y una bandera en la nieve; el ojo se duerme), Comodín
+  (el gorro sobre una carta que cambia de cara), Herencia Maldita, Carta de Despedida (el sobre lacrado sale volando) y Turno Robado
+  (un reloj de arena que se da la vuelta antes de tiempo).
+
+Las reliquias siguen el patrón de las de combos (32×32); la Máscara Partida tiene además tres versiones enteras, una por clase. Los
+estados nuevos llevan iconos propios de 14×14 en `Ui/icons.png`.
+
 ---
 
 ### 3.1 Personajes, enemigos y sus animaciones: método y diseño obligatorios
@@ -999,6 +1027,8 @@ python Tools/VfxLab/export_hero_art.py --hero mage                              
 python Tools/VfxLab/export_hero_art.py --check                                 # hoja = generador; una sola masa
 python Tools/VfxLab/map_icons.py --check                                       # iconos del mapa = generador
 python Tools/VfxLab/synergy_relic_icons.py --check                             # iconos de las reliquias de combos en el atlas
+python Tools/VfxLab/unique_relic_icons.py --check                              # iconos de las reliquias de efectos únicos en el atlas
+python Tools/VfxLab/unique_status_icons.py --check                             # iconos de los estados de efectos únicos
 python Tools/VfxLab/export_enemy_art.py --enemy wraith --preview TestResults/enemy-preview   # enemigos HTML (Node)
 python Tools/VfxLab/export_enemy_art.py --check                                # hojas = páginas; una sola masa
 python Tools/VfxLab/export_enemy_art.py --styles                               # puntos para EnemyAnimator.Styles

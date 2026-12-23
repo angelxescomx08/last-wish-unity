@@ -57,7 +57,8 @@ namespace LastWish.Tests
         /// <summary>
         /// Every card resolves its statuses and elements once per cast: summed over the enemies (random targets included) and on
         /// the hero, a golden copy gives twice and a diamond copy three times what the normal card gives, and the last cast's
-        /// snapshot is the fight as it ends (the replay finishes on the real numbers).
+        /// snapshot is the fight as it ends (the replay finishes on the real numbers). The pieces whose second cast does not add
+        /// the same again, by their own rule, are listed with what each copy leaves instead.
         /// </summary>
         [Test] public void EveryGoldenOrDiamondCardAddsItsStatusesOncePerCast()
         {
@@ -65,6 +66,7 @@ namespace LastWish.Tests
             foreach (var hero in new[] { HeroKind.Warrior, HeroKind.Mage, HeroKind.Rogue })
                 foreach (var starter in RunContent.StarterDeck(hero)) if (cards.All(c => c.Id != starter.Id)) cards.Add(starter);
             Assert.That(cards.Count, Is.GreaterThan(150));
+            var refused = new List<string>(); var seen = new HashSet<string>();
             foreach (var card in cards)
             {
                 var totals = new List<long[]>();
@@ -72,6 +74,7 @@ namespace LastWish.Tests
                 {
                     var state = Fight(card.WithChroma(chroma));
                     var result = state.Play(0, 0);
+                    if (NeedsItsMoment.Contains(card.Id)) { Assert.That(result.Success, Is.False, card.Id + " " + chroma); if (chroma == ChromaKind.None) refused.Add(card.Id); continue; }
                     Assert.That(result.Success, Is.True, card.Id + " " + chroma + ": " + result.Message);
                     var sums = new long[StatusSet.KindCount * 2];
                     for (var k = 0; k < StatusSet.KindCount; k++)
@@ -87,12 +90,56 @@ namespace LastWish.Tests
                             Assert.That(result.CastEnemyStatuses[last][i][(StatusKind)k], Is.EqualTo(state.Enemies[i].Statuses[(StatusKind)k]), card.Id + " " + chroma + " last snapshot");
                     Assert.That(result.CastMana[last], Is.EqualTo(state.Mana), card.Id + " " + chroma + " mana");
                 }
+                if (totals.Count == 0) continue;
                 for (var k = 0; k < totals[0].Length; k++)
                 {
                     var what = card.Id + " " + (k < StatusSet.KindCount ? "enemies " + (StatusKind)k : "hero " + (StatusKind)(k - StatusSet.KindCount));
+                    if (OwnRule.TryGetValue((card.Id, (StatusKind)(k % StatusSet.KindCount)), out var left) && totals[0][k] + totals[1][k] + totals[2][k] > 0)
+                    {
+                        seen.Add(card.Id + (StatusKind)(k % StatusSet.KindCount));
+                        Assert.That((totals[0][k], totals[1][k], totals[2][k]), Is.EqualTo(left), what + " (normal, dorada, diamante)");
+                        continue;
+                    }
+                    if (card.Id == Overflow) { Assert.That(totals[0][k] <= totals[1][k] && totals[1][k] <= totals[2][k], Is.True, what); continue; }
                     Assert.That(totals[1][k], Is.EqualTo(2 * totals[0][k]), what + " (dorada)");
                     Assert.That(totals[2][k], Is.EqualTo(3 * totals[0][k]), what + " (diamante)");
                 }
+            }
+            Assert.That(refused, Is.EquivalentTo(NeedsItsMoment), "every card that needs its moment still exists");
+            Assert.That(seen.Count, Is.EqualTo(OwnRule.Count), "every rule of the list is still needed");
+        }
+
+        /// <summary>Cards that cannot be played from a plain hand of copies of themselves (UniqueContentTests plays them in their moment).</summary>
+        private static readonly string[] NeedsItsMoment = { UniqueContent.Trap, UniqueContent.Charm, UniqueContent.LastRound, UniqueContent.Joker };
+
+        /// <summary>What a normal, a golden and a diamond copy leave when casting again does not add the same again.</summary>
+        private static readonly Dictionary<(string card, StatusKind kind), (long, long, long)> OwnRule = new Dictionary<(string, StatusKind), (long, long, long)>
+        {
+            // Vaivén swings: Fuego, then Agua that reacts with it and clears it, then Fuego again
+            [("mg_vaiven", StatusKind.Fire)] = (1, 0, 1),
+            // Contagio copies what the target already has: 3+3, then 6+(3+6), then 9+(3+6+9)
+            [("r_contagio", StatusKind.Poison)] = (6, 15, 27),
+            // marks that are there or not: a duel, a chain of two, hidden, the truce; and the comet's countdown (two comets fall)
+            [("wr_duelo_a_muerte", StatusKind.Duel)] = (1, 1, 1),
+            [("mg_cadena_arcana", StatusKind.Linked)] = (2, 2, 2),
+            [("r_hacerse_la_muerta", StatusKind.Hidden)] = (1, 1, 1),
+            [("e_tregua", StatusKind.Truce)] = (1, 1, 1),
+            [("mg_cometa_lejano", StatusKind.Comet)] = (2, 2, 2),
+        };
+        /// <summary>Desbordar's elements react with the ones its previous cast left, so its statuses only have to keep growing.</summary>
+        private const string Overflow = "mg_desbordar";
+
+        [Test] public void AGoldenCometFallsTwice()
+        {
+            var comet = RunContent.Cards.Single(c => c.Id == "mg_cometa_lejano");
+            foreach (var (chroma, casts) in new[] { (ChromaKind.None, 1), (ChromaKind.Golden, 2), (ChromaKind.Diamond, 3) })
+            {
+                var enemy = new EnemyState("e", new EnemyDefinition("fixture", "Objetivo", "wraith", 1000), 1, 1000);
+                typeof(EnemyState).GetProperty("Intent").SetValue(enemy, new EnemyIntent(IntentKind.Block, 0, 1));
+                var state = new CombatState(HeroDefinition.OriginalFor(HeroKind.Mage), Enumerable.Repeat(comet.WithChroma(chroma), 10), 42, -1, new[] { enemy });
+                state.Play(0, 0);
+                for (var turn = 0; turn < UniqueContent.CometTurns; turn++) { Assert.That(state.Enemies[0].Hp, Is.EqualTo(1000), chroma + ": still far"); state.EndTurn(); }
+                Assert.That(state.Enemies[0].Hp, Is.EqualTo(1000 - 24 * casts), chroma.ToString());
             }
         }
 

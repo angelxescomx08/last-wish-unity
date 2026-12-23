@@ -152,13 +152,13 @@ namespace LastWish.Presentation
             // floor-3 expansion (points printed by `python Tools/GenerateEnemyArtFloor3.py --styles`)
             ["bannerman"] = new EnemyFxStyle { Wisp = Snow, Ecto = BannerCloth, Spark = IceFx, Shreds = FrostSteel, Glow = C(60, 110, 170), Chest = (-6, -75), Eyes = (-11, -110), Body = (-1, -67), Claw = (-174, -101), ShadowW = 91, AmbientRise = 0.6f },
             ["barbarian"] = new EnemyFxStyle { Wisp = Snow, Ecto = Blood, Spark = IceFx, Shreds = Fur, Glow = C(150, 60, 40), Chest = (-8, -91), Eyes = (-17, -130), Body = (-2, -77), Claw = (-131, -77), ShadowW = 105, AmbientRise = 0.5f, AmbientHeavy = true },
-            ["voidmage"] = new EnemyFxStyle { Wisp = VoidPal, Ecto = VoidPal, Spark = VoidPal, Shreds = Tail(VoidPal), Glow = C(100, 40, 170), Chest = (-5, -65), Eyes = (-17, -101), Body = (-1, -47), Claw = (-31, -79), ShadowW = 91, AmbientRise = 0.8f },
+            ["voidmage"] = new EnemyFxStyle { Wisp = VoidPal, Ecto = VoidPal, Spark = VoidPal, Shreds = Tail(VoidPal), Glow = C(100, 40, 170), Chest = (-5, -65), Eyes = (-17, -101), Body = (-1, -47), Claw = (-113, -100), ShadowW = 91, AmbientRise = 0.8f },
             ["frosthunter"] = new EnemyFxStyle { Wisp = Snow, Ecto = Blood, Spark = IceFx, Shreds = Fur, Glow = C(70, 130, 180), Chest = (-6, -73), Eyes = (-13, -109), Body = (-1, -65), Claw = (-61, -74), ShadowW = 84, AmbientRise = 0.6f },
             ["frostwisp"] = new EnemyFxStyle { Wisp = IceFx, Ecto = IceFx, Spark = Snow, Shreds = Tail(IceFx), Glow = C(90, 160, 210), Chest = (-4, -92), Eyes = (-17, -115), Body = (4, -60), Claw = (-68, -100), ShadowW = 70, AmbientRise = 1f },
             ["tinkerer"] = new EnemyFxStyle { Wisp = SteamPal, Ecto = Blood, Spark = BrassPal, Shreds = Tail(BrassPal), Glow = C(170, 120, 40), Chest = (-7, -64), Eyes = (-16, -98), Body = (-2, -56), Claw = (-98, -34), ShadowW = 91, AmbientRise = 0.6f },
             ["automaton"] = new EnemyFxStyle { Wisp = SteamPal, Ecto = BrassPal, Spark = BrassPal, Shreds = Tail(BrassPal), Glow = C(170, 120, 40), Chest = (-5, -56), Eyes = (-11, -86), Body = (0, -49), Claw = (-61, -54), ShadowW = 70, AmbientRise = 0.6f },
             ["squire"] = new EnemyFxStyle { Wisp = Snow, Ecto = Blood, Spark = Steel, Shreds = FrostSteel, Glow = C(60, 110, 170), Chest = (-6, -64), Eyes = (-12, -94), Body = (-1, -58), Claw = (-119, -63), ShadowW = 77, AmbientRise = 0.6f },
-            ["phylactery"] = new EnemyFxStyle { Wisp = IceFx, Ecto = IceFx, Spark = IceFx, Shreds = Tail(IceFx), Glow = C(90, 170, 220), Chest = (0, -64), Eyes = (1, -103), Body = (0, -60), Claw = (0, -82), ShadowW = 63, AmbientRise = 0.9f },
+            ["phylactery"] = new EnemyFxStyle { Wisp = IceFx, Ecto = IceFx, Spark = IceFx, Shreds = Tail(IceFx), Glow = C(90, 170, 220), Chest = (0, -64), Eyes = (1, -103), Body = (0, -60), Claw = (-93, -102), ShadowW = 63, AmbientRise = 0.9f },
             ["commander"] = new EnemyFxStyle { Wisp = Snow, Ecto = RedBlood, Spark = IceFx, Shreds = BannerCloth, Glow = C(60, 110, 170), Chest = (-7, -104), Eyes = (-15, -147), Body = (-1, -88), Claw = (-183, -101), ShadowW = 126, AmbientRise = 0.5f, AmbientHeavy = true },
             ["wendigo"] = new EnemyFxStyle { Wisp = Snow, Ecto = RedBlood, Spark = IceFx, Shreds = Bone, Glow = C(120, 40, 50), Chest = (-16, -119), Eyes = (-39, -150), Body = (-7, -108), Claw = (-116, -73), ShadowW = 119, AmbientRise = 0.5f, AmbientHeavy = true },
             ["chronomancer"] = new EnemyFxStyle { Wisp = SandPal, Ecto = VioletGlow, Spark = GoldPal, Shreds = Tail(SandPal), Glow = C(170, 140, 60), Chest = (-4, -80), Eyes = (-13, -119), Body = (-1, -51), Claw = (-49, -106), ShadowW = 112, AmbientRise = 0.7f },
@@ -489,6 +489,19 @@ namespace LastWish.Presentation
             var v = MathX.Round(255 * MathX.Clamp01(canvas.Alpha) * MathX.Clamp01(alpha) * Sheet.HaloGain);
             if (v <= 2) return;
             canvas.BlitFlipped(s, new RectF(x, y, Sheet.CellW * Sheet.Scale, Sheet.CellH * Sheet.Scale), false, false, new Rgba(v, v, v), Blend.Add);
+        }
+
+        /// <summary>The same creature looking the other way, with its light and its shadow (the captive that fights for the hero).</summary>
+        public void DrawMirrored(Canvas canvas, Art art, (float x, float y) at)
+        {
+            anchor = at;
+            if (Hidden || DeathDone) return;
+            int ax = (int)at.x, ay = (int)at.y; var (w, _) = Sheet.Anchor; var h = Sheet.Anchor.y;
+            GroundShadow.Draw(canvas, art, ax, ay, Style.ShadowW * 0.8f, Sheet.Scale, 1f);
+            var dst = new RectF(ax - (Sheet.CellW * Sheet.Scale - w), ay - h, Sheet.CellW * Sheet.Scale, Sheet.CellH * Sheet.Scale);
+            canvas.BlitFlipped(CurrentFrame(), dst, true, false, Rgba.White);
+            var halo = CurrentHalo(); var v = MathX.Round(255 * MathX.Clamp01(canvas.Alpha) * Sheet.HaloGain);
+            if (halo.Valid && v > 2) canvas.BlitFlipped(halo, dst, true, false, new Rgba(v, v, v), Blend.Add);
         }
 
         /// <summary>_shadow(w, 26): concentric SRCALPHA ellipses (each overwrites).</summary>

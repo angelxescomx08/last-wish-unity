@@ -155,6 +155,7 @@ namespace LastWish.Presentation
                     ElementPreview.DrawReactHint(canvas, Art, g, boxes.Element.Value, hint, fxTime);
             }
             while (enemyHitboxes.Count > EnemyCount) enemyHitboxes.RemoveAt(enemyHitboxes.Count - 1);
+            DrawAlly(canvas);
             DrawPlayer(canvas);
             DrawPowers(canvas);
         }
@@ -221,6 +222,7 @@ namespace LastWish.Presentation
             canvas.BlitRect(HandShade(bg.H), bg, Rgba.White);
             PixelUi.Trim(canvas, Art, HandAreaY);
             orb.Draw(canvas, Art, ManaCx, ManaCy, ShownMana, state.ManaMaximum);
+            DrawCharge(canvas);
 
             var hand = state.Hand;
             var poses = TargetPoses();
@@ -354,6 +356,7 @@ namespace LastWish.Presentation
                     Lines = new List<string> { "5 cartas base", "+" + (state.CardsPerTurn - 5) + " por reliquias", "El robo se limita al espacio libre en la mano", "y a las cartas disponibles en robo y descarte." },
                 };
             if (hoveredPlayer) return Tooltip.PlayerQuick(Game, state, IncomingDamage());
+            var charge = ChargeTooltip(); if (charge != null) return charge;
             if (hoveredMana) return Tooltip.Mana(ShownMana, state.ManaMaximum);
             if (hoveredDrawPile) return Tooltip.Pile("ROBO", state.DrawPile.Count, true, state.SpyglassCards());
             if (hoveredDiscPile) return Tooltip.Pile("DESCARTE", state.DiscardPile.Count, false);
@@ -470,7 +473,7 @@ namespace LastWish.Presentation
         {
             if (!play.Active) return;
             var (index, card) = ConsideredCard();
-            if (card == null || !HasBadges(Info(card))) return;
+            if (card == null || !HasBadges(Info(card)) && !Info(card).Preview) return;
             var targets = new List<int>(); int? chosen;
             if (play.Kind == TargetKind.Enemy && play.Aiming && play.Target.HasValue) { targets.Add(play.Target.Value); chosen = play.Target; }
             else if (play.Kind == TargetKind.AllEnemies && play.Armed) { for (var i = 0; i < EnemyCount; i++) targets.Add(i); chosen = null; }

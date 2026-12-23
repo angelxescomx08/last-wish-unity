@@ -19,7 +19,7 @@ namespace LastWish.Tests
 
         private static List<CardDefinition> AllCards()
         {
-            var list = RunContent.Cards.ToList();
+            var list = RunContent.Cards.Where(c => UniqueContent.CanFuse(c.Id)).ToList();   // a few change shape, grow or must happen only once
             foreach (HeroKind h in Enum.GetValues(typeof(HeroKind)))
                 foreach (var c in RunContent.StarterDeck(h)) if (!list.Any(x => x.Id == c.Id)) list.Add(c);
             return list;
@@ -59,6 +59,7 @@ namespace LastWish.Tests
         {
             var cards = AllCards(); var k = 0;
             Assert.That(cards.All(CardFusion.Fusible), Is.True);
+            Assert.That(RunContent.Cards.Where(c => !CardFusion.Fusible(c)).Select(c => c.Id), Is.EquivalentTo(UniqueContent.Cards.Where(c => !UniqueContent.CanFuse(c.Id)).Select(c => c.Id)), "only those");
             for (var i = 0; i < cards.Count; i++)
                 for (var j = i; j < cards.Count; j++)
                     foreach (var up in new[] { false, true })

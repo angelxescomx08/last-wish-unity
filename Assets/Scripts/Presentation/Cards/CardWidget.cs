@@ -154,8 +154,8 @@ namespace LastWish.Presentation
             if (draw > 0) lines.Add("Roba " + draw + " carta" + (draw > 1 ? "s" : "") + ".");
             if (mana > 0) lines.Add("+" + mana + " de maná.");
             var anyText = false;
-            if (info?.Texts != null)
-                foreach (var text in info.Texts)
+            if (info?.FaceTexts != null)
+                foreach (var text in info.FaceTexts)
                 {
                     if (string.IsNullOrEmpty(text)) continue;
                     anyText = true;
@@ -354,7 +354,7 @@ namespace LastWish.Presentation
                 var manaCol = key.Affordable ? ManaInk : new Rgba(235, 80, 80);
                 if (key.Affordable && key.ShownCost < card.Cost) manaCol = new Rgba(110, 235, 130);
                 var font = fonts.Get(Math.Max(10, MathX.Round(r * 2.1)));
-                var text = key.ShownCost.ToString();
+                var text = UniqueContent.SpendsAllMana(card) ? "X" : UniqueContent.Unplayable(card.Id) ? "-" : key.ShownCost.ToString();   // X: all the mana she has
                 var tw = font.Width(text) + 2; var th = font.Height + 2;
                 Txt.OutlinedCross(canvas, font, text, cx - tw / 2, cy - th / 2, manaCol);
             }

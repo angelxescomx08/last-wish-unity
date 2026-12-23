@@ -32,7 +32,7 @@
     "attack": {"from": "attack", "frames": [0, 1, 2, 3, 5, 6, 7, 8, 9], "note": "the bolt leaving the staff on index 4 = strike_frame"},
     "guard": {"from": "guard", "frames": [0, 1, 2, 2, 3, 4, 5, 6], "note": "barrier held one frame longer; frames 7-8 never came back to the stance"},
     "hurt": {"from": "hurt", "frames": [1, 2, 4, 5, 5, 6], "note": "frame 3 lit his whole body blue"},
-    "cast": {"from": "cast", "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11], "note": "the crystal burst on index 6 = cast_frame"},
+    "cast": {"from": "cast", "point": [61, 19], "frames": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 11], "note": "the crystal burst on index 6 = cast_frame"},
     "death": {"from": "death", "frames": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 16]}
   }
 }

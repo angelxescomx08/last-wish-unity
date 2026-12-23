@@ -106,7 +106,7 @@ namespace LastWish.Presentation
             var g = game.Data.Glossary; var info = game.Data.Card(card);
             var mask = CardTotals.Normalize(card, active);
             var type = CardWidget.TypeOf(game, card);
-            var cost = info.Unplayable ? "Injugable" : "Coste: " + card.Cost + " maná";
+            var cost = info.Unplayable ? "Injugable" : "Coste: " + CostText(card) + " maná";
             var typeName = TypeName.TryGetValue(type, out var tn) ? tn : type;
             var className = CardClassLabel.TryGetValue(card.ClassId ?? "neutral", out var cl) ? cl : "Neutral";
             var rarity = Math.Max(1, Math.Min(5, card.Rarity));
@@ -140,6 +140,9 @@ namespace LastWish.Presentation
             }
             var anyText = false;
             foreach (var t in texts) if (!string.IsNullOrEmpty(t)) { lines.Add(Sentence(t)); anyText = true; }
+            foreach (var note in info.Notes) lines.Add("  " + note);
+            if (UniqueContent.SpendsAllMana(card)) lines.Add("  Coste X: gasta todo el maná que tengas.");
+            if (card.Id == UniqueContent.Seed) lines.Add("Combates ganados: " + card.Growth + " de " + UniqueContent.SeedWins + ".");
             if (info.PlayOnDraw || card.PlayOnDraw) lines.Add("Se juega sola al robarla y desaparece.");
             if (card.Innate) lines.Add("Marcada: empieza cada combate en tu mano.");
             if (dmg == 0 && blk == 0 && draw == 0 && !anyText && info.Chips.Length == 0)
@@ -199,9 +202,12 @@ namespace LastWish.Presentation
             {
                 new TooltipChip(RunContent.RarityLabel(rarity), RarityInk(rarity), null, true),
                 new TooltipChip(typeName, TypeInk.TryGetValue(type, out var c) ? c : ClassChip, TypeIcon.TryGetValue(type, out var i) ? i : null),
-                unplayable ? new TooltipChip("Injugable", UnplayableChip, "unplayable") : new TooltipChip("Coste " + card.Cost, ManaChip, "mana"),
+                unplayable ? new TooltipChip("Injugable", UnplayableChip, "unplayable") : new TooltipChip("Coste " + CostText(card), ManaChip, "mana"),
             };
         }
+
+        /// <summary>The cost in words: X for the cards that spend all the mana.</summary>
+        private static string CostText(CardDefinition card) => UniqueContent.SpendsAllMana(card) ? "X" : card.Cost.ToString();
 
         /// <summary>card_rule_lines: the card's own effect sentences (status-card panels).</summary>
         public static List<string> CardRuleLines(GameContext game, CardDefinition card)
@@ -502,7 +508,7 @@ namespace LastWish.Presentation
         {
             long pierce = 0;
             foreach (var e in state.Enemies)
-                if (e.Alive && e.Intent != null && e.Intent.Kind == IntentKind.Attack && e.Intent.Extras.Pierce) pierce += (long)e.HitDamage(state.HeroStatuses) * Math.Max(1, e.Intent.Hits);
+                if (e.Alive && e.Intent != null && e.Intent.Kind == IntentKind.Attack && e.Intent.Extras.Pierce && state.CanHit(e)) pierce += (long)e.HitDamage(state.HeroStatuses) * Math.Max(1, e.Intent.Hits);
             pierce = Math.Max(0, Math.Min(pierce, incoming));
             return (int)Math.Min(int.MaxValue, pierce + Math.Max(0L, incoming - pierce - state.Block));
         }

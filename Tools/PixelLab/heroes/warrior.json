@@ -30,7 +30,7 @@
     "attack": {"from": "attack_v2", "frames": [0, 1, 2, 3, 4, 5, 6, 8, 9], "note": "the first take lit her legs blue; the crescent on index 4 = strike_frame"},
     "guard": {"from": "guard", "frames": [0, 1, 2, 3, 4, 5, 6, 7]},
     "hurt": {"from": "hurt", "frames": [1, 2, 3, 4, 5, 6]},
-    "cast": {"from": "cast", "frames": [0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 10], "note": "the red star on index 6 = cast_frame"},
+    "cast": {"from": "cast", "point": [57, 8], "frames": [0, 1, 2, 3, 4, 4, 5, 6, 7, 8, 10], "note": "the red star on index 6 = cast_frame"},
     "death": {"from": "death", "frames": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 16]}
   }
 }

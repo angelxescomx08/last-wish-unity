@@ -39,10 +39,15 @@ namespace LastWish.Presentation
             ["wr_piel_acero"] = (n, s) => "Al final de tu turno ganas " + 6L * n + " de escudo.",
             ["wr_berserker"] = (n, s) => "Cada vez que pierdes vida, +" + n + " de Fuerza.",
             ["wr_voluntad_hierro"] = (n, s) => "Tus propios efectos no te quitan más de 1 de vida cada vez.",
+            ["wr_leccion_de_dolor"] = (n, s) => "Tu primer Ataque de cada turno hace al menos tanto daño como el último golpe que te quitó vida" + (s != null && s.LastPain > 0 ? " (ahora " + s.LastPain + ")." : "."),
+            ["wr_sin_armadura"] = (n, s) => "Ya no ganas escudo: todo el que ganarías es daño a un enemigo al azar.",
+            ["mg_familiar_de_ceniza"] = (n, s) => (n == 1 ? "Al inicio de tu turno" : "Al inicio de tu turno, " + Times(n)) + ", tu familiar aplica 1 de tu último elemento a un enemigo al azar.",
+            ["r_numero_trece"] = (n, s) => "Cada 13 cartas que juegues en el combate, " + 40L * n + " de daño a todos los enemigos.",
+            ["r_huella_fantasma"] = (n, s) => "La última carta que juegas cada turno se repite sola " + (n == 1 ? "" : Times(n) + " ") + "al empezar el siguiente (menos los Poderes y las de Agotar).",
         };
 
         /// <summary>On/off powers: more copies add nothing.</summary>
-        public static readonly HashSet<string> NoStack = new HashSet<string> { "r_danza_de_sombras", "r_asesina", "mg_archimago", "wr_voluntad_hierro" };
+        public static readonly HashSet<string> NoStack = new HashSet<string> { "r_danza_de_sombras", "r_asesina", "mg_archimago", "wr_voluntad_hierro", "wr_leccion_de_dolor", "wr_sin_armadura" };
         /// <summary>Each copy multiplies instead of adding.</summary>
         public static readonly HashSet<string> Multiplies = new HashSet<string> { "r_sombra_gemela" };
         /// <summary>Powers that act at the end of your turn.</summary>
@@ -100,6 +105,13 @@ namespace LastWish.Presentation
                     var played = state.CardsPlayedThisTurn; var next = (played / 5 + 1) * 5;
                     return "Cartas jugadas este turno: " + played + ". La carta número " + next + " se lanzará " + Times(copies) + " más.";
             }
+            if (state != null && card.Id == "r_numero_trece")
+            {
+                var left = UniqueContent.ThirteenCards - state.CardsPlayedCombat % UniqueContent.ThirteenCards;
+                return "Cartas jugadas en el combate: " + state.CardsPlayedCombat + ". " + (left == 1 ? "¡La siguiente es la número 13!" : "Faltan " + left + " para el golpe.");
+            }
+            if (state != null && card.Id == "r_huella_fantasma")
+                return state.GhostCard != null ? "Al empezar tu próximo turno se repetirá " + state.GhostCard.Name + "." : "Este turno aún no has jugado ninguna carta que pueda repetir.";
             if (AtTurnEnd.Contains(card.Id) || card.IsFusion && card.Parts.Any(p => AtTurnEnd.Contains(p.Id))) return "Se activa al final de cada turno.";
             return ActsAtTurnStart(card) ? "Se activa al inicio de cada turno." : "Activo durante todo el combate.";
         }

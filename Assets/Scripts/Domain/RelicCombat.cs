@@ -53,6 +53,7 @@ namespace LastWish.Domain
         private bool Revive()
         {
             if (Hp > 0) return false;
+            if (CheatDeath()) return true;
             foreach (var tag in new[] { "spectral_shield", "ankh" })
                 if (relicsByTag.TryGetValue(tag, out var relics))
                     foreach (var relic in relics) if (relic.Active)
@@ -63,6 +64,7 @@ namespace LastWish.Domain
         {
             GainStrength(RelicPower("scar")); AddBlock(RelicPower("war_bracer", 8));
         }
+        private bool BlocksDebuff(StatusKind kind, int amount, EnemyState from) => DollTakes(from, new StatusAmount(kind, amount)) || BlocksDebuff(kind);
         private bool BlocksDebuff(StatusKind status)
         {
             if (HasRelic("panacea") || status == StatusKind.Poison && HasRelic("antidote")) return true;

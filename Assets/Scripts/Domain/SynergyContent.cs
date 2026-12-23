@@ -73,5 +73,7 @@ namespace LastWish.Domain
     {
         int Gold { get; }
         int GainGold(int amount);
+        /// <summary>Pays <paramref name="amount"/> if there is enough (Balanza Rota).</summary>
+        bool Spend(int amount);
     }
 }

@@ -8,7 +8,9 @@ namespace LastWish.Domain
         // floor-2 expansion: enemy buffs, then the two hero debuffs (appended: existing values never move)
         Ward, Ritual, Grudge, Regen, Heads, Reflect, Thirst, Bleed, Necrosis,
         // floor-3 expansion: enemy buffs, then the two hero debuffs (appended after floor 2)
-        Banner, Inspired, Rage, Undying, Spring, Exhaustion, Frostbite }
+        Banner, Inspired, Rage, Undying, Spring, Exhaustion, Frostbite,
+        // UniqueContent cards: marks on an enemy (Duelo, Runa, Cometa, Encadenado) and states of the hero or the fight
+        Duel, Rune, Comet, Linked, Debt, Hidden, Still, Truce, Standard }
     public enum ElementKind { Fire, Water, Earth, Air }
     public enum IntentKind { Unknown, Attack, Block, Buff, Debuff, Summon, Stun }
 
@@ -153,6 +155,16 @@ namespace LastWish.Domain
         internal int RageGained;
         /// <summary>Its HP when the hero's turn began (Rebobinar heals back up to it).</summary>
         public int HpAtTurnStart { get; internal set; }
+        // ---- UniqueContent state
+        /// <summary>Nothing the hero does can hurt it now (Duelo a Muerte with another enemy, Tregua).</summary>
+        public bool Sheltered { get; internal set; }
+        /// <summary>Damage left over by the blow that killed it (−1: it is alive or no blow killed it). Golpe Justo wants 0.</summary>
+        public int Overkill { get; private set; } = -1;
+        /// <summary>Cadena Arcana: half of the damage each one takes also hits the other.</summary>
+        internal EnemyState LinkedTo;
+        private bool sharing;
+        internal void SetHp(int hp) => Hp = Math.Max(0, Math.Min(MaxHp, hp));
+        internal void SetBlock(int block) => Block = Math.Max(0, block);
         internal List<CardDefinition> Stomach = new List<CardDefinition>();
         /// <summary>Cards it swallowed (they go back to the discard pile when it dies).</summary>
         public IReadOnlyList<CardDefinition> SwallowedCards => Stomach;
@@ -169,6 +181,7 @@ namespace LastWish.Domain
             copy.ParriedHits = ParriedHits; copy.DamagingHits = DamagingHits;
             copy.Stage = Stage; copy.MinionsLost = MinionsLost; copy.ReflectPending = ReflectPending; copy.HeadsCut = HeadsCut; copy.Bound = Bound;
             copy.RageStrength = RageStrength; copy.RageGained = RageGained; copy.HpAtTurnStart = HpAtTurnStart;
+            copy.Sheltered = Sheltered; copy.Overkill = Overkill;
             copy.Stomach = new List<CardDefinition>(Stomach);
             return copy;
         }
@@ -193,14 +206,18 @@ namespace LastWish.Domain
         { var gain = Alive ? Math.Min(MaxHp - Hp, Math.Max(0, amount)) : 0; Hp += gain; return gain; }
         public int Damage(BigInteger amount)
         {
-            if (!Alive || amount <= 0) return 0;
+            if (!Alive || amount <= 0 || Sheltered) return 0;
             if (Statuses[StatusKind.Parry] > 0) { Statuses.Set(StatusKind.Parry, Statuses[StatusKind.Parry] - 1); ParriedHits++; return 0; }
             amount += (BigInteger)Statuses[StatusKind.Marked] + Statuses[StatusKind.Earth];
             if (Statuses[StatusKind.Ward] > 0) { amount -= Statuses[StatusKind.Ward]; if (amount <= 0) return 0; }   // Amparo
+            var shared = LinkedTo != null && !sharing ? amount / 2 : 0;
             var absorbed = (int)BigInteger.Min(amount, Block); Block -= absorbed; amount -= absorbed;
+            var over = amount - Hp;
             var lost = LoseHp((int)BigInteger.Min(amount, Hp));
+            if (!Alive) Overkill = (int)BigInteger.Min(int.MaxValue, over);
             if (absorbed > 0 || lost > 0) DamagingHits++;
             if (lost > 0) { Floor2Rules.AfterHit(this, lost); Floor3Rules.AfterHit(this); }
+            if (shared > 0) { LinkedTo.sharing = true; LinkedTo.Damage(shared); LinkedTo.sharing = false; }
             return lost;
         }
         public void Plan(StatusSet hero, IReadOnlyList<EnemyState> enemies) => Intent = EnemyPatterns.Next(this, hero, enemies);

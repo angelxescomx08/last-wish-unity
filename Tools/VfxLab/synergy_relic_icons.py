@@ -306,9 +306,9 @@ ICONS = {
 }
 
 
-def icon(name):
+def icon(name, icons=None):
     c = Canvas(S, S)
-    ICONS[name](c)
+    (icons or ICONS)[name](c)
     px = np.clip(c.px, 0, 1)
     rgba = (px * 255 + 0.5).astype(np.uint8)
     rgba[..., 3] = np.where(px[..., 3] > 0.5, 255, 0)
@@ -316,16 +316,17 @@ def icon(name):
     return Image.fromarray(rgba, 'RGBA')
 
 
-def build(atlas, rects):
+def build(atlas, rects, icons=None):
     """The atlas and its rects with every icon in place: names already in the atlas keep their cell, new ones take the
     first free cells (the sheet grows by rows of 16 when it is full)."""
+    icons = icons or ICONS
     rects = dict(rects)
-    used = {(r[0] // CELL, r[1] // CELL) for n, r in rects.items() if n not in ICONS}
+    used = {(r[0] // CELL, r[1] // CELL) for n, r in rects.items() if n not in icons}
     out = atlas.copy()
-    for name in ICONS:
+    for name in icons:
         if name in rects:
             used.add((rects[name][0] // CELL, rects[name][1] // CELL))
-    for name in ICONS:
+    for name in icons:
         if name not in rects:
             i = 0
             while (i % COLUMNS, i // COLUMNS) in used:
@@ -338,12 +339,13 @@ def build(atlas, rects):
             grown.paste(out, (0, 0))
             out = grown
         out.paste(Image.new('RGBA', (w, h), (0, 0, 0, 0)), (x, y))
-        out.paste(icon(name), (x, y))
+        out.paste(icon(name, icons), (x, y))
     return out, rects
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main(icons=None, doc=__doc__, script='synergy_relic_icons.py', preview='synergy_relics.png'):
+    icons = icons or ICONS
+    ap = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--root', default=ROOT)
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--preview', default=None)
@@ -353,20 +355,20 @@ def main():
     atlas = Image.open(png).convert('RGBA')
     with open(meta, encoding='utf-8') as f:
         rects = json.load(f)
-    out, new_rects = build(atlas, rects)
+    out, new_rects = build(atlas, rects, icons)
     if args.check:
         same = new_rects == rects and out.size == atlas.size and np.array_equal(np.asarray(out), np.asarray(atlas))
-        print('OK' if same else 'Differs: run python Tools/VfxLab/synergy_relic_icons.py')
+        print('OK' if same else 'Differs: run python Tools/VfxLab/' + script)
         return 0 if same else 1
     out.save(png, optimize=True)
     with open(meta, 'w', encoding='utf-8', newline='\n') as f:
         f.write(json.dumps(dict(sorted(new_rects.items())), ensure_ascii=False, indent=1))
     if args.preview:
         os.makedirs(args.preview, exist_ok=True)
-        sheet = Image.new('RGBA', (len(ICONS) * (S * 6 + 12), S * 6 + 12), (40, 36, 52, 255))
-        for i, name in enumerate(ICONS):
-            sheet.alpha_composite(icon(name).resize((S * 6, S * 6), Image.NEAREST), (i * (S * 6 + 12) + 6, 6))
-        sheet.save(os.path.join(args.preview, 'synergy_relics.png'))
+        sheet = Image.new('RGBA', (len(icons) * (S * 6 + 12), S * 6 + 12), (40, 36, 52, 255))
+        for i, name in enumerate(icons):
+            sheet.alpha_composite(icon(name, icons).resize((S * 6, S * 6), Image.NEAREST), (i * (S * 6 + 12) + 6, 6))
+        sheet.save(os.path.join(args.preview, preview))
     print('Relic icons written to', png)
     return 0
 

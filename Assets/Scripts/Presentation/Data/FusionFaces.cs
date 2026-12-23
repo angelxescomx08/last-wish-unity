@@ -32,12 +32,14 @@ namespace LastWish.Presentation
                 Id = card.Id, Name = card.Name, Type = CardDesign.TypeName(card.Kind), Rarity = card.Rarity, Cost = card.Cost,
                 Class = card.ClassId, Theme = card.Theme,
                 Texts = playedInfo.SelectMany(i => i.Texts ?? Array.Empty<string>()).Where(t => !string.IsNullOrEmpty(t)).ToArray(),
+                Short = playedInfo.Any(i => i.Short != null) ? playedInfo.SelectMany(i => i.FaceTexts ?? Array.Empty<string>()).Where(t => !string.IsNullOrEmpty(t)).ToArray() : null,
                 Badges = all.SelectMany(i => i.Badges ?? Array.Empty<string>()).Distinct().ToArray(),
                 Chips = playedInfo.SelectMany(i => i.Chips ?? Array.Empty<(string, int, bool)>()).ToArray(),   // the turn part says its elements in its line
                 Keywords = playedInfo.SelectMany(i => i.Keywords ?? Array.Empty<string>()).Distinct().ToArray(),
                 Exhaust = CardFusion.Exhausts(card), Ethereal = all.Any(i => i.Ethereal), Unplayable = false, PlayOnDraw = false,
                 PowerTurn = power && (turn.Count > 0 || playedInfo.Any(i => i.PowerTurn)),
                 Parts = leaves.Select(l => l.Name).ToArray(),
+                Notes = all.SelectMany(i => i.Notes).ToArray(), Preview = playedInfo.Any(i => i.Preview),
             };
             var targets = playedInfo.Select(i => i.Target).ToList();
             info.Target = targets.Contains("ENEMY") ? "ENEMY" : targets.Contains("ALL_ENEMIES") ? "ALL_ENEMIES" : "SELF";

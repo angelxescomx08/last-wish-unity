@@ -42,6 +42,8 @@ namespace LastWish.Domain
             "smith_hammer", "two_faced_coin", "broken_chain", "worn_roundel", "blood_rune", "prismatic_lens", "black_silk", "capuche",
             "stolen_watch", "singular_mirror", "tailor_scissors", "marked_cards", "portable_anvil", "iron_file",
             FusionContent.PhilosopherStone, FusionContent.Ouroboros,
+            UniqueContent.TornMap, "doomed_mail", "upside_candle", UniqueContent.MonkeyPaw, UniqueContent.SplitMask,
+            UniqueContent.MaskPrefix + "warrior", UniqueContent.MaskPrefix + "mage", UniqueContent.MaskPrefix + "rogue",
         };
 
         private readonly List<List<OwnedRelic>> relicFusions = new List<List<OwnedRelic>>();

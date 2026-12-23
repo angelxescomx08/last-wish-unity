@@ -287,7 +287,7 @@ python Tools/PixelLab/pixellab_enemy.py build all          # monta e instala las
 python Tools/PixelLab/pixellab_enemy.py build all --check  # lo instalado coincide con las configuraciones
 ```
 
-`HtmlEnemyArtTests` y `WraithArtTests` siguen describiendo las hojas dibujadas con código.
+Pruebas: `HtmlEnemyArtTests` y `WraithArtTests` (EditMode).
 
 ### Personajes de las salas hechos con PixelLab (30-11-2026, en uso)
 
@@ -394,6 +394,36 @@ python Tools/VfxLab/export_game_card_art.py        # ilustraciones animadas (syn
 python Tools/VfxLab/synergy_relic_icons.py         # iconos de las reliquias en Relics/relics.png
 python Tools/VfxLab/synergy_relic_icons.py --check
 ```
+
+## Cartas y reliquias de efectos únicos
+
+40 cartas (10 de la Guerrera, 10 del Mago, 10 de la Pícara y 10 neutrales) y 12 reliquias que hacen algo que ninguna otra
+pieza hace. Solo las ofrece la partida del menú. Algunas:
+
+- **Guerrera:** Provocar (el enemigo deja su plan y te ataca), Duelo a Muerte (solo ese enemigo y tú se pueden golpear),
+  Estandarte Clavado (lo atacan a él), Sin Armadura (el escudo que ganarías es daño).
+- **Mago:** Cometa Lejano (24 de daño dentro de 2 turnos), Cadena Arcana (dos enemigos comparten daño y elementos), Volver
+  Atrás (tu vida de hace 2 turnos), Libro de Monstruos (aprendes el ataque de un enemigo como carta).
+- **Pícara:** Mano Izquierda (cuenta las cartas a su izquierda), Carta Trampa (hace daño al descartarla), Hacerse la Muerta,
+  Número Trece (cada 13 cartas, 40 a todos), Identidad Falsa (tu mano pasa a ser de otra clase).
+- **Neutrales:** Semilla Dormida (florece en una Legendaria tras 5 combates), Dado del Destino, Tregua, Comodín, Carta de
+  Despedida (deja una carta para tu próxima partida), Turno Robado.
+- **Reliquias:** Mapa Rasgado (saltarse una sala por piso), Jaula Vacía (un enemigo vencido pelea a tu lado), Termómetro Loco,
+  Guante sin Dedos, Vela al Revés, Ábaco Quemado, Balanza Rota (pagas con oro no morir), Pata de Mono, Máscara Partida (las
+  cartas de otra clase) y otras.
+
+Reglas en `Domain/UniqueContent.cs`, `CombatState.Unique.cs` y `RunState.Unique.cs`; caras, notas y descripciones en
+`Resources/Game/Data/unique.json`. No se fusionan en la Alquimista: Comodín, Semilla Dormida, Carta de Despedida, Turno Robado,
+Herencia Maldita, Bolsillo Dimensional, Identidad Falsa, Tregua y Hacerse la Muerta. Detalle en `docs/port-status.md`. Arte:
+
+```powershell
+python Tools/VfxLab/export_game_card_art.py                # las 40 ilustraciones animadas (unique_art.py .. unique_art_4.py)
+python Tools/VfxLab/unique_relic_icons.py [--check]        # los iconos de las 12 reliquias y de las tres máscaras
+python Tools/VfxLab/unique_status_icons.py [--check]       # los iconos de Duelo, Runa, Cometa, Encadenado, Deuda, Tregua y Estandarte
+```
+
+Pruebas: `UniqueContentTests` (una por pieza, combates al azar, guardados) y `UniqueFacesTests` (textos que caben, arte, previsión
+de daño), EditMode.
 
 ## La Alquimista: fusiones de cartas y reliquias
 

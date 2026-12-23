@@ -186,6 +186,8 @@ namespace LastWish.Presentation
         {
             if (art == null || cardId == null) return null;
             Load(art);
+            // a card learned from an enemy has no picture of its own: it shows the book it came out of
+            if (cardId.StartsWith(UniqueContent.LearnedPrefix, StringComparison.Ordinal)) cardId = "mg_libro_de_monstruos";
             return byId.TryGetValue(cardId, out var anim) ? anim : null;
         }
 

@@ -6,9 +6,9 @@ using NUnit.Framework;
 
 namespace LastWish.Tests
 {
-    /// <summary>La Guerrera's sheets drawn by code in Tools/VfxLab/warrior_hero.html (one complete figure per frame: helmet with
-    /// a T visor, plume, braid, armour, shield and sword; exported by export_hero_art.py through Node) at 12 fps like El Mago:
-    /// animations, timing, events, every frame inside its sheet and the additive halo, headless.</summary>
+    /// <summary>La Guerrera's sheets, redrawn with PixelLab (docs/pixellab-workflow.md, Tools/PixelLab/pixellab_hero.py) on the
+    /// clips and timing of the page they replace (Tools/VfxLab/warrior_hero.html), at 12 fps like El Mago: animations, timing,
+    /// events, every frame inside its sheet and the additive halo, headless.</summary>
     public sealed class WarriorHeroArtTests
     {
         private static readonly (string name, int frames, bool loop)[] Clips_ =
@@ -74,7 +74,7 @@ namespace LastWish.Tests
         [Test] public void EveryFrameAndHaloCellIsInsideItsSheet()
         {
             var sheets = Load().art.Hero("warrior");
-            foreach (var key in new[] { "Heroes/warrior_96", "Heroes/warrior_192", "Heroes/warrior_halo_96" })
+            foreach (var key in new[] { "Heroes/warrior_new_96", "Heroes/warrior_new_192", "Heroes/warrior_new_halo_96" })
                 Assert.That(File.Exists(Path.Combine(Clips.Root, key + ".png")), Is.True, key);
             Assert.That(sheets.HasHalo, Is.True);
             Assert.That(sheets.HaloGain, Is.InRange(0.1f, 1f));
@@ -118,14 +118,15 @@ namespace LastWish.Tests
                 Assert.DoesNotThrow(() => sheets.Halo("death", t));
         }
 
-        [Test] public void TheSheetComesFromTheHtmlPageAndReplacesTheOldOne()
+        [Test] public void TheSheetComesFromPixelLabAndReplacesTheOldOne()
         {
             var json = File.ReadAllText(Path.Combine(Clips.Root, "Heroes/warrior.json"));
-            Assert.That(json, Does.Contain("Tools/VfxLab/warrior_hero.html"), "drawn by code in the HTML page, one figure per frame");
+            Assert.That(json, Does.Contain("Tools/PixelLab/pixellab_hero.py (Tools/PixelLab/heroes/warrior.json)"), "built from its PixelLab takes");
             var sheets = Load().art.Hero("warrior");
             Assert.That(sheets.Animations.Values.Max(a => a.Durations.Length), Is.EqualTo(24), "24 columns, not the old 72-column sheet");
-            Assert.That(Clips.PngSize("Heroes/warrior_96"), Is.EqualTo((24 * 96, 6 * 96)));
-            Assert.That(Clips.PngSize("Heroes/warrior_halo_96"), Is.EqualTo((24 * 96, 6 * 96)));
+            Assert.That(sheets.Frame("idle", 0f, 96, out _).Texture.Key, Is.EqualTo("Heroes/warrior_new_96"));
+            Assert.That(Clips.PngSize("Heroes/warrior_new_96"), Is.EqualTo((24 * 96, 6 * 96)));
+            Assert.That(Clips.PngSize("Heroes/warrior_new_halo_96"), Is.EqualTo((24 * 96, 6 * 96)));
         }
     }
 }

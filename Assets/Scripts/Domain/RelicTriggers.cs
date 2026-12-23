@@ -28,6 +28,7 @@ namespace LastWish.Domain
             if (card == null) return Saturate(bonus);
             if (card.IsAttack)
             {
+                bonus += CharmDamage();   // Talismán Cosido in the hand
                 if (!attackPlayedCombat) bonus += RelicPower("whetstone", 6);
                 if (Turn == 3) bonus += RelicPower("war_horn", 4);
                 if (Turn % 2 == 0) bonus += RelicPower("pendulum", 2);
@@ -184,7 +185,7 @@ namespace LastWish.Domain
         private void AfterCompletedPlay()
         {
             CheckRelicDeaths();SettlePickpocket();
-            if(clockUses<RelicPower("broken_clock")&&Mana==0&&hand.Count>0) { clockUses++;Mana=ManaMaximum; }
+            if(clockUses<RelicPower("broken_clock")&&Mana==0&&hand.Count>0) { clockUses++;RefillMana(); }
         }
         private int RelicIncomingDamage(int damage, EnemyState attacker)
         {

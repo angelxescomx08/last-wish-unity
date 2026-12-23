@@ -65,8 +65,7 @@ namespace LastWish.Domain
         private int HitHeroOwnTurn(int damage)
         {
             if (damage <= 0) return 0;
-            var absorbed = Math.Min(Block, damage); Block -= absorbed;
-            var lost = Invincible ? 0 : Math.Min(Hp, damage - absorbed); Hp -= lost; OnHpLost(lost, true); Revive();
+            var lost = TakeHit(damage, Math.Min(Block, damage)); OnHpLost(lost, true); Revive();
             return lost;
         }
 
@@ -205,6 +204,7 @@ namespace LastWish.Domain
                 var dead = enemies[i];
                 if (dead.Alive || !deathsHandled.Add(dead.Id)) continue;
                 var ev = new EnemyDeathEvent { EnemyId = dead.Id };
+                if (firstFallen == null && dead.PaysGold && !dead.Definition.Boss && !dead.Definition.Elite && !dead.Summoned) firstFallen = dead.Definition;   // Jaula Vacía
                 OnDeathFloor2(dead, ev, ownTurn);
                 foreach (var card in dead.Stomach) { discard.Add(card); ev.ReturnedCards.Add(card.Name); }
                 dead.Stomach.Clear(); dead.Statuses.Remove(StatusKind.Swallowed);

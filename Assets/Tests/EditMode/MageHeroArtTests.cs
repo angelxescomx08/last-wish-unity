@@ -6,9 +6,9 @@ using NUnit.Framework;
 
 namespace LastWish.Tests
 {
-    /// <summary>El Mago's sheets drawn by code in Tools/VfxLab/mage_hero.html (one complete figure per frame, exported by
-    /// export_hero_art.py through Node) at 12 fps like his card illustrations: animations, timing, events, every frame inside
-    /// its sheet and the additive halo, headless.</summary>
+    /// <summary>El Mago's sheets, redrawn with PixelLab (Tools/PixelLab/pixellab_hero.py) on the clips and timing of the page
+    /// they replace (Tools/VfxLab/mage_hero.html), at 12 fps like his card illustrations: animations, timing, events, every
+    /// frame inside its sheet and the additive halo, headless.</summary>
     public sealed class MageHeroArtTests
     {
         private static readonly (string name, int frames, bool loop)[] Clips_ =
@@ -78,7 +78,7 @@ namespace LastWish.Tests
         [Test] public void EveryFrameAndHaloCellIsInsideItsSheet()
         {
             var sheets = Load().art.Hero("mage");
-            foreach (var key in new[] { "Heroes/mage_96", "Heroes/mage_192", "Heroes/mage_halo_96" })
+            foreach (var key in new[] { "Heroes/mage_new_96", "Heroes/mage_new_192", "Heroes/mage_new_halo_96" })
                 Assert.That(File.Exists(Path.Combine(Clips.Root, key + ".png")), Is.True, key);
             Assert.That(sheets.HasHalo, Is.True);
             Assert.That(sheets.HaloGain, Is.InRange(0.1f, 1f));

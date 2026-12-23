@@ -222,7 +222,7 @@
   const api = KIT.animation({
     R, ANIMATIONS, ROOT_X, IDLE, idlePose, POSES, figure, draw,
     EVENTS: { attack: { strikes: [STRIKE] } }, META: { moves: { cold_pulse: 'cast', life_beat: 'beat', vengeance: 'attack' } },
-    points: () => { const F = figure(idlePose(0, 0)); return { chest: F.chest, eyes: F.crystal, body: F.body, claw: F.mouth }; },
+    points: () => { const F = figure(idlePose(0, 0)), H = figure(withP(IDLE, POSES.attack[STRIKE])).mouth; return { chest: F.chest, eyes: F.crystal, body: F.body, claw: [H[0] - 40, H[1] - 6] }; },
     INFO: { idle: ['Reposo', 'Bucle de 2 s: flota meciéndose; el alma late dos veces dentro del cristal, el relicario se hincha con cada latido y las garras se balancean.'],
       attack: ['Venganza', 'Se echa atrás y el alma se aviva; luego se inclina hacia el héroe, la tapa salta y el frío del alma sale disparado y le alcanza en el fotograma 6. La tapa vuelve a su sitio y se endereza.'],
       beat: ['Latido Vital', 'El alma late tres veces con fuerza (fotogramas 2, 5 y 8); el relicario se hincha a cada latido y de él sale un anillo de vida hacia sus aliados.'],

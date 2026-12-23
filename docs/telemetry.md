@@ -1,8 +1,8 @@
 # Telemetría de poder
 
 Mide el poder real de cartas, reliquias, jefes y encuentros con las partidas de quien juega,
-y lo guarda en Supabase (Postgres) para consultarlo con SQL. Por ahora corre en local con Docker;
-el mismo esquema sirve después para un proyecto de Supabase alojado y compartido entre jugadores.
+y lo guarda en Supabase (Postgres) para consultarlo con SQL. Desde el 22-12-2026 el juego envía al
+proyecto alojado `last-wish` (plan gratis); el mismo esquema también corre en local con Docker para pruebas.
 
 ## Cómo funciona
 
@@ -128,15 +128,22 @@ valida `public.ingest_run` (`supabase/migrations/20261023180000_power_telemetry.
 La clave publicable va dentro del juego. Es pública por diseño: con ella solo se puede llamar a
 `ingest_run`, porque los esquemas `telemetry` y `analytics` no están expuestos en la API.
 
-## Pasar a Supabase alojado (compartido)
+## Supabase alojado (compartido)
 
-1. Crea un proyecto en Supabase y aplica el esquema: `npx supabase link --project-ref <ref>` y
-   `npx supabase db push`.
-2. Pon `url` (`https://<ref>.supabase.co`) y la clave publicable en `Assets/Resources/Telemetry/telemetry.json`.
-   Ese archivo va en la build; el `telemetry_config.json` local lo sigue sobrescribiendo en tu equipo.
-3. Antes de publicar el juego: añade una opción en Ajustes para desactivar las estadísticas y un aviso
-   de privacidad. Si hay jugadores de la UE, el RGPD puede exigir consentimiento previo. Con muchos
-   jugadores, plantea limitar envíos por `player_id` y materializar las vistas.
+- Proyecto `last-wish`, ref `nuhqlgggjboqmrpxhxpu`: <https://supabase.com/dashboard/project/nuhqlgggjboqmrpxhxpu>
+  → SQL Editor para las consultas de poder.
+- `Assets/Resources/Telemetry/telemetry.json` lleva la URL y la clave publicable, y va en la build. Un
+  `telemetry_config.json` local lo sobrescribe: tras usar `LocalSupabase.ps1 start`, ejecuta `disconnect`
+  para volver a enviar al proyecto alojado.
+- La migración `20261023180000` se aplicó desde el SQL Editor y está anotada en
+  `supabase_migrations.schema_migrations`. Las siguientes: `npx supabase link --project-ref nuhqlgggjboqmrpxhxpu`
+  y `npx supabase db push` (pide la contraseña de la base; se restablece en Database → Settings).
+- Plan gratis: 500 MB de base, sin copias automáticas, y el proyecto se pausa tras una semana sin uso. En pausa,
+  las partidas esperan en `telemetry/outbox` (máximo 200, se descartan las más viejas) hasta reactivarlo en el panel.
+
+Antes de publicar el juego: añade una opción en Ajustes para desactivar las estadísticas y un aviso
+de privacidad. Si hay jugadores de la UE, el RGPD puede exigir consentimiento previo. Con muchos
+jugadores, plantea limitar envíos por `player_id` y materializar las vistas.
 
 Para apagar la telemetría en un equipo: `{"enabled": false}` en `telemetry_config.json`. Las pruebas
 PlayMode la apagan solas (`SupabaseTelemetry.Suppressed`).

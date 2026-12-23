@@ -20,6 +20,16 @@ namespace LastWish.Presentation
         /// <summary>A fused card: the names of its parts, and the texts of the attack or skill parts of a fused power (they act
         /// on a random enemy when it is played and at the start of each turn). Null for other cards.</summary>
         public string[] Parts, TurnTexts;
+        /// <summary>The words on the face when the whole rule does not fit there (null: <see cref="Texts"/>); the explanation always has it all.</summary>
+        public string[] Short;
+        public string[] FaceTexts => Short ?? Texts;
+        /// <summary>Details the face has no room for, shown in the explanation (<see cref="UniqueContent"/> cards).</summary>
+        public string[] Notes = Array.Empty<string>();
+        /// <summary>Aiming it shows how much HP it would take (Golpe Justo needs the exact number).</summary>
+        public bool Preview;
+        /// <summary>The face of its upgrade, when the number that grows is in the words (null: the same words).</summary>
+        public CardInfo Plus;
+        internal CardInfo WithTexts(string[] texts, string[] face) { var copy = (CardInfo)MemberwiseClone(); copy.Texts = texts; copy.Short = face; copy.Plus = null; return copy; }
         public bool IsStatus => Type == "STATUS";
         public bool HasKeyword(string k) => KeywordText.ContainsKey(k);
     }
@@ -70,9 +80,13 @@ namespace LastWish.Presentation
             ApplyCardDesign();
             foreach (var pair in Json.Obj(Json.Parse(source.ReadText("Data/relics")))) RelicsByTag[pair.Key] = ParseRelic(pair.Key, pair.Value);
             // The Unity cards and relics (Domain SynergyContent): faces written by hand in the same format as the export.
-            var synergy = Json.Obj(Json.Parse(source.ReadText("Data/synergy")));
-            foreach (var pair in Json.Obj(synergy.Get("cards"))) Cards[pair.Key] = ParseCard(pair.Value);
-            foreach (var pair in Json.Obj(synergy.Get("relics"))) RelicsByTag[pair.Key] = ParseRelic(pair.Key, pair.Value);
+            // unique.json: the ones with one-of-a-kind effects (Domain UniqueContent).
+            foreach (var file in new[] { "Data/synergy", "Data/unique" })
+            {
+                var added = Json.Obj(Json.Parse(source.ReadText(file)));
+                foreach (var pair in Json.Obj(added.Get("cards"))) Cards[pair.Key] = ParseCard(pair.Value);
+                foreach (var pair in Json.Obj(added.Get("relics"))) RelicsByTag[pair.Key] = ParseRelic(pair.Key, pair.Value);
+            }
             var enemies = Json.Obj(Json.Parse(source.ReadText("Data/enemies")));
             foreach (var pair in Json.Obj(enemies.Get("enemies")))
             {
@@ -99,6 +113,11 @@ namespace LastWish.Presentation
             };
             foreach (var k in new[] { "combo", "singular", "void", "spoil", "reaction", "fury", "endure" })
                 if (c.Get(k) is string text) info.KeywordText[k] = text;
+            if (c.Get("notes") != null) info.Notes = Json.Arr(c.Get("notes")).Select(Json.Str).ToArray();
+            info.Preview = c.Get("preview") is bool preview && preview;
+            string[] Strings(string k) => c.Get(k) == null ? null : Json.Arr(c.Get(k)).Select(Json.Str).ToArray();
+            info.Short = Strings("short");
+            if (c.Get("upgraded_texts") != null) info.Plus = info.WithTexts(Strings("upgraded_texts"), Strings("upgraded_short"));
             return info;
         }
 
@@ -124,12 +143,28 @@ namespace LastWish.Presentation
             if (card != null && card.IsFusion)
             {
                 // made once per fused card (the hand, chips and targeting ask every frame)
-                if (!fusedCards.TryGetValue(card.Id, out var fused)) fusedCards[card.Id] = fused = FusionFaces.Build(this, card);
+                // (a part whose upgrade changes its words makes another face)
+                var key = card.Id;
+                foreach (var part in card.Parts) if (part.Upgraded && Cards.TryGetValue(part.Id, out var known) && known.Plus != null) key += "+" + part.Id;
+                if (!fusedCards.TryGetValue(key, out var fused)) fusedCards[key] = fused = FusionFaces.Build(this, card);
                 return fused;
             }
-            if (card != null && Cards.TryGetValue(card.Id, out var info)) return info;
+            if (card != null && Cards.TryGetValue(card.Id, out var info)) return card.Upgraded && info.Plus != null ? info.Plus : info;
+            if (card != null && card.Id.StartsWith(UniqueContent.LearnedPrefix, StringComparison.Ordinal)) return Learned(card);
             return new CardInfo { Id = card?.Id ?? "?", Name = card?.Name ?? "?", Type = card != null && card.IsAttack ? "ATTACK" : "SKILL", Rarity = card?.Rarity ?? 1,
                 Texts = Array.Empty<string>(), Badges = Array.Empty<string>(), Chips = Array.Empty<(string, int, bool)>(), Keywords = Array.Empty<string>(), Target = "SELF" };
+        }
+        private readonly Dictionary<string, CardInfo> learnedCards = new Dictionary<string, CardInfo>();
+        /// <summary>The face of a move learned with the Libro de Monstruos: the card itself carries its words.</summary>
+        private CardInfo Learned(CardDefinition card)
+        {
+            var text = card.Effects != null && card.Effects.Count > 0 ? card.Effects[0].Text : "";
+            var key = card.Id + "|" + text;
+            if (learnedCards.TryGetValue(key, out var info)) return info;
+            var aims = card.IsAttack || text.Contains("aplica ");
+            return learnedCards[key] = new CardInfo { Id = card.Id, Name = card.Name, Type = card.IsAttack ? "ATTACK" : "SKILL", Rarity = card.Rarity, Cost = card.Cost, Class = card.ClassId, Theme = card.Theme,
+                Texts = string.IsNullOrEmpty(text) ? Array.Empty<string>() : new[] { text }, Badges = Array.Empty<string>(), Chips = Array.Empty<(string, int, bool)>(), Keywords = Array.Empty<string>(),
+                NeedsTarget = aims, Target = aims ? "ENEMY" : "SELF", Notes = new[] { "Aprendida con el Libro de Monstruos: solo dura este combate." } };
         }
         public RelicInfo Relic(string tag) => tag != null && RelicsByTag.TryGetValue(tag, out var r) ? r : null;
     }

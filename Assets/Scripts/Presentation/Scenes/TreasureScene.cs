@@ -69,13 +69,18 @@ namespace LastWish.Presentation
         public int BonusGold => bonusGold;
         public string BonusSources => bonusSources ?? "";
 
-        public TreasureScene(GameContext game, RunState run, List<RelicOffer> relics) : base(game)
+        /// <summary>A relic that asks for another one (Pata de Mono, Máscara Partida): the same room, with its own words and
+        /// without the "Dejar" button. Null for a treasure room.</summary>
+        public DeckChoice Choice { get; }
+
+        public TreasureScene(GameContext game, RunState run, List<RelicOffer> relics, DeckChoice choice = null) : base(game)
         {
+            Choice = choice;
             this.run = run; this.relics = relics?.Where(r => r != null).ToList() ?? new List<RelicOffer>();
             var seed = (int)((run?.Seed ?? 1) % 100003) * 17 + (run?.Floor ?? 1) * 5 + (run?.CurrentRoomId ?? "").Length;
             backdrop = new DungeonBackdrop(Art, 43, 0.6f);
             rng = new Rng(seed);
-            if (run != null)
+            if (run != null && choice == null)
             {
                 // Pico de Minero / Ganzúa paid their gold when the room was entered (RunState.EnterRoomRelics): say so here
                 var sources = new List<string>();
@@ -288,7 +293,8 @@ namespace LastWish.Presentation
 
         // ------------------------------------------------------------------ layout
         /// <summary>The ribbon under the title.</summary>
-        public string RibbonText => relics.Count == 0 ? "El cofre está vacío" : relics.Count == 1 ? "Una reliquia te espera" : "Elige una de las " + relics.Count + " reliquias";
+        public string RibbonText => Choice != null && relics.Count > 0 ? (Choice.Kind == "mask" ? "Elige otra clase: también te saldrán sus cartas" : "Elige una Legendaria: la pata se quedará otra de tus reliquias")
+            : relics.Count == 0 ? "El cofre está vacío" : relics.Count == 1 ? "Una reliquia te espera" : "Elige una de las " + relics.Count + " reliquias";
 
         /// <summary>"Dorada ×2" / "Diamante ×3".</summary>
         public static string ChromaTag(ChromaKind chroma) => RelicCards.ChromaTag(chroma);
@@ -310,7 +316,8 @@ namespace LastWish.Presentation
             else
             {
                 lay.Take = new RectF(ChestCx - ButtonGap / 2f - ButtonW, ButtonY, ButtonW, ButtonH); lay.TakeLabel = "Tomar";
-                lay.Skip = new RectF(ChestCx + ButtonGap / 2f, ButtonY, ButtonW, ButtonH); lay.HasSkip = true;
+                lay.Skip = new RectF(ChestCx + ButtonGap / 2f, ButtonY, ButtonW, ButtonH); lay.HasSkip = Choice == null;
+                if (Choice != null) lay.Take = new RectF(ChestCx - ButtonW / 2f, ButtonY, ButtonW, ButtonH);
             }
             if (bonusGold > 0)
             {
@@ -376,7 +383,7 @@ namespace LastWish.Presentation
         {
             canvas.BlitRect(Band(), new RectF(0, 0, Canvas.Width, 96), Rgba.White);
             Glows.Draw(canvas, Art, 640, 40, 150, new Rgba(84, 56, 18));
-            PixelUi.InkText(canvas, Art, "Sala del Tesoro", 30, Anchor.Center, 640, 38, Gilt, true, true);
+            PixelUi.InkText(canvas, Art, Choice == null ? "Sala del Tesoro" : Choice.Kind == "mask" ? "Máscara Partida" : "Pata de Mono", 30, Anchor.Center, 640, 38, Gilt, true, true);
             PixelUi.Ribbon(canvas, Art, 640, 80, lay.Ribbon, 13);
         }
 

@@ -194,8 +194,7 @@ Small domain additions for presentation (rules unchanged, tests green):
 * `Tools/PixelLab/pixellab_enemy.py` (`design`, `animate`, `fetch`, `review`, `build [--check]`) rebuilds them from
   `Tools/PixelLab/enemies/<id>.json` and the copies of the original jsons in `Tools/PixelLab/enemy_originals/`;
   method and prompt rules in `docs/pixellab-workflow.md` section 5.
-* `HtmlEnemyArtTests` and `WraithArtTests` still describe the code-drawn sheets (they check the HTML generator) and
-  may fail while the PixelLab sheets are active.
+* `HtmlEnemyArtTests` and `WraithArtTests` check the PixelLab sheets since 2026-12-23 (see "EditMode suite back to green").
 
 ## Music made with PixelLab (2026-11-30, active)
 
@@ -980,6 +979,55 @@ relics they open infinite or exponential combos. Only the menu run (`EnemyRoster
   in `Tools/VfxLab/synergy_relic_icons.py`, which adds them to `Relics/relics.png` (512×352 now) and `relics.json`.
   `Tools/ImportPythonAssets.py` rebuilds the atlas from the originals only: run the icon script after it.
 * Tests: `SynergyComboTests` (EditMode, 15): each piece, the loops and multipliers, gold and interest, previews, pools.
+
+## One-of-a-kind cards and relics (beyond the original, 2026-12-22)
+
+Forty cards (10 warrior, 10 mage, 10 rogue, 10 neutral) and twelve relics whose effect no other piece of the game has
+(`Domain/UniqueContent.cs`). Rules: `Domain/CombatState.Unique.cs` (fights) and `Domain/RunState.Unique.cs` (between
+rooms). Only the menu run (`EnemyRoster.Expanded`) offers them, so the parity tests roll the same pools. Names, texts,
+notes and relic descriptions are in `Resources/Game/Data/unique.json`: `texts` is the whole rule (tooltips) and `short`
+the few words that fit the card.
+
+* Every notice of these rules is a `UniqueEvent` (`CombatState.UniqueEvents`); `Presentation/Scenes/CombatScene.Unique.cs`
+  turns each kind into its label, light and history line. `HandChanges` tells the scene which hand cards became others
+  (Identidad Falsa, Comodín, Forjar en Combate).
+* New statuses at the end of `StatusKind` (saves store the numbers): Duelo, Runa, Cometa, Encadenado, Deuda, Oculta,
+  Inmóvil, Tregua, Estandarte. The damage forecast skips the enemies that cannot hit (`CombatState.CanHit`) and takes
+  the banner's life off first.
+* Turno Robado: `EndTurn` starts another turn and owes one enemy turn (`EnemyTurnsOwed`), paid at the next end of turn.
+  Verdugo Impaciente makes the survivor act inside the play (`PlayResult.Instant`).
+* Numbers the design left open: Duelo a Muerte also gives 6 block and Manos Largas 5; Cadena Arcana against a single enemy
+  deals 8; Ojo por Ojo stays between 5 and 40; a card learned from an enemy hits for 40 at most; Familiar de Ceniza and the
+  caged ally act at the start of the turn; Desvalijar adds at most 2 cards per fight.
+* Not fusible: Comodín, Semilla Dormida, Carta de Despedida, Turno Robado, Herencia Maldita, Bolsillo Dimensional,
+  Identidad Falsa, Tregua, Hacerse la Muerta and the learned cards (`UniqueContent.CanFuse`).
+* Run: Mapa Rasgado (`RunState.SkipRoom`, the "Saltar una sala" button of the map), Jaula Vacía (`CagedAi`), Semilla Dormida
+  (`CardDefinition.Growth`), curses, and two relic choices shown by `TreasureScene` (`DeckChoice` "paw" and "mask"). The Máscara
+  Partida becomes one of three masks (`split_mask_warrior`, `_mage`, `_rogue`), which are never offered. The save keeps growth,
+  the skipped floor and the cage. Carta de Despedida leaves `farewell.json` beside the preferences (`Data/Farewell.cs`); the next
+  run spends it.
+* Art: `Tools/VfxLab/unique_art.py` .. `unique_art_4.py` (illustrations), `unique_relic_icons.py` (relic icons; the atlas is
+  512×384 now) and `unique_status_icons.py` (14×14 status icons in `Ui/icons.png`). After `Tools/ImportPythonAssets.py`, which
+  copies the originals over both atlases, run `synergy_relic_icons.py` and these two again.
+* Tests: `UniqueContentTests` (EditMode, one per piece, plus 240 random fights whose previews must match the plays, saves,
+  pools and upgrades) and `UniqueFacesTests` (words that fit, art, forecast). Domain and Presentation compile against
+  netstandard2.1 with C# 9.
+
+## EditMode suite back to green (2026-12-23)
+
+141 cases had been failing since the PixelLab sheets (2026-11-30) and Vaivén (2026-11-28). In the Unity editor
+(2026-12-23) EditMode passes 985/985 and PlayMode 36/36, including `Floor2EnemyTests`, `Floor3EnemyTests` and
+`WarriorLootCardArtTests`, with no errors or warnings in the console.
+
+* Two mistakes of the game, found by the tests: the strike sparks of the Arcanista del Vacío and the Filacteria burst on their own
+  bodies (`EnemyAnimator.Styles`, `Claw` had been read off the idle pose; both pages now give the point of the blow), and the
+  ability's light of the three heroes left from the topmost pixel of the frame instead of the burst (`cast_point`: 16 px too
+  high for the mage; now `sheet.cast.point` in `Tools/PixelLab/heroes/<id>.json`).
+* Tests brought up to date: the enemy and hero art tests check the PixelLab sheets; the golden/diamond test lists the cards whose
+  second cast does not add the same again (Vaivén, Contagio, the marks, Desbordar) and the ones that need their moment, and
+  fails if that list stops being true; `AGoldenCometFallsTwice` is new.
+* `HeroSheetPixelsTests` (new, EditMode) reads the hero sheets: the shadow spans the feet of every frame, and the sparks start
+  on the light drawn there.
 
 ## La Alquimista: card and relic fusions (beyond the original, 2026-11-28)
 

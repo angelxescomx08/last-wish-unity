@@ -136,14 +136,16 @@ python Tools/PixelLab/pixellab_hero.py build <id> --check  # comprueba que lo in
 - **Limpieza**: quita las piezas sueltas oscuras (en reposo, daño y muerte, todo lo que no esté pegado a la figura).
 - **Halo**: la luz difuminada de los píxeles cian, blancos, cálidos y violetas, sin contar los destellos.
 - **Sombra**: contacto con el suelo por frame (`ground`), medido igual que `Tools/VfxLab/export_hero_art.py`.
-- **Eventos**: `strike_point` en el borde derecho del golpe y `cast_point` en lo más alto del frame de la habilidad.
+- **Eventos**: `strike_point` en el borde derecho del golpe y `cast_point` en el centro del destello de la habilidad, medido a
+  ojo en su frame y escrito en la configuración (`sheet.cast.point`): el píxel más alto puede ser una mota suelta.
 
 Luego mira `previews/<id>_sheet.png` y `preview.html?hero=<id>`, y prueba en Unity (los PNG nuevos se importan solos
 con `Assets/Editor/PixelArtImporter.cs`).
 
 **Volver al original:** `git checkout Assets/Resources/Game/Heroes/<id>.json`. Las hojas originales nunca se tocan.
-Mientras estén puestas las nuevas, los tests del arte de los héroes (`WarriorHeroArtTests` y similares) comprueban las
-hojas originales y pueden fallar; solo se corren cuando el usuario lo pide.
+Los tests del arte de los héroes (`WarriorHeroArtTests` y similares, `GroundShadowTests`) comprueban las hojas nuevas desde el
+23-12-2026, y `HeroSheetPixelsTests` compara la sombra y los puntos de los destellos con los píxeles dibujados: si una hoja se
+rehace y falla, hay que volver a medir sus puntos. Solo se corren cuando el usuario lo pide.
 
 ## 5. Enemigos (30-11-2026)
 
@@ -199,9 +201,10 @@ python Tools/PixelLab/pixellab_enemy.py build   all --check    # lo instalado co
 
 `build` escribe `Assets/Resources/Game/Enemies/<id>_new_sheet.png` y `<id>_new_halo.png` y reescribe `<id>_sheet.json`
 desde la copia original (`sheet`, `halo.sheet`, `top_native`, `idle_bbox_native`, `generator` y `original`). Volver al
-original: `git checkout Assets/Resources/Game/Enemies/<id>_sheet.json` (las hojas originales no se tocan). Mientras estén
-puestas las nuevas, `HtmlEnemyArtTests` y `WraithArtTests` (que piden el generador HTML) pueden fallar; solo se corren
-cuando el usuario lo pide.
+original: `git checkout Assets/Resources/Game/Enemies/<id>_sheet.json` (las hojas originales no se tocan). `HtmlEnemyArtTests` y
+`WraithArtTests` comprueban las hojas nuevas desde el 23-12-2026; solo se corren cuando el usuario lo pide.
+**Ojo:** `Tools/VfxLab/export_enemy_art.py` (también con `--styles`) reescribe los json y deja puestas las hojas originales; para
+sacar solo los puntos, usar `--out` con otra carpeta.
 
 Si el redibujo deja la figura más alta o más baja que la original, `shift: [dx, dy]` en la configuración mueve la base y
 todos los frames al montar (la Larva subió 15 px en el redibujo; varios grandes bajaban 2-3 px por debajo de la línea de
