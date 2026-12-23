@@ -103,7 +103,7 @@ namespace LastWish.Tests
             var run = new RunState(HeroKind.Rogue, 17); var save = run.CreateSave(); save.gold = -1;
             Assert.Throws<ArgumentException>(() => RunState.FromSave(save));
         }
-        [TestCase(HeroKind.Warrior, 100, 2, 10)] [TestCase(HeroKind.Mage, 60, 4, 10)] [TestCase(HeroKind.Rogue, 70, 3, 9)]
+        [TestCase(HeroKind.Warrior, 100, 3, 10)] [TestCase(HeroKind.Mage, 60, 3, 10)] [TestCase(HeroKind.Rogue, 70, 3, 9)]
         public void OriginalHeroesHaveTheirRealStatsAndStarterDecks(HeroKind kind, int hp, int mana, int count)
         {
             var run = new RunState(kind, 42);

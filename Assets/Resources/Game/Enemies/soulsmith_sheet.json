@@ -1,0 +1,263 @@
+{
+ "cell_w": 208,
+ "cell_h": 128,
+ "columns": 24,
+ "anchor": [
+  143,
+  124
+ ],
+ "scale": 2,
+ "sheet": "soulsmith_sheet.png",
+ "halo": {
+  "sheet": "soulsmith_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 15,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "maul": {
+   "row": 2,
+   "frames": 15,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "thrust": {
+   "row": 3,
+   "frames": 11,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  },
+  "forge": {
+   "row": 4,
+   "frames": 14,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  },
+  "punch": {
+   "row": 5,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 6,
+   "frames": 15,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 7,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 8,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    5,
+    8,
+    10,
+    11
+   ]
+  },
+  "maul": {
+   "strikes": [
+    8
+   ]
+  },
+  "thrust": {
+   "strikes": [
+    4
+   ]
+  },
+  "forge": {
+   "strikes": [
+    4
+   ]
+  },
+  "punch": {
+   "strikes": [
+    4
+   ]
+  }
+ },
+ "moves": {
+  "forge_sword": "forge",
+  "forge_maul": "forge",
+  "forge_lance": "forge",
+  "soul_sword": "attack",
+  "soul_maul": "maul",
+  "soul_lance": "thrust",
+  "bare_fists": "punch",
+  "call_apprentice": "cast",
+  "work_bellows": "cast",
+  "melt_souls": "cast",
+  "vengeance": "cast"
+ },
+ "boss": true,
+ "top_native": 7,
+ "idle_bbox_native": [
+  86,
+  7,
+  186,
+  125
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/soulsmith.json)"
+}

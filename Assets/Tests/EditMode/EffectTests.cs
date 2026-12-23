@@ -30,7 +30,7 @@ namespace LastWish.Tests
         }
         [Test] public void VoidUsesManaAfterCostBeforeManaGain()
         {
-            var card = new CardDefinition("void", "Vacío", 2, 0, 0, effects: new[] {
+            var card = new CardDefinition("void", "Vacío", 3, 0, 0, effects: new[] {
                 new EffectLayer(EffectCondition.Always, 0, mana: 1), new EffectLayer(EffectCondition.Void, 12) });
             var battle = Battle(card); battle.PlayCard(0);
             Assert.That(battle.EnemyHp, Is.EqualTo(26)); Assert.That(battle.Mana, Is.EqualTo(1));

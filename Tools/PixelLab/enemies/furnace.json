@@ -1,0 +1,146 @@
+{
+  "enemy": "furnace",
+  "name": "Horno Viviente",
+  "subject": "the iron furnace golem with a grate mouth",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "f7de7821-b4aa-4dbe-8a0b-a8b9602e9ebc",
+    "candidate": 3,
+    "mirrored": true
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "6dd1b37c-6b2f-46b4-9114-8a262ce46f40",
+      "stored": 25
+    },
+    "attack": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "raises both huge iron fists above its chimney and slams them down together in front of it like a hydraulic press",
+      "job": "8877a202-b598-49e1-a51a-56e0f9169ac4",
+      "stored": 13
+    },
+    "blast": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "end_frame": "base",
+      "motion": "leans back, opens its grate mouth wide and belches bursts of roaring fire forward, one after another",
+      "job": "c4e2a694-6265-491d-9cc2-3ccbd5dc5c2c",
+      "stored": 17
+    },
+    "cast": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "reaches out with one hand, grabs something, stuffs it into its open grate mouth and chews, the fire inside roars brighter",
+      "job": "b9f83a86-1f8e-4718-86d9-78e14e1675d2",
+      "stored": 13
+    },
+    "hurt": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 8,
+      "end_frame": "base",
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "bc5b3c10-52bf-4e76-9ec6-403d1fac36f7",
+      "stored": 9
+    },
+    "death": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "31659e60-f174-4342-b9c9-f7be11747d06",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "blast": {
+      "from": "blast",
+      "frames": [
+        0,
+        3,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "cast": {
+      "from": "cast",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "hurt": {
+      "from": "hurt",
+      "frames": [
+        3,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "note": "the other frames of the take carry an impact star"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

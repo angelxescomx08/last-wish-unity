@@ -275,7 +275,7 @@ Los tests del arte de los héroes (`*HeroArtTests`) siguen describiendo las hoja
 
 ### Enemigos hechos con PixelLab (30-11-2026, en uso)
 
-Los 66 enemigos tienen hojas nuevas hechas con PixelLab: el mismo diseño de cada uno, redibujado (frame 0 del reposo
+Los 66 enemigos de los pisos 1 a 3 tienen hojas nuevas hechas con PixelLab (los 15 del piso 4 nacieron allí): el mismo diseño de cada uno, redibujado (frame 0 del reposo
 original pasado por `edit-images-v2`, misma pose, tamaño y colores) y todas sus filas animadas otra vez con las mismas
 filas, frames, tiempos y eventos. El juego carga `Enemies/<id>_new_sheet` y `<id>_new_halo` porque `<id>_sheet.json`
 apunta a ellos; las hojas y páginas HTML originales siguen en el repositorio (`git checkout` del `.json` las vuelve a
@@ -512,8 +512,7 @@ Mecánicas nuevas:
 - Ataques Perforantes que ignoran el escudo y Rebobinar, que recupera la vida perdida en tu turno.
 - Agotamiento y Congelación, dos perjuicios nuevos para el héroe: menos maná, y vida perdida por cada carta que te quede en la mano.
 
-Los pisos 4 en adelante siguen como en el original. En Pruebas, los índices del piso 3 (combates 43-54, élites 12-14 y jefes
-10-12) fuerzan ese contenido en cualquiera de los pisos 1-3. Detalle y números en `docs/enemies.md`.
+En Pruebas, los índices del piso 3 (combates 43-54, élites 12-14 y jefes 10-12) fuerzan ese contenido en cualquier piso. Detalle y números en `docs/enemies.md`.
 
 ```powershell
 python Tools/GenerateEnemyArtFloor3.py           # escribe las 15 hojas del piso 3 (Python 3.10+ y Pillow 11+)
@@ -521,6 +520,26 @@ python Tools/GenerateEnemyArtFloor3.py --check   # comprueba que coinciden con e
 ```
 Desde el 28-11-2026 las 15 están dibujadas con código en `Tools/VfxLab/enemies/` (`export_enemy_art.py`); este generador
 las salta.
+
+## Enemigos nuevos del piso 4
+
+El piso 4 de la partida del menú es la Forja en Llamas (23-12-2026), con quince enemigos nuevos hechos en PixelLab:
+- 6 normales, 3 esbirros y 3 élites.
+- 3 jefes: El Herrero de Almas, La Reina de Ceniza y El Coloso de Escoria.
+- 6 grupos nuevos, mezclados con los enemigos originales y con los tríos del piso 3.
+
+Mecánicas nuevas:
+- Ascuas, un perjuicio para el héroe: queman al terminar tu turno (el escudo lo para) y se quedan en la mitad.
+- Piel Ardiente (quema a quien lo daña), Costra (se endurece si repites cartas) y Presión (se deshincha si le quitas vida).
+- Un arma que se rompe a golpes antes de que el Herrero la use, y una reina que renace dos veces.
+
+Desde el piso 5 se alternan la ciudadela (pisos impares) y la forja (pares), cada vez más fuertes y sin repetir el último jefe de cada
+sala. En Pruebas, los índices del piso 4 (combates 55-66, élites 15-17 y jefes 13-15) fuerzan ese contenido en cualquier piso. Detalle y
+números en `docs/enemies.md`.
+
+```powershell
+python Tools/PixelLab/pixellab_enemy.py build soulsmith --check   # comprueba una hoja del piso 4 con su configuración
+```
 
 ## Capturas
 

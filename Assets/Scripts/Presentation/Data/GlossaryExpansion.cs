@@ -72,6 +72,21 @@ namespace LastWish.Presentation
                 Rule = "Mientras la tengas, al terminar tu turno pierdes 1 de vida por cada carta que te quede en la mano (ignora el escudo). Baja 1 al final de tu turno." },
         };
 
+        private static readonly StatusEntry[] Floor4Statuses = {
+            new StatusEntry { Kind = StatusKind.Weapon, Icon = "attack_3", Short = "su arma aguanta {n} golpes más",
+                Rule = "El arma que está forjando. Cada golpe tuyo que le dé, aunque lo pare su escudo, le quita 1. Si llega a 0 antes de que ataque, peleará con los puños." },
+            new StatusEntry { Kind = StatusKind.Cinder, Icon = "ritual", Short = "renacerá {n} veces",
+                Rule = "Cuando su vida llega a 0 renace con el 40 % y gasta 1. En lugar de lo que iba a hacer, se levanta de sus cenizas y gana Fuerza." },
+            new StatusEntry { Kind = StatusKind.Crust, Icon = "earth", Short = "+{n} de escudo si repites una carta",
+                Rule = "Cada vez que juegas una carta que ya habías jugado este turno, gana tanto escudo como acumulaciones. Varía tus cartas." },
+            new StatusEntry { Kind = StatusKind.Molten, Icon = "magma", Short = "te deja {n} Ascuas por carta que lo dañe",
+                Rule = "Cada carta tuya que le haga daño te deja tantas Ascuas como acumulaciones (una vez por carta). Pégale con pocas cartas." },
+            new StatusEntry { Kind = StatusKind.Pressure, Icon = "steam", Short = "Llamarada golpea {n} veces",
+                Rule = "Llamarada golpea una vez por acumulación y después le deja 1. Cada carta tuya que le quite vida le baja 1." },
+            new StatusEntry { Kind = StatusKind.Embers, Icon = "fire", Debuff = true, Short = "{n} de daño al terminar tu turno",
+                Rule = "Al terminar tu turno te hacen tantos puntos de daño como acumulaciones (tu escudo lo para) y se quedan en la mitad." },
+        };
+
         /// <summary>What the cards of Domain UniqueContent leave on an enemy (Duelo, Runa, Cometa, Encadenado: shown as marks) and
         /// on the hero.</summary>
         private static readonly StatusEntry[] UniqueStatuses = {
@@ -121,6 +136,11 @@ namespace LastWish.Presentation
             foreach (var s in Floor3Statuses)
             {
                 var term = Register(g, s, EnemyCatalog.Floor3StatusNames[s.Kind]);
+                if (s.Debuff) g.AllTerms.Add(term);
+            }
+            foreach (var s in Floor4Statuses)
+            {
+                var term = Register(g, s, EnemyCatalog.Floor4StatusNames[s.Kind]);
                 if (s.Debuff) g.AllTerms.Add(term);
             }
             foreach (var s in UniqueStatuses) Register(g, s, UniqueContent.StatusNames[s.Kind]);

@@ -1,0 +1,236 @@
+{
+  "enemy": "soulsmith",
+  "name": "El Herrero de Almas",
+  "subject": "the giant undead blacksmith with a hammer and teal soul lanterns",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "64656fe2-7d12-43e3-8edc-2d2cf88e7063",
+    "candidate": 0,
+    "mirrored": false
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "9ad67b31-9681-4c85-9456-a7617e6a02bf",
+      "stored": 25
+    },
+    "attack": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 20,
+      "end_frame": "base",
+      "motion": "in his hand the hammer turns into a long ghostly teal soul sword, he slashes with it four times very fast, then it fades back into the hammer",
+      "job": "9b4a2128-c482-4df1-974e-8497bd8dc09b",
+      "stored": 21
+    },
+    "maul": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "end_frame": "base",
+      "motion": "the hammer grows into an enormous ghostly teal war maul, he heaves it over his head and smashes it down in front of him, then it shrinks back",
+      "job": "416da6c4-e01d-426b-87e6-f5183d79f550",
+      "stored": 17
+    },
+    "thrust": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "the hammer stretches into a long ghostly teal soul lance, he pulls it back and thrusts it straight forward at full reach",
+      "job": "775d11cf-589b-46d4-88c8-a07c639f7036",
+      "stored": 13
+    },
+    "cast": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "end_frame": "base",
+      "motion": "holds up a glowing teal ingot in one hand and hammers it in front of him with bright sparks as if forging a weapon",
+      "job": "5c2ed6b7-4dbe-4b9d-8803-d59874dbd77d",
+      "stored": 17
+    },
+    "punch": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "steps forward and throws one heavy straight punch with his bare fist, his hammer lowered behind him",
+      "job": "f2c2ae89-d81e-48c3-9969-f8573c65eb0c",
+      "stored": 13
+    },
+    "souls": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "end_frame": "base",
+      "motion": "roars with his head thrown back, opens the soul lanterns and teal ghost souls fly out, circle around him and sink into his hammer",
+      "job": "2395939f-1704-4686-9a4c-5200455c221b",
+      "stored": 17
+    },
+    "hurt": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 8,
+      "end_frame": "base",
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "ef27b4f5-73f3-4de3-bb36-9f9089ba23ae",
+      "stored": 9
+    },
+    "death": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "63469cde-4ae0-4d41-8f3c-aac2619e9b06",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack",
+      "frames": [
+        0,
+        2,
+        4,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        13,
+        14,
+        15,
+        16,
+        18
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "maul": {
+      "from": "maul",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "thrust": {
+      "from": "thrust",
+      "frames": [
+        0,
+        2,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "forge": {
+      "from": "cast",
+      "frames": [
+        0,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "punch": {
+      "from": "punch",
+      "frames": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "cast": {
+      "from": "souls",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "hurt": {
+      "from": "hurt",
+      "frames": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "note": "the other frames of the take carry an impact star"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

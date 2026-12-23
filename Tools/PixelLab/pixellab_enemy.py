@@ -23,6 +23,10 @@ ordered dither and end on an empty frame like the originals; spawn rows are a "s
 backwards, fading in. A single-strike action is re-timed so the frame with the longest reach towards the hero (left)
 lands on the strike index. Detached dark specks are removed; the halo is the blurred light of bright saturated and
 white pixels.
+
+Enemies born in PixelLab ("new": true in the config, floor 4 on): there is no older sheet, so enemy_originals/<id>_sheet.json
+is written by hand and the build installs <id>_sheet.png and <id>_halo.png. Their rows keep the fire and light PixelLab
+draws ("keep_effects"); what reaches the left edge of the cell is dithered away ("fade_edge").
 """
 import argparse
 import base64
@@ -488,6 +492,16 @@ def dissolve(px, k):
     return out
 
 
+def fade_edge(px, width):
+    """Dithers away the leftmost columns, so an effect that leaves the cell does not end in a straight cut."""
+    out = px.copy()
+    h = px.shape[0]
+    yy, xx = np.mgrid[:h, :width]
+    gone = BAYER[yy % 4, xx % 4] > (xx + 0.5) / width
+    out[:, :width][gone] = 0
+    return out
+
+
 def emissive(px):
     rgb = px[..., :3].astype(float) / 255
     mx, mn = rgb.max(axis=2), rgb.min(axis=2)
@@ -635,6 +649,8 @@ def build_rows(eid, cfg, meta):
             for k, f in enumerate(spec.get('fade', SPAWN_FADE)):
                 out[k] = dissolve(out[k], f)
             out.append(base)
+        if spec.get('fade_edge') and len(out) > 1:
+            out = out[:1] + [fade_edge(f, spec['fade_edge']) for f in out[1:-1]] + out[-1:]
         if len(out) != n:
             sys.exit(f'{eid} {name}: {len(out)} frames, the original has {n}')
         rows[name] = out
@@ -658,13 +674,15 @@ def assemble(eid, cfg):
     halo = np.concatenate([(light * 255 + 0.5).astype(np.uint8), np.full(light.shape[:2] + (1,), 255, np.uint8)], axis=2)
     ys, xs = np.nonzero(base[..., 3] > 0)      # base already carries the config's shift
     new = dict(meta)
-    new['sheet'] = f'{eid}_new_sheet.png'
+    names = '' if cfg.get('new') else '_new'
+    new['sheet'] = f'{eid}{names}_sheet.png'
     new['halo'] = dict(meta.get('halo') or {'gain': 0.55})
-    new['halo']['sheet'] = f'{eid}_new_halo.png'
+    new['halo']['sheet'] = f'{eid}{names}_halo.png'
     new['top_native'] = int(ys.min())
     new['idle_bbox_native'] = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
     new['generator'] = f'Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/{eid}.json)'
-    new['original'] = {'sheet': meta['sheet'], 'halo': (meta.get('halo') or {}).get('sheet'), 'generator': meta.get('generator')}
+    if not cfg.get('new'):
+        new['original'] = {'sheet': meta['sheet'], 'halo': (meta.get('halo') or {}).get('sheet'), 'generator': meta.get('generator')}
     return new, sheet, halo, light, rows
 
 

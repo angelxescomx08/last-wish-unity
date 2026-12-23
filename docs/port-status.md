@@ -16,6 +16,7 @@ the Python `src/presentation`, `src/application` and `src/domain` packages and t
 | — (new content, not in Python) | `Domain/EnemyRoster.cs`, `EnemyCatalog.Floor1.cs`, `EnemyPatterns.Floor1.cs`, `CombatState.Expansion.cs` | Floor-1 expansion: 17 enemies (7 normals, 3 minions, 3 elites, 4 bosses in 3 fights incl. the linked pair Los Hermanos Lápida), 6 groups, summons with an on-screen cap, 7 statuses, Invocar/Aturdido intents. Bestiary: `docs/enemies.md`. |
 | — (new content, not in Python) | `Domain/EnemyCatalog.Floor2.cs`, `EnemyPatterns.Floor2.cs`, `CombatState.Floor2.cs` | Floor-2 expansion: 15 enemies (6 normals, 3 minions, 3 elites, 3 bosses that replace the Señor de la Cripta on floor 2), 6 groups, 7 enemy statuses and 2 hero debuffs (Sangrado, Necrosis), bound minions, Ofrenda Oscura, Espejo Maldito. Bestiary: `docs/enemies.md`. |
 | — (new content, not in Python) | `Domain/EnemyCatalog.Floor3.cs`, `EnemyPatterns.Floor3.cs`, `CombatState.Floor3.cs` | Floor-3 expansion: 15 enemies (6 normals, 3 minions, 3 elites, 3 bosses that replace the Señor de la Cripta on floor 3), 6 groups, the original trio roll, 5 enemy statuses (Pendón/Inspiración aura, Cólera, Inmortal, Cuerda) and 2 hero debuffs (Agotamiento, Congelación), Perforante attacks, Rebobinar. Bestiary: `docs/enemies.md`. |
+| — (new content, not in Python) | `Domain/EnemyCatalog.Floor4.cs`, `EnemyPatterns.Floor4.cs`, `CombatState.Floor4.cs` | Floor-4 expansion: 15 enemies born in PixelLab (6 normals, 3 minions, 3 elites, 3 bosses), 6 groups, 5 enemy statuses (Arma, Rescoldo, Costra, Piel Ardiente, Presión) and 1 hero debuff (Ascuas). Bestiary: `docs/enemies.md`. |
 | `application/combat_log.py`, `play_preview.py` | `Presentation/Combat/CombatLog.cs`, `ElementPreview.cs` | Pure; the preview plays the card on `CombatState.Clone()` with the same random stream. |
 | `main.py` `SceneManager` | `Presentation/SceneManager.cs` | Every transition, pause menu, hero sheet (C / button), gold counter with interest notes, deck-choice auto-open, Dado Cargado reroll. |
 | `scenes/*` (17 screens) | `Presentation/Scenes/*` | Menu, settings, Pruebas, character select, map, combat, rewards, treasure, shop, packs, event, boss reward, warlock, gacha, purge, deck choice, death. |
@@ -47,7 +48,7 @@ Domain (pure C#)  ←  Presentation (pure C#, draws through IRenderBackend)  ←
   input → `SceneManager.Update` → draw into a 1280×720 `RenderTexture` presented
   aspect-fit with black bars (bilinear like `smoothscale`, nearest at native size).
   Mouse positions are converted like `viewport.to_virtual`.
-* Art keeps the original PNGs: hero sheets (96/192 px), the 19 original enemy sheets (plus the 17 floor-1, 15 floor-2 and 15 floor-3 generated expansion sheets), kit,
+* Art keeps the original PNGs: hero sheets (96/192 px), the 19 original enemy sheets (plus the 17 floor-1, 15 floor-2 and 15 floor-3 generated expansion sheets and the 15 floor-4 PixelLab sheets), kit,
   icons, relics, card frames/art, packs, gacha, dungeon room. `Editor/PixelArtImporter`
   imports everything under `Resources/Game` with Point filtering, no mipmaps, NPOT
   None, uncompressed, max 8192 (card faces/packs/back: bilinear, as the original
@@ -116,8 +117,8 @@ Small domain additions for presentation (rules unchanged, tests green):
   auras) and `CombatState.Floor3.cs` (rules). `Profiles`, `AllGroups`, `AllBossEncounters` and `AllDefinitions` add floor 3.
 * `Expanded` rolls floor 3 from the originals plus the floor-3 content with the original call sequence of floor 3, trio roll
   included (pair chance 0.6, trio chance 0.25; the third enemy comes from the original regulars and the floor-3 normals that
-  are not members). The floor-3 boss is a seeded choice among its 3 fights (salt `0xB0553`). Floors 4+ and the `Original`
-  roster are unchanged. Pruebas indices of the expansion (encounters 18-54, elites 6-14, bosses 4-12) work on floors 1-3.
+  are not members). The floor-3 boss is a seeded choice among its 3 fights (salt `0xB0553`). The `Original` roster is
+  unchanged. Pruebas indices of the expansion (encounters 18-66, elites 6-17, bosses 4-15) work on every floor.
 * `CreateBoss` supports a boss with escorts that are not linked (El Rey Liche + Filacteria: ids `boss_f3`, `boss_f3_e1`).
 * `StatusKind` gained `Banner, Inspired, Rage, Undying, Spring, Exhaustion, Frostbite` (appended). `EnemyPatterns.Floor3Auras`
   recomputes Inspiración (from the Pendón of the other living enemies; `HitDamage` adds it) and Inmortal (`LoseHp` keeps 1 HP)
@@ -1012,6 +1013,51 @@ the few words that fit the card.
 * Tests: `UniqueContentTests` (EditMode, one per piece, plus 240 random fights whose previews must match the plays, saves,
   pools and upgrades) and `UniqueFacesTests` (words that fit, art, forecast). Domain and Presentation compile against
   netstandard2.1 with C# 9.
+
+## Balance pass from simulated runs (2026-12-23)
+
+A bot played the real domain code (21,600 runs by the user's other tool, 310,000 more giving one extra card or relic). The user
+approved these changes after seeing the numbers:
+
+* **Every hero has 3 mana** (`HeroDefinition.OriginalFor`; they had 2, 4 and 3). La Guerrera reached floor 4 in 23 % of the
+  runs against 60 % and 47 %, and could not pay her ten cards of cost 3.
+* **Floors 4+ keep the enemies, groups, elites and bosses of floor 3**, scaled to the real floor (`EnemyCatalog.RosterFloor`);
+  floor 4 got its own enemies the same day (see "Floor-4 enemy expansion"). They went back to the original enemies and the Señor de la Cripta, so floor 4 was easier than floor 3. From floor 4 on the boss
+  is never the one of the floor before. Pruebas indices of the expansion work on every floor. `EnemyRoster.Original` is unchanged.
+* **Sed de Batalla** heals half of the damage (it healed all of it). Changed by hand in `NumericCards.Generated.cs` and
+  `Resources/Game/Data/cards.json`: running `Tools/ExportNumericCards.py` or `Tools/ImportPythonAssets.py` again would undo it
+  (`SedDeBatallaHealsHalfTheDamageDone` would fail).
+
+| Bot, 1,000 runs each | Reaches floor 4: before | after | Clears floors 3 / 4 / 5: before | after |
+|---|---:|---:|---|---|
+| La Guerrera | 23 % | 58 % | 52 / 82 / 85 % | 75 / 77 / 82 % |
+| El Mago | 60 % | 40 % | 67 / 84 / 84 % | 53 / 57 / 68 % |
+| La Pícara | 47 % | 47 % | 57 / 73 / 76 % | 57 / 56 / 61 % |
+
+* Tests: `PythonOriginal` gives the parity fixtures the heroes and the card of the Python game; new
+  `LaterFloorsAlternateTheCitadelAndTheForgeAndGrowWithTheFloor` and `SedDeBatallaHealsHalfTheDamageDone`.
+
+## Floor-4 enemy expansion, "La Forja en Llamas" (beyond the original, 2026-12-23)
+
+User: "agrega todos los que puedas, genera su comportamiento y diferentes ataques y sus sprites".
+
+* Same pattern as floors 2 and 3: `EnemyCatalog.Floor4.cs` (definitions, profiles with `MinFloor = MaxFloor = 4`, groups, boss
+  fights, `Floor4Rules`, `LastExpandedFloor = 4`), `EnemyPatterns.Floor4.cs` (intents, routed by `EnemyCatalog.IsFloor4`) and
+  `CombatState.Floor4.cs` (rules). With no floor-4 enemy in the fight every hook is a no-op; `EnemyRoster.Original` is unchanged.
+* `EnemyCatalog.RosterFloor(f)`: floors 1-4 their own content; above, odd floors the citadel and even floors the forge.
+  `RunState.FloorBossKey`: from floor 5 on, one of the three fights of the hall and never the last one of that hall. The seeds of
+  floors 1-3 roll what they rolled before.
+* `StatusKind` gained `Weapon, Cinder, Crust, Molten, Pressure, Embers` (appended). Ascuas burn at the end of the hero's turn
+  (`HitHeroDirect`, block absorbs) and halve; `StatusSet.EmbersSettled` tells the intents shown during the hero's turn that Detonar
+  will find only half of them.
+* Arma loses 1 per hit that reaches the smith (`Floor4Rules.AfterTouch`), at 0 `Floor4Refresh` changes the armed blow for Puños
+  Desnudos. Rescoldo is checked in `EnemyState` when HP reaches 0: no death event, no gold, its action becomes Renacer.
+* Costra counts repetitions by card id within the turn (`playedIds`, cloned with the state, so the previews match).
+* Presentation: `EnemyAnimator.Styles` and `Art.EnemySheetIds` cover the 15 sheets, `CombatFx` has an ember palette, glossary, tooltips,
+  banners and history describe the new statuses and actions. 46 PixelLab sounds (77 clips) in `Audio/Enemies/`.
+* Art: PixelLab only (`Tools/PixelLab/enemies/<id>.json` with `"new": true`; `docs/pixellab-workflow.md` section 5).
+* Difficulty measured with the bot against the previous floor 4 (`docs/enemies.md`, "Piso 4", Balance).
+* Tests: `Floor4PatternTests`, `Floor4MechanicTests`, `Floor4PresentationTests` (EditMode) and `Floor4EnemyTests` (PlayMode).
 
 ## EditMode suite back to green (2026-12-23)
 

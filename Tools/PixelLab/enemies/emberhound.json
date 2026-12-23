@@ -1,0 +1,133 @@
+{
+  "enemy": "emberhound",
+  "name": "Sabueso de Brasas",
+  "subject": "the black ember hound",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "ec8f9a89-b746-4d5d-b7c0-33cde1c4aaa7",
+    "candidate": 0,
+    "mirrored": false
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "9c4e0179-cc9c-4065-a3b9-2dfeba5cb4e1",
+      "stored": 25
+    },
+    "attack_v2": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "springs forward to the left with its jaws wide open and bites the air hard far in front of it, then jumps back",
+      "job": "1761a7b4-246a-427f-b59e-ca728db689f7",
+      "stored": 13
+    },
+    "pounce": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "motion": "leaps forward with both front paws raised, claws down with one paw and then with the other, lands and hops back",
+      "job": "cb8bec9c-d866-4cf4-ad06-115569f5bbb0",
+      "stored": 11
+    },
+    "cast": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "throws its head back and howls at the sky while its burning mane flares taller",
+      "job": "c4a4dbcf-526a-438f-a64c-c53bffa18836",
+      "stored": 13
+    },
+    "hurt": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 6,
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "ef784441-5328-449d-ac94-6c80b4fec360",
+      "stored": 7
+    },
+    "death": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "3f3c9676-4319-43ee-bf63-5c7978397fff",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack_v2",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        10,
+        11
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "pounce": {
+      "from": "pounce",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "cast": {
+      "from": "cast",
+      "frames": [
+        0,
+        1,
+        2,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

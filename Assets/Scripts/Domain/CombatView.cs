@@ -37,6 +37,13 @@ namespace LastWish.Domain
         public readonly Dictionary<string, int> HeadsCut = new Dictionary<string, int>();
         /// <summary>Strength each enemy gained from Cólera during the card.</summary>
         public readonly Dictionary<string, int> RageGains = new Dictionary<string, int>();
+        /// <summary>Floor 4: Arma each enemy lost during the card, block each one gained from Costra (a repeated card), the enemies whose
+        /// Presión dropped, those that rose with Rescoldo and the Ascuas the hero got from Piel Ardiente.</summary>
+        public readonly Dictionary<string, int> WeaponWorn = new Dictionary<string, int>();
+        public readonly Dictionary<string, int> CrustGains = new Dictionary<string, int>();
+        public readonly List<string> PressureLost = new List<string>();
+        public readonly List<string> Reborn = new List<string>();
+        public int EmbersGained;
         /// <summary>What an enemy did in the middle of the play (Verdugo Impaciente: it acts at once if it survives).</summary>
         public readonly List<EnemyAction> Instant = new List<EnemyAction>();
     }
@@ -64,6 +71,8 @@ namespace LastWish.Domain
         /// <summary>Floor 3: damage its Perforante hits put through the hero's block, HP it took back (Rebobinar), the Cólera
         /// Strength it spent in this action and the Relojero it wound up (Cuerda).</summary>
         public int Pierced, Rewound, RageSpent; public string WoundUp;
+        /// <summary>Floor 4: the Herrero whose weapon this Aprendiz strengthened.</summary>
+        public string Armed;
     }
 
     /// <summary>Read-only values the combat screen and the hero sheet show, plus previews (no rules here).</summary>
@@ -182,6 +191,7 @@ namespace LastWish.Domain
             copy.thirstFeeds = new List<(string, int)>(thirstFeeds); copy.dispelled = new HashSet<string>(dispelled);
             copy.gilded = new List<(CardDefinition, CardDefinition)>(gilded);
             copy.strikes = new List<FusionStrike>(strikes);
+            copy.playedIds = new HashSet<string>(playedIds);
             CloneUnique(copy, map);
             copy.purse = DetachedPurse();   // a preview's gold never reaches the run
             return copy;

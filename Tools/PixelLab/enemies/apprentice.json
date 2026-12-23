@@ -1,0 +1,114 @@
+{
+  "enemy": "apprentice",
+  "name": "Aprendiz de la Forja",
+  "subject": "the goblin forge apprentice with goggles and tongs holding a hot coal",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "861e285d-baf0-44ba-8194-5da0211c8295",
+    "candidate": 3,
+    "mirrored": false
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "983efedd-9234-41a1-a430-308353f768ef",
+      "stored": 25
+    },
+    "attack": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "motion": "swings his tongs back over his shoulder and jabs the hot coal forward at arm's length, giggles, then pulls the tongs back",
+      "job": "d0218a9e-ab4d-42d1-9ca0-c8ec269bfe21",
+      "stored": 11
+    },
+    "cast": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "lifts his tongs with the hot coal high above his head like an offering, hops twice on the spot cheering",
+      "job": "d6873fef-8ed2-4318-90cd-b4fd5ebec516",
+      "stored": 13
+    },
+    "hurt": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 6,
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "27cbb513-4e77-44f3-9f39-2927f4eed5e9",
+      "stored": 7
+    },
+    "death": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "673566d2-8b33-436d-93b1-93d8cc4b2e31",
+      "stored": 17
+    },
+    "spawn": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 10,
+      "motion": "sinks into the ground (played backwards by the build)",
+      "job": "c6058f47-1230-441c-9410-62bb48af8a3a",
+      "stored": 11
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "cast": {
+      "from": "cast",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    },
+    "spawn": {
+      "from": "spawn"
+    }
+  }
+}

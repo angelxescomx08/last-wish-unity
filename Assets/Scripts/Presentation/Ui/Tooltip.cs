@@ -248,6 +248,7 @@ namespace LastWish.Presentation
             if (strength != 0) parts.Add("+" + strength + " Fuerza" + (enemy.RageStrength > 0 ? " (" + Math.Min(strength, enemy.RageStrength) + " de Cólera)" : ""));
             var inspired = enemy.Statuses[StatusKind.Inspired];
             if (inspired != 0) parts.Add("+" + inspired + " Inspiración");
+            if (enemy.Intent.Extras.EmberBonus && hero != null && Floor4Rules.EmbersWhenEnemiesAct(hero) > 0) parts.Add("+" + Floor4Rules.EmbersWhenEnemiesAct(hero) + " Ascuas");
             if (enemy.Statuses[StatusKind.Weak] > 0) parts.Add("Débil −25 %");
             var water = enemy.Statuses[StatusKind.Water];
             if (water != 0) parts.Add("−" + water + " Agua");
@@ -332,6 +333,18 @@ namespace LastWish.Presentation
                 ? "[[buff]]Se librará de sus perjuicios y elementos: +" + x.CleanseBlockPerStack + " de escudo por acumulación (máx. " + x.CleanseBlockCap + ")."
                 : "[[buff]]Se librará de sus perjuicios y elementos.");
             if (x.HealSelf > 0) lines.Add("[[heal]]Se curará " + x.HealSelf + " de vida.");
+            if (x.HealPerEmber > 0)
+            {
+                var embers = player != null ? Floor4Rules.EmbersWhenEnemiesAct(player.HeroStatuses) : 0;
+                lines.Add("[[heal]]Se curará " + x.HealPerEmber + " más por cada Ascua que te quede" + (embers > 0 ? " (ahora " + x.HealPerEmber * embers + ")." : "."));
+            }
+            if (x.EmberBonus) lines.Add("[[fire]]Suma a su golpe las Ascuas que te queden cuando actúe.");
+            if (x.DoubleEmbers) lines.Add("[[fire]]Doblará las Ascuas que te queden.");
+            if (x.NeedsWeapon)
+            {
+                var weapon = enemy.Statuses[StatusKind.Weapon];
+                lines.Add("[[attack_3]]Dale " + weapon + (weapon == 1 ? " golpe" : " golpes") + " antes de que actúe para romperle el arma: solo le quedarán los puños.");
+            }
             if (x.Swallow > 0) lines.Add("[[cards]]Se tragará " + x.Swallow + " carta" + (x.Swallow > 1 ? "s" : "") + " de tu descarte (vuelven al matarlo).");
             if (x.ReturnDebuffs) lines.Add("[[debuff]]Te pasará su Veneno, Débil y Vulnerable (y perderá su Marcado).");
             if (x.Rewind)
@@ -346,7 +359,8 @@ namespace LastWish.Presentation
                     + " y se curará " + x.DevourHeal + ".");
             }
             foreach (var s in x.SetSelf)
-                if (s.Kind == StatusKind.Focus) lines.Add("[[hourglass]]Preparará un golpe con Carga " + s.Amount + ".");
+                if (x.NeedsWeapon && s.Kind == StatusKind.Weapon) continue;   // said above
+                else if (s.Kind == StatusKind.Focus) lines.Add("[[hourglass]]Preparará un golpe con Carga " + s.Amount + ".");
                 else if (s.Amount <= 0) lines.Add("[[buff]]Perderá su " + StatusNameOf(game.Data.Glossary, s.Kind) + ".");
                 else lines.Add("[[buff]]Pasará a tener " + s.Amount + " de " + StatusNameOf(game.Data.Glossary, s.Kind) + ".");
             if (x.ConsumesFocus)

@@ -1,0 +1,115 @@
+{
+  "enemy": "cinderling",
+  "name": "Ascuilla",
+  "subject": "the little charcoal imp with a burning head",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "58644b96-1adf-4d36-916e-e69ee5fe1296",
+    "candidate": 2,
+    "mirrored": false
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "671bb067-2c12-446b-84ad-f0e956365168",
+      "stored": 25
+    },
+    "attack_v2": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "runs forward and headbutts hard with its round burning head, a few embers fly off, then hops back",
+      "job": "05d7b388-8776-4c05-bcad-199cbbc9f82e",
+      "stored": 13
+    },
+    "cast": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "clenches both fists and strains until the flame on its head flares up twice as tall, jumps for joy",
+      "job": "e29a2707-dac4-4c08-bb25-cf8cdbc5a7f8",
+      "stored": 13
+    },
+    "hurt": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 6,
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "fc967e2a-e3c2-45fc-bce9-eec42784ea86",
+      "stored": 7
+    },
+    "death": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "fa748f11-bdaf-40db-aa4c-fecb8215b102",
+      "stored": 17
+    },
+    "spawn": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 10,
+      "motion": "sinks into the ground (played backwards by the build)",
+      "job": "2b712898-df66-4502-8af3-ebaeddd82fbe",
+      "stored": 11
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack_v2",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "cast": {
+      "from": "cast",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    },
+    "spawn": {
+      "from": "spawn"
+    }
+  }
+}

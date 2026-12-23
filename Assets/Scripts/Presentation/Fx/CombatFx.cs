@@ -29,6 +29,7 @@ namespace LastWish.Presentation
         public static readonly Rgba[] Blood = { Rgba.White, new Rgba(255, 206, 196), new Rgba(255, 92, 80), new Rgba(170, 28, 40) };
         public static readonly Rgba[] Ward = { Rgba.White, new Rgba(206, 236, 255), new Rgba(104, 178, 255), new Rgba(40, 90, 200) };
         public static readonly Rgba[] Gold = { Rgba.White, new Rgba(255, 242, 186), new Rgba(255, 204, 84), new Rgba(200, 122, 24) };
+        public static readonly Rgba[] Ember = { new Rgba(255, 244, 206), new Rgba(255, 206, 96), new Rgba(255, 128, 40), new Rgba(150, 44, 16) };
         public static readonly Rgba[] Curse = { new Rgba(246, 236, 255), new Rgba(210, 170, 255), new Rgba(150, 84, 220), new Rgba(85, 36, 138) };
         public static readonly Rgba[] Toxic = { new Rgba(236, 255, 214), new Rgba(170, 240, 120), new Rgba(90, 196, 70), new Rgba(40, 110, 40) };
         public static readonly Rgba[] Fusion = { Rgba.White, new Rgba(255, 224, 240), new Rgba(255, 138, 196), new Rgba(200, 64, 138) };

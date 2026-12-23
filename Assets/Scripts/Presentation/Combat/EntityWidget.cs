@@ -162,6 +162,8 @@ namespace LastWish.Presentation
             if (x.Devour && !extras.Contains("heal")) extras.Add("heal");
             if (x.Pierce) extras.Add("damage");
             if (x.Rewind) extras.Add("hourglass");
+            if ((x.HealPerEmber > 0 || x.HealSelf > 0) && !extras.Contains("heal") && it.Id == "fire_feast") extras.Add("heal");
+            if (x.DoubleEmbers || x.EmberBonus) extras.Add("fire");
             return extras;
         }
 

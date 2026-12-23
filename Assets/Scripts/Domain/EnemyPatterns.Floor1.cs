@@ -81,6 +81,7 @@ namespace LastWish.Domain
         {
             if (EnemyCatalog.IsFloor2(enemy.Definition.Ai)) return Floor2Next(enemy, hero, enemies);
             if (EnemyCatalog.IsFloor3(enemy.Definition.Ai)) return Floor3Next(enemy, hero, enemies);
+            if (EnemyCatalog.IsFloor4(enemy.Definition.Ai)) return Floor4Next(enemy, hero, enemies);
             var profile = EnemyCatalog.Profile(enemy.Definition.Ai);
             EnemyIntent intent = null;
             if (profile.HasPhase && !enemy.PhaseTwo && enemy.Hp * 2L <= enemy.MaxHp && enemy.Statuses[StatusKind.Focus] == 0)
@@ -365,6 +366,7 @@ namespace LastWish.Domain
                 Refresh(e, enemies);
                 Floor2Refresh(e, enemies);
                 Floor3Refresh(e, enemies);
+                Floor4Refresh(e);
             }
         }
 
@@ -377,6 +379,7 @@ namespace LastWish.Domain
             Refresh(enemy, enemies);
             Floor2Refresh(enemy, enemies);
             Floor3Refresh(enemy, enemies);
+            Floor4Refresh(enemy);
         }
 
         private static void Interrupt(EnemyState e)

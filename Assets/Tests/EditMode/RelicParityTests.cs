@@ -1251,7 +1251,7 @@ namespace LastWish.Tests
             var cards=Enumerable.Range(0,10).Select(_=>new CardDefinition("probe","Carta",1,6,5,1)).ToArray();
             var enemy=new EnemyState("e",new EnemyDefinition("fixture","Objetivo","wraith",1000),1,1000);
             typeof(EnemyState).GetProperty("Intent").SetValue(enemy,new EnemyIntent(IntentKind.Attack,5));
-            var state=new CombatState(HeroDefinition.OriginalFor(HeroKind.Warrior),cards,42,50,new[]{enemy},relics:new[]{relic});
+            var state=new CombatState(PythonOriginal.Hero(HeroKind.Warrior),cards,42,50,new[]{enemy},relics:new[]{relic});
             for(var step=1;step<=steps;step++)
             {
                 if(step==2) { typeof(EnemyState).GetProperty("Intent").SetValue(enemy,new EnemyIntent(IntentKind.Attack,5)); state.EndTurn(); }

@@ -1,0 +1,184 @@
+{
+  "enemy": "ashqueen",
+  "name": "La Reina de Ceniza",
+  "subject": "the queen of ash with a burning crown and a gown of grey feathers",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "a0db340a-24a9-4381-b306-6bbb312390ea",
+    "candidate": 1,
+    "mirrored": true
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "ffe49cae-a06f-4ef9-8d7d-7162c64c0ff7",
+      "stored": 25
+    },
+    "attack": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "end_frame": "base",
+      "motion": "sweeps her arm forward again and again and throws volleys of burning feathers like knives",
+      "job": "8b5adf58-3d3d-44a5-8840-78892f94d941",
+      "stored": 17
+    },
+    "phoenix": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "end_frame": "base",
+      "motion": "two great burning phoenix wings open behind her, she dives forward striking with a blazing wing, then glides back and the wings fold away",
+      "job": "bd4d8b7f-75a7-470a-98ca-c152e5988896",
+      "stored": 17
+    },
+    "rebirth": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 20,
+      "end_frame": "base",
+      "motion": "crumbles down into a heap of ash, embers glow inside, then it bursts into flames and she rises reborn with burning wings that fade",
+      "job": "b21436a3-5986-451a-8520-f5870e5e99d7",
+      "stored": 21
+    },
+    "cast": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "raises both arms to the sky, her crown blazes taller and grey ash with tiny embers begins to fall around her",
+      "job": "67a0c383-1172-46ff-8ac7-93259495666f",
+      "stored": 13
+    },
+    "hurt": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 8,
+      "end_frame": "base",
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "8311500b-3b6c-4bdd-abb3-8707916b319b",
+      "stored": 9
+    },
+    "death": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "7398a167-a3b2-4414-9f73-1fb6cd921f86",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack",
+      "frames": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "phoenix": {
+      "from": "phoenix",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        12,
+        13,
+        14
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "rebirth": {
+      "from": "rebirth",
+      "frames": [
+        0,
+        3,
+        4,
+        5,
+        6,
+        8,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "cast": {
+      "from": "cast",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "hurt": {
+      "from": "hurt",
+      "frames": [
+        3,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "note": "the other frames of the take carry an impact star"
+    },
+    "death": {
+      "from": "death",
+      "keep_lit": true,
+      "note": "the ashes are lighter and the cold rock darker than the living body"
+    }
+  }
+}

@@ -16,7 +16,7 @@ namespace LastWish.Tests
         {
             var run=new RunState(HeroKind.Warrior,42);run.AcquireRelic("combat_amulet");run.AcquireRelic("broken_totem");run.AcquireRelic("fire_orb");
             var room=run.EnterRoom(run.Map.Nodes.Single(n=>n.Available).Id);var battle=run.CreateCombat(run.GenerateEnemies(room.Id));
-            Assert.That(battle.ManaMaximum,Is.EqualTo(3));Assert.That(battle.Hand.Count,Is.EqualTo(6));Assert.That(battle.Hero.AttackBonus,Is.EqualTo(4));
+            Assert.That(battle.ManaMaximum,Is.EqualTo(4));Assert.That(battle.Hand.Count,Is.EqualTo(6));Assert.That(battle.Hero.AttackBonus,Is.EqualTo(4));
         }
         [Test] public void MirrorKeepsGoldenCopyAndDiamondConversionAffectsFutureCards()
         {

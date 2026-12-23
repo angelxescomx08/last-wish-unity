@@ -368,7 +368,7 @@ namespace LastWish.Presentation
         private const int StatusLabelStep = 22;
 
         private static readonly Rgba ThornText = new Rgba(255, 150, 110), ParryText = new Rgba(120, 240, 220), StrengthText = new Rgba(255, 190, 90),
-            BleedText = new Rgba(235, 70, 80), VanishText = new Rgba(200, 170, 255), FrostText = new Rgba(150, 215, 255), ClockText = new Rgba(235, 205, 120);
+            BleedText = new Rgba(235, 70, 80), VanishText = new Rgba(200, 170, 255), FrostText = new Rgba(150, 215, 255), ClockText = new Rgba(235, 205, 120), EmberText = new Rgba(255, 150, 60);
 
         /// <summary>Ansia de Sangre since the last card or end of turn: "+N Fuerza" over each thirsty enemy.</summary>
         private void ShowThirst(float delay)
@@ -450,7 +450,48 @@ namespace LastWish.Presentation
                 log.Effect(state.Turn, "fury", NameOfEnemy(pair.Key) + " gana " + pair.Value + " de Fuerza",
                     new[] { "Cólera: cada golpe que le quita vida lo enfurece hasta el final de su siguiente acción." }, null);
             }
+            ShowForgePlay(result, delay);
             ShowDeathEvents(delay + 0.4f);
+        }
+
+        /// <summary>Floor 4 after a card: weapons worn or broken, rebirths, Costra, Presión and the Ascuas of Piel Ardiente.</summary>
+        private void ShowForgePlay(PlayResult result, float delay)
+        {
+            foreach (var pair in result.WeaponWorn)
+            {
+                var broken = false; foreach (var e in state.Enemies) broken |= e.Id == pair.Key && e.Statuses[StatusKind.Weapon] <= 0;
+                var rect = RectOfEnemy(pair.Key);
+                if (rect.HasValue) fx.AddText(rect.Value.CenterX, rect.Value.Y - 30, broken ? "¡Arma rota!" : "−" + pair.Value + " Arma", broken ? ParryText : StrengthText, broken ? 1.6f : 1.1f, delay + 0.1f);
+                if (broken) log.Effect(state.Turn, "attack_3", "Rompes el arma de " + NameOfEnemy(pair.Key), new[] { "Su próximo ataque será con los puños." }, null);
+            }
+            foreach (var id in result.Reborn)
+            {
+                var rect = RectOfEnemy(id);
+                if (rect.HasValue)
+                {
+                    fx.AddText(rect.Value.CenterX, rect.Value.Y - 34, "¡Renace!", EmberText, 1.8f, delay + 0.2f);
+                    combatFx.Rise(rect.Value, delay + 0.2f, CombatFx.Ember);
+                }
+                log.Effect(state.Turn, "ritual", NameOfEnemy(id) + " renace", new[] { "Rescoldo: vuelve con el 40 % de su vida. En su turno se levantará de sus cenizas." }, null);
+            }
+            foreach (var pair in result.CrustGains)
+            {
+                var rect = RectOfEnemy(pair.Key);
+                if (rect.HasValue) fx.AddText(rect.Value.CenterX, rect.Value.Y - 8, "+" + pair.Value + " escudo (Costra)", ClockText, 1.2f, delay + 0.2f);
+                log.Effect(state.Turn, "earth", NameOfEnemy(pair.Key) + " gana " + pair.Value + " de escudo", new[] { "Costra: has repetido una carta este turno." }, null);
+            }
+            foreach (var id in result.PressureLost)
+            {
+                var rect = RectOfEnemy(id);
+                if (rect.HasValue) fx.AddText(rect.Value.CenterX, rect.Value.Y - 8, "−1 Presión", ParryText, 1.1f, delay + 0.2f);
+            }
+            if (result.EmbersGained > 0) ShowEmbersGained(result.EmbersGained, delay + 0.3f, "Piel Ardiente: tocarlo quema.");
+        }
+
+        private void ShowEmbersGained(int amount, float at, string why)
+        {
+            if (playerRect.HasValue) fx.AddText(playerRect.Value.CenterX, playerRect.Value.Y - 20, "+" + amount + (amount == 1 ? " Ascua" : " Ascuas"), EmberText, 1.2f, at);
+            log.Effect(state.Turn, "fire", "Te quedan " + amount + (amount == 1 ? " Ascua más" : " Ascuas más"), new[] { why }, null);
         }
 
         private void ShowDeathEvents(float delay)
@@ -474,6 +515,7 @@ namespace LastWish.Presentation
                     log.Effect(state.Turn, "lethal", "Rencor de " + NameOfEnemy(ev.EnemyId), new[] { ev.GrudgeLost > 0 ? "Al morir te hace " + ev.GrudgeDamage + ": pierdes " + ev.GrudgeLost + " de vida." : "Al morir te hace " + ev.GrudgeDamage + ": tu escudo lo para." }, null);
                     grudgeLost += ev.GrudgeLost; g++;
                 }
+                if (ev.EmbersLeft > 0) ShowEmbersGained(ev.EmbersLeft, delay, "La última chispa de " + NameOfEnemy(ev.EnemyId) + ".");
                 if (ev.ReturnedCards.Count > 0)
                 {
                     fx.AddText(DiscardX + 30, DiscardY - 20, "+" + ev.ReturnedCards.Count + (ev.ReturnedCards.Count == 1 ? " carta" : " cartas"), HealText, 1.2f, delay);
@@ -694,6 +736,11 @@ namespace LastWish.Presentation
             {
                 var maker = RectOfEnemy(action.WoundUp);
                 if (maker.HasValue) fx.AddText(maker.Value.CenterX, maker.Value.Y - 8, "+1 Cuerda", ClockText, 1.1f, at + 0.2f);
+            }
+            if (action.Armed != null)
+            {
+                var smith = RectOfEnemy(action.Armed);
+                if (smith.HasValue) fx.AddText(smith.Value.CenterX, smith.Value.Y - 8, "+1 Arma", ClockText, 1.1f, at + 0.2f);
             }
             if (action.Rewound > 0 || action.RageSpent > 0)
             {
@@ -1016,6 +1063,18 @@ namespace LastWish.Presentation
                 }
                 log.Effect(state.Turn - 1, "frozen", "Congelación", new[] { "Te quedaban cartas en la mano al terminar el turno: pierdes " + frost + " de vida." }, null);
             }
+            var burned = state.EmbersLost; var emberAt = frost > 0 ? 0.25f : 0.05f;
+            if (state.EmbersBurned > 0)
+            {
+                if (playerRect.HasValue)
+                {
+                    var pr = playerRect.Value;
+                    fx.AddText(pr.CenterX, pr.Y - 42, "Ascuas " + state.EmbersBurned, EmberText, 1.2f, emberAt);
+                    if (burned > 0) fx.AddHitFlash(pr, burned, frost > 0 ? NumberStep : 0, emberAt, false, true);
+                }
+                log.Effect(state.Turn - 1, "fire", "Ascuas", new[] { burned > 0 ? "Te queman al terminar el turno: " + state.EmbersBurned + " de daño, pierdes " + burned + " de vida."
+                    : "Te queman al terminar el turno: tu escudo para los " + state.EmbersBurned + " de daño.", "Se quedan en la mitad." }, null);
+            }
             LogEnemyTurn(state.Turn - 1, intents, names, frozen, before, ToBefore);
             if (state.ManaExhausted > 0)
             {
@@ -1110,9 +1169,9 @@ namespace LastWish.Presentation
             var shown = hitTimes.Where(h => h.lost > 0).ToList();
             var shownSum = shown.Sum(h => h.lost);
             var poisonAt = turnStartAt; var selfAt = turnStartAt + (poisonLost > 0 ? 0.2f : 0f);
-            var other = Math.Max(0, dmg - shownSum - grudgeLost - frost - poisonLost - selfLost);   // e.g. a blow of an enemy without a sheet
+            var other = Math.Max(0, dmg - shownSum - grudgeLost - frost - burned - poisonLost - selfLost);   // e.g. a blow of an enemy without a sheet
             var otherAt = shown.Count > 0 ? shown.Max(h => h.t) + 0.25f : (strike ?? 0.2f);
-            var firstWound = shown.Count > 0 ? shown.Min(h => h.t) : frost > 0 ? 0.05f : other > 0 ? otherAt : poisonLost > 0 ? poisonAt : selfAt;
+            var firstWound = shown.Count > 0 ? shown.Min(h => h.t) : frost > 0 ? 0.05f : burned > 0 ? emberAt : other > 0 ? otherAt : poisonLost > 0 ? poisonAt : selfAt;
             var reaction = state.Hp > 0 ? "hurt" : "death";
             if (dmg > 0)
             {
@@ -1138,6 +1197,7 @@ namespace LastWish.Presentation
             // her block, clangs, shatters and wounds on the strike frames; Rencor sounds with its death event
             HeroBlows(blows, oldBlock > 0);
             if (frost > 0) { cues.Add(CombatCue.Hit, 0.05f, SoundPlayer.BlowWeight(frost, state.Hero.MaxHp)); combatFx.Hurt(0.05f, 0); }
+            if (burned > 0) { cues.Add(CombatCue.Hit, emberAt, SoundPlayer.BlowWeight(burned, state.Hero.MaxHp)); combatFx.Hurt(emberAt, 0); combatFx.Rise(HeroArea, emberAt, CombatFx.Ember); }
             if (other > 0 && blows.Count == 0) { cues.Add(CombatCue.Hit, otherAt, SoundPlayer.BlowWeight(other, state.Hero.MaxHp)); combatFx.Hurt(otherAt, 0); }
             if (poisonLost > 0) { cues.Add(CombatCue.Poison, poisonAt); combatFx.Hurt(poisonAt, 0); combatFx.Rise(HeroArea, poisonAt, CombatFx.Toxic, true); }
             if (selfLost > 0) { cues.Add(CombatCue.SelfWound, selfAt); combatFx.Rise(HeroArea, selfAt, CombatFx.Blood, true); }

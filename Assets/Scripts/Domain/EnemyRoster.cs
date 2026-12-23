@@ -5,7 +5,7 @@ namespace LastWish.Domain
 {
     /// <summary>
     /// Which content a run rolls. <see cref="Original"/> reproduces the Python game exactly (parity tests);
-    /// <see cref="Expanded"/> adds the new floor-1, floor-2 and floor-3 enemies, groups and bosses (only the enemy rolls of floors 1-3 differ)
+    /// <see cref="Expanded"/> adds the enemies, groups and bosses of floors 1-4 (the floors above alternate those of floors 3 and 4)
     /// and offers the Unity cards and relics of <see cref="SynergyContent"/> in rewards, packs, shops, treasures and the gachapón.
     /// </summary>
     public enum EnemyRoster { Original, Expanded }
@@ -113,6 +113,14 @@ namespace LastWish.Domain
         public bool Pierce { get; internal set; }
         /// <summary>Rebobinar: it heals all the HP it lost since the hero's turn began.</summary>
         public bool Rewind { get; internal set; }
+        /// <summary>It strikes with the weapon it forged: with no Arma left it becomes Puños Desnudos.</summary>
+        public bool NeedsWeapon { get; internal set; }
+        /// <summary>Detonar: every hit adds the Ascuas the hero has left.</summary>
+        public bool EmberBonus { get; internal set; }
+        /// <summary>Festín de Fuego: HP it heals for each Ascua on the hero (besides <see cref="HealSelf"/>).</summary>
+        public int HealPerEmber { get; internal set; }
+        /// <summary>Infierno: it doubles the hero's Ascuas.</summary>
+        public bool DoubleEmbers { get; internal set; }
         public bool Any => this != None;
     }
 
@@ -146,6 +154,8 @@ namespace LastWish.Domain
         public int GrudgeLost { get; internal set; }
         /// <summary>An Ilusión that vanished because its summoner died.</summary>
         public bool Dispelled { get; internal set; }
+        /// <summary>Ascuas an Ascuilla left on the hero when it broke.</summary>
+        public int EmbersLeft { get; internal set; }
         public List<string> ReturnedCards { get; } = new List<string>();
         public List<(string feederId, int strength, int healed)> Carrion { get; } = new List<(string, int, int)>();
     }

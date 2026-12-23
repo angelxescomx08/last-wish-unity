@@ -39,12 +39,13 @@ namespace LastWish.Domain
         { Kind = kind; Name = name; MaxHp = hp; MaxMana = mana; AttackBonus = attack; Dexterity = dexterity; Luck = luck; }
         public HeroDefinition WithBonuses(int attack, int mana, int hp, int luck = 0, int dexterity = 0) =>
             new HeroDefinition(Kind, Name, MaxHp + hp, MaxMana + mana, AttackBonus + attack, Dexterity + dexterity, Luck + luck);
+        /// <summary>The heroes of the real runs. Every hero has 3 mana (user rule 2026-12-23; the original had 2, 4 and 3).</summary>
         public static HeroDefinition OriginalFor(HeroKind kind)
         {
             switch (kind)
             {
-                case HeroKind.Warrior: return new HeroDefinition(kind, "La Guerrera", 100, 2, 4, 4, 2);
-                case HeroKind.Mage: return new HeroDefinition(kind, "El Mago", 60, 4, 8, 1, 5);
+                case HeroKind.Warrior: return new HeroDefinition(kind, "La Guerrera", 100, 3, 4, 4, 2);
+                case HeroKind.Mage: return new HeroDefinition(kind, "El Mago", 60, 3, 8, 1, 5);
                 case HeroKind.Rogue: return new HeroDefinition(kind, "La Pícara", 70, 3, 6, 2, 8);
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }

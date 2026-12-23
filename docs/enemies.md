@@ -1,6 +1,6 @@
 # Bestiario
 
-Todos los enemigos del juego: los 19 originales del juego Python, los 17 nuevos del piso 1, los 15 nuevos del piso 2 y los 15 nuevos del piso 3.
+Todos los enemigos del juego: los 19 originales del juego Python, los 17 nuevos del piso 1, los 15 nuevos del piso 2, los 15 nuevos del piso 3 y los 15 nuevos del piso 4.
 Abreviaturas de los patrones: **A x** = ataque de x, **A x×n** = n golpes de x, **B x** = gana x de escudo.
 Los números son los del piso 1. En pisos superiores, vida y valores se multiplican por `1 + 0,15 × (piso − 1)`.
 Los estados no escalan.
@@ -9,10 +9,10 @@ Los estados no escalan.
 
 | Partida | Contenido de enemigos |
 |---|---|
-| Partida del menú (`EnemyRoster.Expanded`) | Piso 1: originales y nuevos del piso 1. Piso 2: originales y nuevos del piso 2; el jefe es uno de los 3 jefes nuevos del piso 2 (ya no el Señor de la Cripta). Piso 3: originales y nuevos del piso 3, con los tríos del original; el jefe es uno de los 3 jefes nuevos del piso 3. Pisos 4+: solo los originales, igual que antes. |
+| Partida del menú (`EnemyRoster.Expanded`) | Piso 1: originales y nuevos del piso 1. Piso 2: originales y nuevos del piso 2; el jefe es uno de los 3 jefes nuevos del piso 2 (ya no el Señor de la Cripta). Piso 3: originales y nuevos del piso 3, con los tríos del original; el jefe es uno de los 3 jefes nuevos del piso 3. Piso 4 (desde el 23-12-2026): originales y nuevos del piso 4, con 3 jefes propios. Pisos 5+: se alternan los enemigos del piso 3 (impares) y del piso 4 (pares), escalados al piso real; el jefe es uno de los tres de esa sala y nunca el último que salió de ella. |
 | Pruebas de paridad, `new RunState(héroe, semilla)` (`EnemyRoster.Original`) | Solo los originales, tirada idéntica al motor Python. |
 
-Con `Expanded` solo cambian las tiradas de enemigos de los pisos 1, 2 y 3. Usan el mismo número de llamadas al generador aleatorio
+Con `Expanded` solo cambian las tiradas de enemigos (`EnemyCatalog.RosterFloor` dice de qué piso salen). Usan el mismo número de llamadas al generador aleatorio
 (también la tirada de trío del piso 3), así que mapas, recompensas, tiendas, sobres y gachapón no cambian.
 
 ## Mecánicas nuevas
@@ -116,7 +116,7 @@ Con `Expanded` solo cambian las tiradas de enemigos de los pisos 1, 2 y 3. Usan 
 - Combates: 1-11 normales originales, 12-17 parejas originales, 18-24 normales nuevos (incluida la Rata) y 25-30 grupos.
 - Élites: 1-5 originales, 6-8 nuevos.
 - Jefes: 1-3 originales, 4-6 nuevos.
-- Los índices de la expansión (los de los pisos 1, 2 y 3, ver abajo) funcionan en los pisos 1, 2 y 3: crean ese contenido en el piso actual, para poder probarlo sin llegar a su piso. En los pisos 4+ se ignoran y la sala sale al azar.
+- Los índices de la expansión (los de los pisos 1, 2 y 3, ver abajo) funcionan en todos los pisos: crean ese contenido en el piso actual, para poder probarlo sin llegar a su piso.
 
 ## Piso 2: enemigos nuevos
 
@@ -216,7 +216,7 @@ se explican en los paneles de estado del enemigo, como los del piso 1.
 **Pruebas:**
 - Combates: 31-36 normales del piso 2 (Centinela, Fanático, Sombra, Sanguijuela, Trol, Ilusionista) y 37-42 grupos del piso 2. Las etiquetas acaban en «(piso 2)».
 - Élites: 9-11 (Paladín, Condesa, Sumo Sacerdote).
-- Jefes: 7-9 (El Nigromante, La Hidra de la Cisterna, La Reina de los Espejos). La fila se llama «Jefe forzado (pisos 1-3)».
+- Jefes: 7-9 (El Nigromante, La Hidra de la Cisterna, La Reina de los Espejos). La fila se llama «Jefe forzado».
 
 ### Balance
 
@@ -338,6 +338,117 @@ corresponde al jefe del piso. Los élites nuevos quedan en el rango de los del p
 las veces, frente al 95 % de las parejas originales; con trío, el 63 % frente al 58 %. Todos los números están en
 `EnemyCatalog.Floor3.cs` y `EnemyPatterns.Floor3.cs`.
 
+## Piso 4: enemigos nuevos
+
+La Forja en Llamas (23-12-2026): metal fundido, brasas, ceniza y hierro. Salen en el piso 4 y en los pisos pares siguientes
+(`EnemyCatalog.RosterFloor`). Las vidas de esta sección ya son las del piso 4 (base × 1,45); los números de los patrones son los de base,
+como en el resto del documento (en el piso 4 se multiplican por 1,45).
+
+### Mecánicas nuevas del piso 4
+
+| Mecánica | Regla |
+|---|---|
+| **Ascuas** (perjuicio del héroe) | Al terminar tu turno te hacen tanto daño como acumulaciones y se quedan en la mitad. Tu escudo lo para. |
+| **Piel Ardiente** | Cada carta tuya que le haga daño te deja tantas Ascuas como acumulaciones. Castiga los muchos golpes pequeños en cartas distintas. |
+| **Costra** | Cada carta que repitas en el mismo turno le da tanto escudo como acumulaciones. Castiga los mazos de una sola carta. |
+| **Presión** | Llamarada golpea una vez por acumulación y después la deja en 1. Cada carta tuya que le quite vida le baja 1. |
+| **Arma** | La que está forjando El Herrero. Cada golpe tuyo que le dé (aunque lo pare su escudo) le quita 1; con 0, el turno siguiente ataca con los puños. |
+| **Rescoldo** | Al llegar a 0 de vida renace con el 40 % y gasta 1. Pierde la acción que tenía preparada y gana 2 de Fuerza. |
+| **Detonar** | El golpe suma las Ascuas que te queden al actuar (ya reducidas a la mitad). |
+| **Buche** | Las cartas que se traga el Horno vuelven a tu descarte cuando muere (la regla del piso 1); cada una es un golpe más de Bocanada. |
+
+Ascuas es un término del glosario: se resalta en las intenciones y explica su regla. El resto se explica en los paneles de
+estado del enemigo.
+
+### Normales
+
+| Enemigo | Id | Vida (piso 4) | Identidad | Patrón (en bucle) | Hoja |
+|---|---|---|---|---|---|
+| Fundidor | `fundidor` | 69 | Metal Fundido | Cazo de Metal (A 7, Ascuas 4) → Avivar el Horno (+1 Fuerza, B 8) → Salpicadura (A 3×3) | `smelter_sheet.png` |
+| Sabueso de Brasas | `sabueso` | 60 | Piel Ardiente 1 | Mordisco Ardiente (A 9) → Salto de Brasas (A 5×2) → Aullido de Fuego (+1 Piel Ardiente, B 7) | `emberhound_sheet.png` |
+| Yunque Andante | `yunque` | 78 | Costra 4 | Caída a Plomo (A 12) → Templarse (B 13) → Tañido (A 6, Débil 1) | `anvil_sheet.png` |
+| Fuelle Viviente | `fuelle` | 58 | Presión 1 | Tomar Aire (+4 Presión, aliados +1 Fuerza, B 6) → Embestida (A 8) → Llamarada (A 4 por cada Presión; después le queda 1) | `bellows_sheet.png` |
+| Carcelero de la Forja | `carcelero` | 66 | Cadenas | Cadena al Rojo (A 8, Ascuas 2) → Grilletes (Enredado 1, B 8) → Arrastrar (te quita la mitad del escudo y se lo queda, A 8) | `jailer_sheet.png` |
+| Salamandra de Lava | `salamandra` | 63 | Come Fuego | Escupitajo de Lava (A 5, Ascuas 5) → Coletazo Ardiente (A 10) → Festín de Fuego (se cura 5 y 2 más por cada Ascua que tengas, B 6) | `salamander_sheet.png` |
+
+### Esbirros
+
+| Enemigo | Id | Vida (piso 4) | Patrón | Oro | Hoja |
+|---|---|---|---|---|---|
+| Ascuilla | `ascuilla` | 14 | Chisporroteo (A 4) → Avivarse (+1 Fuerza, B 3). Al morir te deja 2 Ascuas. | No | `cinderling_sheet.png` |
+| Coraza Animada | `coraza` | 26 | Alzar el Escudo (B 5, aliados B 5) → Tajo Hueco (A 6) | No | `livingmail_sheet.png` |
+| Aprendiz de la Forja | `aprendiz` | 23 | Pasar el Hierro (B 5) → Tenazas Calientes (A 4, Ascuas 1). Cada vez que actúa, el arma que forja su Herrero gana 1. | No | `apprentice_sheet.png` |
+
+### Élites
+
+| Enemigo | Id | Vida (piso 4) | Identidad | Patrón | Fase (≤ 50 %, una vez) | Hoja |
+|---|---|---|---|---|---|---|
+| Capataz de la Forja | `capataz` | 136 | Látigo | Levantar Coraza (1 Coraza, B 8; sin hueco Turno Doble: B 11, aliados B 8) → Latigazos (A 7×2) → Restallar el Látigo (+1 Fuerza, aliados +2, B 8) → Marcar a Fuego (A 10, Ascuas 5). Como mucho 3 Corazas. | Horas Extra: +2 Fuerza y otra Coraza; después Latigazos A 8×2 y Marcar a Fuego A 12, Ascuas 6 | `foreman_sheet.png` |
+| Piromante Ciego | `piromante` | 127 | Semillas | Semillas de Fuego (Ascuas 7, B 8) → Detonar (A 9 más tus Ascuas) → Muro de Llamas (+1 Piel Ardiente, B 13) → Meteoro (A 17, Ascuas 3) | Infierno: dobla tus Ascuas, +2 Fuerza, B 8; después Semillas 9, Detonar A 11 y Meteoro A 19 | `pyromancer_sheet.png` |
+| Horno Viviente | `horno` | 147 | Combustible | Alimentar el Fuego (se traga una carta de tu descarte, B 10) → Bocanada (A 5, un golpe más por cada carta dentro, máximo 5) → Prensa de Hierro (A 15) | Fundir el Núcleo: se traga 2 cartas y +2 Fuerza; después Bocanada A 6 y Prensa A 17 | `furnace_sheet.png` |
+
+### Jefes
+
+**El Herrero de Almas** (`herrero`, 253 PV, `soulsmith_sheet.png`).
+
+- Un turno forja el arma (Arma 5) y al siguiente te golpea con ella. Si la rompes antes, solo le quedan los Puños Desnudos (A 6).
+- Fase 1: Forjar la Espada (A 8, B 8) → Espada de Almas (A 6×4) → Llamar al Aprendiz (B 12; sin hueco Darle al Fuelle: +1 Fuerza, B 14) → Forjar la Maza (A 8, B 8) → Maza de Almas (A 25, Frágil 2). Como mucho 3 Aprendices.
+- Con ≤ 50 %, Fundir las Almas: +3 Fuerza, B 12. Reinicia.
+- Fase 2: Forjar la Lanza (A 10, B 8) → Lanza de Almas (A 18, Perforante) → Llamar al Aprendiz → Forjar la Espada (A 10, B 8) → Espada de Almas.
+- Combos contra estrategias: el Arma premia los muchos golpes; los mazos de un golpe enorme tienen que aguantar el arma. El Aprendiz la refuerza cada vez que actúa.
+
+**La Reina de Ceniza** (`reina_ceniza`, 156 PV, `ashqueen_sheet.png`). Empieza con Rescoldo 2: hay que matarla tres veces.
+
+- Lluvia de Ceniza (Ascuas 7, Débil 1, B 10) → Plumas Ardientes (A 5×4) → Nidada de Brasas (1 Ascuilla, B 8; sin hueco Abanicar las Brasas: +1 Fuerza, aliados +1, B 10) → Vuelo del Fénix (A 20, Ascuas 3). Como mucho 4 Ascuillas.
+- Al caer con Rescoldo, Renacer: vuelve con el 40 % de la vida, +2 Fuerza, B 10 y te deja Ascuas 3.
+- Combos contra estrategias: un solo golpe enorme no la mata; hay que guardar recursos para las tres vidas.
+
+**El Coloso de Escoria** (`coloso_escoria`, 268 PV, `slagcolossus_sheet.png`). Empieza con Costra 5 y Blindaje 10.
+
+- Fase 1: Puños de Escoria (A 10×2) → Enfriar la Costra (B 16) → Pisotón de Lava (A 12, Ascuas 6) → Aplastar (A 24).
+- Con ≤ 50 %, Corazón Fundido: pierde Costra y Blindaje, gana Piel Ardiente 2 y +3 Fuerza. Reinicia.
+- Fase 2: Pisotón de Lava (A 13, Ascuas 7) → Puños de Escoria (A 11×2) → Aplastar (A 25).
+- Combos contra estrategias: la Costra castiga repetir la misma carta; en la fase 2, la Piel Ardiente castiga jugar muchas.
+
+### Grupos nuevos (piso 4, vida ×0,8)
+
+| Grupo | Clave | Miembros | Sinergia |
+|---|---|---|---|
+| Boca del Horno | `fundicion` | Fundidor + Fuelle | El Fuelle da Fuerza al Fundidor cada vez que toma aire. |
+| Cuadrilla del Carcelero | `cuadrilla` | Carcelero + Sabueso | El Carcelero te arranca el escudo mientras el Sabueso te quema por cada carta que lo dañe. |
+| Yunque y Fuelle | `golpe_y_aire` | Yunque + Fuelle | El Fuelle pide muchas cartas y el Yunque castiga repetirlas. |
+| Nido de Lava | `nido_de_lava` | Fundidor + Salamandra | El Fundidor te llena de Ascuas y la Salamandra se cura con ellas. |
+| Jauría de Brasas | `jauria` | Sabueso + Sabueso | Las cartas que golpean a todos te queman el doble. |
+| Vigías de Hierro | `vigia_hierro` | Ojo Vigilante + Yunque | El Ojo te deja Vulnerable y el Yunque te cae encima. |
+
+### Tiradas del piso 4 con `Expanded`
+
+Las mismas que las del piso 3 (pareja o grupo 0,6; trío 0,25), con los 6 normales, 6 grupos, 3 élites y 3 jefes del piso 4 junto a los
+originales. El jefe del piso 4 se elige por semilla (`^ 0xB0554`).
+
+**Pisos 5 en adelante:** se alternan la ciudadela helada (impares) y la forja (pares), escaladas al piso real. El jefe es uno de los
+tres de esa sala, por semilla, y nunca el último que salió de ella.
+
+**Pruebas** (en cualquier piso; las etiquetas acaban en «(piso 4)»):
+- Combates: 55-60 normales (Fundidor, Sabueso, Yunque, Fuelle, Carcelero, Salamandra) y 61-66 grupos.
+- Élites: 15-17 (Capataz, Piromante, Horno).
+- Jefes: 13-15 (Herrero, Reina de Ceniza, Coloso de Escoria).
+
+### Balance
+
+Medido con el bot sobre el código real (1.000-1.500 partidas por héroe, con el mazo y la vida con que llega cada una). «Ciudadela» es el
+piso 4 de antes, con los enemigos del piso 3 escalados.
+
+| Piso 4 | Muere: ciudadela | Muere: forja | Vida perdida: ciudadela | Vida perdida: forja |
+|---|---:|---:|---:|---:|
+| Combates | 2,7 % | 2,2 % | 2 % | 2 % |
+| Élites (forzados) | 3,2 % | 3,2 % | 3 % | 3 % |
+| Jefes | 21,0 % | 15,8 % | 21 % | 21 % |
+
+Por jefe: la Reina 19 %, el Coloso 15 % y el Herrero 13 %; en la ciudadela, el Rey Liche 38 %, la Dragona 16 % y el Relojero 6 %. Los
+de la forja quedan más parejos entre sí. Élites: Capataz 3,7 %, Horno 3,3 % y Piromante 2,9 % (los originales, entre 1,7 y 5,3 %). Los
+números están en `EnemyCatalog.Floor4.cs` y `EnemyPatterns.Floor4.cs`.
+
 ## Enemigos originales
 
 | Enemigo | Id | Nivel | Vida | Identidad | Patrón | Hoja |
@@ -365,7 +476,7 @@ las veces, frente al 95 % de las parejas originales; con trío, el 63 % frente a
 Reglas originales:
 - Los élites y jefes se enfurecen al 50 % de vida (Furia).
 - Si cae un miembro de una pareja original, el otro busca Venganza.
-- En los pisos 4+ (y en los pisos 2 y 3 de las partidas `Original`) el jefe es el Señor de la Cripta, que no tiene hoja propia.
+- En los pisos 2 y siguientes de las partidas `Original` el jefe es el Señor de la Cripta, que no tiene hoja propia.
 - Las secuencias exactas (1368 intenciones) las comprueba `EnemyParityTests` contra el motor Python.
 
 Parejas originales:
@@ -383,6 +494,8 @@ Parejas originales:
   `Tools/VfxLab/enemies/<id>.html`, exportada por `Tools/VfxLab/export_enemy_art.py` (las del piso 3 el 28-11-2026). Los
   generadores antiguos se saltan a cualquier enemigo que tenga su página terminada (sin `<meta name="draft">`), así que ya
   no regeneran ninguna hoja.
+- Las 15 del piso 4 nacieron en PixelLab (23-12-2026): no tienen generador ni página HTML. Se montan con
+  `Tools/PixelLab/pixellab_enemy.py build <id>` desde `Tools/PixelLab/enemies/<id>.json` (`docs/pixellab-workflow.md` §5).
 - Usan el mismo formato JSON que las 19 originales.
 - El generador valida cada hoja: claves y filas, alfa del idle, destello de `hurt` 72/53/23 %, contorno oscuro, y que toda acción salvo `death` y las terminales acabe en el frame 0 del idle.
 

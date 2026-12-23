@@ -139,10 +139,10 @@ namespace LastWish.Domain
             new BossEncounter { Key = "reina_espejos", Name = "La Reina de los Espejos", Members = L("reina_espejos") },
         });
 
-        /// <summary>Every expansion group (floor 1, then floor 2, then floor 3).</summary>
-        public static IEnumerable<EncounterGroup> AllGroups => Groups.Concat(Floor2Groups).Concat(Floor3Groups);
-        /// <summary>Every expansion boss fight (floor 1, then floor 2, then floor 3).</summary>
-        public static IEnumerable<BossEncounter> AllBossEncounters => BossEncounters.Concat(Floor2BossEncounters).Concat(Floor3BossEncounters);
+        /// <summary>Every expansion group (floors 1 to 4 in order).</summary>
+        public static IEnumerable<EncounterGroup> AllGroups => Groups.Concat(Floor2Groups).Concat(Floor3Groups).Concat(Floor4Groups);
+        /// <summary>Every expansion boss fight (floors 1 to 4 in order).</summary>
+        public static IEnumerable<BossEncounter> AllBossEncounters => BossEncounters.Concat(Floor2BossEncounters).Concat(Floor3BossEncounters).Concat(Floor4BossEncounters);
 
         private static readonly string[] Floor2SoloOrder = { "centinela", "fanatico", "sombra", "sanguijuela", "trol", "ilusionista" };
         private static readonly string[] Floor2Elites = { "paladin", "condesa", "sacerdote" };
@@ -150,12 +150,12 @@ namespace LastWish.Domain
         /// <summary>The boss fights one floor of the expanded roster picks from by seed (empty above <see cref="LastExpandedFloor"/>).</summary>
         public static IReadOnlyList<string> FloorBossKeys(int floor) =>
             floor == 1 ? BossEncounters.Select(b => b.Key).ToList() : floor == 2 ? Floor2BossEncounters.Select(b => b.Key).ToList()
-            : floor == 3 ? Floor3BossEncounters.Select(b => b.Key).ToList() : (IReadOnlyList<string>)Array.Empty<string>();
+            : floor == 3 ? Floor3BossEncounters.Select(b => b.Key).ToList() : floor == 4 ? Floor4BossEncounters.Select(b => b.Key).ToList() : (IReadOnlyList<string>)Array.Empty<string>();
 
         /// <summary>The elites one floor of the expanded roster picks from: the 5 originals and that floor's new ones.</summary>
         public static IReadOnlyList<string> FloorElites(int floor) =>
             floor == 1 ? EliteOrder.Concat(NewElites).ToList() : floor == 2 ? EliteOrder.Concat(Floor2Elites).ToList()
-            : floor == 3 ? EliteOrder.Concat(Floor3Elites).ToList() : (IReadOnlyList<string>)EliteOrder;
+            : floor == 3 ? EliteOrder.Concat(Floor3Elites).ToList() : floor == 4 ? EliteOrder.Concat(Floor4Elites).ToList() : (IReadOnlyList<string>)EliteOrder;
     }
 
     /// <summary>Per-hit rules and numbers of the floor-2 statuses.</summary>

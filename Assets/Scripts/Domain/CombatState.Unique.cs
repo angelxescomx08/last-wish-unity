@@ -254,7 +254,7 @@ namespace LastWish.Domain
             var ritual = enemy.Statuses[StatusKind.Ritual];
             if (intent.Kind == IntentKind.Stun) action.Stunned = true; else ActOut(enemy, intent, intent.Extras, action, ref lost);
             if (!action.Stunned) AfterActFloor2(enemy, action, ritual);
-            AfterActFloor3(enemy, action);
+            AfterActFloor3(enemy, action); AfterActFloor4(enemy, action);
             lastPlay?.Instant.Add(action);
             if (enemy.Alive && !Defeat) PlanEnemy(enemy);
         }
@@ -369,7 +369,7 @@ namespace LastWish.Domain
             {
                 case StatusKind.Weak: case StatusKind.Frail: case StatusKind.Entangled: case StatusKind.Exhaustion: return StatusKind.Weak;
                 case StatusKind.Vulnerable: return StatusKind.Vulnerable;
-                case StatusKind.Poison: case StatusKind.Bleed: case StatusKind.Necrosis: case StatusKind.Frostbite: return StatusKind.Poison;
+                case StatusKind.Poison: case StatusKind.Bleed: case StatusKind.Necrosis: case StatusKind.Frostbite: case StatusKind.Embers: return StatusKind.Poison;
                 default: return null;
             }
         }

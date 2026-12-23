@@ -1,0 +1,170 @@
+{
+ "cell_w": 144,
+ "cell_h": 88,
+ "columns": 24,
+ "anchor": [
+  100,
+  84
+ ],
+ "scale": 2,
+ "sheet": "anvil_sheet.png",
+ "halo": {
+  "sheet": "anvil_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "clang": {
+   "row": 2,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 4,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 5,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    6
+   ]
+  },
+  "clang": {
+   "strikes": [
+    2
+   ]
+  }
+ },
+ "moves": {
+  "dead_weight": "attack",
+  "toll": "clang",
+  "temper": "cast",
+  "vengeance": "cast"
+ },
+ "top_native": 21,
+ "idle_bbox_native": [
+  52,
+  21,
+  126,
+  85
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/anvil.json)"
+}

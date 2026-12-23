@@ -61,7 +61,7 @@ namespace LastWish.Tests
         [Test] public void StatusCardsAreTemporaryAndMoldDrainsManaWhenDrawn()
         {
             var battle = new CombatState(HeroDefinition.OriginalFor(HeroKind.Mage), new[] { CombatState.StatusCard("status_moho") }, 42);
-            Assert.That(battle.Mana, Is.EqualTo(3)); Assert.That(battle.CanPlay(0), Is.False);
+            Assert.That(battle.Mana, Is.EqualTo(2)); Assert.That(battle.CanPlay(0), Is.False);
             battle.EndTurn(); Assert.That(battle.Hand.Count, Is.Zero); Assert.That(battle.ExhaustedCount, Is.EqualTo(1));
         }
         [TestCase(ElementKind.Fire, ElementKind.Water, ReactionKind.Steam)]

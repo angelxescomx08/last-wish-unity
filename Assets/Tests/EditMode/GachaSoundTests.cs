@@ -60,7 +60,7 @@ namespace LastWish.Tests
         [Test] public void EveryEnemyHasItsOwnStrikeAndDeathSounds()
         {
             var sheets = Directory.GetFiles(Path.Combine(Clips.Root, "Enemies"), "*_sheet.json");
-            Assert.That(sheets.Length, Is.EqualTo(66));
+            Assert.That(sheets.Length, Is.EqualTo(81));
             foreach (var path in sheets)
             {
                 var id = Path.GetFileName(path).Replace("_sheet.json", "");

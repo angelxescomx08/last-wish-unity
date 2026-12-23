@@ -6,12 +6,17 @@ namespace LastWish.Domain
 {
     /// <summary>
     /// The floor-3 expansion (hand-written): 15 enemies (6 normals, 3 minions, 3 elites, 3 bosses), 6 groups and 3 boss
-    /// fights that replace the Señor de la Cripta on floor 3. Only <see cref="EnemyRoster.Expanded"/> rolls them, and only on floor 3.
+    /// fights that replace the Señor de la Cripta on floor 3. Only <see cref="EnemyRoster.Expanded"/> rolls them.
     /// </summary>
     public static partial class EnemyCatalog
     {
-        /// <summary>The last floor with expansion content (floors above roll the original enemies, like the Python game).</summary>
-        public const int LastExpandedFloor = 3;
+        /// <summary>The last floor with its own expansion content.</summary>
+        public const int LastExpandedFloor = 4;
+        /// <summary>
+        /// The floor whose enemies, elites and bosses a floor of the expanded roster rolls: its own on floors 1-4; above, the
+        /// citadel (3) on odd floors and the forge (4) on even ones, scaled to the real floor.
+        /// </summary>
+        public static int RosterFloor(int floor) => floor <= LastExpandedFloor ? floor : floor % 2 == 1 ? 3 : 4;
 
         private static IReadOnlyList<EnemyDefinition> floor3Definitions;
         private static IReadOnlyList<EncounterGroup> floor3Groups;
@@ -146,14 +151,15 @@ namespace LastWish.Domain
         private static readonly string[] Floor3SoloOrder = { "abanderado", "barbaro", "arcanista", "cazador", "anima", "ensamblador" };
         private static readonly string[] Floor3Elites = { "comandante", "wendigo", "cronomante" };
 
-        /// <summary>The floor each expansion boss fight belongs to (1-3).</summary>
+        /// <summary>The floor each expansion boss fight belongs to (1-4).</summary>
         public static int BossFightFloor(string key) =>
-            BossEncounters.Any(b => b.Key == key) ? 1 : Floor2BossEncounters.Any(b => b.Key == key) ? 2 : Floor3BossEncounters.Any(b => b.Key == key) ? 3 : 0;
+            BossEncounters.Any(b => b.Key == key) ? 1 : Floor2BossEncounters.Any(b => b.Key == key) ? 2 : Floor3BossEncounters.Any(b => b.Key == key) ? 3
+            : Floor4BossEncounters.Any(b => b.Key == key) ? 4 : 0;
 
         /// <summary>The floor an expansion elite belongs to (0 for the original elites).</summary>
-        public static int EliteFloor(string ai) => NewElites.Contains(ai) ? 1 : Floor2Elites.Contains(ai) ? 2 : Floor3Elites.Contains(ai) ? 3 : 0;
+        public static int EliteFloor(string ai) => NewElites.Contains(ai) ? 1 : Floor2Elites.Contains(ai) ? 2 : Floor3Elites.Contains(ai) ? 3 : Floor4Elites.Contains(ai) ? 4 : 0;
 
-        /// <summary>Trio roll of floor 3: the third enemy comes from the original regulars and the floor's normals (not a member).</summary>
+        /// <summary>Trio roll of floors 3 and 4: the third enemy comes from the original regulars and the floor's normals (not a member).</summary>
         private static List<string> TrioPool(int floor, IEnumerable<string> members)
         {
             var taken = new HashSet<string>(members);

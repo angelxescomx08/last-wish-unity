@@ -106,7 +106,7 @@ namespace LastWish.Tests
         {
             var card = NumericCards.All.Single(c => c.Id == id);
             var enemy = new EnemyState("e", new EnemyDefinition("fixture", "Objetivo", "wraith", 10000), 1, 10000);
-            var hero = HeroDefinition.OriginalFor(HeroKind.Warrior).WithBonuses(0, 8, 0);
+            var hero = PythonOriginal.Hero(HeroKind.Warrior).WithBonuses(0, 8, 0);
             var state = new CombatState(hero, new[] { card }, 42, 50, new[] { enemy });
             var draw = (List<CardDefinition>)typeof(CombatState).GetField("draw", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(state);
             for (var i = 0; i < 100; i++) draw.Add(new CardDefinition("filler", "Relleno", 0, 0, 0));

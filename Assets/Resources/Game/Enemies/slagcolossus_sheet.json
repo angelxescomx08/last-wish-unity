@@ -1,0 +1,223 @@
+{
+ "cell_w": 224,
+ "cell_h": 124,
+ "columns": 24,
+ "anchor": [
+  164,
+  120
+ ],
+ "scale": 2,
+ "sheet": "slagcolossus_sheet.png",
+ "halo": {
+  "sheet": "slagcolossus_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "stomp": {
+   "row": 2,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "crush": {
+   "row": 3,
+   "frames": 15,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "molten": {
+   "row": 4,
+   "frames": 15,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 5,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    4,
+    8
+   ]
+  },
+  "stomp": {
+   "strikes": [
+    5
+   ]
+  },
+  "crush": {
+   "strikes": [
+    7
+   ]
+  }
+ },
+ "moves": {
+  "slag_fists": "attack",
+  "lava_stomp": "stomp",
+  "crush": "crush",
+  "molten_heart": "molten",
+  "cool_crust": "cast",
+  "vengeance": "cast"
+ },
+ "boss": true,
+ "top_native": 18,
+ "idle_bbox_native": [
+  98,
+  18,
+  206,
+  121
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/slagcolossus.json)"
+}

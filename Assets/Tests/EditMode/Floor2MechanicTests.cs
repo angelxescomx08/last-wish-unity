@@ -344,9 +344,7 @@ namespace LastWish.Tests
                 Assert.That(EnemyCatalog.FloorBossKeys(2), Does.Contain(expanded.FloorBossKey()));
                 Assert.That(boss.All(b => b.Definition.Boss), Is.True);
                 var floor4 = new RunState(HeroKind.Mage, seed, EnemyRoster.Expanded); floor4.AdvanceFloor(); floor4.AdvanceFloor(); floor4.AdvanceFloor();
-                var reference = new RunState(HeroKind.Mage, seed); reference.AdvanceFloor(); reference.AdvanceFloor(); reference.AdvanceFloor();
-                Assert.That(floor4.GenerateEnemies("r1").Select(e => e.Definition.Ai), Is.EqualTo(reference.GenerateEnemies("r1").Select(e => e.Definition.Ai)), "floor 4 is the original");
-                Assert.That(floor4.FloorBossKey(), Is.Null);
+                Assert.That(floor4.GenerateEnemies("r1").Concat(floor4.GenerateElite("r2")).All(e => !EnemyCatalog.IsFloor2(e.Definition.Ai)), Is.True, "no floor-2 enemy on floor 4");
                 var floor1 = new RunState(HeroKind.Mage, seed, EnemyRoster.Expanded);
                 Assert.That(floor1.GenerateEnemies("r1").All(e => !EnemyCatalog.IsFloor2(e.Definition.Ai)), Is.True, "no floor-2 enemy on floor 1");
             }
@@ -370,7 +368,7 @@ namespace LastWish.Tests
                 run.AdvanceFloor();
                 Assert.That(run.GenerateBoss().Single().Definition.Ai, Is.EqualTo("inquisidor"), "and on floor 3");
                 run.AdvanceFloor();
-                Assert.That(run.GenerateBoss().Single().Definition.Ai, Is.EqualTo("crypt"), "floor 4 ignores the expansion indices");
+                Assert.That(run.GenerateBoss().Single().Definition.Ai, Is.EqualTo("inquisidor"), "and from there on");
             }
             finally { Tuning.Reset(); }
         }

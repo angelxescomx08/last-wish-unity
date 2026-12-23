@@ -212,6 +212,24 @@ la sombra).
 
 Coste real (30-11-2026): 2332 generaciones para los 66, con unas 20 tomas repetidas.
 
+### Enemigos nacidos en PixelLab (23-12-2026, los 15 del piso 4)
+
+No tienen hoja anterior: la configuración lleva `"new": true`, el json de `enemy_originals/<id>_sheet.json` se escribe a mano (celda, filas,
+tiempos, eventos y `moves`) y `build` instala `<id>_sheet.png` y `<id>_halo.png`, sin `_new`.
+
+- **Diseño:** `create_image_pro_from_style` con 4 imágenes de estilo de `enemy_bases/` (enemigos ya aprobados) a 128×128. Da 4 candidatos;
+  se elige uno (`design.candidate`). Muchos miran a la derecha: se voltean (`design.mirrored`).
+- **Animación:** `animate_image_pixminimax` (12-24 frames, primer y último frame = base, vista lateral, dirección oeste) mueve mucho mejor
+  que `animate_image` v3 y cuesta 1-2 generaciones por toma. Con v3 varios ataques salían quietos o con el cuerpo deformado.
+- **Prompt:** aquí el fuego y la luz se piden dentro de la animación («throws volleys of burning feathers»), y `keep_effects` los conserva.
+  Lo que llega al borde izquierdo de la celda se disuelve con `fade_edge`.
+- **Daño:** «is hit» dibuja estrellas de impacto; se eligen a mano los frames sin ellas (`frames`).
+- **Muerte de figuras que arden:** `keep_lit`, porque el filtro de frames iluminados las cambiaba por la figura de pie.
+- Élites y jefes necesitan `"boss": true` en el json de la hoja para salir a su tamaño.
+- Límite de PixelLab: 20 trabajos a la vez; lo que se pasa se rechaza y hay que volver a lanzarlo.
+
+Coste real: unas 395 generaciones para los 15 (154 de diseños y 241 de animaciones y 46 sonidos).
+
 ## 6. Personajes de las salas (30-11-2026)
 
 El Mercader (tienda), La Alquimista (fusiones) y El Brujo (mejoras) se rehicieron igual que los enemigos, a petición
@@ -427,6 +445,11 @@ tomas y clips) está en `Tools/PixelLab/sfx/round3/`, sin subir.
 Comandos nuevos: `make … --budget S` deja de encolar tras S segundos y termina las que están en marcha (las shells que
 cortan los procesos al acabar pierden lo que estaba en vuelo); `recover --since <ISO>` recupera de la biblioteca de
 PixelLab las tomas de esta ronda que se pagaron pero no se guardaron.
+
+### Quinta tanda (23-12-2026): los 15 enemigos del piso 4
+
+46 efectos nuevos en `sfx/enemies.json` con el mismo método de la cuarta vuelta (golpe corto, medios, `decay`), que dan 77 clips
+`Game/Audio/Enemies/<hoja>_<animación>_<n>.wav` y `<hoja>_death_0.wav`.
 
 ### Lo que hace el modelo (para la próxima vez)
 

@@ -1,0 +1,135 @@
+{
+  "enemy": "foreman",
+  "name": "Capataz de la Forja",
+  "subject": "the huge bald forge overseer with an iron muzzle and a red-hot whip",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "61ca1b84-8236-45b8-ae53-c1b5c7be88cb",
+    "candidate": 0,
+    "mirrored": true
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "e56e9bb5-ef3d-452f-8cbf-facf55737909",
+      "stored": 25
+    },
+    "attack": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "end_frame": "base",
+      "motion": "uncoils his red-hot whip and lashes it forward again and again at full length, then coils it back",
+      "job": "dafa8344-74a0-4a80-b710-b0cbfadd4170",
+      "stored": 17
+    },
+    "brand": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "pulls the glowing branding iron from his belt, steps forward and thrusts it far out as if branding someone, presses, then steps back",
+      "job": "7e35223c-3ae5-489b-ab3f-b9c8c4201779",
+      "stored": 13
+    },
+    "cast": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "raises the whip high above his head and cracks it in the air shouting orders, points forward with his other hand",
+      "job": "898de1e6-268f-4a09-af6c-9b7dac12ad0f",
+      "stored": 13
+    },
+    "hurt": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 6,
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "119e43ca-a1b0-48e0-96b6-84504676f65a",
+      "stored": 7
+    },
+    "death": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "6f3df27b-618b-4e33-8c8b-cd84296122e6",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack",
+      "frames": [
+        0,
+        3,
+        4,
+        5,
+        6,
+        7,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "brand": {
+      "from": "brand",
+      "frames": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "cast": {
+      "from": "cast",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

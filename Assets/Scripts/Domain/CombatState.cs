@@ -154,7 +154,7 @@ namespace LastWish.Domain
             var tailHp = enemies.Select(e => e.Hp).ToArray(); var tailDrawn = drawnToHand;
             AfterPlayRelics(target, paidCost);
             cardsPlayed++; EffectVersion++; AfterPlayUnique(card); AfterCompletedPlay();
-            AfterCardExpansion(result, snapshot);
+            AfterCardExpansion(result, card, snapshot);
             EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(); EnsureTarget();
             RefreshJokers(); MergeTail(result, tailHp, tailDrawn);
             return true;
@@ -178,6 +178,7 @@ namespace LastWish.Domain
             AddBlock(endTurnBlock); EndTurnRelics(); EndTurnUnique();
             nextDiscount = 0; nextDamage = 0; pickpocketGold = 0;
             FrostbiteLost = HeroStatuses[StatusKind.Frostbite] > 0 && hand.Count > 0 ? FrostbiteHero(hand.Count) : 0;   // Congelación: cards still in hand
+            BurnEmbers();   // Ascuas
             for (var i = 0; i < hand.Count;)
             {
                 if (hand[i].Id == "status_espora" && !HasRelic("antidote")) HeroStatuses.Add(StatusKind.Poison, 3);
@@ -200,7 +201,7 @@ namespace LastWish.Domain
             if (!stolenTurn && !retainBlock && !(Turn == 1 && HasRelic("anchor"))) Block = HasRelic("worn_roundel") ? Block / 2 : 0; retainBlock = false; catalyst = 0;
             cardsPlayed = 0; discardsThisTurn = 0; decoys = 0; counterDamage = 0; doubleComboUsed = false; turnStartAlive = enemies.Count(e => e.Alive); HpLostThisTurn = 0; thirstFed = false; EffectVersion++; ResetRelicTurn();
             {
-                Turn++; manaMaximum = Saturate((long)manaMaximum + RelicPower("eternal_fount"));
+                Turn++; StartTurnFloor4(); manaMaximum = Saturate((long)manaMaximum + RelicPower("eternal_fount"));
                 ManaExhausted = HeroStatuses[StatusKind.Exhaustion] > 0 ? Math.Min(1, ManaMaximum) : 0;   // Agotamiento
                 Mana = HasRelic("burnt_abacus") ? Math.Max(0, Mana + RelicPower("eternal_fount") - ManaExhausted) : ManaMaximum - ManaExhausted;
                 reactions.Clear(); var relicDraw = StartTurnRelics();
@@ -242,7 +243,7 @@ namespace LastWish.Domain
             if (enemy.Definition.Ai == "seta" && enemy.Statuses[StatusKind.Fuse] > 1) enemy.Statuses.Tick(StatusKind.Fuse);
             enemy.LoseHp(enemy.Statuses[StatusKind.Fire]);
             if (!action.Stunned) AfterActFloor2(enemy, action, ritual);
-            AfterActFloor3(enemy, action);
+            AfterActFloor3(enemy, action); AfterActFloor4(enemy, action);
         }
         private void ActOut(EnemyState enemy, EnemyIntent intent, IntentExtras x, EnemyAction action, ref long lost)
         {

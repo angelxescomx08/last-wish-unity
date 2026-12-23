@@ -16,8 +16,8 @@ namespace LastWish.Tests
         {
             var deck=Enumerable.Range(0,10).Select(i=>new CardDefinition("card"+i,"Carta",0,0,0)).ToArray();
             var state=State(new[]{Owned("combat_amulet"),Owned("energy_stone")},deck);
-            Assert.That(state.ManaMaximum,Is.EqualTo(3));Assert.That(state.Mana,Is.EqualTo(3));Assert.That(state.Hand.Count,Is.EqualTo(6));
-            state.EndTurn();Assert.That(state.ManaMaximum,Is.EqualTo(3));Assert.That(state.Hand.Count,Is.EqualTo(6));
+            Assert.That(state.ManaMaximum,Is.EqualTo(4));Assert.That(state.Mana,Is.EqualTo(4));Assert.That(state.Hand.Count,Is.EqualTo(6));
+            state.EndTurn();Assert.That(state.ManaMaximum,Is.EqualTo(4));Assert.That(state.Hand.Count,Is.EqualTo(6));
         }
         [Test] public void FireOrbAddsToTheMainHitAndNotToExtraStrikes()
         {
@@ -34,8 +34,8 @@ namespace LastWish.Tests
         [Test] public void EternalFountIncreasesMaximumAtEachNewTurn()
         {
             var state=State(new[]{Owned("eternal_fount")},new CardDefinition("a","Carta",0,0,0));
-            Assert.That(state.ManaMaximum,Is.EqualTo(2));state.EndTurn();Assert.That(state.ManaMaximum,Is.EqualTo(3));
-            state.EndTurn();Assert.That(state.ManaMaximum,Is.EqualTo(4));
+            Assert.That(state.ManaMaximum,Is.EqualTo(3));state.EndTurn();Assert.That(state.ManaMaximum,Is.EqualTo(4));
+            state.EndTurn();Assert.That(state.ManaMaximum,Is.EqualTo(5));
         }
         [Test] public void PanaceaStopsEnemyDebuffs()
         {

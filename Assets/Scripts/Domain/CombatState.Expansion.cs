@@ -27,13 +27,13 @@ namespace LastWish.Domain
         private (int hp, int hits)[] ExpansionSnapshot()
         {
             var snapshot = new (int, int)[enemies.Count];
-            for (var i = 0; i < enemies.Count; i++) { enemies[i].ParriedHits = 0; enemies[i].ReflectPending = 0; enemies[i].HeadsCut = 0; enemies[i].RageGained = 0; snapshot[i] = (enemies[i].Hp, enemies[i].DamagingHits); }
+            for (var i = 0; i < enemies.Count; i++) { enemies[i].ParriedHits = 0; enemies[i].ReflectPending = 0; enemies[i].HeadsCut = 0; enemies[i].RageGained = 0; enemies[i].Rebirths = 0; enemies[i].WeaponWorn = 0; snapshot[i] = (enemies[i].Hp, enemies[i].DamagingHits); }
             deathEvents.Clear(); thirstFeeds.Clear();
             return snapshot;
         }
 
-        /// <summary>After a card: Vigilancia, then Pinchos and Réplica (skipped when the card left no enemy alive), then floors 2 and 3.</summary>
-        private void AfterCardExpansion(PlayResult result, (int hp, int hits)[] snapshot)
+        /// <summary>After a card: Vigilancia, then Pinchos and Réplica (skipped when the card left no enemy alive), then floors 2 to 4.</summary>
+        private void AfterCardExpansion(PlayResult result, CardDefinition card, (int hp, int hits)[] snapshot)
         {
             foreach (var enemy in enemies)
             {
@@ -58,6 +58,7 @@ namespace LastWish.Domain
             }
             AfterCardFloor2(result);
             AfterCardFloor3(result);
+            AfterCardFloor4(result, card, snapshot);
             if (pendingDraws > 0) { var draws = pendingDraws; pendingDraws = 0; DrawCards(draws); }   // Venda Empapada after a Pinchos hit
         }
 
@@ -111,6 +112,7 @@ namespace LastWish.Domain
             if (x.ReviveAi != null) QueueRevive(enemy, x.ReviveAi, action);
             if (x.Devour) Devour(enemy, x, action);
             if (x.Rewind) Rewind(enemy, action);
+            AfterEffectsFloor4(enemy, x, action);
             if (x.ConsumesFocus) enemy.Statuses.Remove(StatusKind.Focus);
         }
 
@@ -205,7 +207,7 @@ namespace LastWish.Domain
                 if (dead.Alive || !deathsHandled.Add(dead.Id)) continue;
                 var ev = new EnemyDeathEvent { EnemyId = dead.Id };
                 if (firstFallen == null && dead.PaysGold && !dead.Definition.Boss && !dead.Definition.Elite && !dead.Summoned) firstFallen = dead.Definition;   // Jaula Vacía
-                OnDeathFloor2(dead, ev, ownTurn);
+                OnDeathFloor2(dead, ev, ownTurn); OnDeathFloor4(dead, ev);
                 foreach (var card in dead.Stomach) { discard.Add(card); ev.ReturnedCards.Add(card.Name); }
                 dead.Stomach.Clear(); dead.Statuses.Remove(StatusKind.Swallowed);
                 if (dead.PaysGold)   // summoned minions do not feed Carroña (no farming)

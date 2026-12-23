@@ -14590,6 +14590,3081 @@
           "sha1": "76b5d68d2431"
         }
       ]
+    },
+    "Enemies/smelter_attack": {
+      "use": "Fundidor: cada golpe de su animación «attack» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A heavy iron ladle of molten metal swung into someone: a low whoosh, a dull metal clunk and a thick lava sizzle. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.8,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "1db81f37-bf81-4d6c-8322-33f1346ecf28",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1ecfda7c-b95d-4f94-9a5b-87e0f6f3234b/lw4-smelter-attack.wav",
+          "duration_ms": 800
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.537,
+          "level_db": -24.68,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.184,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "07e62402960e"
+        },
+        {
+          "seconds": 0.552,
+          "level_db": -24.57,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.197,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "88302e1c7e36"
+        }
+      ]
+    },
+    "Enemies/smelter_splash": {
+      "use": "Fundidor: cada golpe de su animación «splash» (3 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.35,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.05,
+        0.15
+      ],
+      "prompts": [
+        {
+          "text": "A splash of molten metal hitting stone: a wet heavy splat and a short hot sizzle. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.6,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "ee2e87b5-0da9-4524-be6f-08862c1910df",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e5c226d5-b6bc-46e7-a702-292186577b50/lw4-smelter-splash.wav",
+          "duration_ms": 600
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.292,
+          "level_db": -25.0,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.185,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "d379922cb758"
+        },
+        {
+          "seconds": 0.245,
+          "level_db": -24.75,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.208,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "73619e0bbe3d"
+        }
+      ]
+    },
+    "Enemies/smelter_death": {
+      "use": "Fundidor: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 1.5,
+      "kind": "onset",
+      "decay": [
+        0.35,
+        0.9
+      ],
+      "prompts": [
+        {
+          "text": "A big man in iron armour groans and collapses: a low grunt, heavy plates crashing on a stone floor and a last hiss of cooling metal, fading to silence. Mid-range and not shrill.",
+          "seconds": 1.5,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "8a9e2b67-cc5a-4096-a37c-f6fc8d40707e",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/53f55cbf-db2f-4967-af15-74f34710a3fb/lw4-smelter-death.wav",
+          "duration_ms": 1500
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 1.225,
+          "level_db": -22.2,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.203,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "7c5e9227d758"
+        }
+      ]
+    },
+    "Enemies/emberhound_attack": {
+      "use": "Sabueso de Brasas: cada golpe de su animación «attack» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A big fiery hound bites: a short deep snarl and a hard jaw snap with a small burst of flame. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.7,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "38237e87-5899-4c8b-a0be-5856b1cbed51",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/d2f95c2c-7f3f-407c-b846-71a1be1445a4/lw4-emberhound-attack.wav",
+          "duration_ms": 700
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.497,
+          "level_db": -23.58,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.161,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "d0d5a6bbd225"
+        },
+        {
+          "seconds": 0.497,
+          "level_db": -23.77,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.165,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "066c12611c9a"
+        }
+      ]
+    },
+    "Enemies/emberhound_pounce": {
+      "use": "Sabueso de Brasas: cada golpe de su animación «pounce» (2 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.35,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.05,
+        0.15
+      ],
+      "prompts": [
+        {
+          "text": "A beast's heavy claw swipe tearing cloth and leather with a short growl. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.6,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "5ae73a8c-5b54-4bfa-b6d0-f241a4e799b2",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2f38e6c7-bc3c-4fd1-95a6-e50914f21f72/lw4-emberhound-pounce.wav",
+          "duration_ms": 600
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.322,
+          "level_db": -24.51,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.158,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "cba22addae74"
+        },
+        {
+          "seconds": 0.315,
+          "level_db": -24.59,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.159,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "76faf276d213"
+        }
+      ]
+    },
+    "Enemies/emberhound_death": {
+      "use": "Sabueso de Brasas: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 1.5,
+      "kind": "onset",
+      "decay": [
+        0.35,
+        0.9
+      ],
+      "prompts": [
+        {
+          "text": "A big hound whimpers low and falls, its fire going out with a soft whoosh and dying embers, fading to silence. Mid-range and not shrill.",
+          "seconds": 1.4,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "d3b14930-8c6e-4106-afa6-856df0589cf1",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e1bb8d47-b9be-4174-8366-28c50a9f3507/lw4-emberhound-death.wav",
+          "duration_ms": 1400
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 1.25,
+          "level_db": -22.87,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.181,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "7d2abd676056"
+        }
+      ]
+    },
+    "Enemies/anvil_attack": {
+      "use": "Yunque Andante: cada golpe de su animación «attack» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A massive iron anvil falls from a height and slams on a stone floor: a deep crushing thud with a dull metal ring and small stones. One heavy, clean, punchy hit, low and mid-range, then a quick decay to silence.",
+          "seconds": 0.9,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "5c4c1ea9-35e9-4727-bceb-c29870e0ae8c",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/0ea676a9-0ce7-4bd4-b7e2-0f2be1cd0a06/lw4-anvil-attack.wav",
+          "duration_ms": 900
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.497,
+          "level_db": -24.53,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.125,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "121f3b3d5c2a"
+        },
+        {
+          "seconds": 0.492,
+          "level_db": -24.6,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.12,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "1d2d95f4ca6c"
+        }
+      ]
+    },
+    "Enemies/anvil_clang": {
+      "use": "Yunque Andante: cada golpe de su animación «clang» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 1.0,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.14,
+        0.4
+      ],
+      "prompts": [
+        {
+          "text": "An anvil struck once with a big hammer like a church bell: a warm round metal clang that rings briefly. One clean hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 1.0,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "3da8509b-ebfb-4ace-a3bb-1c8f7de2d041",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/f6cd4b4a-cabe-41c0-b834-bdecc0d3a5b3/lw4-anvil-clang.wav",
+          "duration_ms": 1000
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.647,
+          "level_db": -28.08,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.121,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "e91a674faf14"
+        },
+        {
+          "seconds": 0.64,
+          "level_db": -28.16,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.126,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "5adf60e12e4c"
+        }
+      ]
+    },
+    "Enemies/anvil_death": {
+      "use": "Yunque Andante: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 1.5,
+      "kind": "onset",
+      "decay": [
+        0.35,
+        0.9
+      ],
+      "prompts": [
+        {
+          "text": "A huge iron anvil cracks in two and the heavy pieces tumble on a stone floor, one last low metallic groan, fading to silence. Mid-range and not shrill.",
+          "seconds": 1.5,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "46d9204a-a5c6-42ba-a365-e751d5eacaa7",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c1f883bc-ceb7-426a-8a6d-79421ca21c96/lw4-anvil-death.wav",
+          "duration_ms": 1500
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 1.277,
+          "level_db": -23.24,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.154,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "844fed3da9b6"
+        }
+      ]
+    },
+    "Enemies/bellows_attack": {
+      "use": "Fuelle Viviente: cada golpe de su animación «attack» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A wooden and leather forge bellows rams into someone: a wooden thump, a leather squash and a short puff of air. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.7,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "1aaa536d-0489-42af-8ca5-46c2e17443d2",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/31a50a57-2430-41eb-b6d7-58102507e70f/lw4-bellows-attack.wav",
+          "duration_ms": 700
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.4,
+          "level_db": -24.71,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.181,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "dc63df15f193"
+        },
+        {
+          "seconds": 0.402,
+          "level_db": -24.72,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.183,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "404ff9ab6173"
+        }
+      ]
+    },
+    "Enemies/bellows_blast": {
+      "use": "Fuelle Viviente: cada golpe de su animación «blast» (4 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.35,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.05,
+        0.15
+      ],
+      "prompts": [
+        {
+          "text": "A short jet of fire blown from a brass nozzle: a quick breathy whoomph of flame. One short, clean, punchy burst, low and mid-range, then a quick decay to silence.",
+          "seconds": 0.6,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "abcb6a68-63c5-43c5-aecf-a7c1dae0a234",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/fa7d0a7a-2a1f-4203-a5cc-38025d3a100d/lw4-bellows-blast.wav",
+          "duration_ms": 600
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.35,
+          "level_db": -24.67,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.144,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "3134faa6ad36"
+        },
+        {
+          "seconds": 0.35,
+          "level_db": -24.69,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.153,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "ad0253207c98"
+        }
+      ]
+    },
+    "Enemies/bellows_death": {
+      "use": "Fuelle Viviente: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 1.5,
+      "kind": "onset",
+      "decay": [
+        0.35,
+        0.9
+      ],
+      "prompts": [
+        {
+          "text": "A big leather bellows is torn: a long wheezing exhale of air that sags lower and lower, wood creaking and collapsing, fading to silence. Mid-range and not shrill.",
+          "seconds": 1.5,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "9ee2c946-296b-4890-aed9-dbf43ceb0a2c",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/8f67dcd5-14fd-420a-bb95-49259180dfec/lw4-bellows-death.wav",
+          "duration_ms": 1500
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 1.42,
+          "level_db": -23.94,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.306,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "709b061588f4"
+        }
+      ]
+    },
+    "Enemies/jailer_attack": {
+      "use": "Carcelero de la Forja: cada golpe de su animación «attack» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A heavy chain with an iron hook whipped onto a stone floor: a quick chain rattle and a hard iron crack. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.8,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "0fefb7a8-392f-41fb-a0a4-e2534efc728a",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9f76dbcd-944d-414a-982b-d6dfc85003b6/lw4-jailer-attack.wav",
+          "duration_ms": 800
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.517,
+          "level_db": -28.84,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.178,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "08e641cdf28c"
+        },
+        {
+          "seconds": 0.537,
+          "level_db": -28.25,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.168,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "e00a215dc1c1"
+        }
+      ]
+    },
+    "Enemies/jailer_drag": {
+      "use": "Carcelero de la Forja: cada golpe de su animación «drag» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "An iron hook bites into a shield and a chain is yanked taut: a metal clank and a short heavy chain drag. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.8,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "a7461bac-0b9e-4504-a18c-44fb356c52cd",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/d734d663-1afa-4d3a-8877-b3807d314992/lw4-jailer-drag.wav",
+          "duration_ms": 800
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.417,
+          "level_db": -27.31,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.145,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "6001e04e00b9"
+        },
+        {
+          "seconds": 0.435,
+          "level_db": -27.94,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.162,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "b11b4eedeeee"
+        }
+      ]
+    },
+    "Enemies/jailer_death": {
+      "use": "Carcelero de la Forja: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 1.5,
+      "kind": "onset",
+      "decay": [
+        0.35,
+        0.9
+      ],
+      "prompts": [
+        {
+          "text": "A hooded man lets out a low raspy breath, chains fall in a heap on stone and a body in heavy cloth slumps down, fading to silence. Mid-range and not shrill.",
+          "seconds": 1.5,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "2f4dad13-0e41-406e-8b7f-459cf2593484",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a9488bb5-4b8d-4b51-9302-35411fdfd6a0/lw4-jailer-death.wav",
+          "duration_ms": 1500
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 1.21,
+          "level_db": -23.85,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.381,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "76901c2574fe"
+        }
+      ]
+    },
+    "Enemies/salamander_attack": {
+      "use": "Salamandra de Lava: cada golpe de su animación «attack» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A big lizard's burning tail slams down like a whip: a low whoosh, a fleshy heavy slap and a short flame burst. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.7,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "6d999485-f785-44ca-87d7-acb224ef527c",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/4941776e-bfbd-4fa3-8246-3ef0d804a5d8/lw4-salamander-attack.wav",
+          "duration_ms": 700
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.5,
+          "level_db": -24.56,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.149,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "4235e5697409"
+        },
+        {
+          "seconds": 0.505,
+          "level_db": -24.63,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.151,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "7ae4bf62106f"
+        }
+      ]
+    },
+    "Enemies/salamander_spit": {
+      "use": "Salamandra de Lava: cada golpe de su animación «spit» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A lizard spits a glob of lava: a short throaty gurgle, a spit and a thick fiery splat. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.8,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "c7892362-ff6b-4b03-96f8-54144d1627a4",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/160af01b-3345-4805-bc35-e910cd1b2599/lw4-salamander-spit.wav",
+          "duration_ms": 800
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.43,
+          "level_db": -22.79,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.197,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "11f4a8514b12"
+        },
+        {
+          "seconds": 0.375,
+          "level_db": -22.74,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.174,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "36f2384d163e"
+        }
+      ]
+    },
+    "Enemies/salamander_death": {
+      "use": "Salamandra de Lava: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 1.5,
+      "kind": "onset",
+      "decay": [
+        0.35,
+        0.9
+      ],
+      "prompts": [
+        {
+          "text": "A big reptile hisses low and collapses, its lava cooling with crackling stone and a last soft sizzle, fading to silence. Mid-range and not shrill.",
+          "seconds": 1.4,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "550a2741-503a-4c62-afac-22336f5cca89",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/45663d95-9826-4913-97ff-e97c0c182955/lw4-salamander-death.wav",
+          "duration_ms": 1400
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 1.2,
+          "level_db": -23.9,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.223,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "5fb286cc330e"
+        }
+      ]
+    },
+    "Enemies/cinderling_attack": {
+      "use": "Ascuilla: cada golpe de su animación «attack» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A little charcoal imp headbutts: a small wooden bonk and a tiny crackle of embers. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.5,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "30507f72-6b32-4c40-b9b9-e7787bd31789",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e855d91e-8da3-4d0f-957e-f8e412c2442d/lw4-cinderling-attack.wav",
+          "duration_ms": 500
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.427,
+          "level_db": -23.45,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.261,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "14616d661dc9"
+        },
+        {
+          "seconds": 0.445,
+          "level_db": -23.53,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.253,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "459bd20a7e50"
+        }
+      ]
+    },
+    "Enemies/cinderling_death": {
+      "use": "Ascuilla: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 1.5,
+      "kind": "onset",
+      "decay": [
+        0.35,
+        0.9
+      ],
+      "prompts": [
+        {
+          "text": "A small lump of charcoal breaks apart: a dry crunch, crumbling coals and a tiny flame going out with a puff, fading to silence. Mid-range and not shrill.",
+          "seconds": 1.0,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "30318046-d9f4-4be8-b151-afb7f530f7a0",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/eae59767-e0ac-4910-807f-11a70d8cefd2/lw4-cinderling-death.wav",
+          "duration_ms": 1000
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.987,
+          "level_db": -24.56,
+          "level_k": -23.03,
+          "target_db": -23.0,
+          "got_db": -23.03,
+          "peak": 0.414,
+          "limited_db": 1.7,
+          "semitones": [
+            0
+          ],
+          "sha1": "6ca28002596e"
+        }
+      ]
+    },
+    "Enemies/livingmail_attack": {
+      "use": "Coraza Animada: cada golpe de su animación «attack» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "An empty suit of armour slashes with a sword: a hollow plate rattle and a firm steel blade cut. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.6,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "257dc1b4-a4df-433f-a0db-a5d2e53fdb7d",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/998ef40e-abe8-487e-a365-84360cb47caa/lw4-livingmail-attack.wav",
+          "duration_ms": 600
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.425,
+          "level_db": -28.33,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.124,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "e1d45a143e6b"
+        },
+        {
+          "seconds": 0.422,
+          "level_db": -28.21,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.128,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "3658421cfa27"
+        }
+      ]
+    },
+    "Enemies/livingmail_death": {
+      "use": "Coraza Animada: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 1.5,
+      "kind": "onset",
+      "decay": [
+        0.35,
+        0.9
+      ],
+      "prompts": [
+        {
+          "text": "An empty suit of armour falls apart: hollow iron plates, a helmet and a shield clatter down on a stone floor and settle, fading to silence. Mid-range and not shrill.",
+          "seconds": 1.4,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "dc12a10f-f96a-42a0-8e48-35f9a20fc114",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c33ec5bd-c6ca-4fce-b040-d45fcf3ce9f8/lw4-livingmail-death.wav",
+          "duration_ms": 1400
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 1.025,
+          "level_db": -24.49,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.207,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "d3be4307da7d"
+        }
+      ]
+    },
+    "Enemies/apprentice_attack": {
+      "use": "Aprendiz de la Forja: cada golpe de su animación «attack» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A goblin jabs with hot iron tongs: a small metal clack, a quick sizzle and a short nasty giggle. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.7,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "7c39a655-4da0-4bee-8f53-c2160e82f051",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/fa18060f-876d-4a42-88ab-4e35cfc49ab1/lw4-apprentice-attack.wav",
+          "duration_ms": 700
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.477,
+          "level_db": -28.77,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.149,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "903037318676"
+        },
+        {
+          "seconds": 0.472,
+          "level_db": -28.74,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.17,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "a1b0a98d339a"
+        }
+      ]
+    },
+    "Enemies/apprentice_death": {
+      "use": "Aprendiz de la Forja: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 1.5,
+      "kind": "onset",
+      "decay": [
+        0.35,
+        0.9
+      ],
+      "prompts": [
+        {
+          "text": "A small goblin yelps and falls flat, his iron tongs clattering on the floor, fading to silence. Mid-range and not shrill.",
+          "seconds": 1.1,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "ae20672a-e25d-43af-81ce-9e689e2b0556",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1c484623-5eb6-4250-a8f3-01415ea2f16c/lw4-apprentice-death.wav",
+          "duration_ms": 1100
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.885,
+          "level_db": -25.3,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.158,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "5faa3d1a28e6"
+        }
+      ]
+    },
+    "Enemies/foreman_attack": {
+      "use": "Capataz de la Forja: cada golpe de su animación «attack» (2 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.35,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.05,
+        0.15
+      ],
+      "prompts": [
+        {
+          "text": "A big leather whip cracks hard with a low whoosh and a small lick of flame. One short, clean, punchy crack, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.6,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "053d2a63-c2f8-4717-b36d-29614db3bae5",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a004959e-6655-4951-91e3-08f5d6de3bb7/lw4-foreman-attack.wav",
+          "duration_ms": 600
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.31,
+          "level_db": -25.05,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.194,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "a20eb0cff30a"
+        },
+        {
+          "seconds": 0.315,
+          "level_db": -25.12,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.2,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "1b0253cd9730"
+        }
+      ]
+    },
+    "Enemies/foreman_brand": {
+      "use": "Capataz de la Forja: cada golpe de su animación «brand» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A red-hot branding iron pressed into leather: a heavy dull stab and a thick burning sizzle with a brutish grunt. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.9,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "bd88dbfc-f9dd-4577-80d1-6a6edf960d5d",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/4edc8d86-bc37-4c3a-838d-c81f1811ebd0/lw4-foreman-brand.wav",
+          "duration_ms": 900
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.56,
+          "level_db": -24.5,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.155,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "65594c204e2a"
+        },
+        {
+          "seconds": 0.557,
+          "level_db": -24.51,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.155,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "631e44b239d1"
+        }
+      ]
+    },
+    "Enemies/foreman_death": {
+      "use": "Capataz de la Forja: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 1.5,
+      "kind": "onset",
+      "decay": [
+        0.35,
+        0.9
+      ],
+      "prompts": [
+        {
+          "text": "A huge brutish man roars low behind an iron muzzle and crashes to the floor like a falling tree, fading to silence. Low and mid-range, not shrill.",
+          "seconds": 1.6,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "169ae4c4-f71e-4e2b-8688-f0f31b8df634",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/eee3a1a5-25e8-4657-8a81-69f867924b69/lw4-foreman-death.wav",
+          "duration_ms": 1600
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 1.447,
+          "level_db": -23.48,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.174,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "18c1457dd247"
+        }
+      ]
+    },
+    "Enemies/pyromancer_attack": {
+      "use": "Piromante Ciego: cada golpe de su animación «attack» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A fire spell detonates close by: a quick inhale of air and a warm round fire explosion. One short, clean, punchy burst, low and mid-range, then a quick decay to silence.",
+          "seconds": 0.8,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "2a23b476-9be6-46d5-abf5-e4390f1689de",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/731d6187-3c16-44af-9e69-974c8a23bc74/lw4-pyromancer-attack.wav",
+          "duration_ms": 800
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.522,
+          "level_db": -23.2,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.189,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "224b32fd14c8"
+        },
+        {
+          "seconds": 0.48,
+          "level_db": -23.15,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.184,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "ec41c9025a97"
+        }
+      ]
+    },
+    "Enemies/pyromancer_meteor": {
+      "use": "Piromante Ciego: cada golpe de su animación «meteor» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 1.0,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.14,
+        0.4
+      ],
+      "prompts": [
+        {
+          "text": "A burning meteor crashes into the ground: a deep heavy explosion with falling rocks and roaring fire. One big, clean, punchy impact, low and mid-range, then a decay to silence.",
+          "seconds": 1.2,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "24047e4b-8335-4119-9c8f-99ec85601f06",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/86f18d9f-72a8-40ad-a590-5422a5ac75c4/lw4-pyromancer-meteor.wav",
+          "duration_ms": 1200
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.902,
+          "level_db": -23.26,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.168,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "ffb911ebb4d9"
+        },
+        {
+          "seconds": 0.907,
+          "level_db": -23.25,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.18,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "ebd194c20e07"
+        }
+      ]
+    },
+    "Enemies/pyromancer_death": {
+      "use": "Piromante Ciego: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 1.5,
+      "kind": "onset",
+      "decay": [
+        0.35,
+        0.9
+      ],
+      "prompts": [
+        {
+          "text": "An old wizard sighs his last breath, his wooden staff drops on stone and a flame goes out with a soft whoosh, fading to silence. Mid-range and not shrill.",
+          "seconds": 1.6,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "0b795480-5381-477b-b152-f3eabc1ebf48",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/2f28b01e-fc3c-409e-a2fe-b10558577ce5/lw4-pyromancer-death.wav",
+          "duration_ms": 1600
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 1.305,
+          "level_db": -22.76,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.18,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "1db930c2649d"
+        }
+      ]
+    },
+    "Enemies/furnace_attack": {
+      "use": "Horno Viviente: cada golpe de su animación «attack» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "Two giant iron fists slam down together like a hydraulic press: a deep metal crunch and a stone floor cracking. One heavy, clean, punchy hit, low and mid-range, then a quick decay to silence.",
+          "seconds": 0.9,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "1d7d5978-7fb6-41b2-abcf-d908e9c7d250",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/61028563-5ab5-455f-8a1f-28d886043acf/lw4-furnace-attack.wav",
+          "duration_ms": 900
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.607,
+          "level_db": -23.82,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.183,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "4e1774e8a793"
+        },
+        {
+          "seconds": 0.607,
+          "level_db": -23.88,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.195,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "d0e4bed266a3"
+        }
+      ]
+    },
+    "Enemies/furnace_blast": {
+      "use": "Horno Viviente: cada golpe de su animación «blast» (4 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.35,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.05,
+        0.15
+      ],
+      "prompts": [
+        {
+          "text": "An iron furnace belches a ball of fire: a deep hollow whoomph out of a metal mouth. One short, clean, punchy burst, low and mid-range, then a quick decay to silence.",
+          "seconds": 0.7,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "622cf577-ec1d-468f-b107-1025d0b29bd7",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/9cb4e905-b953-4166-9943-9620901437f0/lw4-furnace-blast.wav",
+          "duration_ms": 700
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.35,
+          "level_db": -22.53,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.217,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "fc4d5002e29f"
+        },
+        {
+          "seconds": 0.347,
+          "level_db": -22.61,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.221,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "9e5f446fcfa0"
+        }
+      ]
+    },
+    "Enemies/furnace_death": {
+      "use": "Horno Viviente: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 1.5,
+      "kind": "onset",
+      "decay": [
+        0.35,
+        0.9
+      ],
+      "prompts": [
+        {
+          "text": "A huge iron boiler dies: a long hiss of steam, rivets popping and a heavy hollow metal body crashing and rolling on stone, fading to silence. Low and mid-range, not shrill.",
+          "seconds": 1.6,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "9b0e8800-a4b6-476e-8e88-6dfd11f92566",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/c57fa682-0de4-4788-a0de-cd06f87d4f9e/lw4-furnace-death.wav",
+          "duration_ms": 1600
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 1.494,
+          "level_db": -23.79,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.275,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "9fdfca30d3d0"
+        }
+      ]
+    },
+    "Enemies/soulsmith_attack": {
+      "use": "El Herrero de Almas: cada golpe de su animación «attack» (4 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.35,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.05,
+        0.15
+      ],
+      "prompts": [
+        {
+          "text": "A ghostly soul sword slashes: a quick heavy blade swing with a warm ethereal hum. One short, clean, punchy cut, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.5,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "c2f17232-027d-4331-8a7b-03ba21eac63f",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e7d67cb1-0c46-4325-a622-af92efdaa0e7/lw4-soulsmith-attack.wav",
+          "duration_ms": 500
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.317,
+          "level_db": -24.08,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.139,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "af90620ffca7"
+        },
+        {
+          "seconds": 0.34,
+          "level_db": -23.95,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.142,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "224d2f52a0fe"
+        }
+      ]
+    },
+    "Enemies/soulsmith_maul": {
+      "use": "El Herrero de Almas: cada golpe de su animación «maul» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 1.0,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.14,
+        0.4
+      ],
+      "prompts": [
+        {
+          "text": "A gigantic ghostly war maul smashes the ground: a very deep crushing impact, stone breaking and a low spectral echo. One huge, clean, punchy hit, low and mid-range, then a decay to silence.",
+          "seconds": 1.2,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "0b8a60f4-7ea8-4125-a8c6-c07933a9efb4",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/090f0759-4baf-4fbc-acbe-07f4920c7c20/lw4-soulsmith-maul.wav",
+          "duration_ms": 1200
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.852,
+          "level_db": -22.15,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.184,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "ac363333a1dd"
+        },
+        {
+          "seconds": 0.83,
+          "level_db": -22.19,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.195,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "8f33a5be7ab8"
+        }
+      ]
+    },
+    "Enemies/soulsmith_thrust": {
+      "use": "El Herrero de Almas: cada golpe de su animación «thrust» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A ghostly lance pierces a shield: a fast low whoosh, a hard puncture and a short ethereal ring. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.8,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "7fe0170b-20b9-4dd2-b656-c9071ecfe967",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/3e83bbcd-dab5-4cee-9c7f-4c9bd094813f/lw4-soulsmith-thrust.wav",
+          "duration_ms": 800
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.482,
+          "level_db": -25.3,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.143,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "1801a0b844bb"
+        },
+        {
+          "seconds": 0.472,
+          "level_db": -25.25,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.143,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "5acf687b1403"
+        }
+      ]
+    },
+    "Enemies/soulsmith_forge": {
+      "use": "El Herrero de Almas: cada golpe de su animación «forge» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A blacksmith's hammer strikes hot metal on an anvil once: a warm solid clang with a few sparks and a faint ghostly hum. One clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.9,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "436a35ae-980a-4a0b-822d-2cb687904075",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/5a1248e0-0369-4e52-be12-96c1def91d29/lw4-soulsmith-forge.wav",
+          "duration_ms": 900
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.512,
+          "level_db": -26.62,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.184,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "87ed832c7f5a"
+        },
+        {
+          "seconds": 0.48,
+          "level_db": -26.61,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.19,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "cbafe62d3464"
+        }
+      ]
+    },
+    "Enemies/soulsmith_punch": {
+      "use": "El Herrero de Almas: cada golpe de su animación «punch» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.7,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.08,
+        0.25
+      ],
+      "prompts": [
+        {
+          "text": "A giant's bare fist punches hard: a deep fleshy thump with a short grunt. One short, clean, punchy hit, low and mid-range, then a quick decay to silence.",
+          "seconds": 0.6,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "605f58a5-f273-4d62-9bef-d808067c495e",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1ab297bc-332a-4ff0-a126-7d93e413afa9/lw4-soulsmith-punch.wav",
+          "duration_ms": 600
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.47,
+          "level_db": -23.08,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.162,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "de2b985446f0"
+        },
+        {
+          "seconds": 0.465,
+          "level_db": -23.51,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.154,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "9736d2579b2b"
+        }
+      ]
+    },
+    "Enemies/soulsmith_death": {
+      "use": "El Herrero de Almas: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 2.2,
+      "kind": "onset",
+      "decay": [
+        0.6,
+        1.5
+      ],
+      "prompts": [
+        {
+          "text": "A giant undead blacksmith falls: a deep hollow groan, a hammer dropping on stone, glass lanterns breaking and freed souls sighing upward, fading to silence. Low and mid-range, not shrill.",
+          "seconds": 2.4,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "56436391-6bde-48b3-a994-3b6d1f7ae054",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/a5377e9f-6798-4903-bb90-74e600e57cd0/lw4-soulsmith-death.wav",
+          "duration_ms": 2400
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 2.08,
+          "level_db": -24.41,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.174,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "4094e2ada24b"
+        }
+      ]
+    },
+    "Enemies/ashqueen_attack": {
+      "use": "La Reina de Ceniza: cada golpe de su animación «attack» (4 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.35,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.05,
+        0.15
+      ],
+      "prompts": [
+        {
+          "text": "A burning feather thrown like a knife hits its mark: a soft quick whoosh and a small sharp fiery stab. One short, clean, punchy hit, mid-range and not shrill, then a quick decay to silence.",
+          "seconds": 0.5,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "a8a4da2b-25a1-4d94-afbe-a9a37b91def9",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/4a2baa78-5baf-46ef-828c-0f46c9961b22/lw4-ashqueen-attack.wav",
+          "duration_ms": 500
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.255,
+          "level_db": -22.0,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.166,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "842f362acd52"
+        },
+        {
+          "seconds": 0.275,
+          "level_db": -22.21,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.17,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "313f1e9ee2f7"
+        }
+      ]
+    },
+    "Enemies/ashqueen_phoenix": {
+      "use": "La Reina de Ceniza: cada golpe de su animación «phoenix» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 1.0,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.14,
+        0.4
+      ],
+      "prompts": [
+        {
+          "text": "A phoenix dives with blazing wings: one huge wing beat of fire, a roaring warm whoosh and a heavy blow. One big, clean, punchy impact, low and mid-range, then a decay to silence.",
+          "seconds": 1.1,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "785e3a94-d3f4-4e0a-92c9-c4876d983030",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/7fc6ae56-845b-4f6d-878f-d3a89b039452/lw4-ashqueen-phoenix.wav",
+          "duration_ms": 1100
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.815,
+          "level_db": -23.86,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.16,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "07f1c9c9ac50"
+        },
+        {
+          "seconds": 0.732,
+          "level_db": -24.01,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.15,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "a839903dac47"
+        }
+      ]
+    },
+    "Enemies/ashqueen_death": {
+      "use": "La Reina de Ceniza: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 2.2,
+      "kind": "onset",
+      "decay": [
+        0.6,
+        1.5
+      ],
+      "prompts": [
+        {
+          "text": "A queen made of ash sighs a long sad breath and crumbles, soft ash and feathers pouring down like sand while the last flame goes out, fading to silence. Mid-range and not shrill.",
+          "seconds": 2.4,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "0320f97b-8135-48e3-97eb-7c3b79738fbe",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e373932e-e2e6-4b1a-99be-582a61948644/lw4-ashqueen-death.wav",
+          "duration_ms": 2400
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 2.1,
+          "level_db": -24.29,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.219,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "81cc09e97ff4"
+        }
+      ]
+    },
+    "Enemies/slagcolossus_attack": {
+      "use": "El Coloso de Escoria: cada golpe de su animación «attack» (2 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 0.35,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.05,
+        0.15
+      ],
+      "prompts": [
+        {
+          "text": "A giant rock fist punches: a deep stone impact with a burst of hot gravel. One short, clean, punchy hit, low and mid-range, then a quick decay to silence.",
+          "seconds": 0.7,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "87f02d5d-528f-4b0b-8360-a8afe37bc375",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/1517fe13-7992-496c-b370-ea588bf3ca1b/lw4-slagcolossus-attack.wav",
+          "duration_ms": 700
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.35,
+          "level_db": -23.77,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.206,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "89c365cc30da"
+        },
+        {
+          "seconds": 0.35,
+          "level_db": -23.74,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.209,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "46d3ce284075"
+        }
+      ]
+    },
+    "Enemies/slagcolossus_stomp": {
+      "use": "El Coloso de Escoria: cada golpe de su animación «stomp» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 1.0,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.14,
+        0.4
+      ],
+      "prompts": [
+        {
+          "text": "A colossus stomps into lava: a deep earth-shaking thud and a thick splash of molten rock. One heavy, clean, punchy hit, low and mid-range, then a quick decay to silence.",
+          "seconds": 1.0,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "7ca60989-4f83-46ff-a2a9-84df03f01eea",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/aabaa466-8f4d-478b-b9fd-98765ae99f8e/lw4-slagcolossus-stomp.wav",
+          "duration_ms": 1000
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.897,
+          "level_db": -22.49,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.156,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "9dc40cbea9e1"
+        },
+        {
+          "seconds": 0.885,
+          "level_db": -21.73,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.173,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "631c04fa089f"
+        }
+      ]
+    },
+    "Enemies/slagcolossus_crush": {
+      "use": "El Coloso de Escoria: cada golpe de su animación «crush» (1 por animación), encima de la herida o del escudo.",
+      "variants": 2,
+      "level": -25.0,
+      "level_k": [
+        -25.0,
+        -25.0
+      ],
+      "max_s": 1.0,
+      "kind": "impact",
+      "derive": {
+        "layers": [
+          {
+            "prompt": 0,
+            "semitones": [
+              0,
+              0.6
+            ]
+          }
+        ]
+      },
+      "decay": [
+        0.14,
+        0.4
+      ],
+      "prompts": [
+        {
+          "text": "A colossus smashes both fists into the ground: a massive deep impact, boulders cracking and a burst of flames. One huge, clean, punchy hit, low and mid-range, then a decay to silence.",
+          "seconds": 1.3,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "0c217766-aec4-4703-9bcd-ab66f8137096",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/612142b5-804c-4f5b-b2f5-c7e19d59b324/lw4-slagcolossus-crush.wav",
+          "duration_ms": 1300
+        }
+      ],
+      "pick_layers": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 0.945,
+          "level_db": -23.16,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.151,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "7c3f57a47402"
+        },
+        {
+          "seconds": 0.945,
+          "level_db": -23.18,
+          "level_k": -25.0,
+          "target_db": -25.0,
+          "got_db": -25.0,
+          "peak": 0.154,
+          "limited_db": 0.0,
+          "semitones": [
+            0.6
+          ],
+          "sha1": "da2761b104ef"
+        }
+      ]
+    },
+    "Enemies/slagcolossus_death": {
+      "use": "El Coloso de Escoria: muere.",
+      "variants": 1,
+      "level": -23.0,
+      "level_k": [
+        -23.0
+      ],
+      "max_s": 2.2,
+      "kind": "onset",
+      "decay": [
+        0.6,
+        1.5
+      ],
+      "prompts": [
+        {
+          "text": "A mountain of slag collapses: a deep rumbling groan, huge boulders breaking apart and tumbling into a pile, dust settling, fading to silence. Low and mid-range, not shrill.",
+          "seconds": 2.4,
+          "takes": 1,
+          "round": 5,
+          "plain": true
+        }
+      ],
+      "clean": true,
+      "takes": [
+        {
+          "prompt": 0,
+          "id": "93e4371c-9d0a-41ee-8456-a1cee67ed580",
+          "url": "https://backblaze.pixellab.ai/file/pixellab-characters/audio/b91e6401-0008-43b7-81ab-718c7b44dc17/e0d5eeaa-83bc-4350-9847-7f984f42608b/lw4-slagcolossus-death.wav",
+          "duration_ms": 2400
+        }
+      ],
+      "pick": [
+        1
+      ],
+      "installed": [
+        {
+          "seconds": 2.2,
+          "level_db": -22.34,
+          "level_k": -23.0,
+          "target_db": -23.0,
+          "got_db": -23.0,
+          "peak": 0.272,
+          "limited_db": 0.0,
+          "semitones": [
+            0
+          ],
+          "sha1": "96caf28e4f27"
+        }
+      ]
     }
   }
 }

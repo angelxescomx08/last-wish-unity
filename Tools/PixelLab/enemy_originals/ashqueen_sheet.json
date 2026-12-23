@@ -1,0 +1,205 @@
+{
+ "cell_w": 192,
+ "cell_h": 128,
+ "columns": 24,
+ "anchor": [
+  138,
+  124
+ ],
+ "scale": 2,
+ "sheet": "ashqueen_sheet.png",
+ "halo": {
+  "sheet": "ashqueen_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 14,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  },
+  "phoenix": {
+   "row": 2,
+   "frames": 15,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "rebirth": {
+   "row": 3,
+   "frames": 16,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 4,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 5,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 6,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    3,
+    4,
+    9,
+    10
+   ]
+  },
+  "phoenix": {
+   "strikes": [
+    4
+   ]
+  }
+ },
+ "moves": {
+  "burning_feathers": "attack",
+  "phoenix_flight": "phoenix",
+  "rebirth": "rebirth",
+  "ash_rain": "cast",
+  "ember_brood": "cast",
+  "fan_embers": "cast",
+  "vengeance": "cast"
+ },
+ "boss": true,
+ "top_native": 7,
+ "idle_bbox_native": [
+  102,
+  7,
+  174,
+  125
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/ashqueen.json)"
+}

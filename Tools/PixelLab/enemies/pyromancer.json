@@ -1,0 +1,173 @@
+{
+  "enemy": "pyromancer",
+  "name": "Piromante Ciego",
+  "subject": "the old blindfolded fire mage with a flame in his palm and a staff",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "2aee37a8-42e0-4514-8f7a-c24fda57d1f3",
+    "candidate": 3,
+    "mirrored": false
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "5af2eed2-9c54-4eb1-b089-6c082b9e8d12",
+      "stored": 25
+    },
+    "attack": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "closes his hand around the flame, throws his open palm forward and a burst of fire explodes in front of his hand",
+      "job": "8ef82d50-5eea-4ef3-b1b7-943132ec10c6",
+      "stored": 13
+    },
+    "meteor": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "end_frame": "base",
+      "motion": "lifts his staff, a burning meteor falls diagonally from the upper right and crashes on the ground in front of him",
+      "job": "435f67b8-efb6-4eeb-a7c2-e1886d7b9e46",
+      "stored": 17
+    },
+    "cast": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "raises the hand with the flame above his head, blows on it and many tiny glowing embers scatter from his palm",
+      "job": "6a8901c3-1b43-4f55-83f7-8610859d113b",
+      "stored": 13
+    },
+    "wall": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "plants his staff and a wall of tall flames rises from the ground in front of him, burns, then sinks back",
+      "job": "5d36d07c-f086-4604-87cc-d1a0c23ca64e",
+      "stored": 13
+    },
+    "hurt": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 8,
+      "end_frame": "base",
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "ad284985-c0f0-4f7a-83fc-c7eaab280af9",
+      "stored": 9
+    },
+    "death": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "c3f15ba4-fb9b-4fcf-8110-2aa5ffb30362",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack",
+      "frames": [
+        0,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "meteor": {
+      "from": "meteor",
+      "frames": [
+        0,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "cast": {
+      "from": "cast",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "wall": {
+      "from": "wall",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "hurt": {
+      "from": "hurt",
+      "frames": [
+        2,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "note": "the other frames of the take carry an impact star"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

@@ -71,7 +71,7 @@ namespace LastWish.Tests
         [Test] public void DeudaDeSangreIsForgivenOnlyWithAKill()
         {
             var state = Fight(HeroKind.Warrior, new[] { Card("wr_deuda_de_sangre") });
-            Play(state, "wr_deuda_de_sangre"); Assert.That(state.Mana, Is.EqualTo(5), "2 + 3: over the maximum");
+            Play(state, "wr_deuda_de_sangre"); Assert.That(state.Mana, Is.EqualTo(6), "3 + 3: over the maximum");
             state.EndTurn(); Assert.That(state.Hp, Is.EqualTo(88)); Assert.That(state.TurnStartSelfLoss, Is.EqualTo(12)); Assert.That(state.HeroStatuses[StatusKind.Debt], Is.EqualTo(0));
             Plan(state.Target, new EnemyIntent(IntentKind.Block, 0)); state.EndTurn(); Assert.That(state.Hp, Is.EqualTo(88), "paid once");
             var killer = Fight(HeroKind.Warrior, new[] { Card("wr_deuda_de_sangre"), Filler("blow", 0, 10) }, null, -1, Dummy("weak", 5), Dummy("b"));
@@ -81,12 +81,12 @@ namespace LastWish.Tests
         [Test] public void ForjarSpendsAllTheManaOnTheBestAttackOfTheHand()
         {
             var state = Fight(HeroKind.Warrior, new[] { Card("wr_forjar_en_combate"), Filler("small", 0, 3), Filler("big", 0, 9) });
-            Assert.That(state.CardCost(state.Hand[IndexOf(state, "wr_forjar_en_combate")]), Is.EqualTo(2), "X: all her mana");
+            Assert.That(state.CardCost(state.Hand[IndexOf(state, "wr_forjar_en_combate")]), Is.EqualTo(3), "X: all her mana");
             Play(state, "wr_forjar_en_combate");
-            Assert.That(state.Mana, Is.EqualTo(0)); Assert.That(state.Hand.Single(c => c.Id == "big").Damage.Value, Is.EqualTo(new System.Numerics.BigInteger(19)));
+            Assert.That(state.Mana, Is.EqualTo(0)); Assert.That(state.Hand.Single(c => c.Id == "big").Damage.Value, Is.EqualTo(new System.Numerics.BigInteger(24)));
             Assert.That(state.HandChanges.Count, Is.EqualTo(1)); Assert.That(state.CanPlay(IndexOf(state, "big")), Is.True);
-            Play(state, "big"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(23), "19 + 4 of Ataque");
-            var broke = Fight(HeroKind.Warrior, new[] { Filler("cost", 2), Card("wr_forjar_en_combate") }); Play(broke, "cost");
+            Play(state, "big"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(28), "24 + 4 of Ataque");
+            var broke = Fight(HeroKind.Warrior, new[] { Filler("cost", 3), Card("wr_forjar_en_combate") }); Play(broke, "cost");
             Assert.That(broke.CanPlay(IndexOf(broke, "wr_forjar_en_combate")), Is.False, "nothing to spend");
         }
         [Test] public void VerdugoImpacienteWakesTheSurvivor()
@@ -165,7 +165,7 @@ namespace LastWish.Tests
         }
         [Test] public void DesbordarSpendsManaInElementsThatReact()
         {
-            var a = Dummy("a"); var b = Dummy("b"); var state = Fight(HeroKind.Mage, new[] { Card("mg_desbordar") }, null, -1, a, b);
+            var a = Dummy("a"); var b = Dummy("b"); var state = Fight(HeroKind.Mage, new[] { Card("mg_desbordar") }, new[] { Owned("combat_amulet") }, -1, a, b);   // 3 + 1: one mana per element
             Play(state, "mg_desbordar"); Assert.That(state.Mana, Is.EqualTo(0));
             Assert.That(state.Reactions.Count, Is.EqualTo(4), "Fuego+Agua and Tierra+Aire on each enemy");
             Assert.That(1000 - a.Hp, Is.EqualTo(25), "4 × 5, Vapor 2 × 2 and 1 for the Tierra it held"); Assert.That(a.Statuses[StatusKind.Weak], Is.EqualTo(2), "two sandstorms");
@@ -299,7 +299,7 @@ namespace LastWish.Tests
         }
         [Test] public void GolpeJustoRefillsOnlyWithTheExactBlow()
         {
-            foreach (var (hp, mana) in new[] { (13, 2), (12, 1) })
+            foreach (var (hp, mana) in new[] { (13, 3), (12, 2) })
             { var state = Fight(HeroKind.Warrior, new[] { Card("a_golpe_justo") }, null, -1, Dummy("a", hp), Dummy("b")); Play(state, "a_golpe_justo"); Assert.That(state.Enemies[0].Alive, Is.False); Assert.That(state.Mana, Is.EqualTo(mana), hp + " HP"); }
         }
         [Test] public void DadoDelDestinoDoesWhatItsNumberSays()
@@ -309,7 +309,7 @@ namespace LastWish.Tests
             {
                 var state = new CombatState(HeroDefinition.OriginalFor(HeroKind.Warrior), new[] { Card("m_dado_del_destino").WithInnate() }.Concat(Enumerable.Range(0, 12).Select(i => Filler())), seed, -1, new[] { Dummy() }, relics: None);
                 var hand = state.Hand.Count - 1; Play(state, "m_dado_del_destino"); var roll = state.UniqueEvents.Single(e => e.Kind == "die").Amount; seen.Add(roll);
-                Assert.That(state.Hp, Is.EqualTo(roll == 1 ? 94 : 100)); Assert.That(state.Block, Is.EqualTo(roll == 3 || roll == 6 ? 8 : 0)); Assert.That(state.Mana, Is.EqualTo(roll >= 5 ? 3 : 1));
+                Assert.That(state.Hp, Is.EqualTo(roll == 1 ? 94 : 100)); Assert.That(state.Block, Is.EqualTo(roll == 3 || roll == 6 ? 8 : 0)); Assert.That(state.Mana, Is.EqualTo(roll >= 5 ? 4 : 2));
                 Assert.That(state.Hand.Count, Is.EqualTo(hand + (roll == 2 ? -1 : roll == 4 || roll == 6 ? 2 : 0)));
             }
             Assert.That(seen.Count, Is.EqualTo(6));
@@ -324,14 +324,14 @@ namespace LastWish.Tests
         {
             var state = Fight(HeroKind.Warrior, new[] { Card(UniqueContent.Joker), Filler("blow", 1, 10), Filler("wall", 0, 0, 5) }); Assert.That(state.CanPlay(IndexOf(state, UniqueContent.Joker)), Is.False, "nothing to copy yet");
             Play(state, "wall"); Assert.That(state.Hand.Count(c => c.Id == "wall"), Is.EqualTo(1)); Assert.That(state.JokerBehind(state.Hand.Single(c => c.Id == "wall")).Id, Is.EqualTo(UniqueContent.Joker));
-            Play(state, "blow"); Assert.That(state.Hand.Any(c => c.Id == "wall"), Is.False); var hp = state.EnemyHp; Play(state, "blow"); Assert.That(hp - state.EnemyHp, Is.EqualTo(14)); Assert.That(state.Mana, Is.EqualTo(0), "it costs the same");
+            Play(state, "blow"); Assert.That(state.Hand.Any(c => c.Id == "wall"), Is.False); var hp = state.EnemyHp; Play(state, "blow"); Assert.That(hp - state.EnemyHp, Is.EqualTo(14)); Assert.That(state.Mana, Is.EqualTo(1), "it costs the same");
             Assert.That(state.DiscardPile.Count(c => c.Id == UniqueContent.Joker), Is.EqualTo(1), "it goes back to being a Comodín"); Assert.That(state.DiscardPile.Count(c => c.Id == "blow"), Is.EqualTo(1));
             var plus = Fight(HeroKind.Warrior, new[] { Card(UniqueContent.Joker).Upgrade(), Filler("blow", 0, 10) }); Play(plus, "blow"); Assert.That(plus.Hand.Single(c => c.Id == "blow").Upgraded, Is.True);
         }
         [Test] public void HerenciaMalditaLeavesAWoundInTheRun()
         {
             var state = Fight(HeroKind.Warrior, new[] { Card("m_herencia_maldita") }); var hand = state.Hand.Count; Play(state, "m_herencia_maldita");
-            Assert.That(state.Mana, Is.EqualTo(4)); Assert.That(state.Hand.Count, Is.EqualTo(hand + 2)); Assert.That(state.DiscardPile.Any(c => c.Id == "status_herida"), Is.True);
+            Assert.That(state.Mana, Is.EqualTo(5)); Assert.That(state.Hand.Count, Is.EqualTo(hand + 2)); Assert.That(state.DiscardPile.Any(c => c.Id == "status_herida"), Is.True);
             var run = new RunState(HeroKind.Warrior, 3, EnemyRoster.Expanded); var size = run.Deck.Count; run.AfterCombat(state); Assert.That(run.Deck.Count, Is.EqualTo(size + 1));
             var wound = run.Deck.Last(); Assert.That(wound.Id, Is.EqualTo("status_herida")); Assert.That(RunState.CanUpgrade(wound), Is.False); Assert.That(RunState.FromSave(run.CreateSave()).Deck.Last().Id, Is.EqualTo("status_herida"));
         }
@@ -348,7 +348,7 @@ namespace LastWish.Tests
         {
             var foe = Dummy(intent: Hit(10)); var state = Fight(HeroKind.Mage, new[] { Card("m_turno_robado"), Filler("wall", 0, 0, 5) }, null, -1, foe);
             Play(state, "wall"); Play(state, "m_turno_robado"); state.EndTurn();
-            Assert.That(state.Turn, Is.EqualTo(2)); Assert.That(state.Hp, Is.EqualTo(60)); Assert.That(state.EnemyLog.Count, Is.EqualTo(0)); Assert.That(state.Block, Is.EqualTo(6), "nobody acted: the block stays"); Assert.That(state.Mana, Is.EqualTo(4)); Assert.That(state.EnemyTurnsOwed, Is.EqualTo(2));
+            Assert.That(state.Turn, Is.EqualTo(2)); Assert.That(state.Hp, Is.EqualTo(60)); Assert.That(state.EnemyLog.Count, Is.EqualTo(0)); Assert.That(state.Block, Is.EqualTo(6), "nobody acted: the block stays"); Assert.That(state.Mana, Is.EqualTo(3)); Assert.That(state.EnemyTurnsOwed, Is.EqualTo(2));
             Plan(foe, Hit(10)); state.EndTurn(); Assert.That(state.EnemyLog.Count, Is.EqualTo(2)); Assert.That(state.EnemyTurnsOwed, Is.EqualTo(1)); Assert.That(state.Hp, Is.LessThanOrEqualTo(56));
         }
 

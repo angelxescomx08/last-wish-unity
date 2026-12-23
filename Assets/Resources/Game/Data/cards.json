@@ -1559,7 +1559,7 @@
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   "te curas el daño hecho"
+   "te curas la mitad del daño hecho"
   ],
   "combo": null,
   "singular": null,

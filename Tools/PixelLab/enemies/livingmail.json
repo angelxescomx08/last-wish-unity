@@ -1,0 +1,115 @@
+{
+  "enemy": "livingmail",
+  "name": "Coraza Animada",
+  "subject": "the empty animated suit of armour with horned helmet, sword and round shield",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "92cd588d-f632-49c9-83f1-de9989310bec",
+    "candidate": 4,
+    "mirrored": false
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "5e3c6512-d31a-4534-8f7c-2d3e8d7b848b",
+      "stored": 25
+    },
+    "attack_v2": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "lunges forward and slashes hard with its sword from above down to the front, then steps back behind its shield",
+      "job": "4b74e578-4457-4f73-9efb-a916af9eadc9",
+      "stored": 13
+    },
+    "cast": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "pulls its sword back and lifts the round shield up in front of itself, hunkers down behind it and holds firm",
+      "job": "53aac124-efee-4bc2-9b69-a78324bb54e6",
+      "stored": 13
+    },
+    "hurt": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 6,
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "083ecf3d-695b-40a7-a27b-d96b4d1509fc",
+      "stored": 7
+    },
+    "death": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "e427d4a2-0e95-4396-9642-d89bdc7b4c9f",
+      "stored": 17
+    },
+    "spawn": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 10,
+      "motion": "sinks into the ground (played backwards by the build)",
+      "job": "864d5355-89f9-4f48-badc-c44906f09519",
+      "stored": 11
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack_v2",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "cast": {
+      "from": "cast",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    },
+    "spawn": {
+      "from": "spawn"
+    }
+  }
+}

@@ -1,0 +1,142 @@
+{
+  "enemy": "smelter",
+  "name": "Fundidor",
+  "subject": "the armoured foundry worker with a long ladle",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "91d30052-7ad0-4447-939e-2232b0f61446",
+    "candidate": 1,
+    "mirrored": true
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "e929cc9b-22ab-4e41-9ee8-2c9bcb1eb03c",
+      "stored": 25
+    },
+    "attack": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "motion": "swings his long ladle forward in one heavy scooping blow at waist height, then pulls it back",
+      "job": "68071515-980e-49da-87f7-4267f953971b",
+      "stored": 11
+    },
+    "splash": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "lifts the ladle and flicks it to the left three times, a splash of molten metal leaving the bowl each time",
+      "job": "bcabb051-8716-4f7b-8525-41c892ae5d6a",
+      "stored": 13
+    },
+    "cast": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "lifts his ladle upright, stirs it hard as if stoking a furnace, throws his chest out and pumps his fist",
+      "job": "bdfc54b6-6ef6-4300-bb40-c295ccc3cffd",
+      "stored": 13
+    },
+    "hurt": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 6,
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "9df93837-a872-484a-a0d7-52c2c9858850",
+      "stored": 7
+    },
+    "death": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "a6e33e30-5541-4922-afdc-9e6806189130",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "splash": {
+      "from": "splash",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "cast": {
+      "from": "cast",
+      "frames": [
+        0,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "hurt": {
+      "from": "hurt",
+      "frames": [
+        1,
+        2,
+        2,
+        5,
+        5,
+        6
+      ],
+      "note": "the other frames of the take carry an impact star"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

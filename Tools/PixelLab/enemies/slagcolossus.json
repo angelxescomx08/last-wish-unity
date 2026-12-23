@@ -1,0 +1,209 @@
+{
+  "enemy": "slagcolossus",
+  "name": "El Coloso de Escoria",
+  "subject": "the huge slag colossus of black rock and lava",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "9969b2b8-3afa-4a6a-a686-f75e1ef445f4",
+    "candidate": 0,
+    "mirrored": false
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "490579e7-899f-49a3-9c56-f0880a684ce9",
+      "stored": 25
+    },
+    "attack": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "punches forward with one giant rock fist and then right after with the other fist, two heavy fast blows",
+      "job": "7eb9aa29-a398-498d-aeae-d90c2a11e2c2",
+      "stored": 13
+    },
+    "stomp": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "lifts one massive leg high and stomps it down in front of it, lava splashes up from under its foot",
+      "job": "5eef65c2-789e-4ab6-a9c4-0f0d15155555",
+      "stored": 13
+    },
+    "crush": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "end_frame": "base",
+      "motion": "joins both rock fists above its head and brings them crashing down in front of it with its whole weight",
+      "job": "632da662-34de-40c8-b974-db13307f4ea4",
+      "stored": 17
+    },
+    "molten": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "end_frame": "base",
+      "motion": "roars with its arms spread, chunks of black crust crack and fall off its body and molten lava shines through everywhere",
+      "job": "a168cfe2-69d6-47b8-a168-d3b86ca5ec68",
+      "stored": 17
+    },
+    "cast": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "crosses its arms and hunches, the lava in its cracks cools down into dark crust, it holds like a boulder, then the lava lights up again",
+      "job": "aac71ec8-4d08-44bb-b565-16cc478c2ba3",
+      "stored": 13
+    },
+    "hurt": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 8,
+      "end_frame": "base",
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "6aca1934-77f3-4ed7-b027-531466ac61b4",
+      "stored": 9
+    },
+    "death": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "085beaca-94c5-4b0b-8be9-23dafb04610a",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "stomp": {
+      "from": "stomp",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "crush": {
+      "from": "crush",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "molten": {
+      "from": "molten",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "cast": {
+      "from": "cast",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "hurt": {
+      "from": "hurt",
+      "frames": [
+        3,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "note": "the other frames of the take carry an impact star"
+    },
+    "death": {
+      "from": "death",
+      "keep_lit": true,
+      "note": "the ashes are lighter and the cold rock darker than the living body"
+    }
+  }
+}

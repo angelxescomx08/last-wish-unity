@@ -11,6 +11,18 @@ namespace LastWish.Tests
             HeroDefinition.OriginalFor(HeroKind.Warrior).WithBonuses(0,8,0), cards,42, enemyHp:1000, enemyDamage:0);
         private static void Play(CombatState state, string id)
         { for(var i=0;i<state.Hand.Count;i++) if(state.Hand[i].Id==id) { Assert.That(state.PlayCard(i),Is.True,id); return; } throw new Exception(id); }
+        /// <summary>User rule 2026-12-23: half of the damage (it was all of it and one copy doubled La Guerrera's runs).</summary>
+        [Test] public void SedDeBatallaHealsHalfTheDamageDone()
+        {
+            foreach (var upgraded in new[] { false, true })
+            {
+                var card = System.Linq.Enumerable.Single(NumericCards.All, c => c.Id == "wr_sed_batalla"); if (upgraded) card = card.Upgrade();
+                var state = new CombatState(HeroDefinition.OriginalFor(HeroKind.Warrior), new[] { card }, 42, 40, new[] { new EnemyState("e", new EnemyDefinition("fixture", "Objetivo", "wraith", 1000), 1, 1000) });
+                Play(state, "wr_sed_batalla"); var dealt = 1000 - state.EnemyHp;
+                Assert.That(dealt, Is.GreaterThanOrEqualTo(14)); Assert.That(state.Hp, Is.EqualTo(40 + dealt / 2), card.Name);
+                Assert.That(card.Effects[0].Text, Is.EqualTo("te curas la mitad del daño hecho"));
+            }
+        }
         [Test] public void FifthCardEchoReusesTheNextDamageBonusOnBothCasts()
         {
             var hit = new CardDefinition("hit","hit",0,5,0, effects:new[]{new EffectLayer(EffectCondition.Always,5)});

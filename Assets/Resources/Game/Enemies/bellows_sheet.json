@@ -1,0 +1,174 @@
+{
+ "cell_w": 144,
+ "cell_h": 88,
+ "columns": 24,
+ "anchor": [
+  99,
+  84
+ ],
+ "scale": 2,
+ "sheet": "bellows_sheet.png",
+ "halo": {
+  "sheet": "bellows_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "blast": {
+   "row": 2,
+   "frames": 13,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 4,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 5,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    4
+   ]
+  },
+  "blast": {
+   "strikes": [
+    3,
+    4,
+    8,
+    9
+   ]
+  }
+ },
+ "moves": {
+  "nozzle_ram": "attack",
+  "flare": "blast",
+  "deep_breath": "cast",
+  "vengeance": "cast"
+ },
+ "top_native": 26,
+ "idle_bbox_native": [
+  62,
+  26,
+  126,
+  85
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/PixelLab/pixellab_enemy.py (Tools/PixelLab/enemies/bellows.json)"
+}

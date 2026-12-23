@@ -1,0 +1,131 @@
+{
+  "enemy": "salamander",
+  "name": "Salamandra de Lava",
+  "subject": "the spiny lava salamander",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "790fb03e-6f2a-4981-b209-862f95507252",
+    "candidate": 3,
+    "mirrored": false
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "666ff087-924d-4236-afd2-4c9f0417d3d5",
+      "stored": 25
+    },
+    "attack_v2": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "whips its long spiked tail over its back and slams the tail tip down in front of its head like a scorpion",
+      "job": "f84759f4-2ab7-4883-9996-60ca55df6172",
+      "stored": 13
+    },
+    "spit": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 10,
+      "end_frame": "base",
+      "motion": "rears its head up, puffs its throat, then spits one glob of molten lava forward from its wide open mouth",
+      "job": "84736ad0-25af-489c-b8c0-681a081e4a03",
+      "stored": 11
+    },
+    "cast_v2": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "rears up on its hind legs with its mouth wide open to the sky, gulps something down with its throat bulging, then drops back",
+      "job": "415de8a0-8a0e-4516-a85a-f0301f3b559b",
+      "stored": 13
+    },
+    "hurt": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 6,
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "ff2505c5-97c7-4acf-bb8f-8bceaecedb76",
+      "stored": 7
+    },
+    "death": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "cfcc80df-8a49-408c-ba31-510186fa4ed1",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack_v2",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        11
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "spit": {
+      "from": "spit",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "cast": {
+      "from": "cast_v2",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "hurt": {
+      "from": "hurt"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}

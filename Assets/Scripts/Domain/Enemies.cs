@@ -10,7 +10,9 @@ namespace LastWish.Domain
         // floor-3 expansion: enemy buffs, then the two hero debuffs (appended after floor 2)
         Banner, Inspired, Rage, Undying, Spring, Exhaustion, Frostbite,
         // UniqueContent cards: marks on an enemy (Duelo, Runa, Cometa, Encadenado) and states of the hero or the fight
-        Duel, Rune, Comet, Linked, Debt, Hidden, Still, Truce, Standard }
+        Duel, Rune, Comet, Linked, Debt, Hidden, Still, Truce, Standard,
+        // floor-4 expansion: enemy buffs, then the hero debuff
+        Weapon, Cinder, Crust, Molten, Pressure, Embers }
     public enum ElementKind { Fire, Water, Earth, Air }
     public enum IntentKind { Unknown, Attack, Block, Buff, Debuff, Summon, Stun }
 
@@ -21,6 +23,8 @@ namespace LastWish.Domain
         private readonly int[] amounts = new int[KindCount];
         private readonly List<StatusKind> order = new List<StatusKind>(KindCount);
         public int this[StatusKind kind] => amounts[(int)kind];
+        /// <summary>The hero's Ascuas already burned this turn (<see cref="Floor4Rules.EmbersWhenEnemiesAct"/>).</summary>
+        internal bool EmbersSettled;
         public void Add(StatusKind kind, int amount)
         {
             if (amount <= 0) return;
@@ -38,7 +42,7 @@ namespace LastWish.Domain
         /// <summary>Active statuses in the order they were gained (the original keeps a list).</summary>
         public IEnumerable<StatusKind> Active { get { foreach (var k in order) if (amounts[(int)k] > 0) yield return k; } }
         public int Count { get { var n = 0; foreach (var k in order) if (amounts[(int)k] > 0) n++; return n; } }
-        public void CopyFrom(StatusSet other) { Array.Copy(other.amounts, amounts, amounts.Length); order.Clear(); order.AddRange(other.order); }
+        public void CopyFrom(StatusSet other) { Array.Copy(other.amounts, amounts, amounts.Length); order.Clear(); order.AddRange(other.order); EmbersSettled = other.EmbersSettled; }
         public void Tick(StatusKind kind) { if (amounts[(int)kind] > 0) amounts[(int)kind]--; }
         public int DebuffKinds
         {
@@ -51,6 +55,7 @@ namespace LastWish.Domain
                 if (amounts[(int)StatusKind.Necrosis] > 0) count++;
                 if (amounts[(int)StatusKind.Exhaustion] > 0) count++;   // the floor-3 hero debuffs
                 if (amounts[(int)StatusKind.Frostbite] > 0) count++;
+                if (amounts[(int)StatusKind.Embers] > 0) count++;       // the floor-4 hero debuff
                 return count;
             }
         }
@@ -155,6 +160,11 @@ namespace LastWish.Domain
         internal int RageGained;
         /// <summary>Its HP when the hero's turn began (Rebobinar heals back up to it).</summary>
         public int HpAtTurnStart { get; internal set; }
+        // ---- floor-4 expansion state
+        /// <summary>It came back with Rescoldo and has not risen yet: its next action is Renacer.</summary>
+        public bool RebirthPending { get; internal set; }
+        /// <summary>Times it came back and Arma it lost during the current card.</summary>
+        internal int Rebirths, WeaponWorn;
         // ---- UniqueContent state
         /// <summary>Nothing the hero does can hurt it now (Duelo a Muerte with another enemy, Tregua).</summary>
         public bool Sheltered { get; internal set; }
@@ -181,6 +191,7 @@ namespace LastWish.Domain
             copy.ParriedHits = ParriedHits; copy.DamagingHits = DamagingHits;
             copy.Stage = Stage; copy.MinionsLost = MinionsLost; copy.ReflectPending = ReflectPending; copy.HeadsCut = HeadsCut; copy.Bound = Bound;
             copy.RageStrength = RageStrength; copy.RageGained = RageGained; copy.HpAtTurnStart = HpAtTurnStart;
+            copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
             copy.Sheltered = Sheltered; copy.Overkill = Overkill;
             copy.Stomach = new List<CardDefinition>(Stomach);
             return copy;
@@ -194,6 +205,13 @@ namespace LastWish.Domain
             var lost = Math.Min(Hp, Math.Max(0, amount));
             if (Statuses[StatusKind.Undying] > 0) lost = Math.Max(0, Math.Min(lost, Hp - 1));   // Inmortal: never below 1 while its Filacteria lives
             Hp -= lost;
+            if (Hp <= 0 && lost > 0 && Statuses[StatusKind.Cinder] > 0)   // Rescoldo: it rises from its ashes
+            {
+                Statuses.Set(StatusKind.Cinder, Statuses[StatusKind.Cinder] - 1);
+                Hp = Math.Max(1, (int)((long)MaxHp * Floor4Rules.RebirthPercent / 100)); Block = 0;
+                Rebirths++; RebirthPending = true;
+                return lost;
+            }
             if (lost > 0 && Statuses[StatusKind.Focus] > 0)
             {
                 var focus = Math.Max(0, Statuses[StatusKind.Focus] - lost);
@@ -215,7 +233,7 @@ namespace LastWish.Domain
             var over = amount - Hp;
             var lost = LoseHp((int)BigInteger.Min(amount, Hp));
             if (!Alive) Overkill = (int)BigInteger.Min(int.MaxValue, over);
-            if (absorbed > 0 || lost > 0) DamagingHits++;
+            if (absorbed > 0 || lost > 0) { DamagingHits++; Floor4Rules.AfterTouch(this); }
             if (lost > 0) { Floor2Rules.AfterHit(this, lost); Floor3Rules.AfterHit(this); }
             if (shared > 0) { LinkedTo.sharing = true; LinkedTo.Damage(shared); LinkedTo.sharing = false; }
             return lost;
@@ -223,7 +241,8 @@ namespace LastWish.Domain
         public void Plan(StatusSet hero, IReadOnlyList<EnemyState> enemies) => Intent = EnemyPatterns.Next(this, hero, enemies);
         public int HitDamage(StatusSet hero)
         {
-            var amount = Math.Max(0, (long)Intent.Value + Statuses[StatusKind.Strength] + Statuses[StatusKind.Inspired] - Statuses[StatusKind.Water]);
+            var amount = Math.Max(0, (long)Intent.Value + Statuses[StatusKind.Strength] + Statuses[StatusKind.Inspired] - Statuses[StatusKind.Water]
+                + (Intent.Extras.EmberBonus ? Floor4Rules.EmbersWhenEnemiesAct(hero) : 0));
             if (Statuses[StatusKind.Weak] > 0) amount = amount * 3 / 4;
             if (Statuses[StatusKind.Frozen] > 0) amount = Definition.Boss || Definition.Elite ? amount / 2 : 0;
             if (hero[StatusKind.Vulnerable] > 0) amount = amount * 3 / 2;

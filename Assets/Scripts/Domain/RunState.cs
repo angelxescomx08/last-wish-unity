@@ -222,24 +222,30 @@ namespace LastWish.Domain
         }
 
         /// <summary>
-        /// The boss fight of the expanded roster: on floor 1 the same seeded choice as before over its 6 fights, on floors 2 and 3
-        /// a seeded choice over that floor's 3 fights (one salt per floor); a Pruebas boss (any of the 12) is forced on floors 1-3.
-        /// Null above floor 3.
+        /// The boss fight of the expanded roster: on floor 1 the same seeded choice as before over its 6 fights, on floors 2 to 4
+        /// a seeded choice over that floor's 3 fights (one salt per floor), and above them one of the fights of its
+        /// <see cref="EnemyCatalog.RosterFloor"/>, never the last one those halls had. A Pruebas boss (any of the 15) is forced on
+        /// every floor. Null in the original roster above floor 1.
         /// </summary>
         public string FloorBossKey()
         {
             if (Roster == EnemyRoster.Original) return Floor == 1 ? FloorBossAi() : null;
-            if (Floor < 1 || Floor > EnemyCatalog.LastExpandedFloor) return null;
+            if (Floor < 1) return null;
             var keys = EnemyCatalog.BossKeys(Roster);
             var forced = Tuning.Current.ForcedBoss;
             if (forced >= 1 && forced <= keys.Count) return keys[forced - 1];
-            var salt = Floor == 1 ? 0xB055 : Floor == 2 ? 0xB0552 : 0xB0553;
-            return new PyRandom(((BigInteger)Seed * EnemyPrime) ^ salt).Choice(EnemyCatalog.FloorBossKeys(Floor).ToList());
+            string Pick(int salt, IEnumerable<string> from) => new PyRandom(((BigInteger)Seed * EnemyPrime) ^ salt).Choice(from.ToList());
+            if (Floor <= EnemyCatalog.LastExpandedFloor) return Pick(Floor == 1 ? 0xB055 : 0xB0550 + Floor, EnemyCatalog.FloorBossKeys(Floor));
+            var hall = EnemyCatalog.RosterFloor(Floor);   // the citadel (3) or the forge (4)
+            var fights = EnemyCatalog.FloorBossKeys(hall);
+            var key = Pick(0xB0550 + hall, fights);
+            for (var f = hall + 2; f <= Floor; f += 2) { var before = key; key = Pick(0xB0553 + (f << 20), fights.Where(k => k != before)); }
+            return key;
         }
 
         public List<EnemyState> GenerateBoss()
         {
-            if (Roster == EnemyRoster.Expanded && Floor >= 1 && Floor <= EnemyCatalog.LastExpandedFloor) return EnemyCatalog.CreateBoss(FloorBossKey(), Floor);
+            if (Roster == EnemyRoster.Expanded && Floor >= 1) return EnemyCatalog.CreateBoss(FloorBossKey(), Floor);
             var ai = FloorBossAi();
             return new List<EnemyState> { ai != null ? EnemyCatalog.Create(ai, Floor, "boss_f" + Floor) : EnemyCatalog.CreateCryptLord(Floor) };
         }

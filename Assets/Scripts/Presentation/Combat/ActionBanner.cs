@@ -76,6 +76,7 @@ namespace LastWish.Presentation
             if (action.Pierced > 0) parts.Add("atraviesa tu escudo (" + action.Pierced + ")");
             if (action.RageSpent > 0) parts.Add("descarga " + action.RageSpent + " de Fuerza de su Cólera");
             if (action.WoundUp != null) parts.Add("da cuerda al Relojero");
+            if (action.Armed != null) parts.Add("refuerza el arma del Herrero");
             return (Tooltip.IntentIcon(intent), title, string.Join(" · ", parts));
         }
 

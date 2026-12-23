@@ -1,0 +1,139 @@
+{
+  "enemy": "jailer",
+  "name": "Carcelero de la Forja",
+  "subject": "the hooded masked jailer with a red-hot chain and hook",
+  "new": true,
+  "floats": false,
+  "design": {
+    "tool": "create_image_pro_from_style",
+    "job": "cbd7a6dc-abfb-4d40-9be4-13bad3403979",
+    "candidate": 1,
+    "mirrored": false
+  },
+  "takes": {
+    "idle": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 24,
+      "end_frame": "base",
+      "motion": "breathes: the body rises and falls about two pixels; feet locked, one cycle that ends in the starting pose",
+      "job": "53b7cc95-8dd3-4bdc-ad58-cf69a8412d7b",
+      "stored": 25
+    },
+    "attack_v2": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "spins his red-hot chain above his head and whips the hook forward in one long hard lash that hits the ground far in front of him",
+      "job": "22f107cf-545c-46c6-a347-b6d07618952f",
+      "stored": 13
+    },
+    "drag": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "throws the hook on its chain far out, the chain goes taut, then he leans back and hauls it in with both hands",
+      "job": "2cecaf66-4e23-4830-8a21-43ff977dd5c8",
+      "stored": 13
+    },
+    "cast_v2": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 12,
+      "end_frame": "base",
+      "motion": "lifts both fists holding a pair of open iron shackles, snaps them shut with a jerk and pulls the chain tight",
+      "job": "ea55bacf-1c99-440b-8d9b-890ea3f5c331",
+      "stored": 13
+    },
+    "hurt_v2": {
+      "tool": "animate_image_pixminimax",
+      "mode": "pixminimax",
+      "frame_count": 8,
+      "end_frame": "base",
+      "motion": "recoils to the right and steadies back into the starting pose; it does not attack",
+      "job": "05df69a6-6831-48ed-924a-98bbb492a50c",
+      "stored": 9
+    },
+    "death": {
+      "tool": "animate_image",
+      "mode": "v3",
+      "frame_count": 16,
+      "motion": "is defeated: it collapses during the first half and then lies still",
+      "job": "e185ecbb-b3e7-4486-9cc9-07a80ecce532",
+      "stored": 17
+    }
+  },
+  "sheet": {
+    "idle": {
+      "from": "idle"
+    },
+    "attack": {
+      "from": "attack_v2",
+      "frames": [
+        0,
+        2,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "keep_effects": true,
+      "keep_lit": true,
+      "fade_edge": 12
+    },
+    "drag": {
+      "from": "drag",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11
+      ]
+    },
+    "cast": {
+      "from": "cast_v2",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "hurt": {
+      "from": "hurt_v2",
+      "frames": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "note": "the other frames of the take carry an impact star"
+    },
+    "death": {
+      "from": "death"
+    }
+  }
+}
