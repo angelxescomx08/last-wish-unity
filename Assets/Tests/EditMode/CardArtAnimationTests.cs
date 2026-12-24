@@ -32,6 +32,9 @@ namespace LastWish.Tests
             "ep_tormenta_veneno", "r_toxina_madura", "r_contagio", "r_desenvainar",
             "r_mano_izquierda", "r_carta_trampa", "r_cambiazo", "r_farol", "r_manos_largas",
             "r_hacerse_la_muerta", "r_desvalijar", "r_numero_trece", "r_huella_fantasma", "r_identidad_falsa",
+            "r_cortar_la_baraja", "r_racha", "r_reventar_la_ampolla", "r_moneda_al_aire", "r_mano_de_poker",
+            "r_baraja_de_cuchillos", "r_ultimo_acto", "r_el_plan", "r_plaga_eterna",
+            "r_copia_barata", "r_gemelas_sospechosas", "r_firma_falsa", "r_obra_maestra",
         };
         private static readonly string[] WarriorLoot =
         {
@@ -47,6 +50,13 @@ namespace LastWish.Tests
             "wr_muralla_infranqueable", "wr_voluntad_hierro", "wr_herida_que_no_cierra",
             "wr_provocar", "wr_ojo_por_ojo", "wr_armadura_hecha_anicos", "wr_duelo_a_muerte", "wr_deuda_de_sangre",
             "wr_forjar_en_combate", "wr_verdugo_impaciente", "wr_leccion_de_dolor", "wr_estandarte_clavado", "wr_sin_armadura",
+            "wr_aferrarse_a_la_vida", "wr_contrapeso", "wr_dolor_compartido", "wr_hierro_en_bruto", "wr_hoja_sedienta",
+            "wr_al_borde_del_abismo", "wr_romper_el_limite", "wr_despertar_del_coloso", "wr_moneda_de_sangre",
+            "wr_lanza_larga", "wr_hacha_de_verdugo", "wr_mangual", "wr_guadana", "wr_cambiar_de_arma",
+            "wr_maestra_de_armas", "wr_golpe_imprudente", "wr_tragarse_el_dolor", "wr_costuras", "wr_orgullo_de_cicatrices",
+            "wr_dolor_util", "wr_el_martirio", "wr_contener_el_brazo", "wr_cerrar_la_guardia", "wr_soltar_el_golpe",
+            "wr_aguantar_la_respiracion", "wr_golpe_del_juicio", "wr_llamar_a_filas", "wr_muro_de_escudos",
+            "wr_juramento_de_sangre", "wr_a_la_carga", "wr_la_ultima_reina",
         };
         private static readonly string[] MageLoot =
         {
@@ -60,6 +70,14 @@ namespace LastWish.Tests
             "ep_descarga", "ep_escudo_arcano", "a_furia", "ep_tormenta", "mg_vaiven",
             "mg_cometa_lejano", "mg_runa_trampa", "mg_envolverse_en_llamas", "mg_cadena_arcana", "mg_bolsillo_dimensional",
             "mg_desbordar", "mg_familiar_de_ceniza", "mg_intercambio_astral", "mg_volver_atras", "mg_libro_de_monstruos",
+            "mg_rosa_de_los_vientos", "mg_quinto_elemento", "mg_embalse_arcano", "mg_espiral_arcana", "mg_huevo_de_dragon",
+            "mg_cataclismo_perfecto", "mg_deja_vu", "mg_supernova", "mg_gran_conjuncion",
+            "mg_pagina_en_blanco", "mg_tinta_roja", "mg_tinta_elemental", "mg_tinta_de_plata", "mg_tinta_invisible",
+            "mg_tinta_de_eco", "mg_grimorio_viviente", "mg_carta_al_futuro", "mg_escudo_de_manana", "mg_meteoro_perezoso",
+            "mg_adelantar_el_reloj", "mg_cita_doble", "mg_el_dia_senalado", "mg_picahielo", "mg_estalactita",
+            "mg_hacer_anicos", "mg_ventisca_eterna", "mg_era_glacial", "mg_hechizo_roto", "mg_polimorfia",
+            "mg_numeros_locos", "mg_magia_salvaje", "mg_fiado", "mg_intereses", "mg_numeros_rojos", "mg_embargo",
+            "mg_bancarrota",
         };
         private static readonly string[] Neutral =
         {
@@ -67,9 +85,19 @@ namespace LastWish.Tests
             "m_impulso", "a_patada", "e_retribucion", "e_fortaleza", "ep_golpe_mortal", "ep_poder_oculto", "a_soborno", "m_bano_de_oro",
             "a_ultimo_cartucho", "m_talisman_cosido", "m_semilla_dormida", "a_golpe_justo", "m_dado_del_destino",
             "e_tregua", "m_comodin", "m_herencia_maldita", "m_carta_de_despedida", "m_turno_robado",
+            "m_carrerilla", "e_puno_cerrado", "m_atajo", "m_corazonada", "e_quemar_las_naves", "m_mano_llena", "m_reflejo_roto",
+            "a_decima_campanada", "m_primer_deseo", "e_esperar_al_alba", "m_los_cinco_sellos",
+            "a_garra_de_la_bestia", "a_colmillo_de_la_bestia", "e_cola_de_la_bestia", "m_ojo_de_la_bestia",
+            "e_corazon_de_la_bestia", "e_todo_sirve", "a_torre_de_cartas", "m_acaparar", "m_biblioteca_infinita",
+            "m_nudo_en_el_panuelo", "m_brujula_vieja", "m_revolver_la_ceniza",
         };
-        // the cards combat puts in the deck: the status cards (CombatState.StatusCard) and the Daga Oculta token
-        private static readonly string[] Status = { "t_daga_oculta", "status_espora", "status_herida", "status_moho" };
+        // the cards combat puts in the deck: the status cards (CombatState.StatusCard), the Daga Oculta token and what the
+        // chains, the seals and the dragon's egg turn into (ComboContent.Tokens)
+        private static readonly string[] Status =
+        {
+            "t_daga_oculta", "status_espora", "status_herida", "status_moho", "t_hoja_templada", "t_la_inquebrantable",
+            "t_la_infiltracion", "t_el_gran_golpe", "t_segundo_deseo", "t_ultimo_deseo", "t_sello", "t_dragon",
+        };
         private static readonly string[] Starters = Rogue.Concat(Mage).Concat(Warrior).ToArray();
         private static readonly string[] All =
             Starters.Concat(RogueLoot).Concat(WarriorLoot).Concat(MageLoot).Concat(Neutral).Concat(Status).ToArray();
@@ -161,7 +189,7 @@ namespace LastWish.Tests
             var (g, _) = Game();
             var loot = RunContent.Cards.Where(c => c.ClassId == "rogue").Select(c => c.Id).ToArray();
             var starters = RunContent.StarterDeck(HeroKind.Rogue).Select(c => c.Id).Distinct().ToArray();
-            Assert.That(loot.Length + starters.Length, Is.EqualTo(79), "the rogue's 79 cards (76 loot + 3 starters)");
+            Assert.That(loot.Length + starters.Length, Is.EqualTo(92), "the rogue's 92 cards (89 loot + 3 starters)");
             foreach (var id in loot.Concat(starters))
                 Assert.That(CardArtAnimations.For(g.Art, id), Is.Not.Null, id + " has its animated illustration");
             Assert.That(RogueLoot, Is.EquivalentTo(loot), "the list here is every loot card she can find");
@@ -189,7 +217,7 @@ namespace LastWish.Tests
             var (g, _) = Game();
             var loot = RunContent.Cards.Where(c => c.ClassId == "warrior").Select(c => c.Id).ToArray();
             var starters = RunContent.StarterDeck(HeroKind.Warrior).Select(c => c.Id).Distinct().ToArray();
-            Assert.That(loot.Length + starters.Length, Is.EqualTo(61), "the warrior's 61 cards (58 loot + 3 starters)");
+            Assert.That(loot.Length + starters.Length, Is.EqualTo(92), "the warrior's 92 cards (89 loot + 3 starters)");
             foreach (var id in loot.Concat(starters))
                 Assert.That(CardArtAnimations.For(g.Art, id), Is.Not.Null, id + " has its animated illustration");
             Assert.That(WarriorLoot, Is.EquivalentTo(loot), "the list here is every loot card she can find");
@@ -217,7 +245,7 @@ namespace LastWish.Tests
             var (g, _) = Game();
             var loot = RunContent.Cards.Where(c => c.ClassId == "mage").Select(c => c.Id).ToArray();
             var starters = RunContent.StarterDeck(HeroKind.Mage).Select(c => c.Id).Distinct().ToArray();
-            Assert.That(loot.Length + starters.Length, Is.EqualTo(56), "the mage's 56 cards (53 loot + 3 starters)");
+            Assert.That(loot.Length + starters.Length, Is.EqualTo(92), "the mage's 92 cards (89 loot + 3 starters)");
             foreach (var id in loot.Concat(starters))
                 Assert.That(CardArtAnimations.For(g.Art, id), Is.Not.Null, id + " has its animated illustration");
             Assert.That(MageLoot, Is.EquivalentTo(loot), "the list here is every loot card she can find");
@@ -229,7 +257,7 @@ namespace LastWish.Tests
         {
             var (g, _) = Game();
             var neutral = RunContent.Cards.Where(c => c.ClassId == "neutral").Select(c => c.Id).ToArray();
-            Assert.That(neutral, Is.EquivalentTo(Neutral), "the 25 cards any hero can find");
+            Assert.That(neutral, Is.EquivalentTo(Neutral), "the 48 cards any hero can find");
             foreach (var id in Neutral)
             {
                 var anim = CardArtAnimations.For(g.Art, id);
@@ -245,6 +273,7 @@ namespace LastWish.Tests
         [Test] public void TheStatusCardsAndTheTokenAreAnimated()
         {
             var (g, _) = Game();
+            Assert.That(ComboContent.Tokens.Select(c => c.Id), Is.SubsetOf(Status), "every token the combo cards make");
             foreach (var id in Status)
             {
                 if (id.StartsWith("status_", StringComparison.Ordinal))

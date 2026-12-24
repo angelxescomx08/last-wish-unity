@@ -71,8 +71,8 @@ namespace LastWish.Presentation
 
         public static readonly Dictionary<string, string> CardClassLabel = new Dictionary<string, string>
         { ["neutral"] = "Neutral", ["warrior"] = "La Guerrera", ["mage"] = "El Mago", ["rogue"] = "La Pícara" };
-        private static readonly Dictionary<string, string> TypeName = new Dictionary<string, string> { ["ATTACK"] = "Ataque", ["SKILL"] = "Habilidad", ["POWER"] = "Poder", ["STATUS"] = "Estado" };
-        private static readonly Dictionary<string, string> TypeIcon = new Dictionary<string, string> { ["ATTACK"] = "damage", ["SKILL"] = "block", ["POWER"] = "ritual", ["STATUS"] = "junk_card" };
+        private static readonly Dictionary<string, string> TypeName = new Dictionary<string, string> { ["ATTACK"] = "Ataque", ["SKILL"] = "Habilidad", ["POWER"] = "Poder", ["WEAPON"] = "Arma", ["STATUS"] = "Estado" };
+        private static readonly Dictionary<string, string> TypeIcon = new Dictionary<string, string> { ["ATTACK"] = "damage", ["SKILL"] = "block", ["POWER"] = "ritual", ["WEAPON"] = "attack_3", ["STATUS"] = "junk_card" };
         private static readonly string[] HeroTimedDebuffs = { "Débil", "Vulnerable", "Frágil", "Sangrado", "Necrosis", "Agotamiento", "Congelación" };
 
         private static TooltipPanel TermPanel(Term term, string tag = "")
@@ -143,6 +143,7 @@ namespace LastWish.Presentation
             foreach (var note in info.Notes) lines.Add("  " + note);
             if (UniqueContent.SpendsAllMana(card)) lines.Add("  Coste X: gasta todo el maná que tengas.");
             if (card.Id == UniqueContent.Seed) lines.Add("Combates ganados: " + card.Growth + " de " + UniqueContent.SeedWins + ".");
+            if (card.Id == ComboContent.Thirsty && card.Growth > 0) lines.Add("Enemigos que ha matado: " + card.Growth + " (+" + card.Growth * ComboContent.ThirstDamage + " de daño).");
             if (info.PlayOnDraw || card.PlayOnDraw) lines.Add("Se juega sola al robarla y desaparece.");
             if (card.Innate) lines.Add("Marcada: empieza cada combate en tu mano.");
             if (dmg == 0 && blk == 0 && draw == 0 && !anyText && info.Chips.Length == 0)
@@ -157,6 +158,7 @@ namespace LastWish.Presentation
             }
             if (card.IsFusion) lines.Add("  Fusión de: " + string.Join(", ", card.Parts.Select(p => p.Name)) + ".");
             if (type == "POWER") lines.Add("  Poder: al jugarla queda activa todo el combate, junto a tu héroe.");
+            if (type == "WEAPON") lines.Add("  Arma: al jugarla queda equipada. Al equipar otra, esta va al descarte.");
 
             foreach (var (key, cond) in KeywordOrder)
             {
@@ -190,7 +192,7 @@ namespace LastWish.Presentation
         }
 
         private static readonly Dictionary<string, Rgba> TypeInk = new Dictionary<string, Rgba>
-        { ["ATTACK"] = new Rgba(240, 112, 98), ["SKILL"] = new Rgba(104, 176, 255), ["POWER"] = new Rgba(194, 134, 255), ["STATUS"] = new Rgba(160, 196, 96) };
+        { ["ATTACK"] = new Rgba(240, 112, 98), ["SKILL"] = new Rgba(104, 176, 255), ["POWER"] = new Rgba(194, 134, 255), ["WEAPON"] = new Rgba(240, 190, 110), ["STATUS"] = new Rgba(160, 196, 96) };
         public static readonly Rgba ManaChip = new Rgba(110, 196, 255), ClassChip = new Rgba(196, 184, 160), UnplayableChip = new Rgba(170, 160, 160);
 
         /// <summary>The chips of a card tooltip: rarity (gem + "Legendaria"…), type and cost — always one row (the class is the
@@ -524,7 +526,28 @@ namespace LastWish.Presentation
             foreach (var e in state.Enemies)
                 if (e.Alive && e.Intent != null && e.Intent.Kind == IntentKind.Attack && e.Intent.Extras.Pierce && state.CanHit(e)) pierce += (long)e.HitDamage(state.HeroStatuses) * Math.Max(1, e.Intent.Hits);
             pierce = Math.Max(0, Math.Min(pierce, incoming));
-            return (int)Math.Min(int.MaxValue, pierce + Math.Max(0L, incoming - pierce - state.Block));
+            var lost = state.GlassLoss(pierce + Math.Max(0L, incoming - pierce - state.Block));   // Corazón de Cristal
+            if (state.Soldiers > 0) lost = Math.Min(lost, LossBehindSoldiers(state));               // La Legión
+            if (state.CannotDie) lost = Math.Min(lost, Math.Max(0, state.Hp - 1));                // Aferrarse a la Vida, Arena Contada
+            return (int)Math.Min(int.MaxValue, lost);
+        }
+
+        /// <summary>What gets through when a Soldado steps in on every blow that beats the block.</summary>
+        private static long LossBehindSoldiers(CombatState state)
+        {
+            long block = state.Block, through = 0; var soldiers = state.Soldiers;
+            foreach (var e in state.Enemies)
+            {
+                if (!e.Alive || e.Intent == null || e.Intent.Kind != IntentKind.Attack || !state.CanHit(e)) continue;
+                long blow = e.HitDamage(state.HeroStatuses);
+                for (var hit = 0; hit < Math.Max(1, e.Intent.Hits); hit++)
+                {
+                    var stopped = e.Intent.Extras.Pierce ? 0 : Math.Min(block, blow); block -= stopped; var left = blow - stopped;
+                    if (left > 0 && soldiers > 0) { soldiers--; left = Math.Max(0, left - StrategyContent.SoldierBlock); }
+                    through += left;
+                }
+            }
+            return state.GlassLoss(through);
         }
 
         public static TooltipContent PlayerQuick(GameContext game, CombatState state, int incoming)
@@ -536,7 +559,7 @@ namespace LastWish.Presentation
                 lines.Add("[[" + AttackIcon(incoming) + "]]Daño entrante: " + incoming + " → pierdes " + lost);
                 if (state.Hp > 0 && lost >= state.Hp) lines.Add("[[lethal]]¡Letal! Consigue escudo o mata a quien ataca.");
             }
-            if (state.ActivePowers.Count > 0) lines.Add("[[ritual]]Poderes: " + PowerText.Summary(state.ActivePowers));
+            if (state.InPlay.Count > 0) lines.Add("[[ritual]]Poderes: " + PowerText.Summary(state.InPlay));
             lines.AddRange(QuickStatusLines(game, state.HeroStatuses)); lines.Add(InspectHint);
             return new TooltipContent(state.Hero.Name) { Lines = lines, Subtitle = "Tu héroe" };
         }
@@ -554,11 +577,51 @@ namespace LastWish.Presentation
             }
             if (luck > 0) lines.Add("Suerte: " + luck + " -- más cartas y reliquias doradas, y reliquias de mayor rareza.");
             var content = new TooltipContent(state.Hero.Name) { Lines = lines, Subtitle = "Tu héroe" };
-            foreach (var (card, copies) in PowerBar.Group(state.ActivePowers))
+            foreach (var (card, copies) in PowerBar.Group(state.InPlay))
                 content.Panels.Add(PowerPanel(game, card, copies, state));
-            foreach (var k in state.HeroStatuses.Active) content.Panels.Add(StatusPanel(game, StatusNameOf(g, k), state.HeroStatuses[k], true));
+            foreach (var k in state.HeroStatuses.Active)
+            {
+                var panel = StatusPanel(game, StatusNameOf(g, k), state.HeroStatuses[k], true); var more = StrategyLines(state, k);
+                content.Panels.Add(more.Count == 0 ? panel : new TooltipPanel(panel.Title, panel.Lines.Concat(more), panel.Icon, panel.Color, panel.Tag, panel.Key));
+            }
             AddGlossary(g, content);
             return content;
+        }
+
+        /// <summary>What a status of the hero is about right now: the Citas one by one, what the Soldados stop, what the debt will leave.</summary>
+        public static List<string> StrategyLines(CombatState state, StatusKind kind)
+        {
+            var lines = new List<string>();
+            if (kind == StatusKind.Dates) foreach (var d in state.Dates.Take(8)) lines.Add("  " + (d.Turns == 1 ? "Próximo turno" : "En " + d.Turns + " turnos") + ": " + DateText(d) + ".");
+            if (kind == StatusKind.Dates && state.Dates.Count > 8) lines.Add("  … y " + (state.Dates.Count - 8) + " más.");
+            if (kind == StatusKind.ManaDebt && state.Bankrupt) lines.Add("  Bancarrota: si terminas un turno debiendo más de " + StrategyContent.BankruptcyLimit + ", mueres.");
+            if (kind == StatusKind.Beast) lines.Add(state.BeastPieces >= StrategyContent.BeastWhole ? "  La Bestia está completa." : "  Piezas: " + state.BeastPieces + " de " + StrategyContent.BeastWhole + ".");
+            if (kind == StatusKind.Soldiers && state.SoldiersThatStay > 0) lines.Add("  Los que sigan vivos te acompañarán al siguiente combate.");
+            return lines;
+        }
+
+        private static string DateText(Appointment d)
+        {
+            switch (d.Kind)
+            {
+                case DateKind.Mana: return "+" + d.Amount + " de maná y robas " + d.Amount;
+                case DateKind.Block: return d.Amount + " de escudo";
+                case DateKind.Meteor: return d.Amount + " de daño a todos";
+                case DateKind.Comet: return "un cometa hace " + d.Amount + " de daño";
+                default: return "se juega " + d.Card.Name;
+            }
+        }
+
+        /// <summary>What a card of the hand is in this fight besides what it says: a false copy, one that changed, one that costs credit.</summary>
+        public static void HandNotes(TooltipContent content, CombatState state, CardDefinition card)
+        {
+            if (state.IsForged(card)) content.Lines.Add("Copia falsa: se agota al jugarla.");
+            if (state.IsTransformed(card)) content.Lines.Add("Se ha transformado: cuesta menos hasta que la juegues.");
+            var credit = state.CreditCost(card);
+            if (credit > 0) content.Lines.Add("Te falta maná: quedarás a deber " + credit + ".");
+            if (StrategyContent.IsInk(card.Id) && !state.CanWrite) content.Lines.Add("Ahora no tienes una Página con sitio: te dará " + StrategyContent.DryInkBlock + " de escudo y seguirá en tu mazo.");
+            if (card.Id == StrategyContent.CheapCopy) content.Lines.Add(state.LastForgeable != null ? "Ahora copiaría " + state.LastForgeable.Name + "." : "Aún no has jugado ninguna carta que copiar.");
+            if (card.Id == "wr_el_martirio") content.Lines.Add("Ahora tienes " + state.WoundCount + (state.WoundCount == 1 ? " Herida." : " Heridas."));
         }
 
         // ------------------------------------------------------------------ powers
@@ -569,7 +632,7 @@ namespace LastWish.Presentation
         {
             var content = new TooltipContent(ChromaFx.Title(card.Name, card.Chroma))
             {
-                Icon = "ritual", Subtitle = "Poder  ·  activo todo el combate", Tag = copies > 1 ? "×" + copies : "",
+                Icon = StrategyContent.IsWeapon(card.Id) ? "weapon" : "ritual", Subtitle = StrategyContent.IsWeapon(card.Id) ? "Arma equipada" : "Poder  ·  activo todo el combate", Tag = copies > 1 ? "×" + copies : "",
                 Accent = PowerColor, Lines = PowerText.Lines(game, card, copies, state),
             };
             AddGlossary(game.Data.Glossary, content);
@@ -577,8 +640,8 @@ namespace LastWish.Presentation
         }
 
         public static TooltipPanel PowerPanel(GameContext game, CardDefinition card, int copies, CombatState state) =>
-            new TooltipPanel(ChromaFx.Title(card.Name, card.Chroma), PowerText.Lines(game, card, copies, state), "ritual", PowerColor,
-                copies > 1 ? "×" + copies : "PODER", "power:" + card.Id);
+            new TooltipPanel(ChromaFx.Title(card.Name, card.Chroma), PowerText.Lines(game, card, copies, state), StrategyContent.IsWeapon(card.Id) ? "weapon" : "ritual", PowerColor,
+                copies > 1 ? "×" + copies : StrategyContent.IsWeapon(card.Id) ? "ARMA" : "PODER", "power:" + card.Id);
 
         // ------------------------------------------------------------------ relics, piles, mana
         public static TooltipContent Relic(GameContext game, RelicDefinition relic, ChromaKind chroma, bool active = true)

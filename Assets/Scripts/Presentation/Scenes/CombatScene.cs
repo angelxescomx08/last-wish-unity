@@ -219,6 +219,8 @@ namespace LastWish.Presentation
         public string HeroAction => heroAction;
         public IReadOnlyDictionary<int, EnemyAnimator> EnemyAnimators => enemyAnims;
         public override (Anchor anchor, float x, float y)? GoldHudPos => (Anchor.TopLeft, 12, 476);
+        /// <summary>A list or a choice of cards covers the fight, purse included.</summary>
+        public override bool ShowGoldHud => overlay == null;
         public override RectF? PauseButtonRect => PauseRect;
         public override bool HasOverlay => overlay != null;
         /// <summary>A card is held (Escape cancels it before the pause menu opens).</summary>
@@ -231,8 +233,8 @@ namespace LastWish.Presentation
         private int? ViewOfId(string id) { for (var i = 0; i < view.Count; i++) if (E(i).Id == id) return i; return null; }
         private int? Domain(int? viewIndex) => viewIndex.HasValue && viewIndex.Value >= 0 && viewIndex.Value < view.Count ? view[viewIndex.Value] : (int?)null;
         private CardInfo Info(CardDefinition card) => Game.Data.Card(card);
-        private bool Unplayable(CardDefinition card) => Info(card).Unplayable;
-        private bool Affordable(CardDefinition card) => state.CardCost(card) <= state.Mana && (state.Mana > 0 || !UniqueContent.SpendsAllMana(card));
+        private bool Unplayable(CardDefinition card) => Info(card).Unplayable && !(state.WoundsPlayable && card.Id == StrategyContent.Wound);   // Dolor Útil
+        private bool Affordable(CardDefinition card) => state.CanPay(card);   // mana, or life with the Moneda de Sangre
         private bool CanPlayNow(CardDefinition card) => !Unplayable(card) && Affordable(card) && state.PlayBlock(card) == "";
         /// <summary>Mana the orb shows: the real value, or the cast being replayed.</summary>
         private int ShownMana => shownMana ?? state.Mana;
@@ -326,7 +328,7 @@ namespace LastWish.Presentation
             }
             backdrop.Update(pdt);
             if (overlay != null) play.Cancel();
-            if (overlay != null && overlay.Dismissed) { overlay = null; Sound.PlayCancel(); }
+            if (overlay != null && overlay.Dismissed) { if (!(overlay is PickViewer)) Sound.PlayCancel(); overlay = null; }
             feedbackTime = Math.Max(0f, feedbackTime - dt);
             banners.Update(dt);
             orb.Update(dt, ShownMana, state.ManaMaximum);
@@ -351,6 +353,7 @@ namespace LastWish.Presentation
             }
             logStrip.Sync(log);
             logStrip.Update(dt);
+            OpenPick();
             overlay?.Update(dt);
         }
 
@@ -472,7 +475,7 @@ namespace LastWish.Presentation
             var card = state.Hand[index];
             var why = Unplayable(card) ? "Esta carta no se puede jugar" : state.PlayBlock(card);
             if (why != "") { ShowError(why); return; }
-            if (!Affordable(card)) { orb.Error(); ShowError("Maná insuficiente"); return; }
+            if (!Affordable(card)) { orb.Error(); ShowError(state.PaysWithBlood && !UniqueContent.SpendsAllMana(card) ? "No sobrevivirías al pago" : "Maná insuficiente"); return; }
             var kind = KindOf(Info(card));
             if (!pos.HasValue)
             {
@@ -579,13 +582,13 @@ namespace LastWish.Presentation
         private CardShow HandShow(CardDefinition card, int? target = null)
         {
             var (dmg, blk) = Bonuses(card);
-            return new CardShow { Unaffordable = !Affordable(card) || !Unplayable(card) && state.PlayBlock(card) != "", BonusDamage = dmg, BonusBlock = blk, Ready = Ready(card, target), Cost = state.CardCost(card) };
+            return new CardShow { Unaffordable = !Affordable(card) || !Unplayable(card) && state.PlayBlock(card) != "", BonusDamage = dmg, BonusBlock = blk, Ready = Ready(card, target), Cost = state.CardCost(card), Blood = state.BloodCost(card) > 0 };
         }
 
         private bool ElementsRelevant()
         {
             bool Any(IEnumerable<CardDefinition> pile) { foreach (var c in pile) { var b = Info(c).Badges; if (b != null && b.Length > 0) return true; } return false; }
-            if (Any(state.Hand) || Any(state.DrawPile) || Any(state.DiscardPile) || Any(state.ActivePowers) || Any(state.ExhaustPile)) return true;
+            if (Any(state.Hand) || Any(state.DrawPile) || Any(state.DiscardPile) || Any(state.InPlay) || Any(state.ExhaustPile)) return true;
             for (var i = 0; i < EnemyCount; i++) if (ElementPreview.Held(E(i)).HasValue) return true;
             return false;
         }

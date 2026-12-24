@@ -24,7 +24,20 @@ namespace LastWish.Domain
         Taunt, EyeForEye, ShatterArmor, Duel, BloodDebt, Forge, InstantFoe, PainLesson, PlantBanner, BareArmor,
         Comet, RuneTrap, FlameCloak, ArcaneLink, Pocket, Overflow, FamiliarAct, SwapLife, TurnBack, LearnMove, Learned,
         LeftHand, TrapCard, SwapBlock, Bluff, StealStrength, PlayDead, Loot, Thirteen, GhostStep, FalseIdentity,
-        HandCharm, ExactKill, DestinyDie, Truce, CurseDeck, Farewell, StolenTurn
+        HandCharm, ExactKill, DestinyDie, Truce, CurseDeck, Farewell, StolenTurn,
+        // Unity cards made for wild combos (ComboContent; the rules are in CombatState.Combo)
+        Cling, BlockToStrength, SharePain, NextLink, Thirst, DoubleStrength, CheaperByPain, BloodCoin,
+        WindRose, FifthElement, Reservoir, Spiral, EggWarms, DejaVu, Supernova, Conjunction, FireAll,
+        CutDeck, Streak, BurstBoil, CoinToss, PokerHand, KnifeDeck, EternalPlague, AllFree,
+        Sprint, CloseFist, Shortcut, Tutor, BurnShips, FillHand, Mirror, AwaitDawn, FiveSeals, LastWish,
+        // Unity cards that make whole strategies (StrategyContent; the rules are in CombatState.Strategy, .Arms and .Picks)
+        ReadPage, Ink, LivingGrimoire, DateMana, DateBlock, DateMeteor, AdvanceDates, DoubleDates, MarkedDay,
+        IceBite, Shatter, EternalBlizzard, IceAge, BrokenSpell, Polymorph, CrazyNumbers, WildMagic,
+        ManaOver, Credit, Interest, RedNumbers, Seize, Bankruptcy,
+        Equip, SwapWeapon, ArmsMistress, Wound, SwallowPain, StitchWounds, ScarPride, UsefulPain, Martyrdom,
+        HoldArm, Charge, ReleaseCharge, HoldBreath, Judgment, Soldiers, ShieldWall, SoldiersCharge, LastQueen,
+        CheapCopy, Twins, FalseSignature, Masterpiece, EyeDraw, HoardBlock, CardTower, HoardReward, InfiniteLibrary,
+        Knot, Compass, StirAshes
     }
     public readonly struct CardCommand
     {
@@ -57,9 +70,11 @@ namespace LastWish.Domain
             if (amount <= 0) return;
             if (bareArmor) { HitRandom(Saturate(amount)); return; }   // Sin Armadura: the block she would gain is a blow
             Block = Saturate(Block + amount);
+            if (amount >= StrategyContent.MortarBlock && !mortarUsed && HasRelic("mortar")) { mortarUsed = true; pendingDraws = Saturate((long)pendingDraws + RelicPower("mortar")); }
         }
         private void GainEffectBlock(long amount) => AddBlock(HeroStatuses[StatusKind.Frail] > 0 ? amount * 3 / 4 : amount);
-        private void GainMana(long amount) => Mana = (int)Math.Min(ManaCap, Mana + amount);
+        /// <summary>Mana up to the maximum. What she already has above it (Deuda de Sangre, Embalse Arcano) is never taken away.</summary>
+        private void GainMana(long amount) { if (amount > 0) Mana = (int)Math.Max(Mana, Math.Min(ManaCap, Mana + amount)); }
         private void GainStrength(int amount)
         {
             Strength = Saturate((long)Strength + amount);
@@ -74,7 +89,7 @@ namespace LastWish.Domain
                 HpLostThisTurn = Saturate((long)HpLostThisTurn + lost);
                 if (!hpLossDrawUsed && HasRelic("soaked_bandage")) { hpLossDrawUsed=true;pendingDraws+=RelicPower("soaked_bandage"); }
             }
-            AddBlock(blockOnLoss); GainStrength(strengthOnLoss);
+            AddBlock(blockOnLoss); GainStrength(strengthOnLoss); Hurt(lost);
         }
         private void LoseOwnHp(int amount)
         {
@@ -82,7 +97,7 @@ namespace LastWish.Domain
             var lost = Math.Max(0, Math.Min(selfDamageCap ? Math.Min(1, amount) : amount, Hp - 1));
             Hp -= lost; OnHpLost(lost, true);
             if (turnStartTracking) TurnStartSelfLoss = Saturate((long)TurnStartSelfLoss + lost);
-            if (lost > 0) { HitRandom(RelicPower("spiked_gauntlet", 2)); AddBlock(2L * lost * RelicPower("martyr_shield")); HealHero(RelicPower("leech")); }
+            if (lost > 0) { HitRandom(RelicPower("spiked_gauntlet", 2)); AddBlock(2L * lost * RelicPower("martyr_shield")); HealHero(RelicPower("leech")); OathDagger(lost); }
         }
         private void HealHero(long amount)
         {
@@ -97,7 +112,7 @@ namespace LastWish.Domain
         private void HeroHit(int target, long amount)
         {
             if (amount <= 0 || !enemies[target].Alive) return;
-            BigInteger damage = (BigInteger)amount + Strength;
+            BigInteger damage = (BigInteger)amount + Strength + LeadKnuckles();
             if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4;
             if (enemies[target].Statuses[StatusKind.Vulnerable] > 0) damage = damage * 3 / 2;
             enemies[target].Damage(damage);
@@ -107,7 +122,8 @@ namespace LastWish.Domain
         {
             if (cardsPlayed == 2 && HasRelic("silk_glove") || card.Kind == CardKind.Skill && !skillPlayedCombat && HasRelic("old_scroll")) return 0;
             if (UniqueContent.SpendsAllMana(card)) return Mana;   // X: all the mana there is
-            var cost = Math.Max(0, card.Cost + PositionCost(card) - nextDiscount - (cardsPlayed == 0 ? firstDiscount + (singularDeck ? RelicPower("unique_piece") : 0) : 0));
+            if (allFree || CostsNothing(card)) return 0;   // El Gran Golpe, Firma Falsa, La Bestia…
+            var cost = Math.Max(0, card.Cost + PositionCost(card) - ComboDiscount(card) - StrategyDiscount(card) - nextDiscount - (cardsPlayed == 0 ? firstDiscount + (singularDeck ? RelicPower("unique_piece") : 0) : 0));
             return card.Chroma != ChromaKind.None && cost > 1 ? Math.Max(1, cost - RelicPower("prism")) : cost;
         }
         private void TriggerPowers()
@@ -219,7 +235,7 @@ namespace LastWish.Domain
                     case CommandKind.DrawBlades: DrawBlades(n); break;
                     case CommandKind.Bribe: GainGold(n); break;
                     case CommandKind.Gild: GildPriciest(); break;
-                    default: if (!ExecuteUnique(command, enemy, target)) throw new InvalidOperationException("Unhandled card command"); break;
+                    default: if (!ExecuteUnique(command, enemy, target) && !ExecuteCombo(command, enemy, target) && !ExecuteStrategy(command, enemy, target)) throw new InvalidOperationException("Unhandled card command"); break;
                 }
             }
         }

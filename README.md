@@ -425,6 +425,67 @@ python Tools/VfxLab/unique_status_icons.py [--check]       # los iconos de Duelo
 Pruebas: `UniqueContentTests` (una por pieza, combates al azar, guardados) y `UniqueFacesTests` (textos que caben, arte, previsión
 de daño), EditMode.
 
+## Cartas y reliquias de ultra combo, cadenas y victorias
+
+38 cartas (9 por héroe y 11 neutrales), 8 cartas que solo se crean en combate y 15 reliquias para romper el juego de maneras
+distintas. Solo las ofrece la partida del menú.
+
+- **Ultra combo (cuestan 0 y piden una condición):** Al Borde del Abismo (20 % de vida o menos), Cataclismo Perfecto (los 4
+  elementos en un turno), Último Acto (la pila de robo vacía) hacen 60 a todos; Décima Campanada (décima carta del turno), 99.
+- **Cadenas (cada carta mete la siguiente en la pila de robo):** Primer Deseo → Segundo Deseo → Último Deseo (50 a todos cada
+  turno); El Plan → La Infiltración → El Gran Golpe (todo cuesta 0); Hierro en Bruto → Hoja Templada → La Inquebrantable (30 de
+  daño por 1 de maná, y vuelve cada turno).
+- **Ganar sin vencer a nadie:** Los Cinco Sellos (los 5 en la mano), Gran Conjunción (las 6 reacciones), Esperar al Alba (5 turnos).
+- **Que crecen o se arriesgan:** Espiral Arcana, Supernova, Racha, Moneda al Aire, Hoja Sedienta (crece toda la partida), Huevo de
+  Dragón, Déjà Vu, Moneda de Sangre, Dolor Compartido, Romper el Límite, Mano de Póker, Plaga Eterna.
+- **Apoyo para llegar a las condiciones:** Atajo, Corazonada, Mano Llena, Puño Cerrado, Carrerilla, Reflejo Roto, Cortar la Baraja,
+  Quemar las Naves, Rosa de los Vientos, Quinto Elemento, Embalse Arcano, Aferrarse a la Vida, Contrapeso.
+- **Reliquias:** Llave Falsa (salta una condición por combate), Lámpara Olvidada (la cadena va a tu mano), Fénix de Papel, Ofrenda
+  Previa, Embudo de Cristal, Tercera Mano, Rueda Perpetua, Corazón de Cristal, Arena Contada, Vendaje Negro, Cinturón de Cicatrices,
+  Atlas Elemental, Quintaesencia, Moneda Trucada y Guantes de Crupier.
+
+Reglas en `Domain/ComboContent.cs` y `CombatState.Combo.cs`; caras, notas y descripciones en `Resources/Game/Data/combo.json`;
+avisos en `Scenes/CombatScene.Combo.cs`. Detalle y medidas del bot en `docs/port-status.md`. Arte:
+
+```powershell
+python Tools/VfxLab/export_game_card_art.py                # las 46 ilustraciones animadas (combo_art.py .. combo_art_4.py)
+python Tools/VfxLab/combo_relic_icons.py [--check]         # los iconos de las 15 reliquias
+python Tools/VfxLab/combo_status_icons.py [--check]        # los iconos de Alba, Conjunción, Aferrado, Dolor Compartido, Calor, moneda, puño y sello
+```
+
+Pruebas: `ComboContentTests` (una por pieza y combates al azar) y `ComboFacesTests` (textos que caben, arte, avisos, previsión) en EditMode;
+`ComboCardTests` en PlayMode (se reparten y juegan todas en pantalla y se gana con los Sellos y con el Alba).
+
+## Cartas y reliquias de estrategias
+
+65 cartas (27 del Mago, 22 de la Guerrera, 4 de la Pícara y 12 neutrales) y 30 reliquias repartidas en doce estrategias: cada una
+rompe el juego por un camino distinto y hay que juntar sus piezas y saber usarlas. Con ellas cada clase tiene 92 cartas y hay 48
+neutrales. Solo las ofrece la partida del menú.
+
+- **El Grimorio (Mago):** la Página en Blanco empieza vacía y las Tintas escriben en ella para toda la partida; las de Eco la
+  hacen repetirse. **Relojería:** Citas que ocurren turnos después; tres el mismo día ocurren tres veces. **Invierno:** congelar y
+  romper el hielo. **Magia Salvaje:** cartas que cambian de efecto, de número o de enemigo. **Números Rojos:** gastar maná que no
+  se tiene; quien acaba el turno debiendo más de 9 con Bancarrota, muere.
+- **El Arsenal (Guerrera):** Armas que se equipan y cambian todos sus Ataques. **El Martirio:** llenarse el mazo de Heridas y darles
+  uso. **La Carga:** guardar el golpe y soltarlo de una vez. **La Legión:** Soldados que pegan cada turno y paran golpes por ella.
+- **La Falsificadora (Pícara):** copias falsas de sus propias cartas.
+- **La Bestia (neutral):** cinco piezas; con tres distintas en juego despierta, con las cinco no hay quien la pare. **El
+  Acaparador:** cuanto más grande el mazo, mejor.
+- **Apoyo:** Nudo en el Pañuelo, Brújula Vieja y Revolver la Ceniza dejan elegir una carta (`PickViewer`: clic o su número).
+
+Reglas en `Domain/StrategyContent.cs` y `CombatState.Strategy.cs`, `.Arms.cs` y `.Picks.cs`; textos en
+`Resources/Game/Data/strategy.json`; avisos y elección de cartas en `Scenes/CombatScene.Strategy.cs`; las caras que cambian (la Página, el Hechizo Roto,
+los números cambiados) en `Presentation/Data/StrategyFaces.cs`. Detalle y medidas del bot en `docs/port-status.md`. Arte:
+
+```powershell
+python Tools/VfxLab/export_game_card_art.py                # las 65 ilustraciones animadas (strategy_art.py .. strategy_art_5.py)
+python Tools/VfxLab/strategy_relic_icons.py [--check]      # los iconos de las 30 reliquias
+python Tools/VfxLab/strategy_status_icons.py [--check]     # los iconos de Citas, maná a deber, Carga, Soldados, La Bestia…
+```
+
+Pruebas: `StrategyContentTests` y `StrategyArmsTests` (una por pieza y combates al azar) y `StrategyFacesTests` (textos que caben, arte, avisos)
+en EditMode; `StrategyCardTests` en PlayMode (se reparten y juegan en pantalla, se elige una carta y despierta La Bestia).
+
 ## La Alquimista: fusiones de cartas y reliquias
 
 La partida del menú tiene en cada piso una sala nueva, **la Alquimista** (icono del matraz rosa en el mapa). Allí se fusionan

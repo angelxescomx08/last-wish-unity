@@ -100,7 +100,8 @@ namespace LastWish.Tests
                         Assert.That((totals[0][k], totals[1][k], totals[2][k]), Is.EqualTo(left), what + " (normal, dorada, diamante)");
                         continue;
                     }
-                    if (card.Id == Overflow) { Assert.That(totals[0][k] <= totals[1][k] && totals[1][k] <= totals[2][k], Is.True, what); continue; }
+                    if (card.Id == Polymorph) continue;
+                    if (card.Id == Overflow || card.Id == Coin) { Assert.That(totals[0][k] <= totals[1][k] && totals[1][k] <= totals[2][k], Is.True, what); continue; }
                     Assert.That(totals[1][k], Is.EqualTo(2 * totals[0][k]), what + " (dorada)");
                     Assert.That(totals[2][k], Is.EqualTo(3 * totals[0][k]), what + " (diamante)");
                 }
@@ -109,8 +110,9 @@ namespace LastWish.Tests
             Assert.That(seen.Count, Is.EqualTo(OwnRule.Count), "every rule of the list is still needed");
         }
 
-        /// <summary>Cards that cannot be played from a plain hand of copies of themselves (UniqueContentTests plays them in their moment).</summary>
-        private static readonly string[] NeedsItsMoment = { UniqueContent.Trap, UniqueContent.Charm, UniqueContent.LastRound, UniqueContent.Joker };
+        /// <summary>Cards that cannot be played from a plain hand of copies of themselves (UniqueContentTests, ComboContentTests and StrategyContentTests play them in their moment).</summary>
+        private static readonly string[] NeedsItsMoment = { UniqueContent.Trap, UniqueContent.Charm, UniqueContent.LastRound, UniqueContent.Joker,
+            ComboContent.Edge, ComboContent.Cataclysm, ComboContent.LastAct, ComboContent.TenthBell, ComboContent.Egg, StrategyContent.Shatter };
 
         /// <summary>What a normal, a golden and a diamond copy leave when casting again does not add the same again.</summary>
         private static readonly Dictionary<(string card, StatusKind kind), (long, long, long)> OwnRule = new Dictionary<(string, StatusKind), (long, long, long)>
@@ -125,9 +127,24 @@ namespace LastWish.Tests
             [("r_hacerse_la_muerta", StatusKind.Hidden)] = (1, 1, 1),
             [("e_tregua", StatusKind.Truce)] = (1, 1, 1),
             [("mg_cometa_lejano", StatusKind.Comet)] = (2, 2, 2),
+            // Aferrada and Mano Cerrada are there or not; every cast of Esperar al Alba brings the dawn a turn closer
+            [("wr_aferrarse_a_la_vida", StatusKind.Clinging)] = (1, 1, 1),
+            [("e_puno_cerrado", StatusKind.ClosedHand)] = (1, 1, 1),
+            [("e_esperar_al_alba", StatusKind.Dawn)] = (5, 4, 3),
+            // Acaparar: the reward is all hers or it is not
+            [("m_acaparar", StatusKind.Hoarding)] = (1, 1, 1),
+            // Romper el Límite doubles what the cast before left
+            [("wr_romper_el_limite", StatusKind.Strength)] = (2, 4, 8),
+            // Rosa de los Vientos: Fuego, then Agua that reacts with it, then Tierra
+            [("mg_rosa_de_los_vientos", StatusKind.Fire)] = (1, 0, 0),
+            [("mg_rosa_de_los_vientos", StatusKind.Earth)] = (0, 0, 1),
         };
         /// <summary>Desbordar's elements react with the ones its previous cast left, so its statuses only have to keep growing.</summary>
         private const string Overflow = "mg_desbordar";
+        /// <summary>Moneda al Aire flips a coin per cast: more casts, never less Bis.</summary>
+        private const string Coin = "r_moneda_al_aire";
+        /// <summary>Polimorfia leaves another enemy each time, with the statuses that one starts with.</summary>
+        private const string Polymorph = "mg_polimorfia";
 
         [Test] public void AGoldenCometFallsTwice()
         {

@@ -49,7 +49,7 @@ namespace LastWish.Domain
         /// <summary>Sangrado: 1 HP per card played, through block.</summary>
         private int BleedHero()
         {
-            var lost = Invincible ? 0 : Math.Min(Hp, 1); Hp -= lost; OnHpLost(lost, true); Revive();
+            var lost = Invincible ? 0 : Survive(Math.Min(Hp, 1)); Hp -= lost; OnHpLost(lost, true); Revive();
             return lost;
         }
 

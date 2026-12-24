@@ -279,14 +279,14 @@ namespace LastWish.Presentation
                     var relic = run.PickEliteRelic(room);
                     var cards = run.PickRewardCards(room, luckBonus: RunState.EliteCardLuck, loot: state.LootBonus);
                     cardChoice = game.Track(p => p.OfferCards(run, "elite_reward", cards.Select(c => c.Card)));
-                    Push(new CombatRewardScene(game, run, gold, cards, relic, elite: true));
+                    Push(new CombatRewardScene(game, run, gold, cards, relic, elite: true, takesAll: state.HoardsReward));
                 }
                 else
                 {
                     var gold = run.ApplyCombatVictory(state.Hp, enemies, state.GoldEarned, state.HpLostCombat, state.Turn);
                     var cards = run.PickRewardCards(room, loot: state.LootBonus);
                     cardChoice = game.Track(p => p.OfferCards(run, "reward", cards.Select(c => c.Card)));
-                    Push(new CombatRewardScene(game, run, gold, cards));
+                    Push(new CombatRewardScene(game, run, gold, cards, takesAll: state.HoardsReward));
                 }
             }
             else if (scene.DeathOccurred && !scene.DeathAcknowledged)
@@ -306,6 +306,8 @@ namespace LastWish.Presentation
             run.AfterCombat(state);
             if (run.LastBloom != null) GoldHud.Note("Tu semilla florece: " + run.LastBloom.Name);
             if (run.CagedAi != "" && (run.CagedAi != caged || run.CageFloor != cagedFloor)) GoldHud.Note("Jaula: " + EnemyCatalog.Definition(run.CagedAi).Name);
+            if (state.SpentInks.Count > 0 && state.WrittenLines.Count > 0) GoldHud.Note("Tu Página gana " + state.WrittenLines.Count + (state.WrittenLines.Count == 1 ? " línea" : " líneas"));
+            if (run.CarriedSoldiers > 0) GoldHud.Note(run.CarriedSoldiers == 1 ? "1 Soldado te sigue" : run.CarriedSoldiers + " Soldados te siguen");
             if (state.CursesForDeck > 0) GoldHud.Note("+" + state.CursesForDeck + " Herida en tu mazo");
         }
 
@@ -316,7 +318,7 @@ namespace LastWish.Presentation
             var run = Run;
             // the elite's relic is optional (2026-11-08): only a taken one is acquired
             if (scene.TookRelic && scene.Relic != null) { run.AcquireRelic(scene.Relic); game.Track(p => p.RelicGained(run, scene.Relic.Definition, "elite")); }
-            if (scene.ChosenCard != null) { run.AddCard(scene.ChosenCard); var choice = cardChoice; game.Track(p => p.Pick(choice, scene.ChosenCard.Id)); }
+            foreach (var card in scene.ChosenCards) { run.AddCard(card); var choice = cardChoice; game.Track(p => p.Pick(choice, card.Id)); }
             cardChoice = null;
             Pop(); Pop();
         }

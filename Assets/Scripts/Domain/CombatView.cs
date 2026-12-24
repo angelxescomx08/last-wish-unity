@@ -138,7 +138,7 @@ namespace LastWish.Domain
             if (index < 0 || index >= hand.Count) return new PlayResult { Message = "Carta no válida" };
             if (!CanPlay(index))
                 return new PlayResult { Message = Finished ? "El combate terminó" : PlayBlock(hand[index]) is var why && why != "" ? why : "Maná insuficiente" };
-            if (!TargetAccepts(hand[index])) return new PlayResult { Message = "No funciona con jefes" };
+            if (TargetRefuses(hand[index]) is var refused && refused != "") return new PlayResult { Message = refused };
             PlayCard(index);
             return lastPlay;
         }
@@ -147,7 +147,7 @@ namespace LastWish.Domain
         {
             var hp = enemies.Select(e => e.Hp).ToArray();
             var hits = new int[hp.Length];
-            for (var i = 0; i < hp.Length; i++) hits[i] = Math.Max(0, (i < hpBefore.Length ? hpBefore[i] : hp[i]) - hp[i]);
+            for (var i = 0; i < hp.Length; i++) hits[i] = enemies[i].Fresh ? 0 : Math.Max(0, (i < hpBefore.Length ? hpBefore[i] : hp[i]) - hp[i]);
             result.CastHits.Add(hits); result.CastEnemyHp.Add(hp); result.CastEnemyBlock.Add(enemies.Select(e => e.Block).ToArray());
             result.CastPlayerBlock.Add(Block); result.CastDrawn.Add(drawnToHand - drawnBefore);
             result.CastEnemyStatuses.Add(enemies.Select(e => CopyOf(e.Statuses)).ToArray());

@@ -75,6 +75,19 @@ namespace LastWish.Presentation
             return null;
         }
 
+        /// <summary>What a badge shows: the card's still picture, or the still frame of its animation (cards that only have that one); a
+        /// fused power shows its first part with a picture.</summary>
+        public static Sprite PictureOf(Art art, CardDefinition card)
+        {
+            foreach (var part in card.IsFusion ? card.Parts : new[] { card })
+            {
+                if (art.HasCardArt(part.Id)) return art.CardArt(part.Id);
+                var anim = CardArtAnimations.For(art, part.Id);
+                if (anim != null) return anim.Frame(anim.Still);
+            }
+            return default;
+        }
+
         public void Draw(Canvas canvas, Art art, int? hovered, float time)
         {
             if (badges.Count > 0)
@@ -92,9 +105,10 @@ namespace LastWish.Presentation
                 if (light > 0 || hot) Glows.Draw(canvas, art, cx, cy, (int)(26 + 18 * light), Glows.Scaled(rim, .35 + .65 * light));
                 canvas.Rect(r, Back, 0, 4);
                 var inner = r.Inflate(-3, -3);
-                if (art.HasCardArt(id))
+                var picture = PictureOf(art, b.Card);
+                if (picture.Valid)
                 {
-                    var s = art.CardArt(id);
+                    var s = picture;
                     var k = Math.Max(inner.W / (double)s.W, inner.H / (double)s.H);
                     int bw = Math.Max(inner.W, MathX.Round(s.W * k)), bh = Math.Max(inner.H, MathX.Round(s.H * k));
                     canvas.PushClip(new RectF(inner.X, inner.Y, inner.W, inner.H));

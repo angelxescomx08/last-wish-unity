@@ -86,7 +86,7 @@ namespace LastWish.Presentation
             const int handMax = CombatState.HandMaxSize;
             sheet.Stats.Add(new HeroStat { Key = "hand", Name = "Mano máxima", Icon = "hand_cards", Value = handMax, Base = handMax, Effect = "Puedes tener hasta " + handMax + " cartas; las que no caben se quedan en el mazo." });
 
-            var labels = new Dictionary<string, string> { ["ATTACK"] = "Ataques", ["SKILL"] = "Habilidades", ["POWER"] = "Poderes", ["STATUS"] = "Estados" };
+            var labels = new Dictionary<string, string> { ["ATTACK"] = "Ataques", ["SKILL"] = "Habilidades", ["POWER"] = "Poderes", ["WEAPON"] = "Armas", ["STATUS"] = "Estados" };
             foreach (var card in run.Deck)
             {
                 var label = labels.TryGetValue(CardWidget.TypeOf(game, card), out var l) ? l : "Otras";

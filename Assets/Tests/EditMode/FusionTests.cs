@@ -59,7 +59,7 @@ namespace LastWish.Tests
         {
             var cards = AllCards(); var k = 0;
             Assert.That(cards.All(CardFusion.Fusible), Is.True);
-            Assert.That(RunContent.Cards.Where(c => !CardFusion.Fusible(c)).Select(c => c.Id), Is.EquivalentTo(UniqueContent.Cards.Where(c => !UniqueContent.CanFuse(c.Id)).Select(c => c.Id)), "only those");
+            Assert.That(RunContent.Cards.Where(c => !CardFusion.Fusible(c)).Select(c => c.Id), Is.EquivalentTo(UniqueContent.Cards.Concat(ComboContent.Cards).Where(c => !UniqueContent.CanFuse(c.Id)).Concat(StrategyContent.Cards.Where(c => !StrategyContent.CanFuse(c.Id))).Select(c => c.Id)), "only those");
             for (var i = 0; i < cards.Count; i++)
                 for (var j = i; j < cards.Count; j++)
                     foreach (var up in new[] { false, true })

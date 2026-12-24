@@ -137,6 +137,8 @@ namespace LastWish.Domain
         public static BossEncounter BossFight(string key) => AllBossEncounters.FirstOrDefault(b => b.Key == key) ?? throw new ArgumentException("Unknown boss: " + key);
 
         // ------------------------------------------------------------ roster lists
+        /// <summary>The normal enemies of the first floor, the original ones and the new ones (Polimorfia).</summary>
+        public static IEnumerable<string> FirstFloorNormals => Regulars.Select(d => d.Ai).Concat(NewSoloOrder);
         private static readonly string[] NewSoloOrder = { "madre_larva", "erizo", "sapo", "cuervo", "rata", "escarabajo", "cieno" };
         private static readonly string[] NewElites = { "rey_rata", "coloso", "duelista" };
 

@@ -1014,6 +1014,84 @@ the few words that fit the card.
   pools and upgrades) and `UniqueFacesTests` (words that fit, art, forecast). Domain and Presentation compile against
   netstandard2.1 with C# 9.
 
+## Ultra combo, chain and win-the-fight cards (beyond the original, 2026-12-23)
+
+Thirty-eight cards (9 warrior, 9 mage, 9 rogue, 11 neutral), eight cards only a fight makes and fifteen relics
+(`Domain/ComboContent.cs`; rules in `Domain/CombatState.Combo.cs`), made so that a run can break the game in different ways.
+Only the menu run (`EnemyRoster.Expanded`) offers them. Names, texts, notes and relic descriptions are in
+`Resources/Game/Data/combo.json`; labels, lights and history lines in `Presentation/Scenes/CombatScene.Combo.cs`.
+
+* Conditional cards ("solo si…"): `CombatState.UnmetCondition` says why a card cannot be played now (the card is dimmed and the
+  tooltip gives the reason). Llave Falsa lets one through per fight.
+* Chains: `CommandKind.NextLink` puts the next card of `ComboContent.Links` in a random place of the draw pile (Lámpara Olvidada: in
+  the hand). A link of an upgraded card comes upgraded. The links, the seals and the dragon are tokens: no reward, pack or shop
+  offers them, they do not fuse and they leave with the fight.
+* Other ways to win (`CheckWins`): five Sellos in the hand, the six reactions with Gran Conjunción in play, the dawn. The enemies
+  left fall at once (`EnemyState.Vanquish`), bosses that rise again included.
+* New statuses at the end of `StatusKind` (saves store the numbers): Dawn, Conjunction, Clinging, SharedPain, Heat, Encore,
+  ClosedHand. `RunSave` keeps `carriedStrength` (Cinturón de Cicatrices) and the growth of Hoja Sedienta.
+* Moneda de Sangre: `CombatState.CanPay` / `BloodCost`; the card shows its cost in red when it would be paid with HP.
+* Forecast: the damage preview counts Corazón de Cristal (`GlassLoss`) and Aferrarse a la Vida / Arena Contada (`CannotDie`).
+* Huevo de Dragón stays in the hand at the end of the turn and hatches with 6 Fuego applied while it waits (4 upgraded). The first
+  version asked for 10 and was discarded every turn: it hatched in fewer than 1 % of the bot's fights; now in 7 % of them.
+* Not fusible: `ComboContent.Unfusible` (the conditional cards, the first link of each chain, Los Cinco Sellos, the egg, Hoja
+  Sedienta, Espiral Arcana, Racha…) and every token.
+* **Existing bug fixed:** `GainMana(0)` cut the mana above the maximum (Deuda de Sangre, Forjar en Combate…) when a basic card was
+  played. The mana over the maximum now stays until the end of the turn.
+* Measured with the bot of the balance pass (1,200 runs per hero, floors 1-5; it does not plan combos): with the new pieces in the
+  pool the average run is about as strong as before (floor 4 reached by 53 / 38 / 43 % of warriors / mages / rogues; 58 / 41 / 46 %
+  before) and nothing crashed; the few fights that hit the bot's 200-turn limit are the bot giving up on a parrying or shielded
+  enemy (9 of 3,600 runs, 17 before). A hero that starts with all of his new pieces clears floor 5 in
+  99 / 88 / 61 % of the runs. Strongest alone: Corazón de Cristal, level with Corona del Solitario, Ankh and Fuente de Hierro. A loose
+  conditional card meets its condition in 4-17 % of the bot's fights; Los Cinco Sellos wins 1-3 % of them and Esperar al Alba 1-3 %.
+* Art: `Tools/VfxLab/combo_art.py` .. `combo_art_4.py` (46 illustrations), `combo_relic_icons.py`, `combo_status_icons.py`. After
+  `Tools/ImportPythonAssets.py` run the synergy and unique scripts and then these two.
+* Tests: `ComboContentTests` (one per piece, plus random fights whose previews must match the plays) and `ComboFacesTests` (words that
+  fit and agree with the rules, a picture for every piece, a notice for every event, forecast) in EditMode; `ComboCardTests` in
+  PlayMode (every card dealt and played with the keyboard, the seals and the dawn win, captures `TestResults/combo-*.png`). In
+  Unity on 2026-12-23: EditMode 1084/1084 and PlayMode 44/44.
+
+## Strategy cards (beyond the original, 2026-12-23)
+
+Sixty-five cards (27 mage, 22 warrior, 4 rogue, 12 neutral) and thirty relics (`Domain/StrategyContent.cs`) in twelve strategies that
+break the game in different ways and have to be built on purpose. Every class has now 92 cards and there are 48 neutral ones (336 with
+the status cards and tokens). Only the menu run (`EnemyRoster.Expanded`) offers them. Names, texts, notes and relic descriptions are in
+`Resources/Game/Data/strategy.json`; labels, lights and history lines in `Presentation/Scenes/CombatScene.Strategy.cs`.
+
+* Rules by file: `CombatState.Strategy.cs` (Grimorio, Citas, Invierno, Magia Salvaje, Números Rojos, La Bestia, El Acaparador),
+  `CombatState.Arms.cs` (Armas, Heridas, Carga, Soldados), `CombatState.Picks.cs` (cards that ask, false copies).
+* **Página en Blanco** keeps its lines in `CardDefinition.Growth` (base 9, up to 8 lines), so a save keeps what was written. Ecos double
+  the readings (`StrategyContent.Readings`). With no Página the ink gives block and stays in the deck.
+* **Citas** (`Appointment`): what happens N turns later. The comets of `UniqueContent` are Citas too now. Three the same turn with El Día
+  Señalado in play happen three times each.
+* **Mana she owes** (`StatusKind.ManaDebt`) is paid out of the next turn's mana. Bancarrota kills whoever ends the turn over 9.
+* **Armas** (`CombatState.Equipped`, `InPlay`): out of the piles while they are equipped, one at a time (all of them with Maestra de Armas).
+* **Soldados** hit at the end of her turn; when a blow gets through the block one steps in, stops part of it and falls. The forecast counts them (`Tooltip.LossBehindSoldiers`). With
+  La Última Reina the ones alive follow her (`RunSave.carriedSoldiers`).
+* **False copies** are marked per card in the fight (`CombatState.IsForged`) and exhaust when played.
+* **Cards that ask** (Obra Maestra, Nudo en el Pañuelo, Brújula Vieja, Revolver la Ceniza, Cambiar de Arma): `CombatState.Pick` and
+  `Choose(int)`; nothing else can be played meanwhile. `PickViewer` shows the options: click or number.
+* **Cards that change** (Página, Hechizo Roto, Números Locos, Espejo de Feria): `Presentation/Data/StrategyFaces.cs` writes the face they have
+  now and `GameData.VariantOf` keeps one cached face per content.
+* New statuses at the end of `StatusKind` (saves store the numbers): Dates, ManaDebt, HeldArm, Charge, Soldiers, Beast, Hoarding.
+* Not fusible: the weapons, the Beast's pieces and the cards listed in `StrategyContent.Unfusible`.
+* The badges of the powers in play show the still frame of the animation when the card has no still picture (`PowerBar.PictureOf`); the
+  purse is hidden while a list or a choice covers the fight.
+* Measured with the bot of the balance pass (it does not plan strategies; 600 runs per hero, floors 1-5): with the new pieces in the pool
+  floor 4 is reached by 55 / 35 / 45 % of warriors / mages / rogues (49 / 38 / 40 % before) and floor 6 by 39 / 15 / 20 % (33 / 15 /
+  16 %); no crashes and no more fights without end than before. Starting with one extra piece (200 runs each), the ones that help
+  the bot most are Hechizo Roto, Espejo de Feria, Tambor de Reclutas, Colmillo de la Bestia, Golpe Imprudente and Mangual (+9 to +23 points
+  on floor 4); the ones that hurt it, because they need a plan, Bancarrota (−11), ¡A la Carga! (−8) and Obra Maestra (−7). Starting
+  with a whole strategy: La Bestia (five loose pieces to find in a run) clears floor 5 in 95-97 % of the runs with any hero; El Grimorio, El
+  Martirio and La Legión lift theirs to 36 / 46 / 46 %; Relojería, Invierno and Números Rojos sink the bot (5-10 %), which plays them
+  without waiting for their moment.
+* Art: `Tools/VfxLab/strategy_art.py` .. `strategy_art_5.py` (65 illustrations), `strategy_relic_icons.py`, `strategy_status_icons.py`. After
+  `Tools/ImportPythonAssets.py` run the synergy, unique and combo scripts and then these two.
+* Tests: `StrategyContentTests` and `StrategyArmsTests` (each piece and 240 random fights with everything mixed), `StrategyFacesTests` (words
+  that fit and agree with the rules, a picture for every piece, words for every event, choices) in EditMode; `StrategyCardTests` in PlayMode
+  (every card dealt and played with the keyboard, choices answered, the Beast awake, the whole reward, captures
+  `TestResults/strategy-*.png`). In Unity on 2026-12-23: EditMode 1149/1149 and PlayMode 49/49.
+
 ## Balance pass from simulated runs (2026-12-23)
 
 A bot played the real domain code (21,600 runs by the user's other tool, 310,000 more giving one extra card or relic). The user

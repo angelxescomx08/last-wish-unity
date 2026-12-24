@@ -3,7 +3,9 @@
 the VFX Lab art) and all her loot cards (rogue_pool_art.py .. rogue_pool_art_6.py), the mage's (mage_art.py) and the
 warrior's (warrior_art.py) basic cards, the warrior's and the mage's loot cards (warrior_pool_art.py ..,
 mage_pool_art.py ..), the neutral cards (neutral_art.py), the status cards and tokens (status_art.py) the Unity
-combo cards (synergy_art.py) and the one-of-a-kind cards (unique_art.py .. unique_art_4.py).
+combo cards (synergy_art.py), the one-of-a-kind cards (unique_art.py .. unique_art_4.py) and the ultra combo, chain and
+win-the-fight cards with their tokens (combo_art.py .. combo_art_4.py) and the strategy cards (strategy_art.py ..
+strategy_art_5.py).
 
 The game draws cards on its own canvas without HDR or bloom, so each illustration is baked into two sheets:
   Assets/Resources/Game/Cards/Anim/<card id>.png       colour frames, already lit (base + emissive, hot cores to white), x2
@@ -30,6 +32,10 @@ from PIL import Image, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import combo_art    # noqa: E402
+import combo_art_2  # noqa: E402
+import combo_art_3  # noqa: E402
+import combo_art_4  # noqa: E402
 import mage_art     # noqa: E402
 import mage_pool_art  # noqa: E402
 import mage_pool_art_2  # noqa: E402
@@ -49,6 +55,11 @@ import warrior_pool_art_2  # noqa: E402
 import warrior_pool_art_3  # noqa: E402
 import warrior_pool_art_4  # noqa: E402
 import status_art  # noqa: E402
+import strategy_art    # noqa: E402
+import strategy_art_2  # noqa: E402
+import strategy_art_3  # noqa: E402
+import strategy_art_4  # noqa: E402
+import strategy_art_5  # noqa: E402
 import synergy_art  # noqa: E402
 import unique_art  # noqa: E402
 import unique_art_2  # noqa: E402
@@ -294,6 +305,117 @@ CARDS = [
     (unique_art_4, 'herencia_maldita', 'm_herencia_maldita', 14, (255, 116, 100), (110, 176, 255)),
     (unique_art_4, 'carta_de_despedida', 'm_carta_de_despedida', 11, (255, 224, 150), (199, 155, 255)),
     (unique_art_4, 'turno_robado', 'm_turno_robado', 19, (255, 224, 150), (255, 116, 100)),
+    (combo_art, 'aferrarse_a_la_vida', 'wr_aferrarse_a_la_vida', 17, (255, 224, 150), (255, 116, 100)),
+    (combo_art, 'contrapeso', 'wr_contrapeso', 13, (110, 176, 255), (255, 116, 100)),
+    (combo_art, 'dolor_compartido', 'wr_dolor_compartido', 12, (255, 116, 100), (255, 116, 100)),
+    (combo_art, 'hierro_en_bruto', 'wr_hierro_en_bruto', 6, (255, 176, 74), (255, 224, 150)),
+    (combo_art, 'hoja_sedienta', 'wr_hoja_sedienta', 15, (255, 116, 100), (255, 116, 100)),
+    (combo_art, 'al_borde_del_abismo', 'wr_al_borde_del_abismo', 12, (255, 116, 100), (255, 116, 100)),
+    (combo_art, 'romper_el_limite', 'wr_romper_el_limite', 14, (255, 116, 100), (255, 116, 100)),
+    (combo_art, 'despertar_del_coloso', 'wr_despertar_del_coloso', 14, (255, 176, 74), (255, 224, 150)),
+    (combo_art, 'moneda_de_sangre', 'wr_moneda_de_sangre', 14, (255, 116, 100), (110, 176, 255)),
+    (combo_art, 'hoja_templada', 't_hoja_templada', 17, (150, 236, 255), (255, 176, 74)),
+    (combo_art, 'la_inquebrantable', 't_la_inquebrantable', 18, (255, 224, 150), (150, 236, 255)),
+    (combo_art_2, 'rosa_de_los_vientos', 'mg_rosa_de_los_vientos', 15, (150, 236, 255), (255, 224, 150)),
+    (combo_art_2, 'quinto_elemento', 'mg_quinto_elemento', 3, (255, 150, 220), (199, 155, 255)),
+    (combo_art_2, 'embalse_arcano', 'mg_embalse_arcano', 17, (110, 176, 255), (150, 236, 255)),
+    (combo_art_2, 'espiral_arcana', 'mg_espiral_arcana', 17, (199, 155, 255), (150, 236, 255)),
+    (combo_art_2, 'huevo_de_dragon', 'mg_huevo_de_dragon', 17, (255, 176, 74), (255, 224, 150)),
+    (combo_art_2, 'cataclismo_perfecto', 'mg_cataclismo_perfecto', 10, (255, 176, 74), (150, 236, 255)),
+    (combo_art_2, 'deja_vu', 'mg_deja_vu', 17, (150, 236, 255), (255, 224, 150)),
+    (combo_art_2, 'supernova', 'mg_supernova', 14, (255, 176, 74), (199, 155, 255)),
+    (combo_art_2, 'gran_conjuncion', 'mg_gran_conjuncion', 12, (255, 150, 220), (199, 155, 255)),
+    (combo_art_2, 'dragon', 't_dragon', 12, (255, 176, 74), (255, 224, 150)),
+    (combo_art_3, 'cortar_la_baraja', 'r_cortar_la_baraja', 8, (255, 224, 150), (199, 155, 255)),
+    (combo_art_3, 'racha', 'r_racha', 12, (255, 224, 150), (150, 236, 255)),
+    (combo_art_3, 'reventar_la_ampolla', 'r_reventar_la_ampolla', 8, (150, 236, 120), (150, 236, 255)),
+    (combo_art_3, 'moneda_al_aire', 'r_moneda_al_aire', 10, (255, 224, 150), (199, 155, 255)),
+    (combo_art_3, 'mano_de_poker', 'r_mano_de_poker', 12, (255, 224, 150), (255, 116, 100)),
+    (combo_art_3, 'baraja_de_cuchillos', 'r_baraja_de_cuchillos', 6, (150, 236, 255), (199, 155, 255)),
+    (combo_art_3, 'ultimo_acto', 'r_ultimo_acto', 13, (255, 224, 150), (150, 236, 255)),
+    (combo_art_3, 'el_plan', 'r_el_plan', 18, (255, 224, 150), (255, 116, 100)),
+    (combo_art_3, 'plaga_eterna', 'r_plaga_eterna', 5, (150, 236, 120), (150, 236, 120)),
+    (combo_art_3, 'la_infiltracion', 't_la_infiltracion', 12, (199, 155, 255), (150, 236, 255)),
+    (combo_art_3, 'el_gran_golpe', 't_el_gran_golpe', 17, (255, 224, 150), (150, 236, 255)),
+    (combo_art_4, 'carrerilla', 'm_carrerilla', 12, (255, 224, 150), (150, 236, 255)),
+    (combo_art_4, 'puno_cerrado', 'e_puno_cerrado', 6, (110, 176, 255), (255, 224, 150)),
+    (combo_art_4, 'atajo', 'm_atajo', 14, (255, 224, 150), (150, 236, 255)),
+    (combo_art_4, 'corazonada', 'm_corazonada', 18, (255, 150, 220), (255, 224, 150)),
+    (combo_art_4, 'quemar_las_naves', 'e_quemar_las_naves', 6, (255, 176, 74), (255, 224, 150)),
+    (combo_art_4, 'mano_llena', 'm_mano_llena', 15, (255, 224, 150), (150, 236, 255)),
+    (combo_art_4, 'reflejo_roto', 'm_reflejo_roto', 15, (150, 236, 255), (199, 155, 255)),
+    (combo_art_4, 'decima_campanada', 'a_decima_campanada', 15, (255, 224, 150), (199, 155, 255)),
+    (combo_art_4, 'primer_deseo', 'm_primer_deseo', 12, (255, 224, 150), (150, 236, 255)),
+    (combo_art_4, 'esperar_al_alba', 'e_esperar_al_alba', 15, (255, 224, 150), (255, 176, 74)),
+    (combo_art_4, 'los_cinco_sellos', 'm_los_cinco_sellos', 13, (255, 224, 150), (255, 224, 150)),
+    (combo_art_4, 'segundo_deseo', 't_segundo_deseo', 14, (255, 224, 150), (110, 176, 255)),
+    (combo_art_4, 'ultimo_deseo', 't_ultimo_deseo', 12, (255, 224, 150), (199, 155, 255)),
+    (combo_art_4, 'sello', 't_sello', 3, (255, 224, 150), (110, 176, 255)),
+    (strategy_art, 'pagina_en_blanco', 'mg_pagina_en_blanco', 12, (255, 224, 150), (199, 155, 255)),
+    (strategy_art, 'tinta_roja', 'mg_tinta_roja', 14, (255, 116, 100), (255, 224, 150)),
+    (strategy_art, 'tinta_elemental', 'mg_tinta_elemental', 21, (255, 176, 74), (110, 176, 255)),
+    (strategy_art, 'tinta_de_plata', 'mg_tinta_de_plata', 19, (205, 216, 238), (199, 155, 255)),
+    (strategy_art, 'tinta_invisible', 'mg_tinta_invisible', 8, (199, 155, 255), (255, 224, 150)),
+    (strategy_art, 'tinta_de_eco', 'mg_tinta_de_eco', 14, (199, 155, 255), (150, 236, 255)),
+    (strategy_art, 'grimorio_viviente', 'mg_grimorio_viviente', 14, (199, 155, 255), (255, 224, 150)),
+    (strategy_art, 'carta_al_futuro', 'mg_carta_al_futuro', 20, (150, 236, 255), (199, 155, 255)),
+    (strategy_art, 'escudo_de_manana', 'mg_escudo_de_manana', 18, (110, 176, 255), (255, 224, 150)),
+    (strategy_art, 'meteoro_perezoso', 'mg_meteoro_perezoso', 8, (255, 176, 74), (255, 224, 150)),
+    (strategy_art, 'adelantar_el_reloj', 'mg_adelantar_el_reloj', 7, (255, 224, 150), (199, 155, 255)),
+    (strategy_art, 'cita_doble', 'mg_cita_doble', 12, (255, 224, 150), (199, 155, 255)),
+    (strategy_art, 'el_dia_senalado', 'mg_el_dia_senalado', 5, (255, 224, 150), (199, 155, 255)),
+    (strategy_art_2, 'picahielo', 'mg_picahielo', 10, (190, 234, 255), (199, 155, 255)),
+    (strategy_art_2, 'estalactita', 'mg_estalactita', 17, (190, 234, 255), (255, 150, 220)),
+    (strategy_art_2, 'hacer_anicos', 'mg_hacer_anicos', 13, (190, 234, 255), (255, 116, 100)),
+    (strategy_art_2, 'ventisca_eterna', 'mg_ventisca_eterna', 10, (190, 234, 255), (110, 176, 255)),
+    (strategy_art_2, 'era_glacial', 'mg_era_glacial', 6, (190, 234, 255), (255, 224, 150)),
+    (strategy_art_2, 'hechizo_roto', 'mg_hechizo_roto', 4, (255, 150, 220), (150, 236, 255)),
+    (strategy_art_2, 'polimorfia', 'mg_polimorfia', 0, (255, 150, 220), (199, 155, 255)),
+    (strategy_art_2, 'numeros_locos', 'mg_numeros_locos', 20, (255, 224, 150), (255, 150, 220)),
+    (strategy_art_2, 'magia_salvaje', 'mg_magia_salvaje', 9, (255, 150, 220), (150, 236, 255)),
+    (strategy_art_2, 'fiado', 'mg_fiado', 12, (255, 116, 100), (110, 176, 255)),
+    (strategy_art_2, 'intereses', 'mg_intereses', 13, (255, 116, 100), (255, 224, 150)),
+    (strategy_art_2, 'numeros_rojos', 'mg_numeros_rojos', 16, (255, 116, 100), (110, 176, 255)),
+    (strategy_art_2, 'embargo', 'mg_embargo', 12, (255, 116, 100), (255, 224, 150)),
+    (strategy_art_2, 'bancarrota', 'mg_bancarrota', 14, (255, 116, 100), (110, 176, 255)),
+    (strategy_art_3, 'lanza_larga', 'wr_lanza_larga', 9, (255, 116, 100), (255, 224, 150)),
+    (strategy_art_3, 'hacha_de_verdugo', 'wr_hacha_de_verdugo', 10, (255, 116, 100), (110, 176, 255)),
+    (strategy_art_3, 'mangual', 'wr_mangual', 3, (255, 224, 150), (255, 116, 100)),
+    (strategy_art_3, 'guadana', 'wr_guadana', 10, (255, 116, 100), (199, 155, 255)),
+    (strategy_art_3, 'cambiar_de_arma', 'wr_cambiar_de_arma', 14, (255, 224, 150), (255, 116, 100)),
+    (strategy_art_3, 'maestra_de_armas', 'wr_maestra_de_armas', 3, (255, 224, 150), (255, 116, 100)),
+    (strategy_art_3, 'golpe_imprudente', 'wr_golpe_imprudente', 9, (255, 116, 100), (255, 224, 150)),
+    (strategy_art_3, 'tragarse_el_dolor', 'wr_tragarse_el_dolor', 17, (255, 116, 100), (110, 176, 255)),
+    (strategy_art_3, 'costuras', 'wr_costuras', 9, (255, 224, 150), (110, 176, 255)),
+    (strategy_art_3, 'orgullo_de_cicatrices', 'wr_orgullo_de_cicatrices', 19, (255, 116, 100), (255, 224, 150)),
+    (strategy_art_3, 'dolor_util', 'wr_dolor_util', 4, (255, 116, 100), (199, 155, 255)),
+    (strategy_art_3, 'el_martirio', 'wr_el_martirio', 9, (255, 116, 100), (255, 224, 150)),
+    (strategy_art_4, 'contener_el_brazo', 'wr_contener_el_brazo', 13, (255, 224, 150), (255, 116, 100)),
+    (strategy_art_4, 'cerrar_la_guardia', 'wr_cerrar_la_guardia', 18, (255, 224, 150), (110, 176, 255)),
+    (strategy_art_4, 'soltar_el_golpe', 'wr_soltar_el_golpe', 13, (255, 224, 150), (255, 116, 100)),
+    (strategy_art_4, 'aguantar_la_respiracion', 'wr_aguantar_la_respiracion', 17, (255, 224, 150), (150, 236, 255)),
+    (strategy_art_4, 'golpe_del_juicio', 'wr_golpe_del_juicio', 13, (255, 224, 150), (255, 116, 100)),
+    (strategy_art_4, 'llamar_a_filas', 'wr_llamar_a_filas', 18, (190, 234, 255), (255, 224, 150)),
+    (strategy_art_4, 'muro_de_escudos', 'wr_muro_de_escudos', 10, (110, 176, 255), (255, 224, 150)),
+    (strategy_art_4, 'juramento_de_sangre', 'wr_juramento_de_sangre', 18, (255, 116, 100), (190, 234, 255)),
+    (strategy_art_4, 'a_la_carga', 'wr_a_la_carga', 9, (190, 234, 255), (255, 116, 100)),
+    (strategy_art_4, 'la_ultima_reina', 'wr_la_ultima_reina', 20, (255, 224, 150), (190, 234, 255)),
+    (strategy_art_5, 'copia_barata', 'r_copia_barata', 15, (199, 155, 255), (255, 224, 150)),
+    (strategy_art_5, 'gemelas_sospechosas', 'r_gemelas_sospechosas', 17, (199, 155, 255), (150, 236, 255)),
+    (strategy_art_5, 'firma_falsa', 'r_firma_falsa', 16, (255, 224, 150), (199, 155, 255)),
+    (strategy_art_5, 'obra_maestra', 'r_obra_maestra', 19, (255, 224, 150), (199, 155, 255)),
+    (strategy_art_5, 'garra_de_la_bestia', 'a_garra_de_la_bestia', 12, (255, 116, 100), (199, 155, 255)),
+    (strategy_art_5, 'colmillo_de_la_bestia', 'a_colmillo_de_la_bestia', 2, (255, 116, 100), (199, 155, 255)),
+    (strategy_art_5, 'cola_de_la_bestia', 'e_cola_de_la_bestia', 11, (110, 176, 255), (199, 155, 255)),
+    (strategy_art_5, 'ojo_de_la_bestia', 'm_ojo_de_la_bestia', 17, (255, 116, 100), (255, 224, 150)),
+    (strategy_art_5, 'corazon_de_la_bestia', 'e_corazon_de_la_bestia', 5, (255, 116, 100), (150, 236, 120)),
+    (strategy_art_5, 'todo_sirve', 'e_todo_sirve', 17, (255, 224, 150), (110, 176, 255)),
+    (strategy_art_5, 'torre_de_cartas', 'a_torre_de_cartas', 11, (255, 224, 150), (255, 116, 100)),
+    (strategy_art_5, 'acaparar', 'm_acaparar', 15, (255, 224, 150), (199, 155, 255)),
+    (strategy_art_5, 'biblioteca_infinita', 'm_biblioteca_infinita', 4, (255, 224, 150), (199, 155, 255)),
+    (strategy_art_5, 'nudo_en_el_panuelo', 'm_nudo_en_el_panuelo', 12, (199, 155, 255), (255, 224, 150)),
+    (strategy_art_5, 'brujula_vieja', 'm_brujula_vieja', 18, (255, 224, 150), (255, 116, 100)),
+    (strategy_art_5, 'revolver_la_ceniza', 'm_revolver_la_ceniza', 18, (255, 176, 74), (199, 155, 255)),
 ]
 
 def lit(base, glow):

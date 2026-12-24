@@ -595,6 +595,27 @@ escudo, galones = Fuerza, cristal = maná):
 Las reliquias siguen el patrón de las de combos (32×32); la Máscara Partida tiene además tres versiones enteras, una por clase. Los
 estados nuevos llevan iconos propios de 14×14 en `Ui/icons.png`.
 
+**Ultra combo, cadenas y victorias** (`combo_art.py` .. `combo_art_4.py`, `combo_relic_icons.py`, `combo_status_icons.py`, 23-12-2026:
+las 38 cartas, 8 cartas de combate y 15 reliquias de `Domain/ComboContent.cs`). Mismo vocabulario, con cuatro añadidos: **la
+estrella de cinco puntas es un deseo** (las tres cartas de la cadena enseñan arriba las tres estrellas y cuántas van encendidas),
+**el disco de piedra con runa es un Sello**, **la moneda enseña una estrella (cara) o una calavera (cruz)** y **ganar el combate es luz
+dorada que llena la escena** (la puerta que se abre, el sol, el pilar). Las piezas comunes están en `combo_art.py` (`burst`, `ring`),
+`combo_art_3.py` (`face_coin`, `suit_card`) y `combo_art_4.py` (`wish_star`, `seal`); úsalas para cartas nuevas de estas familias.
+
+**Estrategias** (`strategy_art.py` .. `strategy_art_5.py`, `strategy_relic_icons.py`, `strategy_status_icons.py`, 23-12-2026: las 65
+cartas y 30 reliquias de `Domain/StrategyContent.cs`). Cada estrategia tiene su objeto, siempre igual, para reconocerla en la mano:
+
+- **Grimorio:** pergamino con una línea ondulada por tinta (`sheet`, `writing`); la tinta oscura, nunca aclarada por la luz, para que se lea.
+- **Relojería:** reloj de aro dorado (`clock`) y hoja de calendario con banda roja (`leaf`); una Cita es una gema o una chincheta.
+- **Invierno:** un congelado es su sigilo dentro de un bloque de hielo que se ve por dentro (`ice_block`); romper es `shatter_panes`.
+- **Magia Salvaje:** remolino de cuatro colores y signos que no paran (`wild_sign`). **Números Rojos:** el maná que se debe es el
+  mismo cristal en carmesí, y su hueco si aún no se debe (`red_drop`); los números van en `digits` (3×5).
+- **Arsenal:** `lance`, `headsman`, `flail` y `reaper`, colocadas por ejes locales (`axes`). **Martirio:** una Herida es siempre la carta
+  carmesí con el corte abierto (`wound`); cosida, con puntadas de oro. **Carga:** bola de luz dorada con dos bandas (`charge`).
+- **Legión:** un Soldado es un yelmo sobre un escudo con su lanza, en azul espectral y sin cuerpo debajo (`soldado`).
+- **Falsificadora:** la copia falsa tiene el borde a trozos, la tinta apagada y gotea (`card(false=1)`).
+- **La Bestia:** nunca se ve entera: pelaje negro violáceo, marfil y ojo rojo con pupila dorada (`FUR`, `IVORY`, `beast_eye`).
+
 ---
 
 ### 3.1 Personajes, enemigos y sus animaciones: método y diseño obligatorios
@@ -1029,6 +1050,8 @@ python Tools/VfxLab/map_icons.py --check                                       #
 python Tools/VfxLab/synergy_relic_icons.py --check                             # iconos de las reliquias de combos en el atlas
 python Tools/VfxLab/unique_relic_icons.py --check                              # iconos de las reliquias de efectos únicos en el atlas
 python Tools/VfxLab/unique_status_icons.py --check                             # iconos de los estados de efectos únicos
+python Tools/VfxLab/combo_relic_icons.py --check                               # iconos de las reliquias de ultra combo en el atlas
+python Tools/VfxLab/combo_status_icons.py --check                              # iconos de los estados de ultra combo
 python Tools/VfxLab/export_enemy_art.py --enemy wraith --preview TestResults/enemy-preview   # enemigos HTML (Node)
 python Tools/VfxLab/export_enemy_art.py --check                                # hojas = páginas; una sola masa
 python Tools/VfxLab/export_enemy_art.py --styles                               # puntos para EnemyAnimator.Styles

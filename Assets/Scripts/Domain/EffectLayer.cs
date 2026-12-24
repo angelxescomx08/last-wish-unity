@@ -31,6 +31,14 @@ namespace LastWish.Domain
         }
         internal EffectLayer WithExtraDamage(BigInteger extra) => new EffectLayer(Condition, Damage + extra, Block, Draw, Mana, Element, Stacks, AllEnemies,
             System.Linq.Enumerable.ToArray(Commands), System.Linq.Enumerable.ToArray(TurnCommands), Text);
+        /// <summary>Every number of the layer at <paramref name="percent"/> of what it is (Números Locos).</summary>
+        internal EffectLayer Scaled(int percent)
+        {
+            int N(int n) => CardDefinition.ScaleNumber(n, percent);
+            CardCommand[] All(System.Collections.Generic.IEnumerable<CardCommand> list) => System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(list,
+                c => StrategyContent.HasNumber(c.Kind) ? new CardCommand(c.Kind, N(c.Amount), c.Times) : c));
+            return new EffectLayer(Condition, CardDefinition.ScaleNumber(Damage, percent), N(Block), N(Draw), N(Mana), Element, N(Stacks), AllEnemies, All(Commands), All(TurnCommands), Text);
+        }
         public EffectLayer UpgradeBase(int extraDraw) => new EffectLayer(Condition,
             Damage > 0 ? Damage + BigInteger.Max(3, Damage / 3) : Damage,
             Block > 0 ? (int)Math.Min(int.MaxValue, (long)Block + Math.Max(3, Block / 3)) : 0,
@@ -48,7 +56,7 @@ namespace LastWish.Domain
             var mask = 1u;
             if (cardsPlayed > 0 || comboAlways || Turn == 1 && HasRelic("crimson_ribbon")) mask |= 1u << (int)EffectCondition.Combo;
             if (singularDeck) mask |= 1u << (int)EffectCondition.Singular;
-            if (CardCost(card) > 0 && Mana == CardCost(card)) mask |= 1u << (int)EffectCondition.Void;
+            if (CardCost(card) > 0 && Mana == CardCost(card) || InTheRed(card)) mask |= 1u << (int)EffectCondition.Void;
             if (discardsThisTurn > 0) mask |= 1u << (int)EffectCondition.Spoil;
             if (HpLostThisTurn > 0 || hitLastEnemyTurn && HasRelic("blood_rune")) mask |= 1u << (int)EffectCondition.Fury;
             if (Block > 0) mask |= 1u << (int)EffectCondition.Endure;

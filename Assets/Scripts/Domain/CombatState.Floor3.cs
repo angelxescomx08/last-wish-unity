@@ -28,7 +28,7 @@ namespace LastWish.Domain
         /// <summary>Congelación: 1 HP per card left in the hand, through block (not an attack).</summary>
         private int FrostbiteHero(int cards)
         {
-            var lost = Invincible ? 0 : Math.Min(Hp, Math.Max(0, cards)); Hp -= lost; OnHpLost(lost, true); Revive();
+            var lost = Invincible ? 0 : Survive(Math.Min(Hp, Math.Max(0, cards))); Hp -= lost; OnHpLost(lost, true); Revive();
             return lost;
         }
 

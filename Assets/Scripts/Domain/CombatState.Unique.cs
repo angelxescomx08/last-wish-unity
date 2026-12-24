@@ -35,7 +35,6 @@ namespace LastWish.Domain
 
         private List<UniqueEvent> uniqueEvents = new List<UniqueEvent>();
         private List<(CardDefinition from, CardDefinition to)> handChanges = new List<(CardDefinition, CardDefinition)>();
-        private List<(string enemyId, int turns, int damage)> comets = new List<(string, int, int)>();
         private List<CardDefinition> pocket = new List<CardDefinition>();
         /// <summary>Identidad Falsa: cards of another class lent for the turn (they leave the fight when played or at its end).</summary>
         private HashSet<CardDefinition> borrowed = new HashSet<CardDefinition>();
@@ -100,15 +99,24 @@ namespace LastWish.Domain
         public string PlayBlock(CardDefinition card)
         {
             if (card == null) return "Carta no válida";
-            if (card.Id == "status_moho" || card.Id == "status_herida" || UniqueContent.Unplayable(card.Id)) return "Esta carta no se puede jugar";
+            if (card.Id == "status_moho" || card.Id == "status_herida" && !WoundsPlayable || UniqueContent.Unplayable(card.Id)) return "Esta carta no se puede jugar";
             if (card.Id == UniqueContent.Joker) return "Juega antes otra carta: el Comodín la copiará";
             if (HeroStatuses[StatusKind.Still] > 0 && card.IsAttack) return "Este turno no puedes jugar Ataques";
-            if (hand.Count > 1 && CardFusion.Leaves(card).Any(l => l.Id == UniqueContent.LastRound)) return "Solo se juega si es tu última carta en la mano";
+            if (!KeyReady) { var unmet = UnmetCondition(card); if (unmet != "") return unmet; }   // "solo si…" (Llave Falsa opens one)
             if (UniqueContent.Has(card, CommandKind.SwapLife) && enemies.All(e => !e.Alive || e.Definition.Boss)) return "No funciona con jefes";
+            if (UniqueContent.Has(card, CommandKind.Polymorph) && enemies.All(e => !e.Alive || e.Definition.Boss || e.Definition.Elite)) return "No funciona con jefes ni élites";
             return "";
         }
-        /// <summary>Whether the selected enemy accepts the card (Intercambio Astral refuses bosses).</summary>
-        private bool TargetAccepts(CardDefinition card) => !UniqueContent.Has(card, CommandKind.SwapLife) || Target.Alive && !Target.Definition.Boss;
+        /// <summary>Why the selected enemy does not accept the card ("": it does). Intercambio Astral refuses bosses, Polimorfia elites too,
+        /// and Hacer Añicos wants ice.</summary>
+        private string TargetRefuses(CardDefinition card)
+        {
+            if (UniqueContent.Has(card, CommandKind.SwapLife) && (!Target.Alive || Target.Definition.Boss)) return "No funciona con jefes";
+            if (UniqueContent.Has(card, CommandKind.Polymorph) && (!Target.Alive || Target.Definition.Boss || Target.Definition.Elite)) return "No funciona con jefes ni élites";
+            if (card.Id == StrategyContent.Shatter && UnmetCondition(card) == "" && !IsFrozen(SelectedEnemy)) return "Ese enemigo no está Congelado";
+            return "";
+        }
+        private bool TargetAccepts(CardDefinition card) => TargetRefuses(card) == "";
 
         private void Tell(string kind, EnemyState enemy = null, int amount = 0, string text = "") =>
             uniqueEvents.Add(new UniqueEvent(kind, enemy?.Id, amount, text, turnStartTracking));
@@ -133,7 +141,7 @@ namespace LastWish.Domain
                     bannerHp = Saturate((long)bannerHp + UniqueContent.BannerHp); HeroStatuses.Set(StatusKind.Standard, bannerHp);
                     bannerStrength = Saturate((long)bannerStrength + UniqueContent.BannerStrength); GainStrength(UniqueContent.BannerStrength); return true;
                 case CommandKind.BareArmor: bareArmor = true; return true;
-                case CommandKind.Comet: if (enemy.Alive) { comets.Add((enemy.Id, UniqueContent.CometTurns, n)); ShowComets(); } return true;
+                case CommandKind.Comet: if (enemy.Alive) AddDate(new Appointment(DateKind.Comet, UniqueContent.CometTurns, n, enemy.Id)); return true;   // a Cita (CombatState.Strategy)
                 case CommandKind.RuneTrap: if (enemy.Alive) enemy.Statuses.Add(StatusKind.Rune, n); return true;
                 case CommandKind.FlameCloak: HeroStatuses.Add(StatusKind.Fire, n); return true;
                 case CommandKind.ArcaneLink: Link(enemy, n); return true;
@@ -257,35 +265,6 @@ namespace LastWish.Domain
             AfterActFloor3(enemy, action); AfterActFloor4(enemy, action);
             lastPlay?.Instant.Add(action);
             if (enemy.Alive && !Defeat) PlanEnemy(enemy);
-        }
-
-        private void ShowComets()
-        {
-            foreach (var enemy in enemies)
-            {
-                var near = 0;
-                foreach (var c in comets) if (c.enemyId == enemy.Id && (near == 0 || c.turns < near)) near = c.turns;
-                enemy.Statuses.Set(StatusKind.Comet, near);
-            }
-        }
-
-        /// <summary>Cometa Lejano: one turn closer; the ones that arrive fall on their enemy (on another one if it is dead).</summary>
-        private void AdvanceComets()
-        {
-            if (comets.Count == 0) return;
-            var falling = new List<(string enemyId, int turns, int damage)>();
-            for (var i = comets.Count - 1; i >= 0; i--)
-            {
-                var c = comets[i]; c.turns--; comets[i] = c;
-                if (c.turns <= 0) { falling.Insert(0, c); comets.RemoveAt(i); }
-            }
-            foreach (var c in falling)
-            {
-                var enemy = enemies.FirstOrDefault(e => e.Id == c.enemyId && e.Alive);
-                if (enemy == null) { var alive = enemies.Where(e => e.Alive).ToArray(); if (alive.Length == 0) break; enemy = alive[random.Next(alive.Length)]; }
-                Tell("comet", enemy, enemy.Damage(c.damage));
-            }
-            ShowComets();
         }
 
         private void Link(EnemyState enemy, int alone)
@@ -462,22 +441,25 @@ namespace LastWish.Domain
         private void PlayFree(CardDefinition card, int x)
         {
             if (freePlays >= MaxFreePlays || Finished) return;
-            freePlays++;
+            freePlays++; autoPicks++; var held = HoldBlows(card);
             var savedCard = resolvingCard; var savedMask = resolvingMask; var savedMana = spentMana; var savedHit = LastHit;
             try
             {
-                EnsureTarget(); var target = SelectedEnemy; spentMana = x;
+                EnsureTarget(); var target = SelectedEnemy; spentMana = x; Glass(card); var place = playedAt; playedAt = -1;
                 var mask = ActiveConditions(card) & ~(1u << (int)EffectCondition.Void);
                 resolvingCard = card; resolvingMask = mask;
                 for (var cast = 0; cast < card.CastCount && !Finished; cast++)
                 {
                     if (!enemies[target].Alive) { EnsureTarget(); target = SelectedEnemy; }
+                    BeforeCast(target); var attack = BeforeAttack(card);
                     if (card.Effects != null) ResolveNumeric(card, target, mask, GoldDamage(card)); else ResolvePlain(card, target, 0, Block > 0);
+                    FollowUps(target, attack);
                 }
+                playedAt = place;
             }
-            finally { resolvingCard = savedCard; resolvingMask = savedMask; spentMana = savedMana; LastHit = savedHit; }
-            cardsPlayed = Saturate((long)cardsPlayed + 1); if (card.IsAttack) attacksPlayed++; else if (card.Kind == CardKind.Skill) skillsPlayed++;
-            CountPlayed(); EffectVersion++;
+            finally { if (held) KeepBlows(); autoPicks--; Glass(savedCard); resolvingCard = savedCard; resolvingMask = savedMask; spentMana = savedMana; LastHit = savedHit; }
+            FlushWounds(); NoteRepeats(card.CastCount); cardsPlayed = Saturate((long)cardsPlayed + 1); if (card.IsAttack) attacksPlayed++; else if (card.Kind == CardKind.Skill) skillsPlayed++;
+            CountPlayed(); ChangePlayed(card); EffectVersion++;
         }
 
         private void StealStrength(EnemyState enemy, int most)
@@ -564,7 +546,7 @@ namespace LastWish.Domain
         {
             CountPlayed();
             lastPlayed = card;
-            if (!CardFusion.Leaves(card).Any(l => l.Id == UniqueContent.FarewellCard)) farewellCard = card.Id.StartsWith(UniqueContent.LearnedPrefix, StringComparison.Ordinal) ? farewellCard : card;
+            if (!CardFusion.Leaves(card).Any(l => l.Id == UniqueContent.FarewellCard)) farewellCard = card.Id.StartsWith(UniqueContent.LearnedPrefix, StringComparison.Ordinal) || ComboContent.IsToken(card.Id) ? farewellCard : card;
             if (card.Kind != CardKind.Power && card.Kind != CardKind.Status && !CardFusion.Exhausts(card)) { lastRepeatable = card; lastRepeatableMana = spentMana; }
         }
 
@@ -634,7 +616,7 @@ namespace LastWish.Domain
         {
             hitBlock = Block; fatalExcess = Math.Max(0L, (long)damage - absorbed - Hp);
             Block -= absorbed;
-            var lost = Invincible ? 0 : Math.Min(Hp, damage - absorbed); Hp -= lost;
+            var lost = Invincible ? 0 : Survive(Math.Min(Hp, damage - absorbed)); Hp -= lost;
             return lost;
         }
 
@@ -697,7 +679,7 @@ namespace LastWish.Domain
         private bool LeavesHand(CardDefinition card)
         {
             if (borrowed.Remove(card)) { exhausted.Add(card); return true; }
-            if (HasRelic("upside_candle") && card.Id != "status_moho" && !fading.Contains(card)) return false;
+            if (KeepsInHand(card) && card.Id != "status_moho" && !fading.Contains(card)) return false;
             (card.Id == "status_moho" || fading.Contains(card) ? exhausted : discard).Add(Behind(card)); jokers.Remove(card);
             return true;
         }
@@ -727,7 +709,6 @@ namespace LastWish.Domain
             var fire = HeroStatuses[StatusKind.Fire];
             if (fire > 0) { HeroStatuses.Remove(StatusKind.Fire); Tell("cloak_out", null, fire); LoseOwnHp(fire); }
             if (debt > 0) { var owed = debt; debt = 0; HeroStatuses.Remove(StatusKind.Debt); Tell("debt", null, owed); LoseOwnHp(owed); }
-            AdvanceComets();
             if (pocket.Count > 0)
             {
                 foreach (var card in pocket) if (hand.Count < HandMaxSize) hand.Add(card); else discard.Add(card);
@@ -750,8 +731,9 @@ namespace LastWish.Domain
         private void CloneUnique(CombatState copy, Dictionary<EnemyState, EnemyState> map)
         {
             copy.uniqueEvents = new List<UniqueEvent>(uniqueEvents); copy.handChanges = new List<(CardDefinition, CardDefinition)>(handChanges);
-            copy.comets = new List<(string, int, int)>(comets); copy.pocket = new List<CardDefinition>(pocket); copy.borrowed = new HashSet<CardDefinition>(borrowed);
+            copy.pocket = new List<CardDefinition>(pocket); copy.borrowed = new HashSet<CardDefinition>(borrowed);
             copy.jokers = new Dictionary<CardDefinition, (CardDefinition, CardDefinition)>(jokers); copy.learned = new List<EnemyIntent>(learned); copy.hpAtTurn = new List<int>(hpAtTurn);
+            CloneCombo(copy); CloneStrategy(copy);
             foreach (var enemy in enemies) if (enemy.LinkedTo != null && map.TryGetValue(enemy.LinkedTo, out var other)) map[enemy].LinkedTo = other;
         }
     }

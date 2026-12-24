@@ -2,8 +2,8 @@
 """Writes docs/card-art.md: every card of the game with whether it already has an animated illustration.
 
 The list is generated, so it never goes stale: the cards come from Assets/Resources/Game/Data/cards.json (with the kind
-changes of Assets/Scripts/Domain/CardDesign.cs) and the Unity cards of Assets/Resources/Game/Data/synergy.json and
-unique.json, and "animated" means the card has an entry in Assets/Resources/Game/Cards/Anim/anim.json (written by
+changes of Assets/Scripts/Domain/CardDesign.cs) and the Unity cards of Assets/Resources/Game/Data/synergy.json,
+unique.json, combo.json and strategy.json, and "animated" means the card has an entry in Assets/Resources/Game/Cards/Anim/anim.json (written by
 export_game_card_art.py). Run it after exporting new card animations.
 
 Usage:
@@ -33,6 +33,10 @@ def load(root):
     with open(os.path.join(root, 'Assets', 'Resources', 'Game', 'Data', 'synergy.json'), encoding='utf-8') as f:
         cards.update(json.load(f)['cards'])
     with open(os.path.join(root, 'Assets', 'Resources', 'Game', 'Data', 'unique.json'), encoding='utf-8') as f:
+        cards.update(json.load(f)['cards'])
+    with open(os.path.join(root, 'Assets', 'Resources', 'Game', 'Data', 'combo.json'), encoding='utf-8') as f:
+        cards.update(json.load(f)['cards'])
+    with open(os.path.join(root, 'Assets', 'Resources', 'Game', 'Data', 'strategy.json'), encoding='utf-8') as f:
         cards.update(json.load(f)['cards'])
     with open(os.path.join(root, 'Assets', 'Resources', 'Game', 'Cards', 'Anim', 'anim.json'), encoding='utf-8') as f:
         animated = set(json.load(f)['cards'])

@@ -10,6 +10,8 @@ namespace LastWish.Presentation
         private readonly RewardStep cardStep, relicStep;
         public RelicOffer Relic { get; }
         public CardDefinition ChosenCard { get; private set; }
+        /// <summary>Every card taken: the chosen one, or the whole reward with Acaparar.</summary>
+        public IReadOnlyList<CardDefinition> ChosenCards { get; private set; } = new List<CardDefinition>();
         /// <summary>The elite's relic was taken (it is optional since 2026-11-08).</summary>
         public bool TookRelic { get; private set; }
 
@@ -28,10 +30,10 @@ namespace LastWish.Presentation
         public RectF? SkipRect => Layout().HasSecondary ? Layout().Secondary : (RectF?)null;
         public RectF PrimaryRect => Layout().Primary;
 
-        public CombatRewardScene(GameContext game, RunState run, int goldEarned, List<OfferedCard> cards, RelicOffer relic = null, bool elite = false)
+        public CombatRewardScene(GameContext game, RunState run, int goldEarned, List<OfferedCard> cards, RelicOffer relic = null, bool elite = false, bool takesAll = false)
             : base(game, run, elite || relic != null ? VictoryKind.Elite : VictoryKind.Combat, goldEarned, cards, relic != null ? new List<RelicOffer> { relic } : null)
         {
-            Relic = relic;
+            Relic = relic; TakesAllCards = takesAll;
             cardStep = AddStep(RewardStepKind.Card, "Carta");
             if (relic != null) relicStep = AddStep(RewardStepKind.Relic, "Reliquia");
             Start();
@@ -39,7 +41,13 @@ namespace LastWish.Presentation
 
         protected override void StepFinished(RewardStep step)
         {
-            if (step == cardStep) ChosenCard = step.State == RewardStepState.Done ? step.Card : null;
+            if (step == cardStep)
+            {
+                ChosenCard = step.State == RewardStepState.Done ? step.Card : null;
+                var taken = new List<CardDefinition>();
+                if (ChosenCard != null) { if (TakesAllCards) foreach (var c in cards) taken.Add(c.Card); else taken.Add(ChosenCard); }
+                ChosenCards = taken;
+            }
             else if (step == relicStep) TookRelic = step.State == RewardStepState.Done && step.Relic != null;
         }
     }

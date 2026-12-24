@@ -66,14 +66,14 @@ namespace LastWish.Domain
     {
         public string Id { get; }
         public string Name { get; }
-        public int Cost { get; }
+        public int Cost { get; private set; }
         public BigValue Damage { get; private set; }
-        public int Block { get; }
+        public int Block { get; private set; }
         public CardKind Kind { get; }
         public bool IsAttack => Kind == CardKind.Attack;
         public ReadOnlyCollection<EffectLayer> Effects { get; private set; }
-        public int Draw { get; }
-        public int ManaGain { get; }
+        public int Draw { get; private set; }
+        public int ManaGain { get; private set; }
         public bool Upgraded { get; }
         public int Rarity { get; }
         public string ClassId { get; }
@@ -87,6 +87,10 @@ namespace LastWish.Domain
         public bool Innate { get; private set; }
         /// <summary>Fights won with a Semilla Dormida in the deck (it blooms at <see cref="UniqueContent.SeedWins"/>).</summary>
         public int Growth { get; private set; }
+        /// <summary>Its place in the deck it was copied from for this fight (−1: it is not one of those). Hoja Sedienta.</summary>
+        internal int Origin { get; set; } = -1;
+        /// <summary>Números Locos, Espejo de Feria: its numbers are this percentage of the printed ones (100: untouched).</summary>
+        public int NumberScale { get; private set; } = 100;
 
         // ------------------------------------------------------------------ fusion (CardFusion)
         private CardDefinition[] parts;
@@ -119,12 +123,12 @@ namespace LastWish.Domain
         {
             if (Upgraded) return this;
             if (upgradedMemo != null) return upgradedMemo;   // the card never changes, so neither does its upgrade
-            var unique = UniqueContent.UpgradeOf(this);      // the number is in its rule: its own upgrade
+            var unique = UniqueContent.UpgradeOf(this) ?? ComboContent.UpgradeOf(this) ?? StrategyContent.UpgradeOf(this);   // the number is in its rule: its own upgrade
             if (unique != null) return upgradedMemo = unique;
             return upgradedMemo = parts != null ? CardFusion.Upgrade(this) : new CardDefinition(Id, Name + "+", Damage.Value == 0 && Block == 0 && Cost > 0 ? Cost - 1 : Cost,
                 Damage.Value > 0 ? Damage.Value + BigInteger.Max(3, Damage.Value / 3) : Damage.Value,
                 Block > 0 ? (int)Math.Min(int.MaxValue, Block + (long)Math.Max(3, Block / 3)) : 0,
-                Draw + (Damage.Value == 0 && Block == 0 && Cost == 0 ? 1 : 0), ManaGain, true, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, UpgradedEffects(), Kind, Chroma, PlayOnDraw, Innate) { Growth = Growth };
+                Draw + (Damage.Value == 0 && Block == 0 && Cost == 0 ? 1 : 0), ManaGain, true, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, UpgradedEffects(), Kind, Chroma, PlayOnDraw, Innate) { Growth = Growth, Origin = Origin, NumberScale = NumberScale };
         }
 
         public CardDefinition WithChroma(ChromaKind chroma) => Copy(chroma, Innate);
@@ -143,13 +147,13 @@ namespace LastWish.Domain
                 return copy;
             }
             return new CardDefinition(Id, Name, Cost, Damage.Value, Block, Draw, ManaGain,
-                Upgraded, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, Effects?.ToArray(), Kind, chroma, PlayOnDraw, innate) { Growth = Growth };
+                Upgraded, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, Effects?.ToArray(), Kind, chroma, PlayOnDraw, innate) { Growth = Growth, Origin = Origin, NumberScale = NumberScale };
         }
 
         // ------------------------------------------------------------------ UniqueContent
         /// <summary>A copy with the chroma, innate flag and growth of <paramref name="other"/>.</summary>
         internal CardDefinition WithMarks(CardDefinition other)
-        { var copy = Copy(); copy.Chroma = other.Chroma; copy.Innate = other.Innate; copy.Growth = other.Growth; copy.upgradedMemo = null; return copy; }
+        { var copy = Copy(); copy.Chroma = other.Chroma; copy.Innate = other.Innate; copy.Growth = other.Growth; copy.Origin = other.Origin; copy.upgradedMemo = null; return copy; }
         public CardDefinition WithGrowth(int growth)
         { var copy = Copy(); copy.Growth = Math.Max(0, growth); copy.upgradedMemo = null; return copy; }
         /// <summary>Forjar en Combate: the same attack with <paramref name="extra"/> more printed damage.</summary>
@@ -166,6 +170,24 @@ namespace LastWish.Domain
             }
             return copy;
         }
+
+        /// <summary>The same card at another cost (Atajo, Espiral Arcana).</summary>
+        internal CardDefinition WithCost(int cost)
+        { var copy = Copy(); copy.Cost = Math.Max(0, cost); copy.upgradedMemo = null; return copy; }
+
+        /// <summary>The same card with every number of its effects at <paramref name="percent"/> of what it is now (never below 1).</summary>
+        internal CardDefinition Scaled(int percent)
+        {
+            if (percent == 100 || parts != null) return this;
+            var copy = Copy(); copy.upgradedMemo = null; copy.byCondition = null;
+            copy.NumberScale = (int)Math.Max(1L, Math.Min(1000000L, (long)NumberScale * percent / 100));
+            copy.Damage = new BigValue(ScaleNumber(Damage.Value, percent)); copy.Block = ScaleNumber(Block, percent);
+            copy.Draw = ScaleNumber(Draw, percent); copy.ManaGain = ScaleNumber(ManaGain, percent);
+            if (Effects != null) copy.Effects = new List<EffectLayer>(Effects.Select(l => l.Scaled(percent))).AsReadOnly();
+            return copy;
+        }
+        internal static BigInteger ScaleNumber(BigInteger n, int percent) => n <= 0 ? n : BigInteger.Max(1, (n * percent + 50) / 100);
+        public static int ScaleNumber(int n, int percent) => n <= 0 ? n : (int)Math.Min(int.MaxValue, Math.Max(1L, ((long)n * percent + 50) / 100));
 
         private EffectLayer[] UpgradedEffects()
         {

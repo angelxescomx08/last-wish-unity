@@ -206,7 +206,7 @@ namespace LastWish.Presentation
             CardPose playedPose = null;
             if (played != null) motion.TryGetValue(played, out playedPose);
             var bonuses = played != null ? Bonuses(played) : (BigInteger.Zero, 0L);
-            var cost = played != null ? state.CardCost(played) : 0;     // power telemetry: mana paid
+            var cost = played != null ? Math.Min(state.Mana, state.CardCost(played)) : 0;     // power telemetry: mana paid (the Moneda de Sangre pays the rest with life)
             var names = new List<string>(); var before = new List<EnemyState>();
             var planned = new List<EnemyIntent>();
             for (var i = 0; i < EnemyCount; i++) { names.Add(E(i).Definition.Name); before.Add(E(i)); planned.Add(E(i).Intent); }
@@ -218,6 +218,7 @@ namespace LastWish.Presentation
             Sound.PlayCardPlay();
             if (played != null) { motion.Remove(played); deals.Remove(played); }
             MoveChangedCards();   // Baño de Oro, Comodín, Identidad Falsa, Forjar: the new card takes the place of the old one
+            SwapPolymorphed(oldHp, oldBlk, oldSets, before);
             var blockGained = state.Block - oldBlock;
             Game.Track(p => p.CardPlayed(played, cost, result, blockGained));
             var action = isAttack ? "attack" : blockGained > 0 ? "guard" : "cast";
@@ -1209,14 +1210,14 @@ namespace LastWish.Presentation
         private string SelfCostLabel()
         {
             var names = new List<string>();
-            foreach (var p in state.ActivePowers)
+            foreach (var p in state.InPlay)
             {
                 var costs = false;
                 foreach (var layer in CardFusion.LayersOf(p)) foreach (var c in layer.TurnCommands) costs |= c.Kind == CommandKind.BoilingBlood || c.Kind == CommandKind.LoseHp;
                 if (p.TurnPart?.Effects != null) foreach (var layer in p.TurnPart.Effects) foreach (var c in layer.Commands) costs |= c.Kind == CommandKind.LoseHp;
                 if (costs && !names.Contains(p.Name)) names.Add(p.Name);
             }
-            foreach (var e in state.UniqueEvents) if (e.TurnStart && (e.Kind == "debt" || e.Kind == "cloak_out")) names.Add(e.Kind == "debt" ? "Deuda de Sangre" : "Fuego");
+            foreach (var e in state.UniqueEvents) if (e.TurnStart && (e.Kind == "debt" || e.Kind == "cloak_out" || e.Kind == "sand" || e.Kind == "blood_quill")) names.Add(e.Kind == "debt" ? "Deuda de Sangre" : e.Kind == "sand" ? "Arena Contada" : e.Kind == "blood_quill" ? "Pluma de Sangre" : "Fuego");
             return names.Count == 0 ? "Coste de tus poderes" : names.Count == 1 ? "Coste: " + names[0] : "Coste de " + names.Count + " poderes";
         }
 

@@ -80,8 +80,9 @@ namespace LastWish.Presentation
             ApplyCardDesign();
             foreach (var pair in Json.Obj(Json.Parse(source.ReadText("Data/relics")))) RelicsByTag[pair.Key] = ParseRelic(pair.Key, pair.Value);
             // The Unity cards and relics (Domain SynergyContent): faces written by hand in the same format as the export.
-            // unique.json: the ones with one-of-a-kind effects (Domain UniqueContent).
-            foreach (var file in new[] { "Data/synergy", "Data/unique" })
+            // unique.json: the ones with one-of-a-kind effects (Domain UniqueContent); combo.json: the wild combos (Domain ComboContent);
+            // strategy.json: the ones that make whole strategies (Domain StrategyContent).
+            foreach (var file in new[] { "Data/synergy", "Data/unique", "Data/combo", "Data/strategy" })
             {
                 var added = Json.Obj(Json.Parse(source.ReadText(file)));
                 foreach (var pair in Json.Obj(added.Get("cards"))) Cards[pair.Key] = ParseCard(pair.Value);
@@ -149,11 +150,25 @@ namespace LastWish.Presentation
                 if (!fusedCards.TryGetValue(key, out var fused)) fusedCards[key] = fused = FusionFaces.Build(this, card);
                 return fused;
             }
-            if (card != null && Cards.TryGetValue(card.Id, out var info)) return card.Upgraded && info.Plus != null ? info.Plus : info;
+            if (card != null && Cards.TryGetValue(card.Id, out var info))
+            {
+                info = card.Upgraded && info.Plus != null ? info.Plus : info;
+                var variant = VariantOf(card);
+                if (variant.Length == 0) return info;
+                var key = card.Id + (card.Upgraded ? "+" : "") + "|" + variant;
+                return variants.TryGetValue(key, out var own) ? own : variants[key] = StrategyFaces.Variant(card, info);
+            }
             if (card != null && card.Id.StartsWith(UniqueContent.LearnedPrefix, StringComparison.Ordinal)) return Learned(card);
             return new CardInfo { Id = card?.Id ?? "?", Name = card?.Name ?? "?", Type = card != null && card.IsAttack ? "ATTACK" : "SKILL", Rarity = card?.Rarity ?? 1,
                 Texts = Array.Empty<string>(), Badges = Array.Empty<string>(), Chips = Array.Empty<(string, int, bool)>(), Keywords = Array.Empty<string>(), Target = "SELF" };
         }
+        /// <summary>What makes this copy of a card say something else than the others: the lines of a Página, what a Hechizo Roto is now,
+        /// the numbers that Números Locos or the Espejo de Feria changed ("": nothing).</summary>
+        public static string VariantOf(CardDefinition card) =>
+            card == null || card.IsFusion ? "" : card.Id == StrategyContent.Page && card.Growth > 0 ? "p" + card.Growth + "n" + card.NumberScale
+            : card.Id == StrategyContent.BrokenSpell && StrategyFaces.Rewritten(card) ? "h" + card.Effects[0].Text + (card.IsAttack ? "a" : "") + card.Block + "/" + card.Draw
+            : card.NumberScale != 100 ? "n" + card.NumberScale : "";
+        private readonly Dictionary<string, CardInfo> variants = new Dictionary<string, CardInfo>();
         private readonly Dictionary<string, CardInfo> learnedCards = new Dictionary<string, CardInfo>();
         /// <summary>The face of a move learned with the Libro de Monstruos: the card itself carries its words.</summary>
         private CardInfo Learned(CardDefinition card)

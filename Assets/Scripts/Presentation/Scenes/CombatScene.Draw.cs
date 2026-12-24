@@ -186,7 +186,7 @@ namespace LastWish.Presentation
             var statuses = playerHitboxes.Statuses.Count;
             var rows = statuses == 0 ? 0 : (statuses - 1) / Math.Max(1, maxW / EntityWidget.StatusStep) + 1;
             var y = PlayerY + EntityWidget.PlayerH + 23 + rows * EntityWidget.StatusStep + (rows > 0 ? 6 : 0);
-            powerBar.Sync(state.ActivePowers, PlayerX, y, maxW);
+            powerBar.Sync(state.InPlay, PlayerX, y, maxW);
             powerBar.Draw(canvas, Art, HoveredPower, fxTime);
         }
 
@@ -342,7 +342,8 @@ namespace LastWish.Presentation
             {
                 var card = state.Hand[hoveredCard.Value];
                 var (dmg, blk) = Bonuses(card);
-                return Tooltip.Card(Game, card, dmg, blk, Ready(card));
+                var shown = Tooltip.Card(Game, card, dmg, blk, Ready(card)); Tooltip.HandNotes(shown, state, card);
+                return shown;
             }
             if (hoveredEnemy.HasValue && hoveredEnemy.Value < EnemyCount)
             {
@@ -385,7 +386,7 @@ namespace LastWish.Presentation
                 var shown = enemyHitboxes[d.Owner].Statuses;
                 return d.J < shown.Count ? Tooltip.Status(Game, shown[d.J].Name, shown[d.J].Stacks) : null;
             }
-            return d.J < playerHitboxes.Statuses.Count ? Tooltip.Status(Game, playerHitboxes.Statuses[d.J].Name, playerHitboxes.Statuses[d.J].Stacks, true) : null;
+            return d.J < playerHitboxes.Statuses.Count ? HeroStatusTooltip(playerHitboxes.Statuses[d.J].Name, playerHitboxes.Statuses[d.J].Stacks) : null;
         }
 
         // ------------------------------------------------------------------ history detail

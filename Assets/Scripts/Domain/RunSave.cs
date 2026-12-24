@@ -43,6 +43,10 @@ namespace LastWish.Domain
         /// <summary>Mapa Rasgado, Jaula Vacía (0 and null in older checkpoints).</summary>
         public int skipFloor, cageFloor;
         public string cagedAi;
+        /// <summary>Cinturón de Cicatrices (0 in older checkpoints).</summary>
+        public int carriedStrength;
+        /// <summary>La Última Reina (0 in older checkpoints).</summary>
+        public int carriedSoldiers;
         public SavedRelic[] ownedRelics;
         public SavedChoice[] pendingChoices;
         public string currentRoom;
@@ -61,7 +65,7 @@ namespace LastWish.Domain
                 bonusHp = BonusMaxHp, bonusLuck = BonusLuck, freeGachaFloor = FreeGachaFloor, interestEarned = InterestEarned, lastInterest = LastInterest,
                 ownedRelics = ownedRelics.Select((r, i) => new SavedRelic { id = r.Definition.Id, chroma = (int)r.Chroma, uses = r.TimesTriggered, active = r.Active, group = groups[i] }).ToArray(),
                 cardFusionFloor = CardFusionFloor, relicFusionFloor = RelicFusionFloor, fusionsMade = FusionsMade,
-                skipFloor = SkipFloor, cageFloor = CageFloor, cagedAi = CagedAi,
+                skipFloor = SkipFloor, cageFloor = CageFloor, cagedAi = CagedAi, carriedStrength = CarriedStrength, carriedSoldiers = CarriedSoldiers,
                 pendingChoices = choices.Select(c => new SavedChoice { kind = c.Kind, count = c.Count }).ToArray(),
                 currentRoom = CurrentRoomId, visited = Map.Nodes.Where(n => n.Visited).Select(n => n.Id).ToArray(),
                 available = Map.Nodes.Where(n => n.Available).Select(n => n.Id).ToArray(),
@@ -111,6 +115,7 @@ namespace LastWish.Domain
             run.CurrentRoomId = string.IsNullOrEmpty(save.currentRoom) ? null : save.currentRoom;
             run.RestoreFusions(save);
             run.SkipFloor = Math.Max(0, save.skipFloor); run.CageFloor = Math.Max(0, save.cageFloor);
+            run.CarriedStrength = Math.Max(0, save.carriedStrength); run.CarriedSoldiers = Math.Max(0, Math.Min(StrategyContent.MaxSoldiers, save.carriedSoldiers));
             run.CagedAi = EnemyCatalog.AllDefinitions.Any(d => d.Ai == save.cagedAi) ? save.cagedAi : "";
             run.Map.Restore(save.visited, save.available);
             return run;

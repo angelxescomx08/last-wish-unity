@@ -44,7 +44,7 @@ namespace LastWish.Domain
             for (var i = 0; i < enemies.Count && i < snapshot.Length && !Defeat; i++)
             {
                 var enemy = enemies[i]; var thorns = enemy.Statuses[StatusKind.Thorns];
-                if (thorns > 0 && (enemy.Hp < snapshot[i].hp || enemy.DamagingHits > snapshot[i].hits))
+                if (thorns > 0 && !enemy.Fresh && (enemy.Hp < snapshot[i].hp || enemy.DamagingHits > snapshot[i].hits))
                     result.HeroHits.Add((enemy.Id, HitHeroOwnTurn(thorns), "thorns"));
             }
             for (var i = 0; i < enemies.Count && !Defeat; i++)

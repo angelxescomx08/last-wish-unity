@@ -3152,6 +3152,1560 @@
         116,
         100
       ]
+    },
+    "wr_aferrarse_a_la_vida": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_contrapeso": {
+      "frames": 24,
+      "still": 13,
+      "spark": [
+        110,
+        176,
+        255
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_dolor_compartido": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_hierro_en_bruto": {
+      "frames": 24,
+      "still": 6,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "wr_hoja_sedienta": {
+      "frames": 24,
+      "still": 15,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_al_borde_del_abismo": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_romper_el_limite": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_despertar_del_coloso": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "wr_moneda_de_sangre": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "t_hoja_templada": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        150,
+        236,
+        255
+      ],
+      "mote": [
+        255,
+        176,
+        74
+      ]
+    },
+    "t_la_inquebrantable": {
+      "frames": 24,
+      "still": 18,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "mg_rosa_de_los_vientos": {
+      "frames": 24,
+      "still": 15,
+      "spark": [
+        150,
+        236,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "mg_quinto_elemento": {
+      "frames": 24,
+      "still": 3,
+      "spark": [
+        255,
+        150,
+        220
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_embalse_arcano": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        110,
+        176,
+        255
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "mg_espiral_arcana": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "mg_huevo_de_dragon": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "mg_cataclismo_perfecto": {
+      "frames": 24,
+      "still": 10,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "mg_deja_vu": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        150,
+        236,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "mg_supernova": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_gran_conjuncion": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        150,
+        220
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "t_dragon": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "r_cortar_la_baraja": {
+      "frames": 24,
+      "still": 8,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "r_racha": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "r_reventar_la_ampolla": {
+      "frames": 24,
+      "still": 8,
+      "spark": [
+        150,
+        236,
+        120
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "r_moneda_al_aire": {
+      "frames": 24,
+      "still": 10,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "r_mano_de_poker": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "r_baraja_de_cuchillos": {
+      "frames": 24,
+      "still": 6,
+      "spark": [
+        150,
+        236,
+        255
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "r_ultimo_acto": {
+      "frames": 24,
+      "still": 13,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "r_el_plan": {
+      "frames": 24,
+      "still": 18,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "r_plaga_eterna": {
+      "frames": 24,
+      "still": 5,
+      "spark": [
+        150,
+        236,
+        120
+      ],
+      "mote": [
+        150,
+        236,
+        120
+      ]
+    },
+    "t_la_infiltracion": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "t_el_gran_golpe": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "m_carrerilla": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "e_puno_cerrado": {
+      "frames": 24,
+      "still": 6,
+      "spark": [
+        110,
+        176,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "m_atajo": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "m_corazonada": {
+      "frames": 24,
+      "still": 18,
+      "spark": [
+        255,
+        150,
+        220
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "e_quemar_las_naves": {
+      "frames": 24,
+      "still": 6,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "m_mano_llena": {
+      "frames": 24,
+      "still": 15,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "m_reflejo_roto": {
+      "frames": 24,
+      "still": 15,
+      "spark": [
+        150,
+        236,
+        255
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "a_decima_campanada": {
+      "frames": 24,
+      "still": 15,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "m_primer_deseo": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "e_esperar_al_alba": {
+      "frames": 24,
+      "still": 15,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        176,
+        74
+      ]
+    },
+    "m_los_cinco_sellos": {
+      "frames": 24,
+      "still": 13,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "t_segundo_deseo": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "t_ultimo_deseo": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "t_sello": {
+      "frames": 24,
+      "still": 3,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "mg_pagina_en_blanco": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_tinta_roja": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "mg_tinta_elemental": {
+      "frames": 24,
+      "still": 21,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "mg_tinta_de_plata": {
+      "frames": 24,
+      "still": 19,
+      "spark": [
+        205,
+        216,
+        238
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_tinta_invisible": {
+      "frames": 24,
+      "still": 8,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "mg_tinta_de_eco": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "mg_grimorio_viviente": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "mg_carta_al_futuro": {
+      "frames": 24,
+      "still": 20,
+      "spark": [
+        150,
+        236,
+        255
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_escudo_de_manana": {
+      "frames": 24,
+      "still": 18,
+      "spark": [
+        110,
+        176,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "mg_meteoro_perezoso": {
+      "frames": 24,
+      "still": 8,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "mg_adelantar_el_reloj": {
+      "frames": 24,
+      "still": 7,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_cita_doble": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_el_dia_senalado": {
+      "frames": 24,
+      "still": 5,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_picahielo": {
+      "frames": 24,
+      "still": 10,
+      "spark": [
+        190,
+        234,
+        255
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_estalactita": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        190,
+        234,
+        255
+      ],
+      "mote": [
+        255,
+        150,
+        220
+      ]
+    },
+    "mg_hacer_anicos": {
+      "frames": 24,
+      "still": 13,
+      "spark": [
+        190,
+        234,
+        255
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "mg_ventisca_eterna": {
+      "frames": 24,
+      "still": 10,
+      "spark": [
+        190,
+        234,
+        255
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "mg_era_glacial": {
+      "frames": 24,
+      "still": 6,
+      "spark": [
+        190,
+        234,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "mg_hechizo_roto": {
+      "frames": 24,
+      "still": 4,
+      "spark": [
+        255,
+        150,
+        220
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "mg_polimorfia": {
+      "frames": 24,
+      "still": 0,
+      "spark": [
+        255,
+        150,
+        220
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "mg_numeros_locos": {
+      "frames": 24,
+      "still": 20,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        150,
+        220
+      ]
+    },
+    "mg_magia_salvaje": {
+      "frames": 24,
+      "still": 9,
+      "spark": [
+        255,
+        150,
+        220
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "mg_fiado": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "mg_intereses": {
+      "frames": 24,
+      "still": 13,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "mg_numeros_rojos": {
+      "frames": 24,
+      "still": 16,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "mg_embargo": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "mg_bancarrota": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "wr_lanza_larga": {
+      "frames": 24,
+      "still": 9,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "wr_hacha_de_verdugo": {
+      "frames": 24,
+      "still": 10,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "wr_mangual": {
+      "frames": 24,
+      "still": 3,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_guadana": {
+      "frames": 24,
+      "still": 10,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "wr_cambiar_de_arma": {
+      "frames": 24,
+      "still": 14,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_maestra_de_armas": {
+      "frames": 24,
+      "still": 3,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_golpe_imprudente": {
+      "frames": 24,
+      "still": 9,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "wr_tragarse_el_dolor": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "wr_costuras": {
+      "frames": 24,
+      "still": 9,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "wr_orgullo_de_cicatrices": {
+      "frames": 24,
+      "still": 19,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "wr_dolor_util": {
+      "frames": 24,
+      "still": 4,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "wr_el_martirio": {
+      "frames": 24,
+      "still": 9,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "wr_contener_el_brazo": {
+      "frames": 24,
+      "still": 13,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_cerrar_la_guardia": {
+      "frames": 24,
+      "still": 18,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "wr_soltar_el_golpe": {
+      "frames": 24,
+      "still": 13,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_aguantar_la_respiracion": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "wr_golpe_del_juicio": {
+      "frames": 24,
+      "still": 13,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_llamar_a_filas": {
+      "frames": 24,
+      "still": 18,
+      "spark": [
+        190,
+        234,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "wr_muro_de_escudos": {
+      "frames": 24,
+      "still": 10,
+      "spark": [
+        110,
+        176,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "wr_juramento_de_sangre": {
+      "frames": 24,
+      "still": 18,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        190,
+        234,
+        255
+      ]
+    },
+    "wr_a_la_carga": {
+      "frames": 24,
+      "still": 9,
+      "spark": [
+        190,
+        234,
+        255
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "wr_la_ultima_reina": {
+      "frames": 24,
+      "still": 20,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        190,
+        234,
+        255
+      ]
+    },
+    "r_copia_barata": {
+      "frames": 24,
+      "still": 15,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "r_gemelas_sospechosas": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        150,
+        236,
+        255
+      ]
+    },
+    "r_firma_falsa": {
+      "frames": 24,
+      "still": 16,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "r_obra_maestra": {
+      "frames": 24,
+      "still": 19,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "a_garra_de_la_bestia": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "a_colmillo_de_la_bestia": {
+      "frames": 24,
+      "still": 2,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "e_cola_de_la_bestia": {
+      "frames": 24,
+      "still": 11,
+      "spark": [
+        110,
+        176,
+        255
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "m_ojo_de_la_bestia": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "e_corazon_de_la_bestia": {
+      "frames": 24,
+      "still": 5,
+      "spark": [
+        255,
+        116,
+        100
+      ],
+      "mote": [
+        150,
+        236,
+        120
+      ]
+    },
+    "e_todo_sirve": {
+      "frames": 24,
+      "still": 17,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        110,
+        176,
+        255
+      ]
+    },
+    "a_torre_de_cartas": {
+      "frames": 24,
+      "still": 11,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "m_acaparar": {
+      "frames": 24,
+      "still": 15,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "m_biblioteca_infinita": {
+      "frames": 24,
+      "still": 4,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
+    },
+    "m_nudo_en_el_panuelo": {
+      "frames": 24,
+      "still": 12,
+      "spark": [
+        199,
+        155,
+        255
+      ],
+      "mote": [
+        255,
+        224,
+        150
+      ]
+    },
+    "m_brujula_vieja": {
+      "frames": 24,
+      "still": 18,
+      "spark": [
+        255,
+        224,
+        150
+      ],
+      "mote": [
+        255,
+        116,
+        100
+      ]
+    },
+    "m_revolver_la_ceniza": {
+      "frames": 24,
+      "still": 18,
+      "spark": [
+        255,
+        176,
+        74
+      ],
+      "mote": [
+        199,
+        155,
+        255
+      ]
     }
   },
   "cell": [

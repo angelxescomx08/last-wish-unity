@@ -40,6 +40,30 @@ namespace LastWish.Presentation
             ["wr_berserker"] = (n, s) => "Cada vez que pierdes vida, +" + n + " de Fuerza.",
             ["wr_voluntad_hierro"] = (n, s) => "Tus propios efectos no te quitan más de 1 de vida cada vez.",
             ["wr_leccion_de_dolor"] = (n, s) => "Tu primer Ataque de cada turno hace al menos tanto daño como el último golpe que te quitó vida" + (s != null && s.LastPain > 0 ? " (ahora " + s.LastPain + ")." : "."),
+            ["wr_moneda_de_sangre"] = (n, s) => "Si te falta maná para jugar una carta, pagas 3 de vida por cada uno que falte (nunca el último punto de vida).",
+            ["mg_embalse_arcano"] = (n, s) => "El maná que no gastes en tu turno pasa al siguiente" + (s != null && s.Mana > 0 ? " (ahora " + s.Mana + ")." : "."),
+            ["mg_gran_conjuncion"] = (n, s) => "Cuando hayas provocado las 6 reacciones en este combate, lo ganas.",
+            ["r_plaga_eterna"] = (n, s) => "El Veneno de los enemigos ya no baja: les quita lo mismo cada turno.",
+            ["t_el_gran_golpe"] = (n, s) => "Tus cartas cuestan 0 el resto del combate (las de coste X siguen gastando tu maná).",
+            ["t_ultimo_deseo"] = (n, s) => "Al final de cada turno, " + (long)ComboContent.WishDamage * n + " de daño a todos los enemigos.",
+            ["mg_grimorio_viviente"] = (n, s) => "Cada vez que juegas otra carta de 2 de maná o más, tu Página en Blanco se lee sola " + (n == 1 ? "" : Times(n) + " ") + "y gratis.",
+            ["mg_el_dia_senalado"] = (n, s) => "Si 3 Citas o más caen el mismo turno, cada una ocurre " + (1 + 2L * n) + " veces.",
+            ["mg_ventisca_eterna"] = (n, s) => "Cada vez que congelas a un enemigo, los demás reciben " + 2L * n + " de Agua.",
+            ["mg_era_glacial"] = (n, s) => "Los enemigos normales Congelados no despiertan hasta que los golpees (el Fuego no los despierta). Los jefes y élites Congelados reciben el doble de daño.",
+            ["mg_magia_salvaje"] = (n, s) => "Cada carta que juegas se convierte en otra al azar de tu clase, de la misma rareza o una más, hasta que acabe el combate.",
+            ["mg_numeros_rojos"] = (n, s) => "Cada turno puedes gastar hasta " + 3L * n + " de maná que no tienes: lo pagas en el siguiente. Mientras debas, Vacío siempre se activa.",
+            ["mg_bancarrota"] = (n, s) => "Puedes deber todo el maná que quieras. Si terminas un turno debiendo más de " + StrategyContent.BankruptcyLimit + ", mueres" + (s != null && s.ManaOwed > 0 ? " (ahora debes " + s.ManaOwed + ")." : "."),
+            ["wr_maestra_de_armas"] = (n, s) => "Llevas a la vez todas las Armas que equipes en este combate.",
+            ["wr_orgullo_de_cicatrices"] = (n, s) => "Cada vez que robas una Herida, +" + n + " de Fuerza.",
+            ["wr_dolor_util"] = (n, s) => "Tus Heridas se pueden jugar: cuestan 0 y hacen " + 9L * n + " de daño a un enemigo al azar.",
+            ["wr_aguantar_la_respiracion"] = (n, s) => "Si terminas tu turno sin haber golpeado a nadie, tu Carga crece un 50 %" + (n > 1 ? ", " + Times(n) : "") + (s != null && s.ChargeNow > 0 ? " (ahora " + s.ChargeNow + ")." : "."),
+            ["wr_la_ultima_reina"] = (n, s) => "Cada enemigo que muere se levanta como " + (n == 1 ? "Soldado tuyo" : n + " Soldados tuyos") + ". Los que sigan vivos al ganar te acompañan al siguiente combate.",
+            ["r_firma_falsa"] = (n, s) => "Tus copias falsas cuestan 0.",
+            ["m_biblioteca_infinita"] = (n, s) => "Cada turno robas " + (s == null ? "1 carta más por cada 10 de tu mazo (máximo 5)." : Cards((long)n * Math.Min(StrategyContent.LibraryMax, s.StartingDeckSize / 10)) + " más: 1 por cada 10 de tu mazo (máximo 5)."),
+            [StrategyContent.Spear] = (n, s) => "Tus Ataques a un enemigo le hacen la mitad de su daño a otro" + (n > 1 ? ", " + Times(n) : "") + ".",
+            [StrategyContent.Axe] = (n, s) => "Tus Ataques de 2 de maná o más hacen " + (long)StrategyContent.AxeDamage * n + " de daño más.",
+            [StrategyContent.Mace] = (n, s) => "Tus Ataques golpean " + (n == 1 ? "una vez" : Times(n)) + " más por 3, y cada golpe suma tu Fuerza.",
+            [StrategyContent.Scythe] = (n, s) => "Cuando un Ataque mata, el daño que sobra pasa a otro enemigo" + (n > 1 ? " multiplicado por " + n : "") + " y robas " + Cards(n) + ".",
             ["wr_sin_armadura"] = (n, s) => "Ya no ganas escudo: todo el que ganarías es daño a un enemigo al azar.",
             ["mg_familiar_de_ceniza"] = (n, s) => (n == 1 ? "Al inicio de tu turno" : "Al inicio de tu turno, " + Times(n)) + ", tu familiar aplica 1 de tu último elemento a un enemigo al azar.",
             ["r_numero_trece"] = (n, s) => "Cada 13 cartas que juegues en el combate, " + 40L * n + " de daño a todos los enemigos.",
@@ -47,11 +71,15 @@ namespace LastWish.Presentation
         };
 
         /// <summary>On/off powers: more copies add nothing.</summary>
-        public static readonly HashSet<string> NoStack = new HashSet<string> { "r_danza_de_sombras", "r_asesina", "mg_archimago", "wr_voluntad_hierro", "wr_leccion_de_dolor", "wr_sin_armadura" };
+        public static readonly HashSet<string> NoStack = new HashSet<string> { "r_danza_de_sombras", "r_asesina", "mg_archimago", "wr_voluntad_hierro", "wr_leccion_de_dolor", "wr_sin_armadura",
+            "wr_moneda_de_sangre", "mg_embalse_arcano", "mg_gran_conjuncion", "r_plaga_eterna", "t_el_gran_golpe",
+            "mg_era_glacial", "mg_magia_salvaje", "mg_bancarrota", "wr_maestra_de_armas", "r_firma_falsa" };
         /// <summary>Each copy multiplies instead of adding.</summary>
         public static readonly HashSet<string> Multiplies = new HashSet<string> { "r_sombra_gemela" };
         /// <summary>Powers that act at the end of your turn.</summary>
-        public static readonly HashSet<string> AtTurnEnd = new HashSet<string> { "wr_piel_acero" };
+        public static readonly HashSet<string> AtTurnEnd = new HashSet<string> { "wr_piel_acero", "t_ultimo_deseo", "wr_aguantar_la_respiracion" };
+        /// <summary>The six reactions in the order of <see cref="ReactionKind"/>.</summary>
+        private static readonly string[] ReactionNames = { "Vapor", "Magma", "Incendio", "Barro", "Congelar", "Tormenta de Arena" };
 
         public static bool Known(string id) => id != null && Effects.ContainsKey(id);
         public static long Multiplier(int copies) => 1L << Math.Min(Math.Max(0, copies), CombatState.MaxComboDoublings);
@@ -110,8 +138,12 @@ namespace LastWish.Presentation
                 var left = UniqueContent.ThirteenCards - state.CardsPlayedCombat % UniqueContent.ThirteenCards;
                 return "Cartas jugadas en el combate: " + state.CardsPlayedCombat + ". " + (left == 1 ? "¡La siguiente es la número 13!" : "Faltan " + left + " para el golpe.");
             }
+            if (state != null && card.Id == "mg_gran_conjuncion")
+                return "Reacciones: " + state.ReactionsSeenCount + " de 6. " + (state.ReactionsSeenCount >= ComboContent.ReactionKinds ? "¡Completa!"
+                    : "Te faltan: " + string.Join(", ", ReactionNames.Where((_, i) => (state.ReactionsSeen & 1 << i) == 0)) + ".");
             if (state != null && card.Id == "r_huella_fantasma")
                 return state.GhostCard != null ? "Al empezar tu próximo turno se repetirá " + state.GhostCard.Name + "." : "Este turno aún no has jugado ninguna carta que pueda repetir.";
+            if (StrategyContent.IsWeapon(card.Id)) return "Arma equipada: sigue contigo hasta que equipes otra.";
             if (AtTurnEnd.Contains(card.Id) || card.IsFusion && card.Parts.Any(p => AtTurnEnd.Contains(p.Id))) return "Se activa al final de cada turno.";
             return ActsAtTurnStart(card) ? "Se activa al inicio de cada turno." : "Activo durante todo el combate.";
         }

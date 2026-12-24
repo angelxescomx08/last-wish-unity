@@ -15,6 +15,10 @@ namespace LastWish.Domain
         public int CageFloor { get; private set; }
         /// <summary>The captive that will fight in the next combat ("" when the cage is empty).</summary>
         public string CagedAi { get; private set; } = "";
+        /// <summary>Fuerza a Cinturón de Cicatrices keeps for the next fight.</summary>
+        public int CarriedStrength { get; private set; }
+        /// <summary>Soldados that follow the hero to the next fight (La Última Reina).</summary>
+        public int CarriedSoldiers { get; private set; }
         /// <summary>The Legendary a Semilla Dormida bloomed into after the last fight (null: none did).</summary>
         public CardDefinition LastBloom { get; private set; }
 
@@ -38,6 +42,12 @@ namespace LastWish.Domain
             if (state == null) return;
             CagedAi = "";   // the one that fought beside the hero is free
             if (state.FirstFallen != null && HasRelic(UniqueContent.EmptyCage) && CageFloor != Floor) { CagedAi = state.FirstFallen.Ai; CageFloor = Floor; }
+            foreach (var fed in state.ThirstKills)   // Hoja Sedienta: what it killed stays in it
+                if (fed.Key < deck.Count && deck[fed.Key].Id == ComboContent.Thirsty)
+                    deck[fed.Key] = deck[fed.Key].WithExtraDamage(ComboContent.ThirstDamage * (System.Numerics.BigInteger)fed.Value).WithGrowth(deck[fed.Key].Growth + fed.Value);
+            BindInks(state); CarriedSoldiers = state.SoldiersThatStay;
+            var belt = RelicEffect(ComboContent.ScarBelt);   // Cinturón de Cicatrices
+            CarriedStrength = belt <= 0 ? 0 : (int)Math.Min((long)ComboContent.CarriedCap * belt, Math.Min(state.Strength, state.Strength * (long)belt / 2));
             for (var i = 0; i < state.CursesForDeck; i++) deck.Add(CombatState.StatusCard("status_herida"));
             LastBloom = null;
             for (var i = 0; i < deck.Count; i++)
@@ -46,6 +56,28 @@ namespace LastWish.Domain
                 var grown = deck[i].WithGrowth(deck[i].Growth + 1);
                 deck[i] = grown.Growth < UniqueContent.SeedWins ? grown : LastBloom = Bloom(grown, i);
             }
+        }
+
+        /// <summary>El Grimorio: what the inks wrote stays on every Página of the deck, and those inks are gone from it.</summary>
+        private void BindInks(CombatState state)
+        {
+            if (state.WrittenLines.Count == 0 || deck.All(c => c.Id != StrategyContent.Page)) return;
+            for (var i = 0; i < deck.Count; i++)
+                if (deck[i].Id == StrategyContent.Page) foreach (var line in state.WrittenLines) deck[i] = StrategyContent.Write(deck[i], line);
+            foreach (var place in state.SpentInks.Where(p => p < deck.Count && StrategyContent.IsInk(deck[p].Id)).OrderByDescending(p => p)) deck.RemoveAt(place);
+        }
+
+        /// <summary>Vara de Zahorí: the first cards of a reward come from the strategy the deck holds the most cards of.</summary>
+        private void DowseCards(string roomId, List<CardDefinition> chosen)
+        {
+            var rod = RelicEffect(StrategyContent.DowsingRod);
+            if (rod <= 0 || chosen.Count == 0) return;
+            var strategy = StrategyContent.MainStrategy(deck);
+            if (strategy.Length == 0) return;
+            var pool = PoolForClasses(AllowedCardClasses()).Where(c => StrategyContent.StrategiesOf(c).Contains(strategy)).ToList();
+            var found = PickCards(pool, (int)Math.Min(chosen.Count, (long)StrategyContent.DowsedCards * rod), new PyRandom(RewardSeed(roomId) ^ 0xD0053), Luck);
+            var rest = chosen.Where(c => found.All(f => f.Id != c.Id)).ToList(); var total = chosen.Count;
+            chosen.Clear(); chosen.AddRange(found); chosen.AddRange(rest.Take(total - found.Count));
         }
 
         private CardDefinition Bloom(CardDefinition seed, int index)

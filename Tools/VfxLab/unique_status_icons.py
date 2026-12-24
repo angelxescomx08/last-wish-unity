@@ -26,6 +26,7 @@ from pixelkit import Canvas, hexc, dilate, shift  # noqa: E402
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 S = 14
 INK = hexc('#150d1a')
+PREVIEW, SCRIPT = 'unique_status.png', 'unique_status_icons.py'      # combo_status_icons.py sets its own
 
 
 def ink(c, m):
@@ -136,8 +137,8 @@ def build(atlas, meta):
     return out, dict(meta, icons=rects)
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main(doc=__doc__):
+    ap = argparse.ArgumentParser(description=doc, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--root', default=ROOT)
     ap.add_argument('--check', action='store_true')
     ap.add_argument('--preview', default=None)
@@ -150,7 +151,7 @@ def main():
     out, new_meta = build(atlas, meta)
     if args.check:
         same = new_meta == meta and out.size == atlas.size and np.array_equal(np.asarray(out), np.asarray(atlas))
-        print('OK' if same else 'Differs: run python Tools/VfxLab/unique_status_icons.py')
+        print('OK' if same else 'Differs: run python Tools/VfxLab/' + SCRIPT)
         return 0 if same else 1
     out.save(png, optimize=True)
     with open(meta_path, 'w', encoding='utf-8', newline='\n') as f:
@@ -160,7 +161,7 @@ def main():
         sheet = Image.new('RGBA', (len(ICONS) * (S * 12 + 12), S * 12 + 12), (40, 36, 52, 255))
         for i, name in enumerate(ICONS):
             sheet.alpha_composite(icon(name).resize((S * 12, S * 12), Image.NEAREST), (i * (S * 12 + 12) + 6, 6))
-        sheet.save(os.path.join(args.preview, 'unique_status.png'))
+        sheet.save(os.path.join(args.preview, PREVIEW))
     print('Status icons written to', png)
     return 0
 

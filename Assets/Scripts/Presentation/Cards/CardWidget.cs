@@ -55,6 +55,8 @@ namespace LastWish.Presentation
         /// <summary>Ready keyword layers (bits of <see cref="EffectCondition"/>).</summary>
         public uint Ready;
         public int? Cost;
+        /// <summary>Part of the cost will be paid with life (Moneda de Sangre): the number is red.</summary>
+        public bool Blood;
         public static CardShow With(BigInteger bonusDamage, long bonusBlock) => new CardShow { BonusDamage = bonusDamage, BonusBlock = bonusBlock };
     }
 
@@ -72,7 +74,7 @@ namespace LastWish.Presentation
         private static readonly Dictionary<string, (Rgba dark, Rgba light)> TypeBackdrop = new Dictionary<string, (Rgba, Rgba)>
         {
             ["ATTACK"] = (new Rgba(70, 18, 22), new Rgba(150, 44, 40)), ["SKILL"] = (new Rgba(16, 30, 66), new Rgba(44, 90, 150)),
-            ["POWER"] = (new Rgba(40, 16, 64), new Rgba(110, 56, 160)), ["STATUS"] = (new Rgba(26, 36, 14), new Rgba(82, 110, 34)),
+            ["POWER"] = (new Rgba(40, 16, 64), new Rgba(110, 56, 160)), ["WEAPON"] = (new Rgba(52, 34, 16), new Rgba(140, 96, 44)), ["STATUS"] = (new Rgba(26, 36, 14), new Rgba(82, 110, 34)),
         };
         private static readonly Rgba InkDark = new Rgba(34, 24, 18), InkLight = new Rgba(236, 230, 214), ManaInk = new Rgba(200, 230, 255),
             AtkInk = new Rgba(255, 150, 120), DefInk = new Rgba(150, 210, 255), BonusInk = new Rgba(140, 240, 140), Hole = new Rgba(18, 16, 24);
@@ -84,7 +86,7 @@ namespace LastWish.Presentation
             ["Tierra"] = (new Rgba(42, 28, 16), new Rgba(98, 68, 38), new Rgba(40, 24, 14)),
             ["Aire"] = (new Rgba(24, 52, 62), new Rgba(62, 122, 134), new Rgba(190, 240, 245)),
         };
-        private static readonly Dictionary<string, string> TypeIcon = new Dictionary<string, string> { ["ATTACK"] = "damage", ["SKILL"] = "block", ["POWER"] = "ritual" };
+        private static readonly Dictionary<string, string> TypeIcon = new Dictionary<string, string> { ["ATTACK"] = "damage", ["SKILL"] = "block", ["POWER"] = "ritual", ["WEAPON"] = "attack_3" };
 
         // ------------------------------------------------------------------ zones
         private struct Zone { public double X0, Y0, X1, Y1, Cx, Cy, R; }
@@ -130,7 +132,7 @@ namespace LastWish.Presentation
         {
             if (card.IsFusion) return CardDesign.TypeName(card.Kind);
             var info = g.Data?.Cards.TryGetValue(card.Id, out var i) == true ? i : null;
-            if (info != null) return info.Type;
+            if (info != null) return info.Id == StrategyContent.BrokenSpell ? g.Data.Card(card).Type : info.Type;
             switch (card.Kind) { case CardKind.Power: return "POWER"; case CardKind.Status: return "STATUS"; case CardKind.Attack: return "ATTACK"; default: return "SKILL"; }
         }
 
@@ -198,15 +200,15 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ face cache
         private struct FaceKey : IEquatable<FaceKey>
         {
-            public string Id, Name; public int Rarity, ShownCost, PrintedCost, W, H; public BigInteger Damage; public long Block;
-            public bool BoostD, BoostB, Affordable, Upgraded; public uint Mask; public ChromaKind Chroma;
+            public string Id, Name, Variant; public int Rarity, ShownCost, PrintedCost, W, H; public BigInteger Damage; public long Block;
+            public bool BoostD, BoostB, Affordable, Blood, Upgraded; public uint Mask; public ChromaKind Chroma;
             /// <summary>The art window is left transparent: an animated illustration is drawn behind the face.</summary>
             public bool Hollow;
             /// <summary>Texels per layout pixel: the face is laid out at (W, H) and rendered <c>Res</c> times larger,
             /// so a card drawn bigger than its layout (hovered, aimed) keeps exactly the same text, only sharper.</summary>
             public int Res;
-            public bool Equals(FaceKey o) => Id == o.Id && Name == o.Name && Rarity == o.Rarity && ShownCost == o.ShownCost && PrintedCost == o.PrintedCost && W == o.W && H == o.H
-                && Damage == o.Damage && Block == o.Block && BoostD == o.BoostD && BoostB == o.BoostB && Affordable == o.Affordable && Upgraded == o.Upgraded && Mask == o.Mask && Chroma == o.Chroma
+            public bool Equals(FaceKey o) => Id == o.Id && Name == o.Name && Variant == o.Variant && Rarity == o.Rarity && ShownCost == o.ShownCost && PrintedCost == o.PrintedCost && W == o.W && H == o.H
+                && Damage == o.Damage && Block == o.Block && BoostD == o.BoostD && BoostB == o.BoostB && Affordable == o.Affordable && Blood == o.Blood && Upgraded == o.Upgraded && Mask == o.Mask && Chroma == o.Chroma
                 && Hollow == o.Hollow && Res == o.Res;
             public override bool Equals(object obj) => obj is FaceKey o && Equals(o);
             public override int GetHashCode()
@@ -215,8 +217,8 @@ namespace LastWish.Presentation
                 {
                     var h = Id.GetHashCode() * 31 + Name.GetHashCode();
                     h = h * 31 + ShownCost; h = h * 31 + W; h = h * 31 + H * 7 + Rarity; h = h * 31 + Damage.GetHashCode(); h = h * 31 + Block.GetHashCode();
-                    h = h * 31 + (int)Mask; h = h * 31 + (int)Chroma; h = h * 31 + (Affordable ? 1 : 0) + (BoostD ? 2 : 0) + (BoostB ? 4 : 0) + (Upgraded ? 8 : 0) + (Hollow ? 16 : 0);
-                    h = h * 31 + Res;
+                    h = h * 31 + (int)Mask; h = h * 31 + (int)Chroma; h = h * 31 + (Affordable ? 1 : 0) + (BoostD ? 2 : 0) + (BoostB ? 4 : 0) + (Upgraded ? 8 : 0) + (Hollow ? 16 : 0) + (Blood ? 32 : 0);
+                    h = h * 31 + Res; h = h * 31 + Variant.GetHashCode();
                     return h;
                 }
             }
@@ -291,8 +293,8 @@ namespace LastWish.Presentation
             var comboBlk = mask != 0 && rawBlock > CardTotals.Block(card);
             var key = new FaceKey
             {
-                Id = card.Id, Name = card.Name, Rarity = card.Rarity, ShownCost = show.Cost ?? card.Cost, PrintedCost = card.Cost, W = w, H = h, Damage = damage, Block = block,
-                BoostD = show.BonusDamage > 0 || comboDmg, BoostB = show.BonusBlock > 0 || comboBlk, Affordable = !show.Unaffordable, Upgraded = card.Upgraded, Mask = mask, Chroma = card.Chroma,
+                Id = card.Id, Name = card.Name, Variant = GameData.VariantOf(card), Rarity = card.Rarity, ShownCost = show.Cost ?? card.Cost, PrintedCost = card.Cost, W = w, H = h, Damage = damage, Block = block,
+                BoostD = show.BonusDamage > 0 || comboDmg, BoostB = show.BonusBlock > 0 || comboBlk, Affordable = !show.Unaffordable, Blood = show.Blood, Upgraded = card.Upgraded, Mask = mask, Chroma = card.Chroma,
                 Hollow = hollow, Res = res,
             };
             AdoptBackend(canvas);
@@ -353,6 +355,7 @@ namespace LastWish.Presentation
                 var (cx, cy, r) = ZCircle(Z(art, "mana"), w, h);
                 var manaCol = key.Affordable ? ManaInk : new Rgba(235, 80, 80);
                 if (key.Affordable && key.ShownCost < card.Cost) manaCol = new Rgba(110, 235, 130);
+                if (key.Affordable && key.Blood) manaCol = new Rgba(255, 92, 92);
                 var font = fonts.Get(Math.Max(10, MathX.Round(r * 2.1)));
                 var text = UniqueContent.SpendsAllMana(card) ? "X" : UniqueContent.Unplayable(card.Id) ? "-" : key.ShownCost.ToString();   // X: all the mana she has
                 var tw = font.Width(text) + 2; var th = font.Height + 2;

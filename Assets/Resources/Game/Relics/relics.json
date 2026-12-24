@@ -5,6 +5,18 @@
   32,
   32
  ],
+ "Agenda Manchada": [
+  160,
+  384,
+  32,
+  32
+ ],
+ "Alambique de Cobre": [
+  416,
+  384,
+  32,
+  32
+ ],
  "Ampolla de Maná": [
   32,
   0,
@@ -59,9 +71,27 @@
   32,
   32
  ],
+ "Arena Contada": [
+  384,
+  352,
+  32,
+  32
+ ],
+ "Argamasa": [
+  224,
+  416,
+  32,
+  32
+ ],
  "Ascua de Volcán": [
   320,
   0,
+  32,
+  32
+ ],
+ "Atlas Elemental": [
+  480,
+  352,
   32,
   32
  ],
@@ -89,9 +119,21 @@
   32,
   32
  ],
+ "Bata de Estudiante": [
+  0,
+  416,
+  32,
+  32
+ ],
  "Batería Arcana": [
   416,
   0,
+  32,
+  32
+ ],
+ "Billete Falso": [
+  288,
+  416,
   32,
   32
  ],
@@ -167,6 +209,12 @@
   32,
   32
  ],
+ "Caja de Música": [
+  0,
+  448,
+  32,
+  32
+ ],
  "Calavera Sonriente": [
   320,
   32,
@@ -203,6 +251,12 @@
   32,
   32
  ],
+ "Carretilla": [
+  384,
+  416,
+  32,
+  32
+ ],
  "Cartas Marcadas": [
   64,
   64,
@@ -233,6 +287,18 @@
   32,
   32
  ],
+ "Cinto de Dos Vainas": [
+  32,
+  416,
+  32,
+  32
+ ],
+ "Cinturón de Cicatrices": [
+  448,
+  352,
+  32,
+  32
+ ],
  "Cola de Zorro": [
   192,
   64,
@@ -242,6 +308,12 @@
  "Collar de Colmillos": [
   224,
   64,
+  32,
+  32
+ ],
+ "Collar de la Bestia": [
+  352,
+  416,
   32,
   32
  ],
@@ -278,6 +350,12 @@
  "Corazón Desbocado": [
   0,
   96,
+  32,
+  32
+ ],
+ "Corazón de Cristal": [
+  352,
+  352,
   32,
   32
  ],
@@ -383,6 +461,12 @@
   32,
   32
  ],
+ "Daga del Juramento": [
+  256,
+  416,
+  32,
+  32
+ ],
  "Dagas Gemelas": [
   352,
   96,
@@ -392,6 +476,18 @@
  "Diente de León": [
   384,
   96,
+  32,
+  32
+ ],
+ "Disco Rayado": [
+  480,
+  384,
+  32,
+  32
+ ],
+ "Embudo de Cristal": [
+  288,
+  352,
   32,
   32
  ],
@@ -425,6 +521,12 @@
   32,
   32
  ],
+ "Espejo de Feria": [
+  320,
+  384,
+  32,
+  32
+ ],
  "Estandarte Desgarrado": [
   96,
   128,
@@ -434,6 +536,12 @@
  "Estandarte de la Legión": [
   64,
   128,
+  32,
+  32
+ ],
+ "Farol de Vigilia": [
+  448,
+  416,
   32,
   32
  ],
@@ -482,6 +590,12 @@
  "Funda de Malabarista": [
   480,
   288,
+  32,
+  32
+ ],
+ "Fénix de Papel": [
+  224,
+  352,
   32,
   32
  ],
@@ -539,6 +653,12 @@
   32,
   32
  ],
+ "Guantes de Crupier": [
+  64,
+  384,
+  32,
+  32
+ ],
  "Hacha Mellada": [
   64,
   160,
@@ -581,6 +701,12 @@
   32,
   32
  ],
+ "Imprenta de Bolsillo": [
+  320,
+  416,
+  32,
+  32
+ ],
  "Interés Compuesto": [
   288,
   160,
@@ -605,9 +731,27 @@
   32,
   32
  ],
+ "Libreta de Fiado": [
+  352,
+  384,
+  32,
+  32
+ ],
  "Lima de Hierro": [
   416,
   160,
+  32,
+  32
+ ],
+ "Lista de Caídos": [
+  160,
+  416,
+  32,
+  32
+ ],
+ "Llave Falsa": [
+  160,
+  352,
   32,
   32
  ],
@@ -623,6 +767,12 @@
   32,
   32
  ],
+ "Lámpara Olvidada": [
+  192,
+  352,
+  32,
+  32
+ ],
  "Lámpara de Aceite": [
   320,
   160,
@@ -632,6 +782,12 @@
  "Mapa Rasgado": [
   160,
   320,
+  32,
+  32
+ ],
+ "Marcapáginas": [
+  96,
+  384,
   32,
   32
  ],
@@ -653,6 +809,12 @@
   32,
   32
  ],
+ "Moneda Trucada": [
+  32,
+  384,
+  32,
+  32
+ ],
  "Moneda de Dos Caras": [
   160,
   192,
@@ -668,6 +830,12 @@
  "Monedero de Cuero": [
   0,
   320,
+  32,
+  32
+ ],
+ "Muñeco de Nieve": [
+  256,
+  384,
   32,
   32
  ],
@@ -725,9 +893,21 @@
   32,
   32
  ],
+ "Nudillos de Plomo": [
+  192,
+  416,
+  32,
+  32
+ ],
  "Odre de Sangre": [
   288,
   192,
+  32,
+  32
+ ],
+ "Ofrenda Previa": [
+  256,
+  352,
   32,
   32
  ],
@@ -857,6 +1037,12 @@
   32,
   32
  ],
+ "Pluma de Sangre": [
+  384,
+  384,
+  32,
+  32
+ ],
  "Poción de Sangre": [
   416,
   224,
@@ -869,9 +1055,27 @@
   32,
   32
  ],
+ "Punta de Hielo": [
+  224,
+  384,
+  32,
+  32
+ ],
+ "Puño Vendado": [
+  96,
+  416,
+  32,
+  32
+ ],
  "Péndulo": [
   0,
   224,
+  32,
+  32
+ ],
+ "Quintaesencia": [
+  0,
+  384,
   32,
   32
  ],
@@ -899,9 +1103,27 @@
   32,
   32
  ],
+ "Reloj de Cuco": [
+  192,
+  384,
+  32,
+  32
+ ],
  "Rodela Gastada": [
   96,
   256,
+  32,
+  32
+ ],
+ "Rosario de Espinas": [
+  64,
+  416,
+  32,
+  32
+ ],
+ "Rueda Perpetua": [
+  320,
+  352,
   32,
   32
  ],
@@ -959,9 +1181,27 @@
   32,
   32
  ],
+ "Tambor de Reclutas": [
+  128,
+  416,
+  32,
+  32
+ ],
  "Tarjeta de Socio": [
   384,
   256,
+  32,
+  32
+ ],
+ "Tarro de Luciérnagas": [
+  448,
+  384,
+  32,
+  32
+ ],
+ "Tercera Mano": [
+  128,
+  352,
   32,
   32
  ],
@@ -974,6 +1214,12 @@
  "Tijeras del Sastre": [
   416,
   256,
+  32,
+  32
+ ],
+ "Tintero Doble": [
+  128,
+  384,
   32,
   32
  ],
@@ -995,6 +1241,12 @@
   32,
   32
  ],
+ "Urna de Cenizas": [
+  416,
+  416,
+  32,
+  32
+ ],
  "Uróboros": [
   128,
   320,
@@ -1010,6 +1262,18 @@
  "Vale de Descuento": [
   64,
   288,
+  32,
+  32
+ ],
+ "Vara de Zahorí": [
+  480,
+  416,
+  32,
+  32
+ ],
+ "Varita Torcida": [
+  288,
+  384,
   32,
   32
  ],
@@ -1040,6 +1304,12 @@
  "Venda de Campaña": [
   160,
   288,
+  32,
+  32
+ ],
+ "Vendaje Negro": [
+  416,
+  352,
   32,
   32
  ],

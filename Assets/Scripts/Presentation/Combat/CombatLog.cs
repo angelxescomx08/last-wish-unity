@@ -30,7 +30,7 @@ namespace LastWish.Presentation
     {
         public const int MaxEntries = 150;
         public const string Hero = "hero";
-        private static readonly Dictionary<string, string> TypeIcon = new Dictionary<string, string> { ["ATTACK"] = "damage", ["SKILL"] = "block", ["POWER"] = "ritual", ["STATUS"] = "junk_card" };
+        private static readonly Dictionary<string, string> TypeIcon = new Dictionary<string, string> { ["ATTACK"] = "damage", ["SKILL"] = "block", ["POWER"] = "ritual", ["WEAPON"] = "attack_3", ["STATUS"] = "junk_card" };
         private static readonly Dictionary<string, string> ElementIcon = new Dictionary<string, string> { ["Fuego"] = "fire", ["Agua"] = "water", ["Tierra"] = "earth", ["Aire"] = "air" };
 
         public readonly int Capacity;

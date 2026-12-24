@@ -258,6 +258,8 @@ namespace LastWish.Domain
             var seed = combatSeed ?? unchecked((int)(uint)(EnemySeed(CurrentRoomId ?? "combat") & uint.MaxValue));
             var state = new CombatState(hero, deck, seed, Math.Min(Hp, hero.MaxHp), enemies, Math.Max(0, t.ExtraDraw), ownedRelics) { Invincible = t.Invincible };
             ReleaseCaptive(state);  // Jaula Vacía
+            state.CarryStrength(CarriedStrength);   // Cinturón de Cicatrices
+            state.CarrySoldiers(CarriedSoldiers);   // La Última Reina
             state.UsePurse(this);   // Soborno and Monedero de Cuero pay into the run at once
             return state;
         }
@@ -318,6 +320,8 @@ namespace LastWish.Domain
         public void AddCard(CardDefinition card)
         {
             if (card == null) throw new ArgumentNullException(nameof(card));
+            var barrow = RelicEffect(StrategyContent.Wheelbarrow);   // Carretilla
+            if (barrow > 0) { GainGold(Clamp((long)barrow * StrategyContent.WheelbarrowGold)); BonusMaxHp = Clamp((long)BonusMaxHp + (long)barrow * StrategyContent.WheelbarrowHp); Heal(barrow * StrategyContent.WheelbarrowHp); }
             deck.Add(card.Chroma == ChromaKind.Golden && HasRelic("diamond_cards") ? card.WithChroma(ChromaKind.Diamond) : card);
         }
 
@@ -339,7 +343,7 @@ namespace LastWish.Domain
         /// <summary>The Unity cards and relics (<see cref="SynergyContent"/>, <see cref="UniqueContent"/>) are offered only on the expanded roster (the menu run);
         /// the original roster keeps the Python pools.</summary>
         public bool Offers(string id) => Roster == EnemyRoster.Expanded ? !UniqueContent.IsMaskVariant(id) : !SynergyContent.IsCard(id) && !SynergyContent.IsRelic(id) && !FusionContent.IsRelic(id)
-            && !UniqueContent.IsCard(id) && !UniqueContent.IsRelic(id);
+            && !UniqueContent.IsCard(id) && !UniqueContent.IsRelic(id) && !ComboContent.IsCard(id) && !ComboContent.IsRelic(id) && !StrategyContent.IsCard(id) && !StrategyContent.IsRelic(id);
 
         private IEnumerable<CardDefinition> PoolForClasses(HashSet<string> allowed) => RunContent.Cards.Where(c => allowed.Contains(c.ClassId) && Offers(c.Id));
 
@@ -349,6 +353,7 @@ namespace LastWish.Domain
             var seed = RewardSeed(roomId);
             var rng = new PyRandom(seed);
             var chosen = PickCards(PoolForClasses(AllowedCardClasses()), RewardCardCount(count), rng, Luck + Math.Max(0, luckBonus));
+            DowseCards(roomId, chosen);
             var cards = WithChromas(chosen, seed, Luck);
             if (loot > 0) cards.AddRange(LootCards(roomId, loot, cards));
             cards.AddRange(LuckyCards(seed, new HashSet<string>(cards.Select(c => c.Card.Id))));
@@ -504,6 +509,9 @@ namespace LastWish.Domain
                     break;
                 case "tailor_scissors": choices.Add(new DeckChoice("remove", 3 * times)); break;
                 case "marked_cards": choices.Add(new DeckChoice("innate", times)); break;
+                case StrategyContent.Bookmark:
+                    if (deck.All(c => c.Id != StrategyContent.Page)) AddCard(StrategyContent.Cards.First(c => c.Id == StrategyContent.Page).Copy());
+                    break;
                 case UniqueContent.MonkeyPaw: choices.Add(new DeckChoice("paw", 1)); break;
                 case UniqueContent.SplitMask: choices.Add(new DeckChoice("mask", 1)); break;
             }

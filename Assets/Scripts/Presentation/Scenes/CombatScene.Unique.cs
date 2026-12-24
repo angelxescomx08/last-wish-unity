@@ -51,7 +51,7 @@ namespace LastWish.Presentation
                 case "broken_scale": return ("−{1} de oro", GoldText, "coin", "Balanza Rota", "Pagas {1} de oro por seguir con vida.");
                 case "ally": return ("{2}", ArcaneText, "attack_2", "Jaula Vacía", "{2} golpea a {0}: −{1} de vida.");
                 case "foreign_deck": return ("Baraja de Otro", VioletText, "cards", "Baraja de Otro", "{2}");
-                default: return ("", Rgba.White, "ritual", "", "");
+                default: return ComboText(e);
             }
         }
 
@@ -69,6 +69,7 @@ namespace LastWish.Presentation
             var words = e.Text;
             if (e.Kind == "familiar" && Enum.TryParse<ElementKind>(e.Text, out var element)) words = ElementPreview.Name(element);
             if (e.Kind == "foreign_deck") { var two = e.Text.Split('|'); words = two.Length == 2 ? "Este combate, " + two[0] + " es " + two[1] + "." : e.Text; }
+            if (e.Kind == "polymorph" || e.Kind == "wild") words = PairText(e);
             return text.Replace("{0}", enemy).Replace("{1}", e.Amount.ToString()).Replace("{2}", words);
         }
 
@@ -126,6 +127,7 @@ namespace LastWish.Presentation
                 case "broken_scale": combatFx.Rise(HeroArea, when, CombatFx.Gold); break;
                 case "debt": case "cloak_out": case "banner_fall": combatFx.Rise(HeroArea, when, CombatFx.Blood, true); break;
                 case "rag_doll" when rect.HasValue: combatFx.Bolt(HeroChest, Mid(rect.Value), when + 0.22f, 0.22f, CombatFx.Curse); break;
+                default: ComboLight(e, rect, when); break;
             }
         }
 

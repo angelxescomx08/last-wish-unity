@@ -110,6 +110,42 @@ namespace LastWish.Presentation
                 Rule = "Tu estandarte: los enemigos lo golpean a él. Aguanta tanto daño como acumulaciones y, mientras siga en pie, tienes más Fuerza." },
         };
 
+        /// <summary>What the cards of Domain ComboContent leave on the hero.</summary>
+        private static readonly StatusEntry[] ComboStatuses = {
+            new StatusEntry { Kind = StatusKind.Dawn, Icon = "dawn", Short = "ganas el combate en {n} turnos",
+                Rule = "Baja 1 al empezar cada uno de tus turnos. Cuando llega a 0, ganas el combate." },
+            new StatusEntry { Kind = StatusKind.Conjunction, Icon = "conjunction", Short = "{n} de 6 reacciones distintas",
+                Rule = "Reacciones distintas que has provocado en este combate. Con las 6 (Vapor, Magma, Incendio, Barro, Congelar y Tormenta de Arena) lo ganas." },
+            new StatusEntry { Kind = StatusKind.Clinging, Icon = "cling", Short = "no bajas de 1 de vida",
+                Rule = "Hasta tu próximo turno, nada te quita el último punto de vida." },
+            new StatusEntry { Kind = StatusKind.SharedPain, Icon = "shared_pain", Short = "si pierdes vida, todos pierden más",
+                Rule = "Hasta tu próximo turno, cada vez que pierdas vida todos los enemigos reciben el doble de daño por cada acumulación." },
+            new StatusEntry { Kind = StatusKind.Heat, Icon = "heat", Short = "tu Huevo de Dragón: {n} de Fuego",
+                Rule = "El calor de tu Huevo de Dragón: sube con el Fuego que apliques mientras esté en tu mano. Con 6 nace (4 si está mejorado)." },
+            new StatusEntry { Kind = StatusKind.Encore, Icon = "coin_flip", Short = "tu siguiente carta, {n} veces más",
+                Rule = "La siguiente carta que juegues este turno se lanza tantas veces más como acumulaciones." },
+            new StatusEntry { Kind = StatusKind.ClosedHand, Icon = "fist", Short = "no descartas tu mano",
+                Rule = "Al terminar este turno conservas toda tu mano." },
+        };
+
+        /// <summary>What the cards of Domain StrategyContent leave on the hero (the tooltip of each one adds its details: <see cref="Tooltip.StrategyLines"/>).</summary>
+        private static readonly StatusEntry[] StrategyStatuses = {
+            new StatusEntry { Kind = StatusKind.Dates, Icon = "calendar", Short = "{n} efectos con fecha",
+                Rule = "Una Cita ocurre sola al empezar uno de tus próximos turnos." },
+            new StatusEntry { Kind = StatusKind.ManaDebt, Icon = "tab", Debuff = true, Short = "empiezas el próximo turno con {n} de maná menos",
+                Rule = "Maná que gastaste sin tenerlo. Se descuenta al empezar tu próximo turno; lo que no puedas pagar lo sigues debiendo." },
+            new StatusEntry { Kind = StatusKind.HeldArm, Icon = "held_arm", Short = "tu próximo Ataque se guarda como Carga",
+                Rule = "Tu siguiente Ataque de este turno no golpea: el daño que haría se suma a tu Carga." },
+            new StatusEntry { Kind = StatusKind.Charge, Icon = "charge", Short = "{n} de daño guardado",
+                Rule = "Tu Carga: daño guardado para más tarde. Dura todo el combate. Soltar el Golpe la gasta entera y Golpe del Juicio la usa sin gastarla." },
+            new StatusEntry { Kind = StatusKind.Soldiers, Icon = "soldier", Short = "{n} pelean por ti",
+                Rule = "Al terminar tu turno, cada Soldado hace 2 de daño a un enemigo al azar. Si un golpe atraviesa tu escudo, uno se pone delante, para hasta 5 y cae." },
+            new StatusEntry { Kind = StatusKind.Beast, Icon = "beast", Short = "{n} piezas: algo despierta en ti",
+                Rule = "Llevas varias Piezas de la Bestia distintas en el mazo. Con 3, tus Ataques golpean una vez más por la mitad de su daño. Con las 5, las piezas cuestan 0 y vuelven a tu mano cada turno." },
+            new StatusEntry { Kind = StatusKind.Hoarding, Icon = "hoard", Short = "te llevas toda la recompensa",
+                Rule = "Si ganas este combate, te llevas todas las cartas de la recompensa." },
+        };
+
         private static Regex WordPattern(string name) =>
             new Regex("(?<![\\wÁÉÍÓÚáéíóúñÑ])(" + Regex.Escape(name) + ")(?![\\wáéíóúñ])", RegexOptions.CultureInvariant);
 
@@ -144,6 +180,8 @@ namespace LastWish.Presentation
                 if (s.Debuff) g.AllTerms.Add(term);
             }
             foreach (var s in UniqueStatuses) Register(g, s, UniqueContent.StatusNames[s.Kind]);
+            foreach (var s in ComboStatuses) Register(g, s, ComboContent.StatusNames[s.Kind]);
+            foreach (var s in StrategyStatuses) Register(g, s, StrategyContent.StatusNames[s.Kind]);
             var stunned = EnemyCatalog.ExpansionTermNames[0]; var minion = EnemyCatalog.ExpansionTermNames[1];
             g.AllTerms.Add(new Term { Name = stunned, Rule = "Pierde su próximo turno.", Icon = "unplayable", Color = g.Keyword, Pattern = WordPattern(stunned), Lines = Array.Empty<string>() });
             g.AllTerms.Add(new Term { Name = minion, Rule = "Enemigo invocado durante el combate. No da oro. Nunca hay más de 3 enemigos en pantalla.",

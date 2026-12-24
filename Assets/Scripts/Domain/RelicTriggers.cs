@@ -26,6 +26,7 @@ namespace LastWish.Domain
             long bonus = turnAttackBonus + (long)RelicPower("fire_orb", 2) + bonusAttack;
             var card = resolvingCard;
             if (card == null) return Saturate(bonus);
+            bonus += StrategyDamage(card, target);
             if (card.IsAttack)
             {
                 bonus += CharmDamage();   // Talismán Cosido in the hand
@@ -58,6 +59,12 @@ namespace LastWish.Domain
         }
         private void CombatStartRelics()
         {
+            StartRelicEffects();
+            var innate=draw.Where(c=>c.Innate).ToArray();draw.RemoveAll(c=>c.Innate);draw.AddRange(innate);
+        }
+        /// <summary>What the relics do when the fight begins (the Caja de Música does it again on turn 3).</summary>
+        private void StartRelicEffects()
+        {
             StartingRelics();
             var alive = enemies.Where(e => e.Alive).ToArray();
             if (alive.Length > 0)
@@ -65,7 +72,7 @@ namespace LastWish.Domain
                 alive.OrderByDescending(e=>e.Hp).First().Statuses.Add(StatusKind.Weak, RelicPower("votive_candle"));
                 foreach (var enemy in alive) enemy.Statuses.Add(StatusKind.Vulnerable, RelicPower("shackle"));
                 var normals=alive.Where(e=>!e.Definition.Boss&&!e.Definition.Elite).ToArray();
-                if (normals.Length > 0 && HasRelic("frost_amulet")) normals[random.Next(normals.Length)].Statuses.Add(StatusKind.Frozen,1);
+                if (normals.Length > 0 && HasRelic("frost_amulet")) Freeze(normals[random.Next(normals.Length)],1);
                 if (HasRelic("willow_wand")) ApplyElement(enemies.IndexOf(alive[random.Next(alive.Length)]),ElementKind.Water,RelicPower("willow_wand",2));
                 alive.OrderBy(e=>e.Hp).First().Statuses.Add(StatusKind.Marked,RelicPower("folding_knife",2));
             }
@@ -75,8 +82,7 @@ namespace LastWish.Domain
             var curse=RelicPower("cursed_contract");
             if (curse > 0) { manaMaximum=Saturate((long)manaMaximum+curse); Mana=ManaMaximum; SpawnStatusCards(new StatusCardSpawn("status_herida",curse,"draw")); }
             HideDaggers(RelicPower("dagger_pouch",2));
-            HideDaggers(RelicPower("juggler_sheath",2)); crucibleCharges=RelicPower("crucible");
-            var innate=draw.Where(c=>c.Innate).ToArray();draw.RemoveAll(c=>c.Innate);draw.AddRange(innate);
+            HideDaggers(RelicPower("juggler_sheath",2)); crucibleCharges=Saturate((long)crucibleCharges+RelicPower("crucible"));
         }
         private void DaggerHit()
         {
@@ -172,7 +178,7 @@ namespace LastWish.Domain
         private void CheckRelicDeaths()
         {
             foreach(var enemy in enemies) if(!enemy.Alive&&checkedDeaths.Add(enemy))
-            { HealHero(RelicPower("dandelion",3));GainStrength(RelicPower("fang_necklace"));if(enemy.Statuses[StatusKind.Poison]>0)nextDiscount+=RelicPower("thief_king_crown"); }
+            { RaiseFallen(enemy);HealHero(RelicPower("dandelion",3));GainStrength(RelicPower("fang_necklace"));if(enemy.Statuses[StatusKind.Poison]>0)nextDiscount+=RelicPower("thief_king_crown"); }
         }
         private void PoisonEnemy(EnemyState enemy, int amount)
         { if(enemy==null||!enemy.Alive||amount<=0)return; if(enemy.Statuses[StatusKind.Marked]>0)amount=Saturate((long)amount*(1+RelicPower("scorpion_venom")));enemy.Statuses.Add(StatusKind.Poison,amount); }
@@ -197,6 +203,6 @@ namespace LastWish.Domain
             attacker.Damage(RelicPower("thorn_crown",2));return damage;
         }
         private int OnReshuffle()
-        { AddBlock(RelicPower("tidy_pile",4));if(reshuffled)return 0;reshuffled=true;return RelicPower("magic_deck"); }
+        { AddBlock(RelicPower("tidy_pile",4));var wheel=RelicPower("perpetual_wheel");GainManaOver(wheel);if(reshuffled)return wheel;reshuffled=true;return Saturate((long)wheel+RelicPower("magic_deck")); }
     }
 }

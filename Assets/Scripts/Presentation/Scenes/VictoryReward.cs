@@ -97,6 +97,9 @@ namespace LastWish.Presentation
         public float PhaseTime => t;
         public IReadOnlyList<OfferedCard> Cards => cards;
         public IReadOnlyList<RelicOffer> RelicOffers => relics;
+        /// <summary>Acaparar was played: the card step gives every card at once.</summary>
+        public bool TakesAllCards { get; protected set; }
+        private bool AllCards(RewardStep s) => TakesAllCards && s != null && s.Kind == RewardStepKind.Card && cards.Count > 1;
 
         protected VictoryRewardScene(GameContext game, RunState run, VictoryKind kind, int goldEarned, List<OfferedCard> cards, List<RelicOffer> relics) : base(game)
         {
@@ -150,7 +153,7 @@ namespace LastWish.Presentation
         {
             switch (s.Kind)
             {
-                case RewardStepKind.Card: return cards.Count == 0 ? "Sin cartas" : "Elige una carta";
+                case RewardStepKind.Card: return cards.Count == 0 ? "Sin cartas" : AllCards(s) ? "¡Todas para ti!" : "Elige una carta";
                 case RewardStepKind.Pack: return "Abre el sobre épico";
                 case RewardStepKind.Relic: return relics.Count == 0 ? "Sin reliquias" : relics.Count == 1 ? "Tómala si quieres" : "Elige una reliquia";
                 default: return "Oro";
@@ -163,6 +166,7 @@ namespace LastWish.Presentation
             {
                 case RewardStepKind.Card:
                     if (cards.Count == 0) return ("No hay cartas que elegir", "No queda ninguna carta disponible para tu héroe.");
+                    if (AllCards(s)) return ("¡Te las llevas todas!", "Acaparar: las " + cards.Count + " cartas de la recompensa van a tu mazo.");
                     return ("Elige una carta para tu mazo", Kind == VictoryKind.Elite ? "Cartas de élite: más probabilidad de ser raras. Puedes omitirla." : "Se añade a tu mazo. Si ninguna te convence, omítela.");
                 case RewardStepKind.Pack:
                     return ("Sobre épico", "Ábrelo y quédate con 1 de sus " + RunState.PackSize + " cartas épicas.");
@@ -185,7 +189,7 @@ namespace LastWish.Presentation
                 var n = ItemCount(s);
                 switch (s.Kind)
                 {
-                    case RewardStepKind.Card: return n == 0 ? "Continuar" : selected < 0 ? "Elige una carta" : "Añadir al mazo";
+                    case RewardStepKind.Card: return n == 0 ? "Continuar" : AllCards(s) ? "Añadir las " + n + " al mazo" : selected < 0 ? "Elige una carta" : "Añadir al mazo";
                     case RewardStepKind.Pack: return "Abrir sobre";
                     case RewardStepKind.Relic: return n == 0 ? "Continuar" : selected < 0 ? "Elige una reliquia" : "Tomar reliquia";
                     default: return "Continuar";
@@ -393,7 +397,7 @@ namespace LastWish.Presentation
             landed = false;
             if (s.Kind == RewardStepKind.Card)
             {
-                s.Card = cards[selected].Card; s.Result = s.Card.Name;
+                s.Card = cards[selected].Card; s.Result = AllCards(s) ? cards.Count + " cartas" : s.Card.Name;
                 Sound.PlayReward();
             }
             else
@@ -425,7 +429,7 @@ namespace LastWish.Presentation
             var s = CurrentStep; if (s == null) return;
             if (s.Kind == RewardStepKind.Card)
             {
-                cardsLanded++; deckPulse = 1f; Sound.PlayCard();
+                cardsLanded += AllCards(s) ? cards.Count : 1; deckPulse = 1f; Sound.PlayCard();
                 fx.Burst(DeckCounter.X + 22, DeckCounter.CenterY, 16, RelicCards.Palette(s.Card?.Rarity ?? 1), (60f, 200f), null, (0.3f, 0.6f), (1.5f, 3f), ParticleStyle.Spark, 3f);
             }
             else if (s.Kind == RewardStepKind.Relic)
@@ -450,7 +454,7 @@ namespace LastWish.Presentation
             layout = null; selected = -1; hovered = -1; hoveredButton = null; landed = false;
             var s = CurrentStep;
             if (s == null) { State = Phase.Finished; Cleared = true; return; }
-            if (s.Kind == RewardStepKind.Relic && relics.Count == 1) selected = 0;     // a single relic is the choice already
+            if (s.Kind == RewardStepKind.Relic && relics.Count == 1 || AllCards(s)) selected = 0;     // a single relic is the choice already; with Acaparar there is nothing to choose
             State = Phase.Enter; t = 0;
             if (s.Kind == RewardStepKind.Card && cards.Count > 0) Sound.PlayCard();
         }
@@ -708,7 +712,7 @@ namespace LastWish.Presentation
                 canvas.PushAlpha(a);
                 var lift = sel || hov ? -20 : 0;
                 // once a card is picked the others step back (darker, not hidden: you can still change your mind)
-                var dimmed = choosing && selected >= 0 && !sel;
+                var dimmed = choosing && selected >= 0 && !sel && !AllCards(CurrentStep);
                 if (dimmed) canvas.PushTint(hov ? new Rgba(190, 186, 196) : new Rgba(128, 124, 136));
                 if (offer.Lucky) CardFx.DrawLuckyBack(canvas, Art, at.Move(0, lift), time);
                 if (sel) PixelUi.Frame2(canvas, at.Move(0, lift).Inflate(2, 2), Glows.Scaled(new Rgba(255, 222, 140), 0.8 + 0.25 * Math.Sin(time * 3.0)));
@@ -838,7 +842,7 @@ namespace LastWish.Presentation
             {
                 var name = s.Kind == RewardStepKind.Card ? cards[selected].Card.Name : relics[selected].Definition.Name;
                 var room = (int)lay.Primary.X - 40;
-                PixelUi.InkText(canvas, Art, TextFit.Fit(Fonts.Get(13), "Elegida: " + name, room), 13, Anchor.MidRight, lay.Primary.X - 20, lay.Primary.CenterY - 1, Gilt);
+                PixelUi.InkText(canvas, Art, TextFit.Fit(Fonts.Get(13), AllCards(s) ? "Acaparar: las " + cards.Count + " son tuyas" : "Elegida: " + name, room), 13, Anchor.MidRight, lay.Primary.X - 20, lay.Primary.CenterY - 1, Gilt);
             }
             // footer: what the keys do, or why a press was refused
             if (feedbackTime > 0)
@@ -864,7 +868,7 @@ namespace LastWish.Presentation
             else
             {
                 parts.Add(("Enter", s.Kind == RewardStepKind.Card ? "Añadir al mazo" : "Tomar"));
-                if (n > 1) parts.Add(("1-" + Math.Min(9, n), "Cambiar"));
+                if (n > 1 && !AllCards(s)) parts.Add(("1-" + Math.Min(9, n), "Cambiar"));
                 parts.Add(("O", "Omitir"));
             }
             var widths = parts.Select(p => PixelUi.KeycapWidth(Art, p.key) + 4 + PixelUi.InkTextWidth(Art, p.text, 13)).ToList();

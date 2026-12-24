@@ -12,7 +12,11 @@ namespace LastWish.Domain
         // UniqueContent cards: marks on an enemy (Duelo, Runa, Cometa, Encadenado) and states of the hero or the fight
         Duel, Rune, Comet, Linked, Debt, Hidden, Still, Truce, Standard,
         // floor-4 expansion: enemy buffs, then the hero debuff
-        Weapon, Cinder, Crust, Molten, Pressure, Embers }
+        Weapon, Cinder, Crust, Molten, Pressure, Embers,
+        // ComboContent cards: states of the hero
+        Dawn, Conjunction, Clinging, SharedPain, Heat, Encore, ClosedHand,
+        // StrategyContent cards: states of the hero
+        Dates, ManaDebt, HeldArm, Charge, Soldiers, Beast, Hoarding }
     public enum ElementKind { Fire, Water, Earth, Air }
     public enum IntentKind { Unknown, Attack, Block, Buff, Debuff, Summon, Stun }
 
@@ -173,6 +177,24 @@ namespace LastWish.Domain
         /// <summary>Cadena Arcana: half of the damage each one takes also hits the other.</summary>
         internal EnemyState LinkedTo;
         private bool sharing;
+        /// <summary>The fight is won by other means (<see cref="ComboContent"/>): it falls at once, without rising or taking anybody along.</summary>
+        internal void Vanquish()
+        {
+            foreach (var kind in new[] { StatusKind.Undying, StatusKind.Cinder, StatusKind.Grudge }) Statuses.Remove(kind);
+            Hp = 0; Block = 0;
+        }
+        /// <summary>Corazón de Cristal: blows of the hero's attacks count this many times more while one resolves (0: nothing).</summary>
+        internal int GlassHits;
+        // ---- StrategyContent state
+        /// <summary>Era Glacial: Frozen does not wear off by itself (a blow wakes a normal enemy; bosses and elites take double damage).</summary>
+        internal bool IceAge;
+        /// <summary>Contener el Brazo: the blows of the card being played do not land; what this enemy would have taken adds up in <see cref="Held"/>.</summary>
+        internal bool Holding;
+        internal BigInteger Held;
+        /// <summary>A blow touched it since the hero's turn began (Aguantar la Respiración).</summary>
+        internal bool Struck;
+        /// <summary>It arrived in the middle of this play (Polimorfia): what the one before it had lost is not its own.</summary>
+        internal bool Fresh;
         internal void SetHp(int hp) => Hp = Math.Max(0, Math.Min(MaxHp, hp));
         internal void SetBlock(int block) => Block = Math.Max(0, block);
         internal List<CardDefinition> Stomach = new List<CardDefinition>();
@@ -192,7 +214,7 @@ namespace LastWish.Domain
             copy.Stage = Stage; copy.MinionsLost = MinionsLost; copy.ReflectPending = ReflectPending; copy.HeadsCut = HeadsCut; copy.Bound = Bound;
             copy.RageStrength = RageStrength; copy.RageGained = RageGained; copy.HpAtTurnStart = HpAtTurnStart;
             copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
-            copy.Sheltered = Sheltered; copy.Overkill = Overkill;
+            copy.Sheltered = Sheltered; copy.Overkill = Overkill; copy.IceAge = IceAge; copy.Struck = Struck; copy.Fresh = Fresh;
             copy.Stomach = new List<CardDefinition>(Stomach);
             return copy;
         }
@@ -224,16 +246,21 @@ namespace LastWish.Domain
         { var gain = Alive ? Math.Min(MaxHp - Hp, Math.Max(0, amount)) : 0; Hp += gain; return gain; }
         public int Damage(BigInteger amount)
         {
-            if (!Alive || amount <= 0 || Sheltered) return 0;
+            if (!Alive || amount <= 0) return 0;
+            if (Holding) { Held += amount; return 0; }   // Contener el Brazo
+            if (Sheltered) return 0;
             if (Statuses[StatusKind.Parry] > 0) { Statuses.Set(StatusKind.Parry, Statuses[StatusKind.Parry] - 1); ParriedHits++; return 0; }
             amount += (BigInteger)Statuses[StatusKind.Marked] + Statuses[StatusKind.Earth];
+            if (GlassHits > 0) amount *= 1 + GlassHits;   // Corazón de Cristal
+            var iced = IceAge && Statuses[StatusKind.Frozen] > 0;   // Era Glacial
+            if (iced && (Definition.Boss || Definition.Elite)) { amount *= 2; iced = false; }
             if (Statuses[StatusKind.Ward] > 0) { amount -= Statuses[StatusKind.Ward]; if (amount <= 0) return 0; }   // Amparo
             var shared = LinkedTo != null && !sharing ? amount / 2 : 0;
             var absorbed = (int)BigInteger.Min(amount, Block); Block -= absorbed; amount -= absorbed;
             var over = amount - Hp;
             var lost = LoseHp((int)BigInteger.Min(amount, Hp));
             if (!Alive) Overkill = (int)BigInteger.Min(int.MaxValue, over);
-            if (absorbed > 0 || lost > 0) { DamagingHits++; Floor4Rules.AfterTouch(this); }
+            if (absorbed > 0 || lost > 0) { DamagingHits++; Struck = true; if (iced) Statuses.Remove(StatusKind.Frozen); Floor4Rules.AfterTouch(this); }
             if (lost > 0) { Floor2Rules.AfterHit(this, lost); Floor3Rules.AfterHit(this); }
             if (shared > 0) { LinkedTo.sharing = true; LinkedTo.Damage(shared); LinkedTo.sharing = false; }
             return lost;
