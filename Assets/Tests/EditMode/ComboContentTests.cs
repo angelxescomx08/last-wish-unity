@@ -287,7 +287,7 @@ namespace LastWish.Tests
                 int Sum(CardDefinition c) => c.Effects.Sum(e => e.Commands.Sum(k => k.Amount.Count())); Assert.That((up.Cost, up.Damage.Value, up.Block, up.Draw, Sum(up)), Is.Not.EqualTo((card.Cost, card.Damage.Value, card.Block, card.Draw, Sum(card))), card.Id);
             }
         }
-        [Test] public void OnlyTheMenuRunOffersThemAndNeverTheTokens()
+        [Test, OriginalOdds] public void OnlyTheMenuRunOffersThemAndNeverTheTokens()
         {
             var cards = new HashSet<string>(); var relics = new HashSet<string>();
             foreach (HeroKind hero in System.Enum.GetValues(typeof(HeroKind)))

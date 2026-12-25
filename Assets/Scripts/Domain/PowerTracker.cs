@@ -35,7 +35,7 @@ namespace LastWish.Domain
             {
                 RunId = runId, PlayerId = playerId, GameVersion = string.IsNullOrEmpty(gameVersion) ? "dev" : gameVersion,
                 ContentHash = ContentHash, StartedAt = startedAt, Hero = run.HeroKind, Seed = run.Seed, Roster = run.Roster,
-                Tuned = !IsDefault(Tuning.Current),
+                Tuned = !IsDefault(Tuning.Current) || Tuning.Current.HasOwnStart(run.HeroKind),
             };
             Sync(run, 0);
         }

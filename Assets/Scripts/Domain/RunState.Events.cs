@@ -7,6 +7,8 @@ namespace LastWish.Domain
 {
     public sealed partial class RunState
     {
+        /// <summary>How often each rarity of event comes: apart from cards and relics, which are rarer (<see cref="BaseRarityWeight"/>).</summary>
+        private static readonly double[] EventRarityWeight = { 50.0, 28.0, 14.0, 6.0, 2.0 };
         private Big eventMaxHpPenalty;
         private readonly Dictionary<string, EventSession> eventSessions = new Dictionary<string, EventSession>();
         private readonly HashSet<string> seenEvents = new HashSet<string>();
@@ -71,7 +73,7 @@ namespace LastWish.Domain
                     {
                         var rng = new PyRandom(EnemySeed(roomId) ^ 0xE7E17);
                         var tiers = pool.Select(e => e.Rarity).Distinct().OrderBy(r => r).ToList();
-                        var tier = rng.WeightedChoice(tiers, tiers.Select(r => BaseRarityWeight[r - 1]).ToList());
+                        var tier = rng.WeightedChoice(tiers, tiers.Select(r => EventRarityWeight[r - 1]).ToList());
                         definition = rng.Choice(pool.Where(e => e.Rarity == tier).ToList());
                     }
                 }

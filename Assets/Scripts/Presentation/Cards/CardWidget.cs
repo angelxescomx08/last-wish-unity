@@ -785,7 +785,8 @@ namespace LastWish.Presentation
         public static uint ReadyMask(CardDefinition card, uint flags) => CardTotals.Normalize(card, flags);
 
         /// <summary>draw_card: at (x, y), lifted 20 px when hovered or selected; returns its rect.</summary>
-        public static RectF Draw(Canvas canvas, GameContext g, CardDefinition card, float x, float y, in CardShow show, bool selected = false, bool hovered = false)
+        /// <param name="calm">A golden card among many: it shines, without the sparks of its own.</param>
+        public static RectF Draw(Canvas canvas, GameContext g, CardDefinition card, float x, float y, in CardShow show, bool selected = false, bool hovered = false, bool calm = false)
         {
             var lift = selected || hovered ? -20 : 0;
             var rect = new IRect((int)x, (int)y + lift, CardW, CardH);
@@ -798,7 +799,8 @@ namespace LastWish.Presentation
             if (anim != null) DrawAnimatedArt(canvas, g, card, anim, rect, show.Unaffordable);
             canvas.BlitRect(body, rect, Rgba.White);
             if (card.IsFusion) DrawFusionSeams(canvas, g, card, rect, show.Unaffordable);
-            if (card.Chroma != ChromaKind.None)
+            if (card.Chroma != ChromaKind.None && calm) ChromaFx.Sheen(canvas, rect, card.Chroma, t, body);
+            else if (card.Chroma != ChromaKind.None)
             {
                 AnimateFace(canvas, body, rect, card.Chroma, t, 1f);
                 ChromaFx.DrawMotes(canvas, g.Art, rect, card.Chroma, t);

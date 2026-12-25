@@ -15,10 +15,10 @@ namespace LastWish.Editor
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.mipmapEnabled = false;
             importer.isReadable = false;
-            // Pixel art is shown with hard edges (nearest); card faces, packs and the card back are
-            // smoothscaled in the original, so they sample bilinearly (the Fx masks stay exact).
+            // Pixel art is shown with hard edges (nearest); card faces and the card back are smoothscaled in the original, so
+            // they sample bilinearly. The Fx masks stay exact, and so do the packs, drawn at whole multiples (PackArt.Fit).
             var cards = assetPath.StartsWith("Assets/Resources/Game/Cards/");
-            var exact = assetPath.StartsWith("Assets/Resources/Game/Cards/Placeholder/") || assetPath.StartsWith("Assets/Resources/Game/Cards/Fx/mask");
+            var exact = assetPath.StartsWith("Assets/Resources/Game/Cards/Placeholder/") || assetPath.StartsWith("Assets/Resources/Game/Cards/Packs/") || assetPath.StartsWith("Assets/Resources/Game/Cards/Fx/mask");
             importer.filterMode = cards && !exact ? FilterMode.Bilinear : FilterMode.Point;
             importer.wrapMode = TextureWrapMode.Clamp;
             importer.maxTextureSize = 8192;

@@ -97,6 +97,37 @@ namespace LastWish.Domain
             else cards.Add(new CardDefinition("guardia_ferrea_base", "Guardia Férrea", 1, 0, 5, classId: owner, endureStrength: 1, effects: new[] { new EffectLayer(EffectCondition.Always, 0, 5), new EffectLayer(EffectCondition.Endure, 0, commands: new[] { new CardCommand(CommandKind.Strength, 1) }) }));
             return cards;
         }
+        /// <summary>The nine cards only a starting deck has, once each.</summary>
+        public static readonly IReadOnlyList<CardDefinition> StarterCards = ((HeroKind[])Enum.GetValues(typeof(HeroKind))).SelectMany(StarterDeck).GroupBy(c => c.Id).Select(g => g.First()).ToList().AsReadOnly();
+        /// <summary>A card that can be in a deck by its id (the ones of the runs and the ones heroes start with), or null.</summary>
+        public static CardDefinition CardById(string id) => Cards.FirstOrDefault(c => c.Id == id) ?? StarterCards.FirstOrDefault(c => c.Id == id);
+
+        /// <summary>A card in a word, to keep it in a file: its id, "+" when it is upgraded, and ":golden" or ":diamond".</summary>
+        public static string CodeOf(CardDefinition card) => card.Id + (card.Upgraded ? "+" : "") + (card.Chroma == ChromaKind.None ? "" : ":" + card.Chroma.ToString().ToLowerInvariant());
+        /// <summary>The card of a <see cref="CodeOf"/>, made again from the game's content, or null when it names none.</summary>
+        public static CardDefinition FromCode(string code)
+        {
+            if (string.IsNullOrEmpty(code)) return null;
+            if (!TakeChroma(ref code, out var chroma)) return null;
+            var plus = code.EndsWith("+", StringComparison.Ordinal); var card = CardById(plus ? code.Substring(0, code.Length - 1) : code);
+            if (card == null) return null;
+            if (plus) card = card.Upgrade();
+            return chroma == ChromaKind.None ? card.Copy() : card.WithChroma(chroma);
+        }
+        /// <summary>The same for a relic: its id, and ":golden" or ":diamond".</summary>
+        public static string CodeOf(RelicOffer relic) => relic.Definition.Id + (relic.Chroma == ChromaKind.None ? "" : ":" + relic.Chroma.ToString().ToLowerInvariant());
+        public static RelicOffer RelicFromCode(string code)
+        {
+            if (string.IsNullOrEmpty(code) || !TakeChroma(ref code, out var chroma)) return null;
+            var relic = RelicById(code); return relic == null ? null : new RelicOffer(relic, chroma);
+        }
+        private static bool TakeChroma(ref string code, out ChromaKind chroma)
+        {
+            chroma = ChromaKind.None; var at = code.IndexOf(':'); if (at < 0) return true;
+            var name = code.Substring(at + 1); code = code.Substring(0, at);
+            return name.Length > 0 && char.IsLetter(name[0]) && Enum.TryParse(name, true, out chroma) && Enum.IsDefined(typeof(ChromaKind), chroma);
+        }
+
         public static CardDefinition[] ForHero(HeroKind kind) => Cards.Where(c => c.ClassId == "neutral" || c.ClassId == ClassOf(kind)).ToArray();
     }
 }

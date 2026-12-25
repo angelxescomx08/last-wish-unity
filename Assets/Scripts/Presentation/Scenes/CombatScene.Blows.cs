@@ -155,6 +155,7 @@ namespace LastWish.Presentation
                     pops.Add(new Pop { Card = hiddenDagger ?? (hiddenDagger = CombatState.HiddenDagger()), Age = -at, X = DrawX + 34 - 26 * (k % 3), Y = DrawY - 34 });
                     cues.Add(CombatCue.Buff, at); start += PopTime; from = (DrawX + 34 - 26 * (k % 3), DrawY - 34);
                 }
+                var most = volleys[k].Aggregate(Big.Zero, (m, b) => Num.Max(m, b.Lost)); var might = MightOfThrow(source, most, volleys[k].All(b => b.Killed));
                 var n = 0;
                 foreach (var b in volleys[k])
                 {
@@ -162,11 +163,11 @@ namespace LastWish.Presentation
                     var rect = enemyRects[i.Value]; var hitAt = start + (how == Throwing.Rain ? RainFall : how == Throwing.Cut ? 0.12f : ThrowFlight) + 0.06f * n++;
                     switch (how)
                     {
-                        case Throwing.Dagger: combatFx.Blade(from, Mid(rect), hitAt, ThrowFlight, pal); combatFx.Slash(rect, hitAt, pal, false, k); break;
-                        case Throwing.Rain: combatFx.BladeRain(rect, hitAt, pal); combatFx.Slash(rect, hitAt, pal, k % 2 == 1, k); break;
-                        case Throwing.Sky: combatFx.Bolt((rect.CenterX - 170, -20), Mid(rect), hitAt, ThrowFlight, pal); combatFx.Impact(Mid(rect), hitAt, pal); break;
-                        case Throwing.Bolt: combatFx.Bolt(from, Mid(rect), hitAt, ThrowFlight, pal); combatFx.Slash(rect, hitAt, pal, false, k); break;
-                        default: combatFx.Slash(rect, hitAt, pal, true, k); break;
+                        case Throwing.Dagger: combatFx.Blade(from, Mid(rect), hitAt, ThrowFlight, pal, might); combatFx.Slash(rect, hitAt, pal, false, k, might); break;
+                        case Throwing.Rain: combatFx.BladeRain(rect, hitAt, pal, might); combatFx.Slash(rect, hitAt, pal, k % 2 == 1, k, might * 0.6f); break;
+                        case Throwing.Sky: combatFx.Bolt((rect.CenterX - 170, -20), Mid(rect), hitAt, ThrowFlight, pal, might); combatFx.Impact(Mid(rect), hitAt, pal, might); break;
+                        case Throwing.Bolt: combatFx.Bolt(from, Mid(rect), hitAt, ThrowFlight, pal, might); combatFx.Slash(rect, hitAt, pal, false, k, might); break;
+                        default: combatFx.Slash(rect, hitAt, pal, true, k, might); break;
                     }
                     if (b.Lost > 0)
                     {
@@ -194,7 +195,8 @@ namespace LastWish.Presentation
             {
                 var id = act.Power.Id; var from = BadgeOf(act.Power) ?? CastFrom; Soon(at, () => powerBar.Flash(id));
                 var blows = state.SideBlows.Where(b => b.Volley >= act.Volley && b.Volley < act.Volley + act.Volleys).ToList(); foreach (var b in blows) told.Add(b.Volley);
-                var end = at + 0.4f * pace; var reach = at + 0.28f;
+                var end = at + 0.4f * pace; var reach = at + 0.28f; var best = 0f;
+                float Grown(string what, Big amount) { var m = MightOf(what + ":" + id, amount, 0, 2); best = Math.Max(best, m); return m; }
                 end = Math.Max(end, TellBlows(blows, at + 0.1f, find, act.Power, false, landed));
                 foreach (var one in act.Statuses.GroupBy(s => s.enemyId))
                 {
@@ -202,16 +204,18 @@ namespace LastWish.Presentation
                     var row = 0; var rect = enemyRects[i.Value];
                     foreach (var (_, kind, gain) in one)
                     {
+                        var might = Grown(kind.ToString(), gain);
                         var name = g.StatusName.TryGetValue(kind, out var n) ? n : kind.ToString(); if (kind == StatusKind.Frozen) continue;
-                        if (row == 0) { combatFx.Bolt(from, Mid(rect), reach, ThrowFlight, PaletteOf(kind)); combatFx.Impact(Mid(rect), reach, PaletteOf(kind)); }
+                        if (row == 0) { combatFx.Bolt(from, Mid(rect), reach, ThrowFlight, PaletteOf(kind), might); combatFx.Impact(Mid(rect), reach, PaletteOf(kind), might); }
                         EnemyRow(one.Key, "+" + gain + " " + name, StatusInk(g, kind), reach + 0.08f * row++, g.StatusIconOf(name));
                     }
                     end = Math.Max(end, reach + 0.1f);
                 }
                 if (act.Block > 0 && playerRect.HasValue)
-                { fx.AddBlockFlash(playerRect.Value, act.Block, false, at + 0.1f); combatFx.Shield(HeroFront, at + 0.1f, CombatFx.ShieldMode.Gain); cues.Add(CombatCue.Block, at + 0.1f); if (phase == BlowPhase.TurnStart) heldBlock.Add((act.Block, at + 0.1f)); }
-                if (act.Strength > 0) { HeroRow("+" + act.Strength + " Fuerza", StrengthText, at + 0.1f, "strength"); combatFx.Rise(HeroArea, at + 0.1f, CombatFx.Gold); cues.Add(CombatCue.Buff, at + 0.1f); }
-                if (act.Healed > 0 && playerRect.HasValue) { fx.AddGain(playerRect.Value, act.Healed, HealText, "heal", null, at + 0.1f); combatFx.Rise(HeroArea, at + 0.1f, CombatFx.Toxic); }
+                { fx.AddBlockFlash(playerRect.Value, act.Block, false, at + 0.1f); combatFx.Shield(HeroFront, at + 0.1f, CombatFx.ShieldMode.Gain, Grown("block", act.Block)); cues.Add(CombatCue.Block, at + 0.1f); if (phase == BlowPhase.TurnStart) heldBlock.Add((act.Block, at + 0.1f)); }
+                if (act.Strength > 0) { HeroRow("+" + act.Strength + " Fuerza", StrengthText, at + 0.1f, "strength"); combatFx.Rise(HeroArea, at + 0.1f, CombatFx.Gold, false, Grown("strength", act.Strength)); cues.Add(CombatCue.Buff, at + 0.1f); }
+                if (act.Healed > 0 && playerRect.HasValue) { fx.AddGain(playerRect.Value, act.Healed, HealText, "heal", null, at + 0.1f); combatFx.Rise(HeroArea, at + 0.1f, CombatFx.Toxic, false, Grown("heal", act.Healed)); }
+                if (best > 0) Grows(CardFusion.Leaves(act.Power).First().Id, Math.Max(best, grown.TryGetValue(CardFusion.Leaves(act.Power).First().Id, out var had) ? had : 0));
                 if (act.Mana > 0) fx.AddText(ManaCx + 14, ManaCy - ManaR - 14, "+" + act.Mana + " maná", ArcaneText, 1.2f, at + 0.1f);
                 if (act.Cards > 0) fx.AddText(DrawX + 30, DrawY - 12, "+" + act.Cards + (act.Cards == 1 ? " carta" : " cartas"), HeldInk, 1.1f, at + 0.1f);
                 var next = Math.Max(end, at + 0.45f * pace) + ActGap * pace;

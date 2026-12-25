@@ -329,6 +329,15 @@ namespace LastWish.Presentation
             return tex;
         }
 
+        /// <summary>Asks for a texture without stopping the frame: true when it can be drawn at once.</summary>
+        public bool Request(string key) => textures.ContainsKey(key) || !(backend is ITextureStreaming streaming) || streaming.Request(key);
+        /// <summary>Lets a texture go; it is loaded again if it is ever drawn. A backend that cannot keeps it.</summary>
+        public bool Unload(string key)
+        {
+            if (!(backend is ITextureStreaming streaming)) return false;
+            textures.Remove(key); streaming.Unload(key); return true;
+        }
+
         /// <summary>Text of a JSON asset (key without extension), for metadata outside <see cref="LoadCore"/> (Cards/Anim/anim).</summary>
         public string ReadText(string key) => source.ReadText(key);
 

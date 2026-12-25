@@ -211,6 +211,7 @@ namespace LastWish.Presentation
             var signs = fx.Count + combatFx.Count + banners.Active.Count; var held = state.Hand.ToList();
             var played = cardIdx >= 0 && cardIdx < state.Hand.Count ? state.Hand[cardIdx] : null;
             var isAttack = played != null && ReadyDamage(played) > 0;
+            var ready = played != null ? Ready(played, targetView) : 0u; var face = isAttack ? ReadyDamage(played) + state.CardBonuses(played).Item1 : (Big)0;   // what it says now, to see how much it has grown
             play.Cancel();
             CardPose playedPose = null;
             if (played != null) motion.TryGetValue(played, out playedPose);
@@ -223,8 +224,9 @@ namespace LastWish.Presentation
             var result = state.Play(cardIdx, Domain(targetView));
             if (!result.Success) { ShowError(result.Message); return; }
             feedbackTime = 0f;
-            hoveredCard = null;
+            hoveredCard = null; hurry = false;
             Sound.PlayCardPlay();
+            StepBack();   // the golden card that was still going on makes room
             if (played != null) { motion.Remove(played); deals.Remove(played); }
             MoveChangedCards();   // Baño de Oro, Comodín, Identidad Falsa, Forjar: the new card takes the place of the old one
             SwapPolymorphed(oldHp, oldBlk, oldSets, before);
@@ -269,13 +271,15 @@ namespace LastWish.Presentation
             {
                 if (fx.Count + combatFx.Count + banners.Active.Count == signs && !struck && !Gained(oldHero, state.HeroStatuses) && !result.CastDrawn.Any(n => n > 0)
                     && !result.CastPlayerBlock.Any(b => b != oldBlock) && !result.CastMana.Any(m => m > oldMana - cost)) TellQuiet(played);
+                TellFetched(result, held);
                 var start = playedPose != null ? new CardPose(playedPose.X, playedPose.Y, playedPose.Scale, playedPose.Angle) : new CardPose(640f, 600f, 1f, 0f);
                 sequence = new Sequence { Card = played, Dmg = bonuses.Item1, Blk = bonuses.Item2, Result = result, Attack = isAttack, Action = action, Start = start, PrevBlock = oldBlock, PrevHp = (Big[])oldHp.Clone(),
-                    PrevStatuses = oldSets, PrevHero = oldHero };
-                shownEnemies = new List<(Big, Big)>(); for (var i = 0; i < oldHp.Length; i++) shownEnemies.Add((oldHp[i], oldBlk[i]));
+                    PrevStatuses = oldSets, PrevHero = oldHero, Face = face, Ready = ready, At = castAt.ToList(), Blows = state.SideBlows.ToList(), Reactions = state.Reactions.ToList() };
+                castEnemies = new List<(Big, Big)>(); for (var i = 0; i < oldHp.Length; i++) castEnemies.Add((oldHp[i], oldBlk[i]));
                 shownPlayerBlock = oldBlock;
                 // statuses and mana also wait for their cast (a golden Tormenta de Veneno: 5, then 10)
                 shownStatuses = oldSets; shownHeroStatuses = oldHero; shownMana = Big.Positive(oldMana - cost);
+                UpdateHeldLoss(0f);
                 return;
             }
             if (played != null && playedPose != null)
@@ -294,14 +298,14 @@ namespace LastWish.Presentation
             if (blockGained > 0 && playerRect.HasValue)
             {
                 fx.AddBlockFlash(playerRect.Value, blockGained, heroFx == null);
-                combatFx.Shield(HeroFront, 0.06f, CombatFx.ShieldMode.Gain);   // the block is hers: a shield rises in front of her
+                combatFx.Shield(HeroFront, 0.06f, CombatFx.ShieldMode.Gain, MightOfBlock(played, ready, blockGained));   // the block is hers: a shield rises in front of her
                 Sound.PlayBlock();
             }
             for (var i = 0; i < Math.Min(oldHp.Length, EnemyCount); i++)
             {
                 var dmg = own[i];
                 if (dmg > 0 && i < enemyRects.Count)
-                { HeroStrike(enemyRects[i], delay, isAttack, false); Hold(E(i).Id, dmg, delay); EnemyHit(i, dmg, !E(i).Alive && lastAt[i] <= delay && !state.SideBlows.Any(b => b.Killed && b.EnemyId == E(i).Id), E(i).MaxHp, true, delay, true); }
+                { HeroStrike(enemyRects[i], delay, isAttack, false, MightOfBlow(played, ready, face, dmg)); Hold(E(i).Id, dmg, delay); EnemyHit(i, dmg, !E(i).Alive && lastAt[i] <= delay && !state.SideBlows.Any(b => b.Killed && b.EnemyId == E(i).Id), E(i).MaxHp, true, delay, true); }
                 else if (dmg <= 0 && lastAt[i] > delay && i < enemyRects.Count) HeroStrike(enemyRects[i], delay, isAttack, false);   // it only brought the reaction
                 else if ((isAttack || spell) && i < oldBlk.Length && E(i).Block < oldBlk[i])   // its block took it all
                 {
@@ -398,9 +402,11 @@ namespace LastWish.Presentation
                 var now = after[i]; if (now == null) continue;
                 var was = before != null && i < before.Length ? before[i] : null;
                 var rect = enemyRects[i]; var row = 0; var poisoned = false;
+                var might = 0f;
                 foreach (var kind in now.Active)
                 {
                     var gain = now[kind] - (was != null ? was[kind] : 0);
+                    if (gain > 0 && kind != StatusKind.Frozen) might = Math.Max(might, MightOf("status:" + kind, gain, 0, 3));
                     if (gain > 0 && kind == StatusKind.Frozen && !state.Reactions.Any(r => r.EnemyId == E(i).Id))   // frozen by a power, with no reaction to show it
                     {
                         var iceAt = (lastAt != null ? lastAt[i] : delay) + 0.1f; combatFx.Impact(Mid(rect), iceAt, CombatFx.Cyan);
@@ -412,7 +418,7 @@ namespace LastWish.Presentation
                     EnemyRow(E(i), rect, "+" + gain + " " + name, StatusInk(g, kind), (lastAt != null ? lastAt[i] : delay) + 0.08f * row, g.StatusIconOf(name));
                     poisoned |= kind == StatusKind.Poison; row++;
                 }
-                if (row > 0) combatFx.Rise(rect, (lastAt != null ? lastAt[i] : delay) + 0.04f, poisoned ? CombatFx.Toxic : CombatFx.Curse, true);   // it is weakened: arrows sink round it
+                if (row > 0) combatFx.Rise(rect, (lastAt != null ? lastAt[i] : delay) + 0.04f, poisoned ? CombatFx.Toxic : CombatFx.Curse, true, might);   // it is weakened: arrows sink round it
             }
         }
 
@@ -420,17 +426,18 @@ namespace LastWish.Presentation
         private void AnnounceHeroGains(StatusSet before, StatusSet after, float delay)
         {
             if (after == null || !playerRect.HasValue) return;
-            var g = Game.Data.Glossary; var row = 0; bool buffed = false, cursed = false;
+            var g = Game.Data.Glossary; var row = 0; bool buffed = false, cursed = false; var might = 0f;
             foreach (var kind in after.Active)
             {
                 var gain = after[kind] - (before != null ? before[kind] : 0);
                 if (gain <= 0) continue;
+                might = Math.Max(might, MightOf("hero:" + kind, gain, 0, 2));
                 var name = g.StatusName.TryGetValue(kind, out var n) ? n : kind.ToString();
                 var buff = g.IsBuffStatus(name);
                 HeroRow("+" + gain + " " + name, buff ? StrengthText : DebuffText, delay + 0.08f * row, g.StatusIconOf(name, buff));
                 buffed |= buff; cursed |= !buff; row++;
             }
-            if (buffed) { cues.Add(CombatCue.Buff, delay + 0.05f); combatFx.Rise(HeroArea, delay + 0.05f, CombatFx.Gold); }   // she grows stronger: arrows rise round her
+            if (buffed) { cues.Add(CombatCue.Buff, delay + 0.05f); combatFx.Rise(HeroArea, delay + 0.05f, CombatFx.Gold, false, might); }   // she grows stronger: arrows rise round her
             if (cursed) combatFx.Rise(HeroArea, delay + 0.05f, CombatFx.Curse, true);
         }
 
@@ -645,23 +652,51 @@ namespace LastWish.Presentation
 
         private void AdvanceSequence(float dt)
         {
-            var seq = sequence; if (seq == null) return;
-            seq.T += dt;
+            for (var i = behind.Count - 1; i >= 0; i--) if (Advance(behind[i], dt)) behind.RemoveAt(i);
+            if (sequence == null || !Advance(sequence, dt)) return;
+            sequence = null; ForgetCast();
+        }
+
+        /// <summary>The bars show again what the rules say.</summary>
+        private void ForgetCast() { castEnemies = null; shownPlayerBlock = null; shownStatuses = null; shownHeroStatuses = null; shownMana = null; if (heldLoss.Count == 0) shownEnemies = null; }
+
+        /// <summary>One frame of a golden card's replay; true when it is over.</summary>
+        private bool Advance(Sequence seq, float dt)
+        {
+            seq.T += dt * seq.Rate;
             seq.Pulse = Math.Max(0f, seq.Pulse - dt * 3f);
             var result = seq.Result;
-            while (seq.Fired < result.Casts && seq.T >= CastTime(seq.Fired)) { FireCast(seq.Fired); seq.Fired++; }
-            var outro = Math.Max(CastOutro, HeroSeconds(seq.Action) + 0.04f);
-            if (seq.T >= CastTime(result.Casts - 1) + outro)
+            while (seq.Fired < result.Casts && seq.T >= seq.TimeOf(seq.Fired)) { FireCast(seq, seq.Fired); seq.Fired++; }
+            var outro = seq.Behind ? 0.35f : Math.Max(CastOutro, HeroSeconds(seq.Action) + 0.04f);
+            if (seq.T < seq.TimeOf(result.Casts - 1) + outro) return false;
+            leaving.Add(new Leaving { Card = seq.Card, Pose = new CardPose(seq.Place.x, seq.Place.y, seq.Size, 0f), Dmg = seq.Dmg, Blk = seq.Blk });
+            return true;
+        }
+
+        /// <summary>Seconds from a cast of <paramref name="seq"/> to its blow.</summary>
+        private float LandsAfter(Sequence seq) => heroFx == null ? 0f : seq.Attack ? heroSheets.StrikeSeconds : seq.Action == "cast" ? heroFx.CastSeconds + SpellFlight : 0f;
+
+        /// <summary>
+        /// Another card has been played while a golden one was still being replayed: nobody waits (user, 2026-12-24: «que puedas seleccionar cartas aun
+        /// cuando hay animación de otra jugándose, simplemente que se apilen las animaciones»). The old one steps back, small, and its casts go on faster;
+        /// what they have yet to take stays on the bars until each one lands.
+        /// </summary>
+        private void StepBack()
+        {
+            if (sequence == null) return;
+            var seq = sequence; sequence = null; ForgetCast(); seq.Behind = true; seq.Rate = 1.5f; behind.Add(seq);
+            for (var i = 0; i < behind.Count; i++) { var back = behind.Count - i; behind[i].Place = (CastStage.x - 60f - 62f * back, CastStage.y - 34f); behind[i].Size = 0.56f; }
+            for (var k = seq.Fired; k < seq.Result.Casts; k++)
             {
-                leaving.Add(new Leaving { Card = seq.Card, Pose = new CardPose(CastStage.x, CastStage.y, 0.95f, 0f), Dmg = seq.Dmg, Blk = seq.Blk });
-                sequence = null; shownEnemies = null; shownPlayerBlock = null; shownStatuses = null; shownHeroStatuses = null; shownMana = null;
+                var hits = k < seq.Result.CastHits.Count ? ToView(seq.Result.CastHits[k]) : Array.Empty<Big>();
+                for (var i = 0; i < hits.Length && i < EnemyCount; i++) Hold(E(i).Id, hits[i], (seq.TimeOf(k) - seq.T) / seq.Rate + LandsAfter(seq));
             }
         }
 
-        private void FireCast(int k)
+        private void FireCast(Sequence seq, int k)
         {
-            var seq = sequence; var result = seq.Result; var n = result.Casts;
-            var (x, y) = CastStage;
+            var result = seq.Result; var n = result.Casts; var leads = !seq.Behind;   // only the last card played decides what the bars show
+            var (x, y) = seq.Place;
             seq.Pulse = 1f;
             bursts.Burst(x, y, 26 + 14 * k, Gold, (120f, 420f), null, (0.4f, 0.9f), (2f, 5f), ParticleStyle.Square, 2.5f, 0f, 40f);
             bursts.Burst(x, y, 16, Gold2, (250f, 520f), null, (0.2f, 0.4f), (1.5f, 2.5f), ParticleStyle.Spark, 3.0f, 0f, 30f);
@@ -674,15 +709,15 @@ namespace LastWish.Presentation
             }
             var block = k < result.CastPlayerBlock.Count ? result.CastPlayerBlock[k] : seq.PrevBlock;
             var gained = block - seq.PrevBlock;
-            seq.PrevBlock = block; shownPlayerBlock = block;
-            var reacted = AnnounceReactions(seq.Attack ? ReactionDelay : 0.1f, k > 0 && k - 1 < result.CastReactions.Count ? result.CastReactions[k - 1] : 0, k < result.CastReactions.Count ? result.CastReactions[k] : int.MaxValue, true, n);
-            PlayHeroAction(seq.Action);
-            if (gained > 0 && playerRect.HasValue) { fx.AddBlockFlash(playerRect.Value, gained); combatFx.Shield(HeroFront, 0.06f, CombatFx.ShieldMode.Gain); Sound.PlayBlock(); }
+            seq.PrevBlock = block; if (leads) shownPlayerBlock = block;
+            var reacted = AnnounceReactions(seq.Attack ? ReactionDelay : 0.1f, k > 0 && k - 1 < result.CastReactions.Count ? result.CastReactions[k - 1] : 0, k < result.CastReactions.Count ? result.CastReactions[k] : int.MaxValue, true, n, seq.Reactions);
+            if (leads || heroAction == null) PlayHeroAction(seq.Action);
+            if (gained > 0 && playerRect.HasValue) { fx.AddBlockFlash(playerRect.Value, gained); combatFx.Shield(HeroFront, 0.06f, CombatFx.ShieldMode.Gain, MightOfBlock(seq.Card, seq.Ready, gained)); Sound.PlayBlock(); }
             var hpAfter = k < result.CastEnemyHp.Count ? ToView(result.CastEnemyHp[k]) : Array.Empty<Big>();
             var blkAfter = k < result.CastEnemyBlock.Count ? ToView(result.CastEnemyBlock[k]) : Array.Empty<Big>();
-            var shownBefore = shownEnemies;
+            var shownBefore = seq.Bars ?? castEnemies;
             var hits = k < result.CastHits.Count ? ToView(result.CastHits[k]) : Array.Empty<Big>();
-            var thrown = state.SideBlows.Where(b => b.Cast == k).ToList();
+            var thrown = seq.Blows.Where(b => b.Cast == k).ToList();
             for (var i = 0; i < hits.Length && i < EnemyCount; i++) foreach (var b in thrown) if (b.EnemyId == E(i).Id) hits[i] = Big.Positive(hits[i] - b.Lost);
             bool BlockOnly(int i) => hits[i] <= 0 && !thrown.Any(b => i < EnemyCount && b.EnemyId == E(i).Id) && shownBefore != null && i < shownBefore.Count && i < blkAfter.Length && blkAfter[i] < shownBefore[i].Item2;
             var struck = false; for (var i = 0; i < hits.Length; i++) struck |= hits[i] > 0 || BlockOnly(i);
@@ -690,14 +725,15 @@ namespace LastWish.Presentation
             var delay = seq.Attack && heroFx != null ? heroSheets.StrikeSeconds : spell ? heroFx.CastSeconds + SpellFlight : 0f;
             if (hpAfter.Length > 0 && blkAfter.Length > 0)
             {
-                shownEnemies = new List<(Big, Big)>();
-                for (var i = 0; i < Math.Min(hpAfter.Length, blkAfter.Length); i++) shownEnemies.Add((hpAfter[i], blkAfter[i]));
+                seq.Bars = new List<(Big, Big)>();
+                for (var i = 0; i < Math.Min(hpAfter.Length, blkAfter.Length); i++) seq.Bars.Add((hpAfter[i], blkAfter[i]));
+                if (leads) castEnemies = seq.Bars;
             }
             for (var i = 0; i < hits.Length; i++)
                 if (hits[i] > 0 && i < enemyRects.Count)
                 {
                     var killed = i < hpAfter.Length && hpAfter[i] <= 0 && 0 < seq.PrevHp[i];
-                    HeroStrike(enemyRects[i], delay, seq.Attack, false);
+                    HeroStrike(enemyRects[i], delay, seq.Attack, false, MightOfBlow(seq.Card, seq.Ready, seq.Face, hits[i])); if (leads) Hold(E(i).Id, hits[i], delay);
                     EnemyHit(i, hits[i], killed, i < EnemyCount ? E(i).MaxHp : hits[i], false, delay, true);
                 }
                 else if ((seq.Attack || spell) && BlockOnly(i))
@@ -705,7 +741,7 @@ namespace LastWish.Presentation
                     if (i < enemyRects.Count) HeroStrike(enemyRects[i], delay, seq.Attack, true);
                     cues.Add(CombatCue.EnemyGuard, delay);   // this cast only took block
                 }
-            TellBlows(thrown, struck ? delay + 0.2f : delay, ViewOfId, seq.Card);
+            TellBlows(thrown, struck ? delay + 0.2f : delay, ViewOfId, seq.Card, true, leads ? null : new List<(float, string, Big)>());   // the bars of one behind already wait (StepBack)
             if (hpAfter.Length > 0) seq.PrevHp = hpAfter;
             if (k < result.CastEnemyStatuses.Count)
             {
@@ -713,17 +749,17 @@ namespace LastWish.Presentation
                 var last = new float[EnemyCount];   // what a reaction leaves is told with that reaction
                 for (var i = 0; i < last.Length; i++) { last[i] = delay; foreach (var (ev, at) in reacted) if (E(i).Id == ev.EnemyId) last[i] = Math.Max(last[i], at); }
                 AnnounceStatusGains(seq.PrevStatuses, statuses, delay, last);
-                seq.PrevStatuses = statuses; shownStatuses = statuses;
+                seq.PrevStatuses = statuses; if (leads) shownStatuses = statuses;
             }
             if (k < result.CastHeroStatuses.Count)
             {
                 var hero = result.CastHeroStatuses[k];
                 AnnounceHeroGains(seq.PrevHero, hero, delay);
-                seq.PrevHero = hero; shownHeroStatuses = hero;
+                seq.PrevHero = hero; if (leads) shownHeroStatuses = hero;
             }
             if (k < result.CastMana.Count)
             {
-                var more = result.CastMana[k] - (shownMana ?? result.CastMana[k]); shownMana = result.CastMana[k];
+                var more = result.CastMana[k] - (seq.PrevMana ?? shownMana ?? result.CastMana[k]); seq.PrevMana = result.CastMana[k]; if (leads) shownMana = result.CastMana[k];
                 if (more > 0) fx.AddText(ManaCx + 14, ManaCy - ManaR - 14, "+" + more + " maná", ArcaneText, 1.2f, 0.15f);
             }
             if (k < result.CastDrawn.Count && result.CastDrawn[k] > 0) fx.AddText(DrawX + 30, DrawY - 12, "+" + result.CastDrawn[k] + (result.CastDrawn[k] == 1 ? " carta" : " cartas"), HeldInk, 1.1f, DrawAfterGoldenCast);
@@ -756,16 +792,19 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ reactions, banners
         /// <summary>The reactions of the last play (or of one cast): on each enemy one after another, on different enemies at the same time; returns when
         /// each one clashes. The first times it sees a reaction, the player gets its rule.</summary>
-        private List<(ReactionEvent ev, float at)> AnnounceReactions(float delay = 0f, int first = 0, int end = int.MaxValue, bool withDamage = false, int casts = 1)
+        private readonly Dictionary<string, float> reactionsUntil = new Dictionary<string, float>();
+        private List<(ReactionEvent ev, float at)> AnnounceReactions(float delay = 0f, int first = 0, int end = int.MaxValue, bool withDamage = false, int casts = 1, IReadOnlyList<ReactionEvent> of = null)
         {
             var g = Game.Data.Glossary; var told = new List<(ReactionEvent, float)>();
-            var perEnemy = new Dictionary<string, int>(); var total = new Dictionary<string, int>();
-            for (var k = first; k < Math.Min(end, state.Reactions.Count); k++) { var id = state.Reactions[k].EnemyId; total.TryGetValue(id, out var n); total[id] = n + 1; }
-            for (var k = first; k < Math.Min(end, state.Reactions.Count); k++)
+            var list = of ?? state.Reactions; var perEnemy = new Dictionary<string, int>(); var total = new Dictionary<string, int>();
+            for (var k = first; k < Math.Min(end, list.Count); k++) { var id = list[k].EnemyId; total.TryGetValue(id, out var n); total[id] = n + 1; }
+            for (var k = first; k < Math.Min(end, list.Count); k++)
             {
-                var ev = state.Reactions[k]; var i = ViewOfId(ev.EnemyId);
+                var ev = list[k]; var i = ViewOfId(ev.EnemyId);
                 perEnemy.TryGetValue(ev.EnemyId, out var n); perEnemy[ev.EnemyId] = n + 1;
-                var step = ReactionStep(total[ev.EnemyId] * casts); var at = delay + step * n; told.Add((ev, at + ReactionShow.Clash));
+                var step = ReactionStep(total[ev.EnemyId] * casts); var at = delay + step * n;
+                if (reactionsUntil.TryGetValue(ev.EnemyId, out var until) && until - fxTime > at) { at = until - fxTime; if (at > delay + 1.2f) step = Math.Min(step, 0.4f); }   // those of the card before are still on it
+                reactionsUntil[ev.EnemyId] = fxTime + at + step; told.Add((ev, at + ReactionShow.Clash));
                 if (!i.HasValue || i.Value >= enemyRects.Count) continue;
                 var rect = enemyRects[i.Value]; var last = perEnemy[ev.EnemyId] == total[ev.EnemyId];
                 var summary = !withDamage && ev.Kind == ReactionKind.Steam ? "" : CombatLog.ReactionSummary(ev.Kind, ev.Strong);   // its number falls by itself
@@ -860,12 +899,12 @@ namespace LastWish.Presentation
 
         /// <summary>The hero's blow (melee) or spell reaching the enemy at <paramref name="r"/> at <paramref name="at"/>: a bolt from
         /// her blade or hand, then a slash across it (a ring of light for a spell, a blue spark when its block took it all).</summary>
-        private void HeroStrike(IRect r, float at, bool melee, bool blockOnly)
+        private void HeroStrike(IRect r, float at, bool melee, bool blockOnly, float might = 0f)
         {
-            combatFx.Bolt(melee ? StrikeFrom : CastFrom, Mid(r), at, melee ? BlowFlight : SpellFlight, HeroPalette);
+            combatFx.Bolt(melee ? StrikeFrom : CastFrom, Mid(r), at, melee ? BlowFlight : SpellFlight, HeroPalette, might);
             if (blockOnly) combatFx.Impact(Mid(r), at, CombatFx.Ward);
-            else if (melee) combatFx.Slash(r, at, HeroPalette);
-            else combatFx.Impact(Mid(r), at, HeroPalette);
+            else if (melee) combatFx.Slash(r, at, HeroPalette, false, 0, might);
+            else combatFx.Impact(Mid(r), at, HeroPalette, might);
         }
 
         /// <summary>One blow on the hero: when it lands, how much HP it took and where it came from (null: no attacker shown).</summary>
@@ -902,24 +941,17 @@ namespace LastWish.Presentation
         /// <summary>Fused powers' HP losses at the start of the turn stay on the enemies' bars until their bolts land.</summary>
         private void UpdateHeldLoss(float dt)
         {
-            if (heldLoss.Count == 0)
-            {
-                if (heldShown) { heldShown = false; if (sequence == null) shownEnemies = null; }
-                heldClock = 0; return;
-            }
-            heldClock += dt;
-            heldLoss.RemoveAll(h => h.at <= heldClock);
-            if (sequence != null) return;
+            if (heldLoss.Count > 0) { heldClock += dt; heldLoss.RemoveAll(h => h.at <= heldClock); }
+            if (heldLoss.Count == 0) heldClock = 0;
             if (shownFrame != null) return;   // the enemies' turn has its own picture
-            if (heldLoss.Count == 0) { heldShown = false; heldClock = 0; shownEnemies = null; return; }
+            if (heldLoss.Count == 0) { shownEnemies = castEnemies; return; }
             heldView.Clear();
             for (var i = 0; i < EnemyCount; i++)
             {
-                var e = E(i); Big extra = 0;
-                foreach (var h in heldLoss) if (h.id == e.Id) extra += h.lost;
-                heldView.Add((e.Hp + extra, e.Block));
+                var e = E(i); var (hp, block) = castEnemies != null && i < castEnemies.Count ? castEnemies[i] : (e.Hp, e.Block);
+                heldView.Add((hp + HeldOf(e.Id), block));
             }
-            shownEnemies = heldView; heldShown = true;
+            shownEnemies = heldView;
         }
         private readonly List<(Big, Big)> heldView = new List<(Big, Big)>();
 
@@ -1087,6 +1119,8 @@ namespace LastWish.Presentation
         }
 
         // ------------------------------------------------------------------ end of turn
+        /// <summary>Her powers act before she draws, but she does not wait for them: the hand arrives while they do.</summary>
+        private const float HandWhilePowers = 0.35f;
         private void DoEndTurn()
         {
             var oldHp = state.Hp; var oldBlock = state.Block;
@@ -1235,16 +1269,16 @@ namespace LastWish.Presentation
             // her turn begins once the enemies are done: poison, the costs of her powers, then her fused powers' parts
             var turnStartAt = state.StolenTurn ? 0.35f : film.Count > 0 ? T + 0.1f : EnemyPhaseTime;
             if (film.Count > 0) cutsEnd = turnStartAt;
-            enemyPhase = state.StolenTurn ? 0.5f : turnStartAt; heldLoss.Clear(); heldClock = 0;
+            enemyPhase = state.StolenTurn ? 0.5f : turnStartAt; heldLoss.Clear(); heldClock = 0; reactionsUntil.Clear(); endQueued = false;
             // her powers act one after another, then she draws, and the Dagas Ocultas she draws throw themselves
             var actsEnd = TellActs(BlowPhase.TurnStart, turnStartAt + 0.1f, BeforeOf, told); var acted = state.PowerActs.Any(a => a.Phase == BlowPhase.TurnStart);
             foreach (var act in state.PowerActs.Where(a => a.Phase == BlowPhase.TurnStart && a.Statuses.Count > 0))
                 for (var i = 0; i < state.Enemies.Count && i < last.EnemyStatuses.Length; i++)
                     if (act.Statuses.Any(s => s.enemyId == state.Enemies[i].Id) && !heldStatuses.Any(h => h.Id == state.Enemies[i].Id)) heldStatuses.Add(new HeldStatus { Id = state.Enemies[i].Id, Old = last.EnemyStatuses[i], At = turnStartAt + 0.38f });
-            var dealAt = state.StolenTurn ? DrawAfterCast : acted ? actsEnd : turnStartAt;
+            var dealAt = state.StolenTurn ? DrawAfterCast : acted ? Math.Min(actsEnd, turnStartAt + HandWhilePowers) : turnStartAt;
             dealPlan.Clear(); for (var j = 0; j < state.Hand.Count - motion.Count; j++) dealPlan.Add(dealAt + j * CardDeal.DealStagger);
             var loose = state.SideBlows.Where(b => b.Phase == BlowPhase.TurnStart && !told.Contains(b.Volley)).ToList();
-            var looseEnd = TellBlows(loose, dealAt + 0.15f, BeforeOf);
+            var looseEnd = TellBlows(loose, (acted ? actsEnd : dealAt) + 0.15f, BeforeOf);
             var mended = state.Mended - state.PowerActs.Aggregate(Big.Zero, (sum, a) => sum + a.Healed);   // what a relic or a status gave back
             if (mended > 0 && playerRect.HasValue) { fx.AddGain(playerRect.Value, mended, HealText, "heal", null, turnStartAt + 0.1f); combatFx.Rise(HeroArea, turnStartAt + 0.1f, CombatFx.Toxic); }
             TellMade(state.MadeCards.Where(m => m.Actor < 0 && m.Phase != BlowPhase.Play), loose.Count > 0 ? looseEnd : dealAt + 0.1f, (DrawX + 34, DrawY - 34));

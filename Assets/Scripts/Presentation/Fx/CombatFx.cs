@@ -15,11 +15,13 @@ namespace LastWish.Presentation
     public sealed class CombatFx
     {
         public enum ShieldMode { Gain, Hold, Break }
-        private enum Kind { Bolt, Slash, Impact, Shield, Rise, Sigil, Blade }
+        private enum Kind { Bolt, Slash, Impact, Shield, Rise, Sigil, Blade, Wave }
         private sealed class Fx
         {
             public Kind Kind; public float Age, Life, Flight; public (float x, float y) From, To; public RectF Rect;
             public Rgba[] Pal; public bool Flip; public ShieldMode Mode; public int Seed;
+            /// <summary>How much it has grown (0: as it is new; each point doubles it).</summary>
+            public float Might; public int Size = 3; public Rgba? Tint; public bool Echo;
         }
 
         // ramps, white core first (docs/art-style.md 2.2: cyan/violet magic, warm accents)
@@ -35,9 +37,16 @@ namespace LastWish.Presentation
         public static readonly Rgba[] Toxic = { new Rgba(236, 255, 214), new Rgba(170, 240, 120), new Rgba(90, 196, 70), new Rgba(40, 110, 40) };
         public static readonly Rgba[] Fusion = { Rgba.White, new Rgba(255, 224, 240), new Rgba(255, 138, 196), new Rgba(200, 64, 138) };
 
+        /// <summary>The most that growth shows.</summary>
+        public const float TopMight = 5f;
+        private static readonly Rgba GoldTint = new Rgba(255, 214, 110), EmberTint = new Rgba(255, 132, 84);
+        /// <summary>The colours of what has grown: its own, then gold, then fire.</summary>
+        private static Rgba[] Hotter(Rgba[] pal, int step) => step <= 0 ? pal : step == 1 ? Gold : Ember;
+
         private readonly Art art;
         private readonly List<Fx> list = new List<Fx>(64);
         private readonly List<(float at, int weight)> wounds = new List<(float, int)>();
+        private readonly List<(float at, float might)> quakes = new List<(float, float)>();
         private float hurt, hurtStrength, shake, shakeAmp, shakeT;
         public const float SlashReveal = 0.09f;
 
@@ -47,29 +56,46 @@ namespace LastWish.Presentation
 
         /// <summary>A bolt from <paramref name="from"/> that reaches <paramref name="to"/> in <paramref name="arrive"/> seconds
         /// after <paramref name="flight"/> seconds in the air (shorter when the blow lands sooner).</summary>
-        public void Bolt((float x, float y) from, (float x, float y) to, float arrive, float flight, Rgba[] pal)
+        public void Bolt((float x, float y) from, (float x, float y) to, float arrive, float flight, Rgba[] pal, float might = 0f)
         {
             flight = Math.Min(flight, arrive);
             if (flight < 0.03f) return;
-            list.Add(new Fx { Kind = Kind.Bolt, From = from, To = to, Flight = flight, Life = flight, Age = -(arrive - flight), Pal = pal });
+            list.Add(new Fx { Kind = Kind.Bolt, From = from, To = to, Flight = flight, Life = flight, Age = -(arrive - flight), Pal = pal, Might = might });
         }
 
         /// <summary>A crescent slash across <paramref name="target"/> at <paramref name="at"/>; <paramref name="fromRight"/> for
         /// blows that come from the right (the enemies').</summary>
-        public void Slash(RectF target, float at, Rgba[] pal, bool fromRight = false, int seed = 0)
-            => list.Add(new Fx { Kind = Kind.Slash, Rect = target, Age = -Math.Max(0, at), Life = 0.36f, Pal = pal, Flip = fromRight, Seed = seed });
+        public void Slash(RectF target, float at, Rgba[] pal, bool fromRight = false, int seed = 0, float might = 0f)
+        {
+            list.Add(new Fx { Kind = Kind.Slash, Rect = target, Age = -Math.Max(0, at), Life = 0.36f, Pal = pal, Flip = fromRight, Seed = seed, Might = might });
+            // a blow that has grown cuts more times, crossed, wider and hotter
+            var more = Math.Min(4, (int)(might + 0.3f));
+            for (var j = 1; j <= more; j++)
+                list.Add(new Fx { Kind = Kind.Slash, Rect = target, Age = -Math.Max(0, at) - 0.045f * j, Life = 0.36f, Pal = Hotter(pal, j - 1), Flip = fromRight ^ j % 2 == 1, Seed = seed + j, Might = might * (1f - 0.12f * j), Echo = true });
+            Ground(target, at, pal, might);
+        }
+
+        /// <summary>From twice as strong on, a wave runs along the ground; from four times, the screen shakes.</summary>
+        private void Ground(RectF target, float at, Rgba[] pal, float might)
+        {
+            if (might >= 1f) list.Add(new Fx { Kind = Kind.Wave, Rect = target, Age = -Math.Max(0, at), Life = 0.5f, Pal = Hotter(pal, (int)(might / 1.6f)), Might = might });
+            if (might >= 2f) quakes.Add((Math.Max(0, at), might));
+        }
 
         /// <summary>A spell landing at (x, y): a ring of points and thrown stars.</summary>
-        public void Impact((float x, float y) at, float when, Rgba[] pal)
-            => list.Add(new Fx { Kind = Kind.Impact, To = at, Age = -Math.Max(0, when), Life = 0.5f, Pal = pal });
+        public void Impact((float x, float y) at, float when, Rgba[] pal, float might = 0f)
+        {
+            list.Add(new Fx { Kind = Kind.Impact, To = at, Age = -Math.Max(0, when), Life = 0.5f, Pal = pal, Might = might });
+            if (might >= 2f) quakes.Add((Math.Max(0, when), might));
+        }
 
         /// <summary>The hero's shield in front of her at <paramref name="front"/>: gained, holding a blow or breaking.</summary>
-        public void Shield((float x, float y) front, float at, ShieldMode mode)
-            => list.Add(new Fx { Kind = Kind.Shield, To = front, Age = -Math.Max(0, at), Life = mode == ShieldMode.Gain ? 0.75f : mode == ShieldMode.Hold ? 0.5f : 0.6f, Mode = mode, Pal = Ward });
+        public void Shield((float x, float y) front, float at, ShieldMode mode, float might = 0f)
+            => list.Add(new Fx { Kind = Kind.Shield, To = front, Age = -Math.Max(0, at), Life = mode == ShieldMode.Gain ? 0.75f : mode == ShieldMode.Hold ? 0.5f : 0.6f, Mode = mode, Pal = Ward, Might = might });
 
         /// <summary>Arrows rising round <paramref name="area"/> (sinking when <paramref name="down"/>), a ring at its feet when rising.</summary>
-        public void Rise(RectF area, float at, Rgba[] pal, bool down = false)
-            => list.Add(new Fx { Kind = Kind.Rise, Rect = area, Age = -Math.Max(0, at), Life = 0.85f, Pal = pal, Flip = down });
+        public void Rise(RectF area, float at, Rgba[] pal, bool down = false, float might = 0f)
+            => list.Add(new Fx { Kind = Kind.Rise, Rect = area, Age = -Math.Max(0, at), Life = 0.85f + 0.07f * might, Pal = pal, Flip = down, Might = might });
 
         /// <summary>A power taking hold: a rune circle at <paramref name="feet"/> and a column of light rising from it.</summary>
         public void Sigil((float x, float y) feet, float at, Rgba[] pal)
@@ -80,20 +106,45 @@ namespace LastWish.Presentation
 
         private const float StuckT = 0.34f;
         /// <summary>A dagger thrown from <paramref name="from"/> that sinks into <paramref name="to"/> at <paramref name="arrive"/> and stays there a moment.</summary>
-        public void Blade((float x, float y) from, (float x, float y) to, float arrive, float flight, Rgba[] pal)
-            => list.Add(new Fx { Kind = Kind.Blade, From = from, To = to, Flight = flight, Life = flight + StuckT, Age = -Math.Max(0, arrive - flight), Pal = pal });
-
-        /// <summary>Blades raining on <paramref name="target"/>: the middle one lands at <paramref name="at"/>, the others round it just before and after.</summary>
-        public void BladeRain(RectF target, float at, Rgba[] pal)
+        public void Blade((float x, float y) from, (float x, float y) to, float arrive, float flight, Rgba[] pal, float might = 0f)
         {
-            for (var k = 0; k < 6; k++)
+            Throw(from, to, arrive, flight, pal, might);
+            var more = Math.Min(5, (int)(might * 1.4f + 0.2f));   // the one that has grown brings others with it, in a fan
+            for (var j = 1; j <= more; j++)
             {
-                var x = target.X + target.W * (0.08f + 0.168f * k) + (k % 2 == 0 ? -5 : 4); var y = target.Bottom - 8 - (k * 5 % 4) * 7 - (k % 3 == 1 ? target.H * 0.3f : 0);
-                Blade((x + 74, y - 330), (x, y), at + 0.045f * ((k * 7 + 3) % 6 - 2), 0.26f, pal);
+                var side = (j % 2 == 0 ? 1 : -1) * (j + 1) / 2;
+                Throw((from.x + 16 * side, from.y - 12 * Math.Abs(side)), (to.x + 17 * side, to.y + 13 * side), arrive + 0.03f * j, flight, pal, Math.Max(0f, might - 0.8f * Math.Abs(side)));
             }
         }
 
-        public void Clear() { list.Clear(); wounds.Clear(); hurt = shake = 0; }
+        /// <summary>One blade: bigger, golden and then red-hot as its might grows.</summary>
+        private void Throw((float x, float y) from, (float x, float y) to, float arrive, float flight, Rgba[] pal, float might)
+        {
+            var heat = might >= 3f ? 2 : might >= 1.4f ? 1 : 0;
+            list.Add(new Fx { Kind = Kind.Blade, From = from, To = to, Flight = flight, Life = flight + StuckT, Age = -Math.Max(0, arrive - flight), Pal = Hotter(pal, heat), Might = might,
+                Size = might >= 2.4f ? 5 : might >= 0.9f ? 4 : 3, Tint = heat == 2 ? EmberTint : heat == 1 ? GoldTint : (Rgba?)null });
+        }
+
+        /// <summary>Blades raining on <paramref name="target"/>: the middle one lands at <paramref name="at"/>, the others round it just before and after.</summary>
+        public void BladeRain(RectF target, float at, Rgba[] pal, float might = 0f)
+        {
+            var count = BladesOf(might);
+            for (var k = 0; k < count; k++)
+            {
+                var row = k % 6; var wave = k / 6;   // six at a time, each wave between the marks of the one before
+                var x = target.X + target.W * (0.08f + 0.168f * row + 0.056f * (wave % 3)) + (k % 2 == 0 ? -5 : 4);
+                var y = target.Bottom - 8 - (k * 5 % 4) * 7 - (k % 3 == 1 ? target.H * 0.3f : k % 7 == 5 ? target.H * 0.55f : 0);
+                // the first ones to turn golden (then red-hot) are few; when it has grown a lot, all of them
+                var own = Math.Max(0f, might * 1.25f - (k * 5 % 6) * 0.32f);
+                Throw((x + 74, y - 330), (x, y), at + 0.045f * ((row * 7 + 3) % 6 - 2) + 0.06f * wave, 0.26f, pal, own);
+            }
+            Ground(target, at, pal, might);
+        }
+
+        /// <summary>Blades of a rain on each enemy: 6 when it is new, 4 more each time it doubles.</summary>
+        public static int BladesOf(float might) => 6 + (int)Math.Round(4 * Math.Max(0f, Math.Min(TopMight, might)));
+
+        public void Clear() { list.Clear(); wounds.Clear(); quakes.Clear(); hurt = shake = 0; }
 
         public void Update(float dt)
         {
@@ -107,6 +158,12 @@ namespace LastWish.Presentation
                 wounds.RemoveAt(i);
                 hurt = HurtT; hurtStrength = Math.Max(hurt > 0 ? hurtStrength : 0, 0.45f + 0.25f * w);
                 shake = ShakeT; shakeAmp = Math.Max(shakeAmp * (shake > 0 ? 1 : 0), 4 + 2 * w); shakeT = 0;
+            }
+            for (var i = quakes.Count - 1; i >= 0; i--)
+            {
+                var (at, m) = quakes[i]; at -= dt;
+                if (at > 0) { quakes[i] = (at, m); continue; }
+                quakes.RemoveAt(i); shakeAmp = Math.Max(shake > 0 ? shakeAmp : 0, 2 * (float)Math.Floor(m)); shake = ShakeT; shakeT = 0;
             }
             hurt = Math.Max(0, hurt - dt);
             if (shake > 0) { shake = Math.Max(0, shake - dt); shakeT += dt; if (shake <= 0) shakeAmp = 0; }
@@ -136,6 +193,7 @@ namespace LastWish.Presentation
                     case Kind.Rise: DrawRise(canvas, f); break;
                     case Kind.Sigil: DrawSigil(canvas, f); break;
                     case Kind.Blade: DrawBlade(canvas, f); break;
+                    case Kind.Wave: DrawWave(canvas, f); break;
                 }
             }
         }
@@ -178,16 +236,17 @@ namespace LastWish.Presentation
         private void DrawBolt(Canvas c, Fx f)
         {
             var u = MathX.Clamp01(f.Age / f.Flight);
-            for (var j = 9; j >= 1; j--)
+            var fat = 1f + 0.28f * f.Might; var tail = 9 + (int)(2 * f.Might);
+            for (var j = tail; j >= 1; j--)
             {
                 var uj = u - j * 0.05f; if (uj < 0) continue;
-                var (x, y) = BoltAt(f, uj); var k = 1 - j / 10f;
-                Block(c, x, y, Math.Max(2, (int)Math.Round(5 * k / 2) * 2), Glows.Scaled(Ramp(f.Pal, 0.25f + 0.75f * j / 10f), 0.35 + 0.65 * k));
+                var (x, y) = BoltAt(f, uj); var k = 1 - j / (tail + 1f);
+                Block(c, x, y, Math.Max(2, (int)Math.Round(5 * fat * k / 2) * 2), Glows.Scaled(Ramp(f.Pal, 0.25f + 0.75f * j / (tail + 1f)), 0.35 + 0.65 * k));
             }
             var (hx, hy) = BoltAt(f, u);
-            Glows.Draw(c, art, hx, hy, 18, Glows.Scaled(f.Pal[2], 0.7));
-            Block(c, hx, hy, 6, f.Pal[1]);
-            ForgeFx.Star4(c, hx, hy, 3, f.Pal[2]);
+            Glows.Draw(c, art, hx, hy, (int)(18 * fat), Glows.Scaled(f.Pal[2], 0.7));
+            Block(c, hx, hy, 2 * (int)Math.Round(3 * fat), f.Pal[1]);
+            ForgeFx.Star4(c, hx, hy, 3 + (int)f.Might, f.Pal[2]);
         }
 
         /// <summary>The dagger of the blades, point up: 7x17 art pixels.</summary>
@@ -209,17 +268,17 @@ namespace LastWish.Presentation
         {
             var dx = f.To.x - f.From.x; var dy = f.To.y - f.From.y; var angle = (float)(Math.Atan2(dx, -dy) * 180 / Math.PI); var length = Math.Max(1f, (float)Math.Sqrt(dx * dx + dy * dy));
             var u = MathX.Clamp01(f.Age / f.Flight); var flying = f.Age < f.Flight; u *= 0.7f + 0.3f * u;
-            float x = f.From.x + dx * u, y = f.From.y + dy * u; const float scale = 3f;
+            float x = f.From.x + dx * u, y = f.From.y + dy * u; var scale = (float)f.Size; var fat = f.Size / 3f;
             if (flying)
                 for (var j = 1; j <= 12; j++)   // the streak it leaves
                 {
                     var back = j * 11f; if (back > length * u) break;
-                    Block(c, x - dx / length * back, y - dy / length * back, j < 4 ? 6 : j < 8 ? 4 : 2, Glows.Scaled(Ramp(f.Pal, 0.2f + 0.8f * j / 12f), 0.75 * (1 - j / 13f)));
+                    Block(c, x - dx / length * back, y - dy / length * back, 2 * (int)Math.Round((j < 4 ? 3 : j < 8 ? 2 : 1) * fat), Glows.Scaled(Ramp(f.Pal, 0.2f + 0.8f * j / 12f), 0.75 * (1 - j / 13f)));
                 }
             else { x -= dx / length * 14; y -= dy / length * 14; }   // sunk in what it hit
             var stuck = f.Age - f.Flight; var alpha = flying ? 1f : MathX.Clamp01((StuckT - stuck) / 0.16f); var shiver = flying || stuck > 0.14f ? 0f : (float)Math.Sin(stuck * 90) * 7 * (1 - stuck / 0.14f);
-            c.PushAlpha(alpha); c.BlitRotated(DaggerSprite(), Snap(x), Snap(y), -angle + shiver, scale, Rgba.White); c.PopAlpha();
-            if (!flying && stuck < 0.12f) ForgeFx.Star4(c, f.To.x, f.To.y, 2 + (int)(4 * (1 - stuck / 0.12f)), f.Pal[1], 1 - stuck / 0.12f);
+            c.PushAlpha(alpha); c.BlitRotated(DaggerSprite(), Snap(x), Snap(y), -angle + shiver, scale, f.Tint ?? Rgba.White); c.PopAlpha();
+            if (!flying && stuck < 0.12f) ForgeFx.Star4(c, f.To.x, f.To.y, 2 + (int)((4 + f.Might) * (1 - stuck / 0.12f)), f.Pal[1], 1 - stuck / 0.12f);
         }
 
         /// <summary>Point <paramref name="t"/> (0–1) of the crescent across <paramref name="r"/>: an arc that bulges up, turned
@@ -240,31 +299,32 @@ namespace LastWish.Presentation
             var head = Math.Min(1f, f.Age / SlashReveal);
             var fade = f.Age < SlashReveal ? 1f : 1 - (f.Age - SlashReveal) / (f.Life - SlashReveal);
             var tail = f.Age < SlashReveal ? Math.Max(0, head - 0.8f) : 0f;
-            const int steps = 26;
+            const int steps = 26; var wide = 1f + 0.11f * f.Might; var thick = 1 + (int)(f.Might / 1.5f); if (f.Echo) wide *= 0.86f + 0.09f * (f.Seed % 4);
             for (var s = 0; s <= steps; s++)
             {
                 var t = s / (float)steps; if (t < tail || t > head) continue;
-                var (x, y) = SlashAt(f.Rect, t, f.Flip);
-                var w = 2 + (int)Math.Round(3 * Math.Sin(Math.PI * t)) * 2;
+                var (x, y) = SlashAt(f.Rect, t, f.Flip, wide);
+                var w = 2 + (int)Math.Round((2 + thick) * Math.Sin(Math.PI * t)) * 2;
                 var near = head < 1 ? MathX.Clamp01(1 - (head - t) * 4) : 0f;   // the cutting edge is white while it runs
                 var col = near > 0.5f ? f.Pal[0] : Ramp(f.Pal, 0.3f + 0.7f * (1 - fade));
                 Block(c, x, y, w, Glows.Scaled(col, fade));
-                if (s % 2 == 0) { var (ix, iy) = SlashAt(f.Rect, t, f.Flip, 0.8f); Block(c, ix, iy, 2, Glows.Scaled(f.Pal[2], 0.55 * fade)); }
+                if (s % 2 == 0) { var (ix, iy) = SlashAt(f.Rect, t, f.Flip, 0.8f * wide); Block(c, ix, iy, 2, Glows.Scaled(f.Pal[2], 0.55 * fade)); }
             }
             if (f.Age >= SlashReveal * 0.6f)
             {
                 var (mx, my) = SlashAt(f.Rect, 0.5f, f.Flip);
                 var k = MathX.Clamp01(1 - (f.Age - SlashReveal * 0.6f) / 0.22f);
-                if (k > 0) { Glows.Draw(c, art, mx, my, 34, Glows.Scaled(f.Pal[2], 0.8 * k)); ForgeFx.Star4(c, mx, my, 2 + (int)(3 * k), f.Pal[1], k); }
+                if (k > 0) { Glows.Draw(c, art, mx, my, 34 + (int)(9 * f.Might), Glows.Scaled(f.Pal[2], 0.8 * k)); ForgeFx.Star4(c, mx, my, 2 + (int)((3 + f.Might) * k), f.Pal[1], k); }
             }
         }
 
         private void DrawImpact(Canvas c, Fx f)
         {
             var (x, y) = f.To;
-            if (f.Age < 0.16f) Glows.Draw(c, art, x, y, 40, Glows.Scaled(f.Pal[2], 1 - f.Age / 0.16f));
-            ForgeFx.Ring(c, x, y, f.Age, 0.42f, 10, 70, 24, f.Pal[2], 4);
-            ForgeFx.StarBurst(c, x, y, f.Age, 0.45f, 6, 60, f.Pal[1], 0.3f);
+            if (f.Age < 0.16f) Glows.Draw(c, art, x, y, 40 + (int)(12 * f.Might), Glows.Scaled(f.Pal[2], 1 - f.Age / 0.16f));
+            for (var j = 0; j <= Math.Min(3, (int)(f.Might + 0.3f)); j++)   // a ring more each time it doubles, wider and hotter
+                if (f.Age >= 0.05f * j) ForgeFx.Ring(c, x, y, f.Age - 0.05f * j, 0.42f, 10, 70 + 16 * j + 6 * f.Might, 24 + 6 * j, Hotter(f.Pal, j - 1)[2], 4);
+            ForgeFx.StarBurst(c, x, y, f.Age, 0.45f, 6 + 2 * (int)f.Might, 60 + 12 * f.Might, f.Pal[1], 0.3f);
         }
 
         private void DrawShield(Canvas c, Fx f)
@@ -272,7 +332,7 @@ namespace LastWish.Presentation
             var icon = art.Icon("block");
             if (!icon.Valid) return;
             var (x, y) = f.To; var t = f.Age;
-            var scale = t < 0.08f ? 5 : 4;
+            var scale = (t < 0.08f ? 5 : 4) + (f.Mode == ShieldMode.Gain ? (int)(f.Might / 1.5f) : 0);
             var w = icon.W * scale; var h = icon.H * scale;
             if (f.Mode == ShieldMode.Break)
             {
@@ -294,31 +354,47 @@ namespace LastWish.Presentation
             var fadeOut = MathX.Clamp01((f.Life - t) / 0.28f);
             var alpha = fadeIn * fadeOut;
             var dst = new RectF(Snap(x - w / 2f), Snap(y - h / 2f - rise), w, h);
-            Glows.Draw(c, art, x, y - rise, 44, Glows.Scaled(f.Pal[3], 0.9 * alpha));
+            Glows.Draw(c, art, x, y - rise, 44 + (int)(12 * f.Might), Glows.Scaled(f.Pal[3], 0.9 * alpha));
             c.PushAlpha(alpha); c.BlitRect(icon, dst, Rgba.White); c.PopAlpha();
             var flash = f.Mode == ShieldMode.Hold ? MathX.Clamp01(1 - t / 0.2f) : MathX.Clamp01(1 - t / 0.14f) * 0.6f;
             if (flash > 0) c.BlitRect(icon, dst, Glows.Scaled(Rgba.White, flash * c.Alpha), Blend.Add);
             ForgeFx.Ring(c, x, y - rise, t, f.Mode == ShieldMode.Hold ? 0.32f : 0.45f, 18, f.Mode == ShieldMode.Hold ? 56 : 74, 22, f.Pal[2], 4);
+            for (var j = 1; j <= Math.Min(3, (int)(f.Might + 0.3f)); j++) if (t >= 0.06f * j) ForgeFx.Ring(c, x, y - rise, t - 0.06f * j, 0.45f, 18, 74 + 18 * j, 22 + 6 * j, Hotter(f.Pal, j - 1)[2], 4);
             if (f.Mode == ShieldMode.Hold) ForgeFx.StarBurst(c, x - (float)Math.Round(w * 0.3f), y, t, 0.32f, 5, 46, f.Pal[1], 2.4f);
         }
 
         private void DrawRise(Canvas c, Fx f)
         {
             var r = f.Rect; var down = f.Flip;
-            for (var k = 0; k < 5; k++)
+            var arrows = 5 + 2 * (int)(f.Might + 0.3f);
+            for (var k = 0; k < arrows; k++)
             {
-                var t = f.Age - 0.07f * k; const float life = 0.6f;
+                var t = f.Age - 0.35f / arrows * k; const float life = 0.6f;
                 if (t < 0 || t > life) continue;
                 var u = t / life; var env = (float)Math.Sin(Math.PI * u);
-                var x = r.X + r.W * (0.14f + 0.72f * k / 4f) + (k % 2 == 0 ? -6 : 6);
+                var x = r.X + r.W * (0.14f + 0.72f * (k * (f.Might >= 0.7f ? 3 : 1) % arrows) / (arrows - 1f)) + (k % 2 == 0 ? -6 : 6);
                 var y0 = down ? r.Y + r.H * 0.18f : r.Bottom - r.H * 0.12f;
-                var y = y0 + (down ? 1 : -1) * (12 + 64 * MathX.EaseOutCubic(u));
+                var y = y0 + (down ? 1 : -1) * (12 + (64 + 8 * f.Might) * MathX.EaseOutCubic(u));
                 Chevron(c, x, y, down, Glows.Scaled(f.Pal[1], env), Glows.Scaled(f.Pal[0], env));
+                if (f.Might >= 2f && k % 2 == 0) Chevron(c, x, y + (down ? -10 : 10), down, Glows.Scaled(f.Pal[2], 0.8 * env), Glows.Scaled(f.Pal[1], env));
             }
             if (!down)
             {
                 var u = MathX.Clamp01(f.Age / 0.55f);
                 Ellipse(c, r.CenterX, r.Bottom - 6, 26 + 60 * MathX.EaseOutCubic(u), 7 + 14 * MathX.EaseOutCubic(u), 26, f.Age * 1.5f, Glows.Scaled(f.Pal[2], (1 - u) * (1 - u)), 4);
+            }
+        }
+
+        /// <summary>The wave that a grown blow sends along the ground.</summary>
+        private void DrawWave(Canvas c, Fx f)
+        {
+            var u = MathX.EaseOutCubic(MathX.Clamp01(f.Age / f.Life)); var k = (1 - u) * (1 - u); var r = f.Rect; var y = r.Bottom + 2;
+            for (var j = 0; j < 1 + (int)(f.Might / 1.5f); j++)
+                Ellipse(c, r.CenterX, y, (30 + 34 * f.Might) * (0.35f + 0.65f * u) * (1 - 0.22f * j), (8 + 7 * f.Might) * (0.35f + 0.65f * u) * (1 - 0.22f * j), 24 + 6 * (int)f.Might, 0.4f * j, Glows.Scaled(f.Pal[j == 0 ? 2 : 1], k), 4);
+            for (var j = 0; j < 4 + 2 * (int)f.Might; j++)   // stones that jump
+            {
+                var side = j % 2 == 0 ? 1 : -1; var reach = (18 + 13 * f.Might) * (0.5f + 0.25f * (j * 3 % 5)); var h = (26 + 12 * f.Might) * (0.5f + 0.2f * (j * 7 % 4)); var t = f.Age / f.Life;
+                Block(c, r.CenterX + side * reach * (0.6f + t), y - 4 * h * t * (1 - t), j % 3 == 0 ? 6 : 4, Glows.Scaled(f.Pal[1 + j % 3], 1 - t));
             }
         }
 

@@ -17,17 +17,22 @@ necesita Python.
 
 ## La partida
 
-Igual que el original: menú (Jugar, Ajustes, Pruebas, Salir) → elegir personaje y
+Igual que el original: menú (Jugar, Colección, Ajustes, Pruebas, Salir) → elegir personaje y
 semilla → mapa por pisos con combate, élite, tesoro, tienda y sobres, suceso, Brujo,
 gachapón, altar de purga y jefe → recompensas → siguiente piso. La vida, el oro, el
 mazo y las reliquias pasan de sala en sala. Como en el original, no hay guardado:
 **Pausa · Esc > Abandonar partida** vuelve al menú.
+
+Para probar cosas: **Colección** enseña todas las cartas y reliquias con filtros (héroe, tipo, rareza, mecánica) y búsqueda al escribir. En **Pruebas** se
+cambian los stats, las probabilidades y los enemigos, con un botón para restablecerlo todo; y desde ahí **Mazo inicial** elige las cartas y las
+reliquias con las que empieza cada héroe y arranca una partida con ellas. Código: `CatalogView`, `CollectionScene`, `StartDeckScene`, `DevSettingsScene`; pruebas: `TryingThingsOutTests`.
 
 ## Controles (los del original)
 
 | Acción | Control |
 |---|---|
 | Jugar una carta | Arrastrarla fuera de la mano (o clic para sujetarla y clic de nuevo); sobre un enemigo si apunta a uno |
+| Mapa en combate | botón «Piso N» o M; se cierra con M, Esc o clic derecho |
 | Teclado | 1–9 toma una carta, ←/→/Tab cambia de objetivo, Enter/Espacio la juega |
 | Cancelar | Clic derecho o Esc |
 | Terminar turno | Botón o E |

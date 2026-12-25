@@ -14,7 +14,7 @@ namespace LastWish.Runtime
     /// submission order by a command buffer on the canvas camera. Clipping is done on the CPU so no
     /// scissor state depends on the graphics API. Steady state allocates nothing.
     /// </summary>
-    public sealed class UnityRenderBackend : IRenderBackend, IDisposable
+    public sealed class UnityRenderBackend : IRenderBackend, ITextureStreaming, IDisposable
     {
         private struct Batch { public int Texture; public Blend Blend; public int Start; public int Count; }
         /// <summary>A run of batches drawn into one target (-1 = the main canvas).</summary>
@@ -84,6 +84,25 @@ namespace LastWish.Runtime
             var texture = Loader?.Invoke(key) ?? Resources.Load<Texture2D>("Game/" + key);
             if (texture == null) throw new InvalidOperationException("Missing texture: " + key);
             return Register(key, texture, texture.filterMode != FilterMode.Point);
+        }
+
+        private readonly Dictionary<string, ResourceRequest> requests = new Dictionary<string, ResourceRequest>();
+        public bool Request(string key)
+        {
+            if (byKey.ContainsKey(key) || Loader != null) return true;
+            if (!requests.TryGetValue(key, out var request)) { requests[key] = Resources.LoadAsync<Texture2D>("Game/" + key); return false; }
+            if (!request.isDone) return false;
+            requests.Remove(key);
+            if (request.asset is Texture2D texture) Register(key, texture, texture.filterMode != FilterMode.Point);
+            return true;   // a missing one is reported by LoadTexture
+        }
+
+        public void Unload(string key)
+        {
+            if (!byKey.TryGetValue(key, out var tex)) return;
+            byKey.Remove(key);
+            if (!textures.TryGetValue(tex.Id, out var texture)) return;
+            textures.Remove(tex.Id); Resources.UnloadAsset(texture);
         }
 
         public Tex CreateTexture(string key, int width, int height, Rgba[] pixels, bool smooth = false)

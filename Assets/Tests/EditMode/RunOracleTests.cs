@@ -7,7 +7,7 @@ using static LastWish.Tests.FixtureJson;
 namespace LastWish.Tests
 {
     /// <summary>Compares run generation with what the original Python game produced (Tools/ExportRunOracle.py).</summary>
-    [OriginalFloors]
+    [OriginalFloors, OriginalOdds]
     public sealed class RunOracleTests
     {
         [SetUp] public void ResetTuning() => Tuning.Reset();

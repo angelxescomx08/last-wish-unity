@@ -195,11 +195,11 @@ namespace LastWish.Presentation
             return rect;
         }
 
-        public static IRect DrawEndTurn(Canvas canvas, Art art, IRect rect, bool hovered, bool pressed, bool enabled, bool ready, float t)
+        public static IRect DrawEndTurn(Canvas canvas, Art art, IRect rect, bool hovered, bool pressed, bool enabled, bool ready, float t, bool ending = false)
         {
             var state = !enabled ? ButtonState.Off : pressed && hovered ? ButtonState.Press : hovered ? ButtonState.Hover : ButtonState.Idle;
             var glow = ready && enabled ? 0.55f + 0.45f * (float)Math.Sin(t * 5.0) : 0f;
-            PixelUi.Button(canvas, art, rect, enabled ? "TERMINAR TURNO" : "TURNO ENEMIGO", "gold", state, "hourglass", enabled ? "E" : null, t, glow, 14);
+            PixelUi.Button(canvas, art, rect, enabled ? "TERMINAR TURNO" : ending ? "TERMINANDO…" : "TURNO ENEMIGO", "gold", state, "hourglass", enabled ? "E" : null, t, glow, 14);
             return rect;
         }
 

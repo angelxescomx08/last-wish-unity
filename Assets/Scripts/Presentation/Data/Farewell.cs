@@ -44,7 +44,7 @@ namespace LastWish.Presentation
             foreach (var item in Json.Arr(data.Get("cards")))
             {
                 var id = Json.Str(item); var plus = id.EndsWith("+", StringComparison.Ordinal);
-                var card = Find(plus ? id.Substring(0, id.Length - 1) : id);
+                var card = RunContent.CardById(plus ? id.Substring(0, id.Length - 1) : id);
                 if (card == null) return null;
                 list.Add(plus ? card.Upgrade() : card);
             }
@@ -52,14 +52,6 @@ namespace LastWish.Presentation
             var chroma = (ChromaKind)Math.Max(0, Math.Min((int)ChromaKind.Diamond, Json.Int(data.Get("chroma"))));
             if (list.Count > 1) return CardFusion.FromLeaves(list, chroma, false);
             return chroma == ChromaKind.None ? list[0].Copy() : list[0].WithChroma(chroma);
-        }
-
-        private static CardDefinition Find(string id)
-        {
-            foreach (var card in RunContent.Cards) if (card.Id == id) return card;
-            foreach (HeroKind hero in Enum.GetValues(typeof(HeroKind)))
-                foreach (var card in RunContent.StarterDeck(hero)) if (card.Id == id) return card;
-            return null;
         }
     }
 }

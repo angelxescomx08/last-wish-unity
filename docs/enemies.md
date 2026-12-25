@@ -19,11 +19,11 @@ Con `Expanded` solo cambian las tiradas de enemigos (`EnemyCatalog.RosterFloor` 
 
 Regla del usuario: cada piso tiene que costar más que el anterior, cada vez más deprisa y sin un último piso. `Domain/FloorCurve.cs`:
 
-- **Pisos 1-4** (`EarlyLife`, `EarlyBlow`): vida ×1,35, ×1,6, ×1,9 y ×2,3; golpes ×1,25, ×1,5, ×1,75 y ×2,1. Hasta el 24-12-2026 eran ×1, ×1,15, ×1,3 y
+- **Pisos 1-4** (`EarlyLife`, `EarlyBlow`): vida ×1,35, ×1,6, ×1,8 y ×2,05; golpes ×1,25, ×1,5, ×1,65 y ×1,85. Hasta el 24-12-2026 eran ×1, ×1,15, ×1,3 y
   ×1,45: con 2.000 de oro inicial, casi un tercio de los combates del primer piso acababa en un turno («los primeros pisos» se sentían «muy fáciles»).
 - **Desde el piso 5** cada piso multiplica al anterior y los ceros que añade crecen en proporción: la **vida** (con el escudo y las curas,
-  `EnemyCatalog.ScaleLife`) sube un 24 % en el piso 5 y el paso siguiente es siempre un 12 % mayor (en potencias de diez); los **golpes**
-  (`EnemyCatalog.Scale`), un 14 % y un 12 %. Así, hasta un mazo cuyo daño se multiplica solo acaba alcanzado. La vida va por delante a propósito:
+  `EnemyCatalog.ScaleLife`) sube un 20 % en el piso 5 y el paso siguiente es siempre un 12 % mayor (en potencias de diez); los **golpes**
+  (`EnemyCatalog.Scale`), un 12 % y un 12 %. Así, hasta un mazo cuyo daño se multiplica solo acaba alcanzado. La vida va por delante a propósito:
   un piso hondo pide un mazo mejor, no mata sin más en un turno.
 - **El oro:** cada enemigo paga 20 más un octavo de su vida (`RunState.GoldPerEnemy`, `LifePerGold`), así que desde el primer combate se nota y bajar más
   siempre paga más. Se empieza con 150 (`Tuning.DefaultStartingGold`): una reliquia de la tienda o dos sobres.
@@ -31,21 +31,23 @@ Regla del usuario: cada piso tiene que costar más que el anterior, cada vez má
 | Piso | Vida | Golpes |
 |---:|---:|---:|
 | 1 | ×1,35 | ×1,25 |
-| 4 | ×2,3 | ×2,1 |
-| 8 | ×6,43 | ×3,93 |
-| 12 | ×32,4 | ×10,5 |
-| 16 | ×413 | ×49,6 |
-| 20 | ×22.700 | ×569 |
-| 25 | ×9,9e7 | ×93.600 |
-| 30 | ×2,6e14 | ×7,5e8 |
-| 40 | ×4,2e45 | ×7,8e27 |
-| 50 | ×3,7e142 | ×8,8e86 |
+| 4 | ×2,05 | ×1,85 |
+| 8 | ×4,9 | ×3,18 |
+| 12 | ×19,3 | ×7,46 |
+| 16 | ×167 | ×28,5 |
+| 20 | ×4.980 | ×235 |
+| 25 | ×6,0e6 | ×19.400 |
+| 30 | ×1,6e12 | ×4,6e7 |
+| 40 | ×4,7e38 | ×1,3e24 |
+| 50 | ×7,0e120 | ×1,5e75 |
 
-Es la tercera versión de la curva, todas del mismo día. Con la primera (×94 de vida en el piso 20), al subir las cartas épicas y legendarias y las
-reliquias, el 42 % de las partidas del bot normal llegaba al piso 21; la segunda empezaba en ×1 en el piso 1.
+Es la cuarta versión de la curva, todas del mismo día. Con la primera (×94 de vida en el piso 20), al subir las cartas épicas y legendarias y las
+reliquias, el 42 % de las partidas del bot normal llegaba al piso 21; la segunda empezaba en ×1 en el piso 1. La tercera (pisos 3 y 4 a ×1,9 y ×2,3 de vida, y un 24 % más en el piso 5) se midió con cartas raras y doradas mucho
+más frecuentes: al hacerlas raras de verdad (`RunState.BaseRarityWeight`, `Tuning.GoldenChance`), del piso 12 solo pasaba el 20 % de las partidas del bot
+normal. Los pisos 1 y 2 se quedan como estaban; del 3 en adelante la cuesta es algo más suave para que una partida llegue igual de lejos que antes.
 
-Medido con los bots, 150 de oro inicial. **Normal**, al jefe en cuanto se puede, 20 partidas por héroe (±11 puntos): supera el piso 1 el 98 %, el 3 el 82 %
-y el 12 el 52 % (con la curva y el oro de antes, 100, 100 y 50 %). **Novato**, 60 por héroe: supera el piso 1 el 71 % y el 3 el 24 % (antes, 98 y 89 %).
+Medido con los bots, 150 de oro inicial. **Normal**, al jefe en cuanto se puede, 20 partidas por héroe (±11 puntos): supera el piso 1 el 98 %, el 3 el 83 %
+y el 12 el 53 % (con la curva y el oro de antes, 100, 100 y 50 %). **Novato**, 60 por héroe: supera el piso 1 el 66 % (antes, 98 %).
 En el piso 1 un combate dura 3,3 turnos y el 7 % acaba en uno solo (antes 2,2 y 31 %); el jefe le quita un 19 % de la vida al normal y un 30 % al novato
 (antes, 9 % al novato). El oro de los combates de un piso pasa de unos 55 a unos 220.
 

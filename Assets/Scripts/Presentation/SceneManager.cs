@@ -21,6 +21,8 @@ namespace LastWish.Presentation
         public IReadOnlyList<Scene> Stack => stack;
         public PauseMenu Pause { get; private set; }
         public HeroSheetOverlay HeroSheet { get; private set; }
+        /// <summary>The map of the floor, looked at from a fight.</summary>
+        public MapPeek MapPeek { get; private set; }
         public GoldHud GoldHud { get; }
         private (float x, float y) mouse = (-1, -1);
         private bool mouseDown;
@@ -30,6 +32,7 @@ namespace LastWish.Presentation
         // power telemetry: the open choices of the screens on top and when the run started (game clock)
         private ChoiceRecord cardChoice, relicChoice;
         private float runStarted;
+        private HeroKind lastHero = HeroKind.Rogue;   // whose starting deck is opened first
 
         public SceneManager(GameContext game, Scene initial)
         {
@@ -50,7 +53,7 @@ namespace LastWish.Presentation
         {
             if (Run == null) return false;
             var top = Top;
-            return !(top is MainMenuScene || top is CharacterSelectScene || top is SettingsScene || top is DevSettingsScene || top is DeathScene);
+            return !(top is MainMenuScene || top is CharacterSelectScene || top is SettingsScene || top is DevSettingsScene || top is CollectionScene || top is StartDeckScene || top is DeathScene);
         }
 
         /// <summary>The hero sheet of the current run (live combat values when in a fight).</summary>
@@ -63,6 +66,13 @@ namespace LastWish.Presentation
             Sound.PlayConfirm();
         }
 
+        /// <summary>The map of the floor over the fight, which waits.</summary>
+        public void OpenMap()
+        {
+            if (Run == null || !(Top is CombatScene combat)) return;
+            combat.CancelSelection(); MapPeek = new MapPeek(game, Run, combat.State); Sound.PlayConfirm();
+        }
+
         // ------------------------------------------------------------------ loop
         public void HandleEvent(in InputEvent e)
         {
@@ -73,6 +83,12 @@ namespace LastWish.Presentation
             {
                 HeroSheet.HandleEvent(e);
                 if (HeroSheet.Dismissed) { HeroSheet = null; Sound.PlayConfirm(); }
+                return;
+            }
+            if (MapPeek != null)
+            {
+                MapPeek.HandleEvent(e);
+                if (MapPeek.Dismissed) { MapPeek = null; Sound.PlayCancel(); }
                 return;
             }
             if (Pause != null)
@@ -88,6 +104,8 @@ namespace LastWish.Presentation
             var wantsSheet = e.Type == EventType.KeyDown && e.Key == Key.C && !e.Repeat && !top.HasOverlay
                 || e.Type == EventType.MouseDown && e.Button == 1 && stats.HasValue && stats.Value.Contains(e.Pos);
             if (CanPause() && wantsSheet) { OpenHeroSheet(); return; }
+            var plan = PauseMenu.MapButtonRect(top);
+            if (CanPause() && plan.HasValue && (e.IsKey(Key.M) && !e.Repeat || e.IsLeftDown && plan.Value.Contains(e.Pos))) { OpenMap(); return; }
             var escape = e.Type == EventType.KeyDown && e.Key == Key.Escape;
             var button = PauseMenu.PauseButtonRect(top);
             var clicked = e.Type == EventType.MouseDown && e.Button == 1 && button.HasValue && button.Value.Contains(e.Pos);
@@ -109,6 +127,7 @@ namespace LastWish.Presentation
             Sound.Update();
             uiTime += dt;
             if (HeroSheet != null) { HeroSheet.Update(dt); return; }
+            if (MapPeek != null) { MapPeek.Update(dt); return; }
             if (Pause != null) { Pause.Update(dt); return; }
             var top = Top;
             top.Update(dt);
@@ -155,9 +174,11 @@ namespace LastWish.Presentation
             {
                 PauseMenu.DrawPauseButton(canvas, game.Art, button.Value, mouse, mouseDown, uiTime);
                 PauseMenu.DrawStatsButton(canvas, game.Art, PauseMenu.StatsButtonRect(top).Value, mouse, mouseDown, uiTime);
+                var plan = PauseMenu.MapButtonRect(top); if (plan.HasValue) PauseMenu.DrawMapButton(canvas, game.Art, plan.Value, Run.Floor, mouse, mouseDown, uiTime);
             }
             Pause?.Draw(canvas);
             HeroSheet?.Draw(canvas);
+            if (MapPeek != null) { MapPeek.Draw(canvas); if (!MapPeek.Map.HasOverlay) GoldHud.Draw(canvas, MapPeek.Map.GoldHudPos); }
         }
 
         // ------------------------------------------------------------------ transitions
@@ -181,7 +202,9 @@ namespace LastWish.Presentation
                 case PurgeScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case DeckChoiceScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case SettingsScene s: if (s.Cleared) { s.Cleared = false; game.Prefs.Save(game.Storage); Pop(); } break;
-                case DevSettingsScene s: if (s.Cleared) { s.Cleared = false; DevSettings.Save(game.Storage); Pop(); } break;
+                case DevSettingsScene s: TDev(s); break;
+                case CollectionScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
+                case StartDeckScene s: TStartDeck(s); break;
                 case DeathScene s: TDeath(s); break;
             }
         }
@@ -194,6 +217,7 @@ namespace LastWish.Presentation
             switch (action)
             {
                 case MenuAction.Play: Push(new CharacterSelectScene(game)); break;
+                case MenuAction.Collection: Push(new CollectionScene(game)); break;
                 case MenuAction.Settings: Push(new SettingsScene(game)); break;
                 case MenuAction.Dev: Push(new DevSettingsScene(game)); break;
                 case MenuAction.Exit: QuitRequested = true; break;
@@ -205,25 +229,47 @@ namespace LastWish.Presentation
             if (scene.Confirmed)
             {
                 scene.Confirmed = false;
-                Run = new RunState(scene.SelectedCharacter, scene.Seed, EnemyRoster.Expanded);   // the menu plays the floor-1 expansion
-                var gift = Farewell.Take(game.Storage);   // Carta de Despedida: what the last hero left
-                if (gift != null)
-                {
-                    Run.Inherit(gift);
-                    goldRun = Run; GoldHud.Sync(Run.Gold); interestSeen = Run.InterestEarned; GoldHud.Note("Despedida: " + gift.Name);
-                }
-                BeginTracking(Run);
-                Pop();
-                Push(new MapScene(game, Run));
+                BeginMenuRun(scene.SelectedCharacter, scene.Seed);
             }
             else if (scene.BackToMenu) { scene.BackToMenu = false; Pop(); }
+        }
+
+        /// <summary>A run from the menu: the map takes the place of the screens it was chosen on.</summary>
+        private void BeginMenuRun(HeroKind hero, long seed)
+        {
+            Run = new RunState(hero, seed, EnemyRoster.Expanded);   // the menu plays the floor-1 expansion
+            lastHero = hero;
+            var gift = Farewell.Take(game.Storage);   // Carta de Despedida: what the last hero left
+            if (gift != null)
+            {
+                Run.Inherit(gift);
+                goldRun = Run; GoldHud.Sync(Run.Gold); interestSeen = Run.InterestEarned; GoldHud.Note("Despedida: " + gift.Name);
+            }
+            BeginTracking(Run);
+            PopAllExceptFirst();
+            Push(new MapScene(game, Run));
+        }
+
+        private void TDev(DevSettingsScene scene)
+        {
+            var next = scene.Requested; scene.Requested = DevAction.None;
+            if (next == DevAction.StartDeck) Push(new StartDeckScene(game, lastHero));
+            else if (next == DevAction.Collection) Push(new CollectionScene(game));
+            else if (scene.Cleared) { scene.Cleared = false; DevSettings.Save(game.Storage); Pop(); }
+        }
+
+        private void TStartDeck(StartDeckScene scene)
+        {
+            lastHero = scene.Hero;
+            if (scene.Play) { scene.Play = false; DevSettings.Save(game.Storage); BeginMenuRun(scene.Hero, (long)(Rng.Shared.NextULong() >> 1)); }
+            else if (scene.Cleared) { scene.Cleared = false; DevSettings.Save(game.Storage); Pop(); }
         }
 
         private void PushCombat(List<EnemyState> enemies, RoomKind room)
         {
             var run = Run; var state = run.CreateCombat(enemies);
             game.Track(p => p.BeginCombat(run, state, room, enemies));
-            Push(new CombatScene(game, state, run.OwnedRelics, room == RoomKind.Boss, run.RelicSlots));
+            Push(new CombatScene(game, state, run.OwnedRelics, room == RoomKind.Boss, run.RelicSlots, run.Floor));
         }
 
         private void TMap(MapScene scene)

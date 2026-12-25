@@ -32,12 +32,15 @@ namespace LastWish.Presentation
         /// (533 MB uncompressed), which used to load in one frame with the first card shown.</summary>
         public Tex Sheet => sheet ?? (sheet = load(CardArtAnimations.Folder + Id));
         public Tex HaloSheet => haloSheet ?? (haloSheet = load(CardArtAnimations.Folder + Id + "_halo"));
-        private readonly Func<string, Tex> load;
+        private readonly Func<string, Tex> load; private readonly Art source;
+        /// <summary>When it was last drawn (the clock of the presentation).</summary>
+        public double SeenAt { get; private set; }
+        public bool Loaded => sheet != null && haloSheet != null;
         private Tex sheet, haloSheet;
         private readonly int columns, pad, cellW, cellH, frameW, frameH, haloCellW, haloCellH, haloW, haloH;
         private readonly uint seed;
 
-        public CardArtAnimation(string id, Dictionary<string, object> meta, Dictionary<string, object> card, Func<string, Tex> load)
+        public CardArtAnimation(string id, Dictionary<string, object> meta, Dictionary<string, object> card, Func<string, Tex> load, Art source = null)
         {
             Id = id;
             Frames = Math.Max(1, Json.Int(card.Get("frames"), 1));
@@ -51,7 +54,7 @@ namespace LastWish.Presentation
             (haloCellW, haloCellH) = Pair(meta.Get("halo_cell")); (haloW, haloH) = Pair(meta.Get("halo_frame"));
             seed = StableHash(id);
             Phase = seed % 1000003u / 1000003f * Duration;   // ~10^6 steps: every card of the game gets its own phase
-            this.load = load;
+            this.load = load; this.source = source;
         }
 
         /// <summary>Loads one of its textures still missing; false when both are ready.</summary>
@@ -59,6 +62,23 @@ namespace LastWish.Presentation
         {
             if (sheet == null) return Sheet != null;
             return haloSheet == null && HaloSheet != null;
+        }
+
+        /// <summary>Asks for its two textures without stopping the frame; true when it can be drawn.</summary>
+        internal bool Request(double now)
+        {
+            if (Loaded || source == null) return true;
+            var picture = sheet != null || source.Request(CardArtAnimations.Folder + Id); var light = haloSheet != null || source.Request(CardArtAnimations.Folder + Id + "_halo");
+            Waiting = !(picture && light); if (Waiting) return false;
+            SeenAt = now; return Sheet != null && HaloSheet != null;
+        }
+        /// <summary>Asked for and still on its way.</summary>
+        internal bool Waiting { get; private set; }
+        /// <summary>Lets its textures go until it is drawn again.</summary>
+        internal void Release()
+        {
+            if (source == null || !source.Unload(CardArtAnimations.Folder + Id)) return;
+            source.Unload(CardArtAnimations.Folder + Id + "_halo"); sheet = haloSheet = null;
         }
 
         private static (int, int) Pair(object o) { var a = Json.Ints(o); return a != null && a.Length == 2 ? (Math.Max(1, a[0]), Math.Max(1, a[1])) : (1, 1); }
@@ -106,7 +126,7 @@ namespace LastWish.Presentation
         public void Draw(Canvas canvas, IRect window, IRect zone, double time, bool dim)
         {
             if (window.W <= 0 || window.H <= 0) return;
-            var t = time + Phase;
+            SeenAt = time; var t = time + Phase;
             var index = FrameAt(t);
             var k = Math.Max(window.W / (double)frameW, window.H / (double)frameH);
             int bw = Math.Max(window.W, MathX.Round(frameW * k)), bh = Math.Max(window.H, MathX.Round(frameH * k));
@@ -207,6 +227,25 @@ namespace LastWish.Presentation
             return false;
         }
 
+        public static bool IsWaiting(Art art, string cardId) => For(art, cardId)?.Waiting ?? false;
+        public static bool IsLoaded(Art art, string cardId) => For(art, cardId)?.Loaded ?? true;
+        /// <summary>Asks for the pictures of a card in the background: true when drawing it will not stop the frame.</summary>
+        public static bool Request(Art art, string cardId, double now) => For(art, cardId)?.Request(now) ?? true;
+
+        /// <summary>With more than <paramref name="keep"/> cards loaded, lets go of the ones that were drawn longest ago, a few per call. A wall of every card
+        /// of the game is a gigabyte; what is on screen, a hundredth of that.</summary>
+        public static void Trim(Art art, int keep, double now)
+        {
+            Load(art); var loaded = 0;
+            foreach (var anim in byId.Values) { if (anim.Waiting) anim.Request(now); if (anim.Loaded) loaded++; }   // what was scrolled past before it arrived counts too
+            for (var n = 0; n < 2 && loaded > keep; n++, loaded--)
+            {
+                CardArtAnimation oldest = null; foreach (var anim in byId.Values) if (anim.Loaded && now - anim.SeenAt > 2 && (oldest == null || anim.SeenAt < oldest.SeenAt)) oldest = anim;
+                if (oldest == null) return;
+                oldest.Release();
+            }
+        }
+
         private static void Load(Art art)
         {
             if (ReferenceEquals(art, loadedFor)) return;
@@ -219,7 +258,7 @@ namespace LastWish.Presentation
             foreach (var pair in cards)
             {
                 var card = Json.Obj(pair.Value);
-                if (card != null) byId[pair.Key] = new CardArtAnimation(pair.Key, meta, card, art.Texture);
+                if (card != null) byId[pair.Key] = new CardArtAnimation(pair.Key, meta, card, art.Texture, art);
             }
         }
     }

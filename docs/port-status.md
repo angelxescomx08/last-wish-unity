@@ -1368,6 +1368,57 @@ power, and power cards say they stay next to the hero.
 * **The first floors** are harder (`FloorCurve.EarlyLife`, `EarlyBlow`; `docs/enemies.md`). No card and no relic was weakened. The tests that compare the enemies with
   the Python original, or with their design numbers, use `[OriginalFloors]`.
 
+## The floor in sight, plays that pile up, effects that grow and rare things that are rare (beyond the original, 2026-12-24, night)
+
+* User: «para ver el piso en donde estás en combate · que puedas seleccionar cartas aun cuando hay animación de otra jugándose, simplemente que se apilen
+  las animaciones · que los efectos que se vayan mejorando se vea visualmente que van mejorando, como la lluvia de cuchillos · hay que bajar las
+  probabilidades de cartas raras y doradas junto con reliquias porque salen muchas».
+* **The floor** is on the map button in the top bar of the fight («Piso N», `CombatScene.MapRect`, `PauseMenu.DrawMapButton`). It, or the key M, opens the map over the fight
+  (`MapPeek`, user, 2026-12-25: «sigo sin ver un botón como para ver el mapa en combate»): the real `MapScene` in `Peek` mode, to look at, with her life of now, her relics and her
+  deck; no room can be entered and the fight waits. M, Esc, a right click or «Volver al combate» go back. The buttons of a run are drawn by `SceneManager` over the scene, so
+  whatever a scene puts in the bar is checked against them (`FlowAndGrowthTests.NothingInTheTopBarCoversAnythingElse`).
+* **Nobody waits for an animation.** A golden card that is still being replayed steps back, small and half as fast again, when another card is played
+  (`CombatScene.StepBack`, `behind`): only the last card played decides what the bars show, and what the ones behind have yet to take stays on the bars (`Hold`) until
+  each cast lands, so a bar never climbs back. Each `Sequence` keeps its own copy of what the rules said (`Blows`, `Reactions`, `At`): the next play writes over
+  the state's lists. Reactions of two cards on one enemy queue (`reactionsUntil`). At the start of her turn the hand arrives `HandWhilePowers` after the enemies,
+  while her powers are still acting, and can already be used (`Picks`). Ending the turn is remembered until what is being shown is over (`AskEndTurn`, «TERMINANDO…»,
+  ×1.8), and picking a card takes it back. Only the enemies' own turn and the end of the fight still wait.
+* **What grows is seen growing** (`CombatScene.Growth.cs`). Every blow, volley, shield, status and buff is compared with what its card says when it is new (with
+  the Ataque and Destreza the hero is born with) or, for a power, with the first time it acted in this fight. `Might` is how many times it has doubled (0-5) and
+  goes to `CombatFx`: Tormenta de Acero rains 6 blades and 4 more each time it doubles, bigger, golden and then red-hot; a Daga Oculta brings others in a fan; a
+  blow cuts more times, crossed and wider; a spell opens more rings; a shield and the arrows of a status are bigger and more; from twice as strong a wave runs along the
+  ground and from four times the screen shakes. The badge of a power gets a golden stud each time it doubles (`PowerBar.Studs`), red-hot from the fourth.
+* **Rare is rare.** `RunState.BaseRarityWeight` is 54/20/6/1.4/0.3 (it was 50/28/14/6/2) and the stellar pull 0/60/25/7/2: with the luck a hero is born with, Rara or
+  better goes from about 34 of each hundred to about 16, for cards, shop, chests, packs and the gacha. Goldens: 2 % of cards and 3 % of relics and packs
+  (`Tuning.GoldenChance`; they were 5, 8 and 6). The relics of an elite and a boss roll with 5 and 15 more luck (`WonRelicLuck`). How many relics a floor gives has not
+  changed, nor has the rarity of the events (`EventRarityWeight`). Tests that compare with the Python original use `[OriginalOdds]`.
+* **The climb** is a little softer from floor 3 on, so that a run gets as far as before without those cards (`docs/enemies.md`). Floors 1 and 2 are the same.
+* `Editor/PixelArtImporter` imports the packs with hard edges: it was still smoothing them, as the old ones needed.
+
+## Trying things out: reset, starting deck and collection (beyond the original, 2026-12-25)
+
+* User: «quiero que en el apartado que te permite cambiar las estadísticas haya un botón como de reseteo […] para ir probando cómo funcionan diferentes cartas; añadirle un
+  selector de cartas para empezar y ver cómo son las sinergias […]; un apartado para ver la colección y otro para armarte tu mazo inicial».
+* **Pruebas** (`DevSettingsScene`, laid out again with the kit): the button «Restablecer todo (N)» (key R) puts every knob back to normal play and becomes «Deshacer»; a knob away
+  from its value is marked in gold and has its own arrow back (Supr on the selected one). `Tuning.ResetValues` keeps the starting decks, which have their own reset.
+* **Mazo inicial** (`StartDeckScene`, from Pruebas): each hero's starting deck out of any card of any hero, normal, upgraded, golden or diamond, up to 200 cards
+  (`Tuning.MaxStartDeck`). Click adds, right click takes out, Shift by fives; «Mazo normal», «Vaciar» and «Jugar con este mazo», which starts a run at once
+  (`SceneManager.BeginMenuRun`). An empty deck, or the very cards she always has, is her normal start. The decks are `Tuning.StartDeck` / `SetStartDeck`, saved in `dev_settings.json`
+  (`start_decks`) by the code of each card (`RunContent.CodeOf` / `FromCode`: `a_furia`, `a_furia+`, `a_furia+:golden`). `RunState` deals the deck, the character
+  selection says who does not start as always, and such a run counts as `tuned` in the telemetry.
+* **Starting relics**, in the same screen (user: «ponlas»): any relic, one of each, normal, golden or diamond (`Tuning.StartRelics` / `SetStartRelics`, `start_relics` in the file,
+  `RunContent.RelicFromCode`). `RunState` gives them before it draws the first map, with everything they do when they are picked up, and she starts with full life.
+* **Colección** (`CollectionScene`, from the main menu and from Pruebas): every card and relic of the game. A click opens a card large, as it is and upgraded; ←→ go to the next.
+* Both screens are round `CatalogView`: filters by hero, type, rarity and 23 mechanics (`Catalog.Mechanics`: a regular expression on the rule text), how the card is shown, and a search
+  that needs no click: typing searches, accents do not matter. `Catalog` lists everything by itself, so a new card or relic appears there with nothing else to do; what is only
+  created by others (`CardMakes`) is under «Creadas». A face is painted the first time it is seen, three per frame, so scrolling never stops.
+* **It opens at once and does not stop** (user: «el rendimiento de la colección baja mucho al abrirlo»). Opening it used to read 556 entries and load 62 MB of illustrations in seven
+  frames, and as much again for every row scrolled. Now the main menu reads the catalogue, three entries per frame (`Catalog.Prepare`); the illustrations come in the background
+  (`ITextureStreaming`, `UnityRenderBackend.Request`: `Resources.LoadAsync`), two asked for per frame and six on their way, and a card lies face down until its own is here; the
+  ones not seen for longest are let go over 90 (`CardArtAnimations.Trim`), so the whole wall is never in memory. A golden card in the wall shines without sparks (`calm`) until the
+  mouse is on it, and the words of these screens have one shadow instead of a whole outline (`MenuRoom.Label`): Pruebas went from 9541 quads per frame to 3129, the golden wall
+  from more than 470 batches to about 160.
+
 ## Power telemetry (beyond the original)
 
 Tracks the power of cards, relics and encounters from real runs and stores it in Supabase
@@ -1457,6 +1508,12 @@ Tracks the power of cards, relics and encounters from real runs and stores it in
   during the plays and the enemies' turn; the enemies act one at a time and in order, with the intent they had announced, and
   the life shown falls blow by blow to the real one; three enemies take under 6 s and a click cuts it to about a third; a reaction
   keeps the bar until its elements clash; a banner is never repeated; a golden card waits for its reactions.
+* `TryingThingsOutTests` (15 EditMode cases): every card and relic × finish comes back from its code; every relic can be the first one, and all of them at once; a run starts with the player's deck and the others with theirs; fights with 1 and 200 cards; what is saved
+  and what a broken file does; reset, undo and the arrow of each knob, with no box over another; the collection has everything once; filters, search and scroll to the end; adding and
+  taking out; from the menu to the map with the new deck; and, with a backend that takes its time, that nothing waits for a picture, that no more than a part of the wall is kept and that nothing is drawn with a texture already let go.
+* `FlowAndGrowthTests` (11 EditMode cases): no box of the top bar covers another; the map opens over a fight and goes back in every way without the fight moving; cards played at four moments of a golden replay never wait and no bar ever climbs back or ends on a wrong
+  number; four golden cards replay at once; ending the turn waits and a card takes it back; a card can be picked while her powers act; no card looks grown the first
+  time; Tormenta de Acero grows turn after turn; how often rare and golden things come over 400 seeds; a boss leaves better relics.
 * `Tools/DomainSmoke` also plays 975 floor-1 fights, 1002 floor-2 fights and 1305 floor-3 fights with the expanded roster
   (summons, splits, trios, cap never above 3).
 * Floor-2 expansion: 41 EditMode cases (`Floor2PatternTests`, `Floor2MechanicTests`, `Floor2PresentationTests`: every

@@ -58,11 +58,15 @@ namespace LastWish.Domain
         private const long EnemyPrime = 2654435761L, RewardPrime = 3141592653L;
         private const long ChromaSalt = 0x5EEDC0DE, LuckySalt = 0x7C10FE11, GachaPrime = 0x9E3779B1;
         private static readonly int[] UpgradePrices = { 50, 75, 100, 150, 200 };
+        /// <summary>How often each rarity comes, without luck. The Python game had 50, 28, 14, 6 and 2: a card in three was Rara or better (user, 2026-12-24: «salen
+        /// muchas»). With the luck a hero is born with (2, 5 or 8), Rara or better is now 13, 16 or 19 of each hundred (it was 28, 35 or 39).</summary>
+        public static readonly double[] BaseRarityWeight = { 54.0, 20.0, 6.0, 1.4, 0.3 }, StellarRarityWeight = { 0.0, 60.0, 25.0, 7.0, 2.0 };
+        /// <summary>Extra luck of the relic an elite and a boss leave: they are won, not found.</summary>
+        public static readonly int[] WonRelicLuck = { 5, 15 };
         public static readonly IReadOnlyList<PullDefinition> PullDefinitions = Array.AsReadOnly(new[] {
-            new PullDefinition(PullKind.Normal, "Tirada normal", 80, new[] { 50.0, 28.0, 14.0, 6.0, 2.0 }, 1.0, "Probabilidades de siempre."),
-            new PullDefinition(PullKind.Stellar, "Tirada estelar", 190, new[] { 0.0, 40.0, 34.0, 18.0, 8.0 }, 2.0, "Nunca Común · doble de dorada."),
+            new PullDefinition(PullKind.Normal, "Tirada normal", 80, BaseRarityWeight, 1.0, "Probabilidades de siempre."),
+            new PullDefinition(PullKind.Stellar, "Tirada estelar", 190, StellarRarityWeight, 2.0, "Nunca Común · doble de dorada."),
         });
-        public static readonly double[] BaseRarityWeight = { 50.0, 28.0, 14.0, 6.0, 2.0 };
 
         private readonly List<CardDefinition> deck = new List<CardDefinition>();
         private readonly List<OwnedRelic> ownedRelics = new List<OwnedRelic>();
@@ -99,7 +103,10 @@ namespace LastWish.Domain
             HeroKind = hero; Seed = seed; Roster = roster;
             Deck = deck.AsReadOnly(); OwnedRelics = ownedRelics.AsReadOnly(); PendingChoices = choices.AsReadOnly();
             Gold = Tuning.Current.StartingGold; Hp = Hero.MaxHp + Tuning.Current.ExtraMaxHp;
-            deck.AddRange(RunContent.StarterDeck(hero)); Map = GenerateMap();
+            deck.AddRange(Tuning.Current.StartDeck(hero));
+            var relics = Tuning.Current.StartRelics(hero);
+            if (relics.Count > 0) { foreach (var relic in relics) AcquireRelic(relic); Hp = MaxHp; }   // before the map: they count from the first floor
+            Map = GenerateMap();
         }
 
         private static int Clamp(long value) => (int)Math.Min(int.MaxValue, Math.Max(0, value));
@@ -426,13 +433,13 @@ namespace LastWish.Domain
         public RelicOffer PickEliteRelic(string roomId)
         {
             var rng = new PyRandom(EnemySeed(roomId) ^ 0xE1173);
-            return WithRelicChroma(PickRelics(RelicPool(1), 1, rng, Luck), rng, Luck)[0];
+            return WithRelicChroma(PickRelics(RelicPool(1), 1, rng, Luck + WonRelicLuck[0]), rng, Luck)[0];
         }
 
         public List<RelicOffer> PickBossRelics(int count = 3)
         {
             var rng = new PyRandom((BigInteger)Seed * 37 + (BigInteger)Floor * 13);
-            return WithRelicChroma(PickRelics(RelicPool(count), count, rng, Luck), rng, Luck);
+            return WithRelicChroma(PickRelics(RelicPool(count), count, rng, Luck + WonRelicLuck[1]), rng, Luck);
         }
 
         public Big ShopPrice(Big value)

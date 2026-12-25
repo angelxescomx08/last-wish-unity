@@ -13,9 +13,9 @@ namespace LastWish.Domain
     {
         public const int Gentle = 4;
         /// <summary>Floors 1 to 4 against what the enemies were designed with. They used to begin at 1 and add 15 % each: too easy (user, 2026-12-24).</summary>
-        public static readonly double[] EarlyLife = { 1.35, 1.6, 1.9, 2.3 }, EarlyBlow = { 1.25, 1.5, 1.75, 2.1 };
+        public static readonly double[] EarlyLife = { 1.35, 1.6, 1.8, 2.05 }, EarlyBlow = { 1.25, 1.5, 1.65, 1.85 };
         /// <summary>Extra over the floor before on floor 5, and by how much the step (as a power of ten) is multiplied on each floor after it.</summary>
-        public const double LifeStart = .24, LifeRise = 1.12, BlowStart = .14, BlowRise = 1.12;
+        public const double LifeStart = .20, LifeRise = 1.12, BlowStart = .12, BlowRise = 1.12;
         private const int Known = 512;
         private static readonly double[] LifePower = Powers(EarlyLife, LifeStart, LifeRise), BlowPower = Powers(EarlyBlow, BlowStart, BlowRise);
 

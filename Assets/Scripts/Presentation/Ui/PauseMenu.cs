@@ -108,5 +108,14 @@ namespace LastWish.Presentation
             PixelUi.Button(canvas, art, rect, "", "bronze", State(rect, mouse, pressed), "helmet", "C", t);
             if (rect.Contains(mouse)) HoverLabel(canvas, art, rect, "Héroe y estadísticas");
         }
+
+        /// <summary>In a fight the map is a button too, and says the floor.</summary>
+        public static RectF? MapButtonRect(Scene scene) => scene is CombatScene && PauseButtonRect(scene).HasValue ? (RectF)CombatScene.MapRect : (RectF?)null;
+
+        public static void DrawMapButton(Canvas canvas, Art art, RectF rect, int floor, (float x, float y) mouse, bool pressed, float t)
+        {
+            PixelUi.Button(canvas, art, rect, "Piso " + floor, "bronze", State(rect, mouse, pressed), "tower", "M", t, 0f, 14);
+            if (rect.Contains(mouse)) HoverLabel(canvas, art, rect, "Ver el mapa del piso");
+        }
     }
 }

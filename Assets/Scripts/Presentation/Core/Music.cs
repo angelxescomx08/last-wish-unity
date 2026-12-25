@@ -34,7 +34,7 @@ namespace LastWish.Presentation
             switch (scene)
             {
                 case MainMenuScene _: case CharacterSelectScene _: return Menu;
-                case SettingsScene _: case DevSettingsScene _: return null;
+                case SettingsScene _: case DevSettingsScene _: case CollectionScene _: case StartDeckScene _: return null;
                 default: return Game;
             }
         }

@@ -57,6 +57,13 @@ namespace LastWish.Presentation
         /// <summary>Height the badges take below their first row (0 without powers).</summary>
         public int Height(int maxW) => badges.Count == 0 ? 0 : ((badges.Count - 1) / Math.Max(1, maxW / Step) + 1) * Step;
 
+        private readonly Dictionary<string, float> might = new Dictionary<string, float>();
+        /// <summary>How much a power has grown since it was played (<see cref="CombatScene.Might"/>): its badge lights up with it.</summary>
+        public void Grow(string id, float value) { if (id != null) might[id] = Math.Max(0f, value); }
+        public float MightOf(string id) => might.TryGetValue(id, out var m) ? m : 0f;
+        /// <summary>Studs under a badge: one from half as strong again, one more each time it doubles (0–5).</summary>
+        public static int Studs(float might) => might < 0.55f ? 0 : Math.Min(5, 1 + (int)might);
+
         public void Flash(string id) { if (id != null) flashes[id] = FlashT; }
         public void FlashWhere(Func<CardDefinition, bool> acts) { foreach (var b in badges) if (acts(b.Card)) Flash(b.Card.Id); }
         public float Pop(string id) => pops.TryGetValue(id, out var p) ? p / PopT : 0f;
@@ -122,6 +129,18 @@ namespace LastWish.Presentation
                 }
                 canvas.Rect(r, hot ? Glows.Scaled(rim, 1.35) : rim, 2, 4);
                 if (flash > 0) canvas.Fill(new RectF(inner.X, inner.Y, inner.W, inner.H), Glows.Scaled(Rgba.White, .55 * flash), Blend.Add);
+                var studs = Studs(MightOf(id));
+                if (studs > 0)
+                {
+                    var hotInk = studs >= 4 ? new Rgba(255, 128, 64) : new Rgba(255, 206, 96); var breath = .5f + .5f * (float)Math.Sin(time * (2.2f + .5f * studs));
+                    Glows.Draw(canvas, art, cx, cy, 20 + 4 * studs, Glows.Scaled(hotInk, (.10f + .06f * studs) * (.7f + .3f * breath)));
+                    canvas.Rect(r.Inflate(2, 2), hotInk.WithAlpha((int)(110 + 100 * breath)), 1, 5);
+                    for (var j = 0; j < studs; j++)
+                    {
+                        float px = cx - (studs - 1) * 3.5f + 7 * j, py = r.Bottom + 1;
+                        canvas.Fill(new RectF((float)Math.Floor(px) - 3, py - 3, 6, 6), Ink); canvas.Fill(new RectF((float)Math.Floor(px) - 2, py - 2, 4, 4), hotInk); canvas.Fill(new RectF((float)Math.Floor(px) - 2, py - 2, 2, 2), new Rgba(255, 246, 214));
+                    }
+                }
                 if (b.Copies > 1)
                     Txt.OutlinedAt(canvas, art.Fonts.Get(13), "×" + b.Copies, Anchor.BottomRight, r.Right + 4, r.Bottom + 4, chroma?.Bright ?? new Rgba(236, 220, 255), Ink);
                 if (pop > 0 && gained.TryGetValue(id, out var plus))

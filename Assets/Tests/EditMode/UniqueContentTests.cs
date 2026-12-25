@@ -459,7 +459,7 @@ namespace LastWish.Tests
                 Assert.That((up.Cost, up.Damage.Value, up.Block, up.Draw, Sum(up)), Is.Not.EqualTo((card.Cost, card.Damage.Value, card.Block, card.Draw, Sum(card))), card.Id);
             }
         }
-        [Test] public void OnlyTheMenuRunOffersThemAndNeverTheChosenMasks()
+        [Test, OriginalOdds] public void OnlyTheMenuRunOffersThemAndNeverTheChosenMasks()
         {
             var cards = new HashSet<string>(); var relics = new HashSet<string>();
             foreach (HeroKind hero in System.Enum.GetValues(typeof(HeroKind)))

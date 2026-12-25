@@ -74,7 +74,7 @@ namespace LastWish.Presentation
             var count = Math.Min(state.CardsPerTurn, CombatState.HandMaxSize);
             float x = drawInfoRect.X + 12;
             var font = Fonts.Get(14);
-            foreach (var (iconName, text) in new[] { ("draw", "Robo: " + count + "/turno"), ("hand_cards", "Mano máx.: " + CombatState.HandMaxSize) })
+            foreach (var (iconName, text) in new[] { ("draw", "Robo " + count), ("hand_cards", "Mano " + CombatState.HandMaxSize) })
             {
                 if (Art.HasIcon(iconName))
                 {
@@ -84,9 +84,9 @@ namespace LastWish.Presentation
                 var lr = Txt.OutlinedAt(canvas, font, text, Anchor.MidLeft, x, drawInfoRect.CenterY, Colors.Cream);
                 x += lr.W + 16;
             }
-            Hud.DrawTurnCounter(canvas, Art, state.Turn, Canvas.Width / 2 + 22, 34);
+            Hud.DrawTurnCounter(canvas, Art, state.Turn, TurnX, 34);
             var rect = new IRect(EndTurnX, EndTurnY, EndTurnW, EndTurnH);
-            endTurnRect = Hud.DrawEndTurn(canvas, Art, rect, rect.Contains(mouse.x, mouse.y), mouseDown, enemyPhase <= 0, NothingToPlay, t);
+            endTurnRect = Hud.DrawEndTurn(canvas, Art, rect, rect.Contains(mouse.x, mouse.y), mouseDown, enemyPhase <= 0 && !endQueued, NothingToPlay, t, endQueued);
         }
 
         // ------------------------------------------------------------------ battlefield
@@ -352,11 +352,16 @@ namespace LastWish.Presentation
 
         private void DrawCastStage(Canvas canvas)
         {
-            var seq = sequence; if (seq == null) return;
+            foreach (var old in behind) DrawCast(canvas, old);
+            if (sequence != null) DrawCast(canvas, sequence);
+        }
+
+        private void DrawCast(Canvas canvas, Sequence seq)
+        {
             var u = Math.Min(1f, seq.T / CastIntro); u = 1f - (1f - u) * (1f - u) * (1f - u);
             var start = seq.Start;
-            var x = start.X + (CastStage.x - start.X) * u; var y = start.Y + (CastStage.y - start.Y) * u;
-            var scale = start.Scale + (0.95f - start.Scale) * u + 0.14f * seq.Pulse;
+            var x = start.X + (seq.Place.x - start.X) * u; var y = start.Y + (seq.Place.y - start.Y) * u;
+            var scale = start.Scale + (seq.Size - start.Scale) * u + 0.14f * seq.Pulse;
             CardWidget.DrawAt(canvas, Game, seq.Card, x, y, CardShow.With(seq.Dmg, seq.Blk), scale, start.Angle * (1f - u), null);
         }
 

@@ -80,8 +80,21 @@ namespace LastWish.Presentation
             public CardPose Start; public float T, Pulse; public int Fired; public Big PrevBlock; public Big[] PrevHp;
             /// <summary>Statuses shown before the next cast (display order) and the hero's, to announce what each cast adds.</summary>
             public StatusSet[] PrevStatuses; public StatusSet PrevHero;
+            /// <summary>When each cast fires, and what the rules said of this play (the next play writes over the state's own lists).</summary>
+            public List<float> At; public List<SideBlow> Blows; public List<ReactionEvent> Reactions;
+            /// <summary>Another card has been played meanwhile: it goes on behind it, faster, and no longer decides what the bars show.</summary>
+            public bool Behind; public float Rate = 1f; public (float x, float y) Place = CastStage; public float Size = 0.95f;
+            public List<(Big hp, Big block)> Bars; public Big? PrevMana;
+            public Big Face; public uint Ready;
+            public float TimeOf(int k) => At.Count == 0 ? CastIntro : At[Math.Min(k, At.Count - 1)];
         }
+        /// <summary>The golden card being replayed; <see cref="behind"/>: the ones still going on after another card was played.</summary>
         private Sequence sequence;
+        private readonly List<Sequence> behind = new List<Sequence>();
+        /// <summary>The bars as each cast of <see cref="sequence"/> leaves them.</summary>
+        private List<(Big hp, Big block)> castEnemies;
+        /// <summary>The player asked to end the turn while something was still being shown.</summary>
+        private bool endQueued;
         private float holdTime;
         private List<(Big hp, Big block)> shownEnemies;
         private Big? shownPlayerBlock;
@@ -110,11 +123,14 @@ namespace LastWish.Presentation
         private readonly List<IRect> enemyRects = new List<IRect>();
         private readonly List<IRect> relicRects = new List<IRect>();
         private IRect? playerRect, endTurnRect, drawPileRect, discPileRect;
-        private readonly IRect relicCollectionRect = new IRect(10, 16, 164, 36), handCollectionRect = new IRect(12, 668, 150, 36), drawInfoRect = new IRect(770, 12, 290, 42);
+        private readonly IRect relicCollectionRect = new IRect(10, 16, 164, 36), handCollectionRect = new IRect(12, 668, 150, 36), drawInfoRect = new IRect(872, 12, 194, 42);
         public static readonly IRect PauseRect = new IRect(460, 16, 64, 36);
         public static readonly IRect ElementsButtonRect = new IRect(118, 618, 46, 36);
         private readonly ManaOrb orb = new ManaOrb();
         private float enemyPhase;
+        /// <summary>The button of the map, which says the floor. The run's buttons (pause, hero, map) are drawn by the <see cref="SceneManager"/> over the scene, side by side.</summary>
+        public static readonly IRect MapRect = new IRect(PauseRect.Right + 6 + PauseRect.W + 6, PauseRect.Y, 136, PauseRect.H);
+        private const int TurnX = 804;
         private bool mouseDown;
         private readonly List<int> cardDrawOrder = new List<int>();
 
@@ -139,7 +155,7 @@ namespace LastWish.Presentation
         private readonly CombatFx combatFx;
         /// <summary>HP that fused powers take at the start of the hero's turn, held on the enemies' bars until their bolt lands.</summary>
         private readonly List<(string id, Big lost, float at)> heldLoss = new List<(string, Big, float)>();
-        private float heldClock; private bool heldShown;
+        private float heldClock;
         private readonly Dictionary<ReactionKind, int> reactionsExplained = new Dictionary<ReactionKind, int>();
         private int previewSig; private bool previewValid; private PlayPreview previewCached;
         private readonly Dictionary<int, ReactionKind> reactHints = new Dictionary<int, ReactionKind>();
@@ -150,8 +166,9 @@ namespace LastWish.Presentation
         private readonly LogDetail logDetail = new LogDetail();
         private readonly Dictionary<string, Sprite?> portraits = new Dictionary<string, Sprite?>();
 
-        public CombatScene(GameContext game, CombatState state, IReadOnlyList<OwnedRelic> relics, bool isBoss = false, IReadOnlyList<RelicSlot> slots = null) : base(game)
+        public CombatScene(GameContext game, CombatState state, IReadOnlyList<OwnedRelic> relics, bool isBoss = false, IReadOnlyList<RelicSlot> slots = null, int floor = 0) : base(game)
         {
+            Floor = floor > 0 ? floor : state != null && state.Enemies.Count > 0 ? state.Enemies.Max(e => e.Floor) : 1;
             this.state = state ?? throw new ArgumentNullException(nameof(state)); state.Filming = true;
             this.relics = relics ?? Array.Empty<OwnedRelic>();
             this.slots = slots ?? this.relics.Select(r => new RelicSlot(new[] { r })).ToList();
@@ -211,6 +228,8 @@ namespace LastWish.Presentation
         }
 
         public CombatState State => state;
+        /// <summary>The floor of the run, always on the top bar.</summary>
+        public int Floor { get; }
         /// <summary>The enemies the original's list still holds (it drops the dead after each enemy turn): the victory gold counts these.</summary>
         public List<EnemyState> ListedEnemies() { var list = new List<EnemyState>(); for (var i = 0; i < EnemyCount; i++) list.Add(E(i)); return list; }
         public CombatLog Log => log;
@@ -241,7 +260,11 @@ namespace LastWish.Presentation
 
         // ------------------------------------------------------------------ outcome
         /// <summary>A multi-cast replay or a killing blow is still on screen (victory waits for it).</summary>
-        public bool PresentationBusy => sequence != null || holdTime > 0;
+        public bool PresentationBusy => sequence != null || behind.Count > 0 || holdTime > 0;
+        /// <summary>Nobody left to fight: only the last animations remain.</summary>
+        private bool FightOver { get { if (state.Hp <= 0) return true; for (var i = 0; i < EnemyCount; i++) if (E(i).Alive) return false; return true; } }
+        /// <summary>The player's hand is hers again: the enemies are done, although her powers may still be acting.</summary>
+        private bool HandFree => !TurnPlaying && !state.Finished;
 
         public bool DeathOccurred
         {
@@ -274,8 +297,9 @@ namespace LastWish.Presentation
         {
             if (overlay != null) { overlay.HandleEvent(e); return; }
             if (logStrip.HandleEvent(e)) { if (e.Type == EventType.MouseMove) mouse = e.Pos; return; }
-            if ((TurnPlaying || enemyPhase > 0 && state.Turn > 1) && (e.Type == EventType.MouseDown && e.Button == 1 || e.Type == EventType.KeyDown && e.Key != Key.Escape)) { hurry = true; return; }
-            if (PresentationBusy && (e.Type == EventType.MouseDown || e.Type == EventType.KeyDown)) return;
+            // the enemies' turn is only hurried; as her own begins she can already pick a card while her powers act
+            if ((TurnPlaying || enemyPhase > 0 && state.Turn > 1 && !Picks(e)) && (e.Type == EventType.MouseDown && e.Button == 1 || e.Type == EventType.KeyDown && e.Key != Key.Escape)) { hurry = true; return; }
+            if (PresentationBusy && FightOver && (e.Type == EventType.MouseDown || e.Type == EventType.KeyDown)) return;
             switch (e.Type)
             {
                 case EventType.MouseMove:
@@ -309,8 +333,13 @@ namespace LastWish.Presentation
             }
         }
 
+        /// <summary>A click or a key that has to do with her cards or with ending the turn.</summary>
+        private bool Picks(in InputEvent e) => HandFree && (play.Active || (e.Type == EventType.MouseDown ? CardAt(e.Pos).HasValue || endTurnRect.HasValue && endTurnRect.Value.Contains(e.X, e.Y)
+            : e.Key == Key.E || e.Key >= Key.D1 && e.Key <= Key.D9));
+
         public override void Update(float dt)
         {
+            if (endQueued && !TurnPlaying) dt *= 1.8f;   // she is done: what is left goes by faster
             if (hurry && (TurnPlaying || enemyPhase > 0)) dt *= 3f;   // the player wants the enemies to be quick
             var pdt = Math.Max(0f, dt);
             AdvanceHeroAnimation(pdt);
@@ -356,6 +385,7 @@ namespace LastWish.Presentation
             logStrip.Sync(log);
             logStrip.Update(dt);
             OpenPick();
+            if (endQueued && !PresentationBusy && enemyPhase <= 0 && overlay == null) { endQueued = false; if (!FightOver && state.Pick == null) DoEndTurn(); }
             overlay?.Update(dt);
         }
 
@@ -426,7 +456,7 @@ namespace LastWish.Presentation
             if (handCollectionRect.Contains(pos.x, pos.y)) { overlay = new PileViewer(Game, "Tu mano", state.Hand, CombatBonus()); Sound.PlayCard(); return; }
             if (drawPileRect.HasValue && drawPileRect.Value.Contains(pos.x, pos.y)) { overlay = new PileViewer(Game, "Pila de Robo", state.DrawPile, CombatBonus()); Sound.PlayCard(); return; }
             if (discPileRect.HasValue && discPileRect.Value.Contains(pos.x, pos.y)) { overlay = new PileViewer(Game, "Pila de Descarte", state.DiscardPile, CombatBonus()); Sound.PlayCard(); return; }
-            if (endTurnRect.HasValue && endTurnRect.Value.Contains(pos.x, pos.y)) { if (enemyPhase <= 0) DoEndTurn(); return; }
+            if (endTurnRect.HasValue && endTurnRect.Value.Contains(pos.x, pos.y)) { AskEndTurn(); return; }
             var cardIndex = CardAt(pos);
             if (cardIndex.HasValue) { PickCard(cardIndex.Value, pos); return; }
             if (play.Active) { Finish(play.Click(pos, EnemyAt(pos))); return; }
@@ -465,16 +495,25 @@ namespace LastWish.Presentation
             }
             else if (key == Key.Left || key == Key.Right || key == Key.Tab) play.CycleTarget(AliveViews(), key == Key.Left ? -1 : 1);
             else if (key == Key.Return || key == Key.KeypadEnter || key == Key.Space) { if (play.Active) Finish(play.Confirm()); }
-            else if (key == Key.E && enemyPhase <= 0) DoEndTurn();
+            else if (key == Key.E) AskEndTurn();
             else if (key == Key.I && !play.Active && InspectableAt(mouse).HasValue) OpenInspect(InspectableAt(mouse).Value);
             else if (key == Key.R && ElementsRelevant()) OpenElementWheel();
         }
 
         private static TargetKind KindOf(CardInfo info) => info.Target == "ENEMY" ? TargetKind.Enemy : info.Target == "ALL_ENEMIES" ? TargetKind.AllEnemies : TargetKind.Self;
 
+        /// <summary>Ends the turn, or leaves it asked for until what is still being shown is over (picking a card takes it back).</summary>
+        private void AskEndTurn()
+        {
+            if (TurnPlaying || state.Pick != null || FightOver) return;
+            if (enemyPhase <= 0 && !PresentationBusy) DoEndTurn(); else if (!endQueued) { endQueued = true; play.Cancel(); Sound.PlayConfirm(); }
+        }
+
         private void PickCard(int index, (float x, float y)? pos)
         {
             var card = state.Hand[index];
+            if (state.Pick != null || deals.TryGetValue(card, out var coming) && coming.Waiting) return;   // it is still in the pile
+            endQueued = false;
             var why = Unplayable(card) ? "Esta carta no se puede jugar" : state.PlayBlock(card);
             if (why != "") { ShowError(why); return; }
             if (!Affordable(card)) { orb.Error(); ShowError(state.PaysWithBlood && !UniqueContent.SpendsAllMana(card) ? "No sobrevivirías al pago" : "Maná insuficiente"); return; }

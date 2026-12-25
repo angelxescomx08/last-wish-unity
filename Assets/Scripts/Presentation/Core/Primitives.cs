@@ -132,6 +132,14 @@ namespace LastWish.Presentation
         public Sprite Sub(int x, int y, int w, int h) => new Sprite(Texture, X + x, Y + y, w, h);
     }
 
+    /// <summary>What a backend may also do: bring textures in the background and let them go. Without it every texture is loaded when it is first drawn, and stays.</summary>
+    public interface ITextureStreaming
+    {
+        /// <summary>Asks for a texture without waiting for it: true once <see cref="IRenderBackend.LoadTexture"/> has nothing left to do.</summary>
+        bool Request(string key);
+        void Unload(string key);
+    }
+
     /// <summary>What the presentation needs from a GPU backend: textured quads/triangles in submission order.</summary>
     public interface IRenderBackend
     {

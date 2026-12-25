@@ -117,6 +117,8 @@ namespace LastWish.Presentation
             canvas.BlitRect(frame, heroRect, Rgba.White);
             sheets.DrawHalo(canvas, "idle", idleTime, heroRect);
             Fonts.Get(9).Draw(canvas, "ESTADÍSTICAS", x + 14, y + 200, Colors.TextSecondary);
+            if (Tuning.Current.HasOwnStart(kind))   // put together in Pruebas: she does not start as always
+                Txt.DrawAt(canvas, Fonts.Get(12), TextFit.Fit(Fonts.Get(12), StartDeckScene.StartText(kind), PanelW - 110), Anchor.TopRight, x + PanelW - 14, y + 198, Colors.TextAccent);
             var statY = y + 218;
             foreach (var (label, value, color) in Rows)
             {
