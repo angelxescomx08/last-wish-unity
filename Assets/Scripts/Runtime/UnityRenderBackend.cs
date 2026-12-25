@@ -86,6 +86,7 @@ namespace LastWish.Runtime
             return Register(key, texture, texture.filterMode != FilterMode.Point);
         }
 
+        private readonly HashSet<int> made = new HashSet<int>();
         private readonly Dictionary<string, ResourceRequest> requests = new Dictionary<string, ResourceRequest>();
         public bool Request(string key)
         {
@@ -102,7 +103,7 @@ namespace LastWish.Runtime
             if (!byKey.TryGetValue(key, out var tex)) return;
             byKey.Remove(key);
             if (!textures.TryGetValue(tex.Id, out var texture)) return;
-            textures.Remove(tex.Id); Resources.UnloadAsset(texture);
+            textures.Remove(tex.Id); if (made.Remove(tex.Id)) UnityEngine.Object.Destroy(texture); else Resources.UnloadAsset(texture);   // painted here, or read from the project
         }
 
         public Tex CreateTexture(string key, int width, int height, Rgba[] pixels, bool smooth = false)
@@ -118,7 +119,7 @@ namespace LastWish.Runtime
                     data[(height - 1 - y) * width + x] = new Color32(p.R, p.G, p.B, p.A);
                 }
             texture.SetPixels32(data); texture.Apply(false, true);
-            return Register(key, texture, smooth);
+            var tex = Register(key, texture, smooth); made.Add(tex.Id); return tex;
         }
 
         public Tex CreateTarget(string key, int width, int height)

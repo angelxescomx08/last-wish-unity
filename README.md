@@ -23,6 +23,10 @@ gachapón, altar de purga y jefe → recompensas → siguiente piso. La vida, el
 mazo y las reliquias pasan de sala en sala. Como en el original, no hay guardado:
 **Pausa · Esc > Abandonar partida** vuelve al menú.
 
+Cada piso es un lugar distinto y cada sala se dibuja sola con su semilla, así que no se repiten: la cripta, la cisterna, la ciudadela helada y la forja en los cuatro
+primeros, y desde el quinto otros veinticuatro (biblioteca, pantano, barco volador, puerto, colmena, mina, teatro, laboratorio, prisión, entrañas de una bestia…). A cada sala se le sortean
+aparte la forma, lo que le ha pasado, el clima, la pieza grande que hay en ella, el color y la luz: más de 321 millones de combinaciones. Código: `Assets/Scripts/Presentation/Places`; pruebas: `PlacesTests`.
+
 Para probar cosas: **Colección** enseña todas las cartas y reliquias con filtros (héroe, tipo, rareza, mecánica) y búsqueda al escribir. En **Pruebas** se
 cambian los stats, las probabilidades y los enemigos, con un botón para restablecerlo todo; y desde ahí **Mazo inicial** elige las cartas y las
 reliquias con las que empieza cada héroe y arranca una partida con ellas. Código: `CatalogView`, `CollectionScene`, `StartDeckScene`, `DevSettingsScene`; pruebas: `TryingThingsOutTests`.

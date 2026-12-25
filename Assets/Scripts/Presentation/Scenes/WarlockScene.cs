@@ -36,7 +36,7 @@ namespace LastWish.Presentation
 
         // ------------------------------------------------------------------ state
         private readonly RunState run;
-        private readonly DungeonBackdrop backdrop;
+        private readonly IBackdrop backdrop;
         private readonly NpcSheet sheet;
         private readonly WarlockSpeech speech;
         private readonly WarlockPose pose;
@@ -56,7 +56,7 @@ namespace LastWish.Presentation
         public WarlockScene(GameContext game, RunState run) : base(game)
         {
             this.run = run;
-            backdrop = new DungeonBackdrop(Art, 43, 0.6f);
+            backdrop = Backdrops.ForRoom(Art, run, 43);
             sheet = WarlockSheet.Load(Art);
             var seed = (int)(run.Seed % 100003) * 37 + run.Floor * 11 + (run.CurrentRoomId ?? "").Length;
             speech = new WarlockSpeech(seed); pose = new WarlockPose(seed + 1);
@@ -345,6 +345,7 @@ namespace LastWish.Presentation
         }
 
         // ------------------------------------------------------------------ simulation
+        public override void Closed() => Backdrops.Close(backdrop);
         public override void Update(float dt)
         {
             dt = Math.Min(0.1f, Math.Max(0f, dt));

@@ -45,7 +45,7 @@ namespace LastWish.Presentation
 
         private readonly RunState run;
         private readonly List<RelicOffer> relics;
-        private readonly DungeonBackdrop backdrop;
+        private readonly IBackdrop backdrop;
         private readonly BurstParticles fx = new BurstParticles(500, 61);
         private readonly Rng rng;
         private readonly int bonusGold; private readonly string bonusSources;
@@ -78,7 +78,7 @@ namespace LastWish.Presentation
             Choice = choice;
             this.run = run; this.relics = relics?.Where(r => r != null).ToList() ?? new List<RelicOffer>();
             var seed = (int)((run?.Seed ?? 1) % 100003) * 17 + (run?.Floor ?? 1) * 5 + (run?.CurrentRoomId ?? "").Length;
-            backdrop = new DungeonBackdrop(Art, 43, 0.6f);
+            backdrop = Backdrops.ForRoom(Art, run, 43);
             rng = new Rng(seed);
             if (run != null && choice == null)
             {
@@ -174,6 +174,7 @@ namespace LastWish.Presentation
         }
 
         // ------------------------------------------------------------------ simulation
+        public override void Closed() => Backdrops.Close(backdrop);
         public override void Update(float dt)
         {
             dt = Math.Min(0.1f, Math.Max(0f, dt));

@@ -29,7 +29,7 @@ namespace LastWish.Presentation
         public static string DescText(RelicOffer r) => r.Chroma == ChromaKind.None ? r.Definition.Description : r.Definition.Description + " " + ChromaFx.Style(r.Chroma).ShortNote + ".";
 
         private readonly RunState run;
-        private readonly DungeonBackdrop backdrop;
+        private readonly IBackdrop backdrop;
         private readonly PyRandom rng;
         private readonly BurstParticles fx;
         private float time, t; private string phase = "idle";
@@ -60,7 +60,7 @@ namespace LastWish.Presentation
         public GachaScene(GameContext game, RunState run, int seed = 3) : base(game)
         {
             this.run = run; rng = new PyRandom(seed); fx = new BurstParticles(900, seed);
-            backdrop = new DungeonBackdrop(Art, seed + 11, 0.6f);
+            backdrop = Backdrops.ForRoom(Art, run, seed + 11);
             meta = Art.Gacha; scale = Json.Int(meta.Get("scale"), 2);
             pile = MakePile();
         }
@@ -203,6 +203,7 @@ namespace LastWish.Presentation
         public void SkipToReveal() { var guard = 0; while (phase != "reveal" && phase != "idle" && guard++ < 10) Advance(); }
 
         // ------------------------------------------------------------------ simulation
+        public override void Closed() => Backdrops.Close(backdrop);
         public override void Update(float dt)
         {
             dt = Math.Min(0.1f, Math.Max(0f, dt));

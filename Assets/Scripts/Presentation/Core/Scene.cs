@@ -80,6 +80,8 @@ namespace LastWish.Presentation
         public virtual void HandleEvent(in InputEvent e) { }
         public virtual void Update(float dt) { }
         public abstract void Draw(Canvas canvas);
+        /// <summary>It has left the stack for good: what only it used can go.</summary>
+        public virtual void Closed() { }
         /// <summary>Gold counter visible on this screen (scene attribute show_gold_hud).</summary>
         public virtual bool ShowGoldHud => true;
         /// <summary>gold_hud_pos (anchor, x, y); null = the default top right.</summary>

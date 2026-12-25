@@ -67,7 +67,7 @@ namespace LastWish.Presentation
         }
 
         private readonly RunState run;
-        private readonly DungeonBackdrop backdrop;
+        private readonly IBackdrop backdrop;
         private readonly BurstParticles fx;
         private readonly Rng rng;
         private int selected, hovered = -1, shakeIndex = -1;
@@ -85,7 +85,7 @@ namespace LastWish.Presentation
         {
             this.run = run; Session = run.OpenEvent(roomId);
             var seed = (int)(Hash(Session.Definition.Id) & 0x7fffffff);
-            backdrop = new DungeonBackdrop(Art, seed % 997 + 5, 0.6f);
+            backdrop = Backdrops.ForRoom(Art, run, seed % 997 + 5);
             fx = new BurstParticles(400, seed);
             rng = new Rng(seed);
             before = Snapshot(); deckBefore = run.Deck.ToList();
@@ -166,6 +166,7 @@ namespace LastWish.Presentation
         }
 
         // ------------------------------------------------------------------ simulation
+        public override void Closed() => Backdrops.Close(backdrop);
         public override void Update(float dt)
         {
             dt = Math.Min(0.1f, Math.Max(0f, dt));

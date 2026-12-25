@@ -42,8 +42,9 @@ namespace LastWish.Presentation
         }
 
         public void Push(Scene scene) => stack.Add(scene);
-        public void Pop() { if (stack.Count > 1) stack.RemoveAt(stack.Count - 1); }
-        private void PopAllExceptFirst() { while (stack.Count > 1) stack.RemoveAt(stack.Count - 1); }
+        public void Pop() { if (stack.Count > 1) TakeOff(); }
+        private void TakeOff() { var top = Top; stack.RemoveAt(stack.Count - 1); top.Closed(); }
+        private void PopAllExceptFirst() { while (stack.Count > 1) TakeOff(); }
         private SoundPlayer Sound => game.Sound;
 
         /// <summary>Start a run directly (tests and tools); the map is pushed on top of the current scene.</summary>
@@ -95,7 +96,7 @@ namespace LastWish.Presentation
             {
                 Pause.HandleEvent(e);
                 var action = Pause.Action;
-                if (action == PauseAction.Abandon) { EndTracking(RunEnd.Abandon); Run = null; stack.Clear(); stack.Add(new MainMenuScene(game)); }
+                if (action == PauseAction.Abandon) { EndTracking(RunEnd.Abandon); Run = null; foreach (var gone in stack) gone.Closed(); stack.Clear(); stack.Add(new MainMenuScene(game)); }
                 if (action != PauseAction.None) { Pause = null; Sound.PlayConfirm(); }
                 return;
             }
@@ -269,7 +270,7 @@ namespace LastWish.Presentation
         {
             var run = Run; var state = run.CreateCombat(enemies);
             game.Track(p => p.BeginCombat(run, state, room, enemies));
-            Push(new CombatScene(game, state, run.OwnedRelics, room == RoomKind.Boss, run.RelicSlots, run.Floor));
+            Push(new CombatScene(game, state, run.OwnedRelics, room == RoomKind.Boss, run.RelicSlots, run.Floor, run.CurrentRoom == null ? null : Places.For(run, run.CurrentRoom)));
         }
 
         private void TMap(MapScene scene)

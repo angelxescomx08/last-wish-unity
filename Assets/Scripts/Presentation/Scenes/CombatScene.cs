@@ -166,13 +166,14 @@ namespace LastWish.Presentation
         private readonly LogDetail logDetail = new LogDetail();
         private readonly Dictionary<string, Sprite?> portraits = new Dictionary<string, Sprite?>();
 
-        public CombatScene(GameContext game, CombatState state, IReadOnlyList<OwnedRelic> relics, bool isBoss = false, IReadOnlyList<RelicSlot> slots = null, int floor = 0) : base(game)
+        public CombatScene(GameContext game, CombatState state, IReadOnlyList<OwnedRelic> relics, bool isBoss = false, IReadOnlyList<RelicSlot> slots = null, int floor = 0, PlacePlan place = null) : base(game)
         {
             Floor = floor > 0 ? floor : state != null && state.Enemies.Count > 0 ? state.Enemies.Max(e => e.Floor) : 1;
             this.state = state ?? throw new ArgumentNullException(nameof(state)); state.Filming = true;
             this.relics = relics ?? Array.Empty<OwnedRelic>();
             this.slots = slots ?? this.relics.Select(r => new RelicSlot(new[] { r })).ToList();
-            backdrop = Backdrops.ForFloor(game.Art, state.Enemies.Count > 0 ? state.Enemies.Max(e => e.Floor) : 1);   // floor 1: La Cripta
+            backdrop = place != null ? Backdrops.ForFight(game.Art, place) : Backdrops.ForFloor(game.Art, state.Enemies.Count > 0 ? state.Enemies.Max(e => e.Floor) : 1);
+            if (place != null) Places.Ahead(place, tall: true);   // the reward is given in the same room
             var heroName = state.Hero.Name;
             heroId = Art.HeroIdFor(heroName) ?? "warrior";
             hasHeroSprites = Art.HeroIdFor(heroName) != null;
@@ -239,6 +240,7 @@ namespace LastWish.Presentation
         public override (Anchor anchor, float x, float y)? GoldHudPos => (Anchor.TopLeft, 12, 476);
         /// <summary>A list or a choice of cards covers the fight, purse included.</summary>
         public override bool ShowGoldHud => overlay == null;
+        public override void Closed() => Backdrops.Close(backdrop);
         public override RectF? PauseButtonRect => PauseRect;
         public override bool HasOverlay => overlay != null;
         /// <summary>A card is held (Escape cancels it before the pause menu opens).</summary>

@@ -69,7 +69,7 @@ namespace LastWish.Presentation
         private readonly HashSet<int> soldPacks = new HashSet<int>(), soldRelics = new HashSet<int>();
         private int purchases;
         private ChoiceRecord relicChoice;     // power telemetry: the three relics on sale
-        private readonly DungeonBackdrop backdrop;
+        private readonly IBackdrop backdrop;
         private readonly NpcSheet merchant;
         private readonly MerchantSpeech speech;
         private readonly MerchantPose pose;
@@ -95,7 +95,7 @@ namespace LastWish.Presentation
             if (packStock != null) packs = packStock.ToList();
             if (relicStock != null) relics = relicStock.ToList();
             relicChoice = game.Track(p => p.OfferRelics(run, "shop", relics.Select(r => r.Definition)));
-            backdrop = new DungeonBackdrop(Art, 41, 0.6f);
+            backdrop = Backdrops.ForRoom(Art, run, 41);
             merchant = MerchantSheet.Load(Art);
             var seed = (int)(run.Seed % 100003) * 31 + run.Floor * 7 + (run.CurrentRoomId ?? "").Length;
             speech = new MerchantSpeech(seed); pose = new MerchantPose(seed + 1);
@@ -199,6 +199,7 @@ namespace LastWish.Presentation
         }
 
         // ------------------------------------------------------------------ simulation
+        public override void Closed() => Backdrops.Close(backdrop);
         public override void Update(float dt)
         {
             dt = Math.Min(0.1f, Math.Max(0f, dt));

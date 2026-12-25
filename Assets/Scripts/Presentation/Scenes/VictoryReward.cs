@@ -70,7 +70,7 @@ namespace LastWish.Presentation
         protected readonly List<RelicOffer> relics;
         private readonly CardBonus bonus;
         private readonly List<RewardStep> steps = new List<RewardStep>();
-        private readonly DungeonBackdrop backdrop;
+        private readonly IBackdrop backdrop;
         private readonly BurstParticles fx = new BurstParticles(500, 67);
         private readonly Rng rng;
         private RewardLayout layout;
@@ -107,7 +107,7 @@ namespace LastWish.Presentation
             this.cards = cards?.Where(c => c != null).ToList() ?? new List<OfferedCard>();
             this.relics = relics?.Where(r => r != null).ToList() ?? new List<RelicOffer>();
             bonus = run != null ? CardBonus.ForRun(run) : default;
-            backdrop = new DungeonBackdrop(Art, kind == VictoryKind.Boss ? 59 : kind == VictoryKind.Elite ? 53 : 47, 0.6f);
+            backdrop = Backdrops.ForRoom(Art, run, kind == VictoryKind.Boss ? 59 : kind == VictoryKind.Elite ? 53 : 47);
             rng = new Rng((int)((run?.Seed ?? 1) % 100003) * 13 + (run?.Floor ?? 1) * 7 + (int)kind);
             var gold = AddStep(RewardStepKind.Gold, "Oro");
             gold.State = RewardStepState.Done; gold.Result = GoldText(goldEarned, Interest);
@@ -484,6 +484,7 @@ namespace LastWish.Presentation
         }
 
         // ------------------------------------------------------------------ simulation
+        public override void Closed() => Backdrops.Close(backdrop);
         public override void Update(float dt)
         {
             dt = Math.Min(0.1f, Math.Max(0f, dt));

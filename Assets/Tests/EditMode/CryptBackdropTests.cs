@@ -41,12 +41,13 @@ namespace LastWish.Tests
             render.Quads.Clear(); b.Draw(canvas); return render.Quads.ToList();
         }
 
-        [Test] public void FloorOneFightsInTheCryptAndTheOtherFloorsKeepTheDungeon()
+        [Test] public void AFightOnFloorOneOutsideARunIsInTheCryptAndTheOtherFloorsHaveTheirPlace()
         {
             var (art, _, _) = Load();
             Assert.That(Backdrops.ForFloor(art, 1), Is.InstanceOf<CryptBackdrop>());
-            Assert.That(Backdrops.ForFloor(art, 2), Is.InstanceOf<DungeonBackdrop>());
-            Assert.That(Backdrops.ForFloor(art, 3), Is.InstanceOf<DungeonBackdrop>());
+            Assert.That(((PlaceBackdrop)Backdrops.ForFloor(art, 2)).Plan.Place, Is.EqualTo(Place.Cistern));
+            Assert.That(((PlaceBackdrop)Backdrops.ForFloor(art, 3)).Plan.Place, Is.EqualTo(Place.Citadel));
+            Assert.That(Backdrops.ForRoom(art, null, 3), Is.InstanceOf<DungeonBackdrop>(), "no run, no place");
         }
 
         [Test] public void TheLayersComeFromTheDrawingAndFitTheirTextures()

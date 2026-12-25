@@ -99,7 +99,7 @@ namespace LastWish.Presentation
         {
             if (overlay != null && overlay.Dismissed) { overlay = null; Sound.PlayCancel(); }
             overlay?.Update(dt);
-            if (Plan != null) CardArtAnimations.PreloadNext(Art, run.Deck);   // one texture per frame: the fight opens with the hand ready
+            PaintAhead(); if (Plan != null) CardArtAnimations.PreloadNext(Art, run.Deck);   // one texture per frame: the fight opens with the hand ready
         }
 
         public override void Draw(Canvas canvas)
@@ -112,6 +112,14 @@ namespace LastWish.Presentation
             if (Plan != null) { DrawLegend(canvas); DrawStories(canvas); DrawHoverTip(canvas); }
             if (!Peek) Fonts.Get(11).DrawCentered(canvas, Skipping ? "Elige la sala que quieres saltarte" : "Haz clic en una sala iluminada para avanzar", 640, 710, Colors.TextSecondary);
             overlay?.Draw(canvas);
+        }
+
+        private string aheadOf;
+        /// <summary>The rooms she can enter now are painted while the map is on screen, outside the main thread.</summary>
+        private void PaintAhead()
+        {
+            var here = run.Floor + ":" + run.CurrentRoomId; if (Peek || run.Map == null || here == aheadOf) return; aheadOf = here;
+            foreach (var node in run.Map.AvailableNodes()) if (node.Kind != RoomKind.Purge) Places.Ahead(Places.For(run, node), !Places.IsFight(node.Kind));
         }
 
         // ---------------------------------------------------------------- the plan and its textures

@@ -1021,6 +1021,15 @@ sistema de efectos del juego (`Presentation/Fx`, con *pooling*), con la paleta y
   aceleración → impacto → disipación ~1,5 s; el objetivo reacciona 0,05 s después del impacto.
 - *Pooling* (`VfxPool`) y emisión manual a lo largo del recorrido (sin ráfagas al reutilizar objetos).
 
+
+### 4.3 Fondos de los pisos
+
+Los pinta el juego con `PlacePainter` (C#, 640 px nativos de ancho, ×2) con estas mismas reglas; no se guardan como imagen. Un lugar nuevo tiene **arquitectura propia** (no es otro
+color de uno que ya existe), cuatro formas y la sala de su jefe. Lo vistoso va en el centro (x 190-370) y en los bordes; detrás de los nombres de los enemigos (x > 372, y < 66) la pared
+queda oscura, y bajo los pies (y 137-157) no hay nada brillante. Las luces de lo que está en el cielo usan `EmitFar`, para que no atraviesen lo que tienen delante.
+La pieza grande de la sala (`Landmark`) se apoya en y 149-153, entre la heroína y los enemigos, y mide de 45 a 75 px. Todos los colores de un lugar pasan por `C`, `Ramp` o `Stuff`, que les dan el tono y la
+luz del piso; solo quedan fijos el fuego, la tinta y el oro.
+
 ---
 
 ## 5. Criterios de calidad (lista de comprobación)
