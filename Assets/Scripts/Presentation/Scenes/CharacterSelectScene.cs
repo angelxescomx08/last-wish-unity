@@ -29,8 +29,8 @@ namespace LastWish.Presentation
         private const int SeedBoxY = 548, SeedBoxW = 320, SeedBoxH = 32, SeedBoxX = (1280 - SeedBoxW) / 2;
         private const string Title = "SELECCIÓN DE PERSONAJE", NavHint = "← → para navegar  |  ENTER para confirmar  |  ESC para volver";
         private static readonly (string label, Func<HeroDefinition, int> value, Rgba color)[] Rows = {
-            ("Daño", h => h.AttackBonus, Colors.TextDamage), ("Vida", h => h.MaxHp, Colors.HpFill), ("Suerte", h => h.Luck, Colors.TextAccent),
-            ("Maná", h => h.MaxMana, Colors.ManaFill), ("Destreza", h => h.Dexterity, Colors.BlockColor) };
+            ("Daño", h => h.AttackBonus.Count(), Colors.TextDamage), ("Vida", h => h.MaxHp.Count(), Colors.HpFill), ("Suerte", h => h.Luck, Colors.TextAccent),
+            ("Maná", h => h.MaxMana.Count(), Colors.ManaFill), ("Destreza", h => h.Dexterity.Count(), Colors.BlockColor) };
 
         private int selected;
         private readonly List<RectF> panelRects = new List<RectF>();

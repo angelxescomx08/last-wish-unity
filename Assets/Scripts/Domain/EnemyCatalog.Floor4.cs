@@ -160,6 +160,6 @@ namespace LastWish.Domain
         }
 
         /// <summary>The Ascuas the hero will have when the enemies act: they halve at the end of the hero's turn, after burning.</summary>
-        public static int EmbersWhenEnemiesAct(StatusSet hero) => hero.EmbersSettled ? hero[StatusKind.Embers] : hero[StatusKind.Embers] / 2;
+        public static Big EmbersWhenEnemiesAct(StatusSet hero) => hero.EmbersSettled ? hero[StatusKind.Embers] : hero[StatusKind.Embers] / 2;
     }
 }

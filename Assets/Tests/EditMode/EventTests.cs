@@ -123,7 +123,7 @@ namespace LastWish.Tests
             var max = run.MaxHp; var surgeon = run.OpenEvent("surgeon", "red_surgeon");
             Assert.That(surgeon.Choose(0), Is.True); Assert.That(run.MaxHp, Is.EqualTo(max - 5));
             run.AcquireRelic("iron_heart");
-            Assert.That(run.MaxHp, Is.EqualTo(max + 10));
+            Assert.That(run.MaxHp, Is.EqualTo(max + 30));
             Assert.That(run.Hp, Is.LessThanOrEqualTo(run.MaxHp));
         }
 
@@ -139,8 +139,8 @@ namespace LastWish.Tests
             var sheet = HeroSheetData.For(game, run);
             Assert.That(sheet.Stat("hp").Value, Is.EqualTo(run.MaxHp));
             Assert.That(sheet.Stat("luck").Value, Is.EqualTo(run.Luck));
-            Assert.That(sheet.Stat("hp").Sources.Sum(s => s.Amount) + run.Hero.MaxHp, Is.EqualTo(run.MaxHp));
-            Assert.That(sheet.Stat("luck").Sources.Sum(s => s.Amount) + run.Hero.Luck, Is.EqualTo(run.Luck));
+            Assert.That(sheet.Stat("hp").Sources.Sum(s => s.Amount.Count()) + run.Hero.MaxHp, Is.EqualTo(run.MaxHp));
+            Assert.That(sheet.Stat("luck").Sources.Sum(s => s.Amount.Count()) + run.Hero.Luck, Is.EqualTo(run.Luck));
             var combat = run.CreateCombat(run.GenerateEnemies("fight"));
             Assert.That(combat.Hero.MaxHp, Is.EqualTo(run.MaxHp));
             Assert.That(combat.Hero.Luck, Is.EqualTo(run.Luck));
@@ -219,7 +219,7 @@ namespace LastWish.Tests
                     var session = run.OpenEvent(definition.Id, definition.Id);
                     session.Choose(choice);
                     while (!session.Completed) session.Choose(session.Stage.Choices.Count - 1);
-                    Assert.That(run.Hp, Is.InRange(1, run.MaxHp), definition.Id);
+                    Assert.That(run.Hp, Is.InRange((Big)1, run.MaxHp), definition.Id);
                     Assert.That(run.Deck.Count, Is.GreaterThanOrEqualTo(1), definition.Id);
                 }
             }

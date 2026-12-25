@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Numerics;
 
 namespace LastWish.Domain
 {
@@ -24,20 +23,20 @@ namespace LastWish.Domain
     {
         /// <summary>Number of status kinds (the arrays follow the enum, so the expansion statuses fit).</summary>
         public static readonly int KindCount = Enum.GetValues(typeof(StatusKind)).Length;
-        private readonly int[] amounts = new int[KindCount];
+        private readonly Big[] amounts = new Big[KindCount];
         private readonly List<StatusKind> order = new List<StatusKind>(KindCount);
-        public int this[StatusKind kind] => amounts[(int)kind];
+        public Big this[StatusKind kind] => amounts[(int)kind];
         /// <summary>The hero's Ascuas already burned this turn (<see cref="Floor4Rules.EmbersWhenEnemiesAct"/>).</summary>
         internal bool EmbersSettled;
-        public void Add(StatusKind kind, int amount)
+        public void Add(StatusKind kind, Big amount)
         {
             if (amount <= 0) return;
             if (amounts[(int)kind] == 0) { order.Remove(kind); order.Add(kind); }
-            amounts[(int)kind] = (int)Math.Min(int.MaxValue, (long)amounts[(int)kind] + amount);
+            amounts[(int)kind] = (amounts[(int)kind] + amount);
         }
         public void Remove(StatusKind kind) { amounts[(int)kind] = 0; order.Remove(kind); }
         /// <summary>Sets a status to an exact value (0 or less removes it).</summary>
-        internal void Set(StatusKind kind, int amount)
+        internal void Set(StatusKind kind, Big amount)
         {
             if (amount <= 0) { Remove(kind); return; }
             if (amounts[(int)kind] == 0) { order.Remove(kind); order.Add(kind); }
@@ -67,8 +66,8 @@ namespace LastWish.Domain
     public readonly struct StatusAmount
     {
         public StatusKind Kind { get; }
-        public int Amount { get; }
-        public StatusAmount(StatusKind kind, int amount) { Kind = kind; Amount = amount; }
+        public Big Amount { get; }
+        public StatusAmount(StatusKind kind, Big amount) { Kind = kind; Amount = amount; }
     }
     public readonly struct StatusCardSpawn
     {
@@ -80,25 +79,25 @@ namespace LastWish.Domain
     public sealed class EnemyIntent
     {
         public IntentKind Kind { get; }
-        public int Value { get; internal set; }
+        public Big Value { get; internal set; }
         public int Hits { get; internal set; }
         public string Name { get; }
         public string Id { get; }
         public string Description { get; }
-        public int Block { get; }
+        public Big Block { get; }
         public StatusAmount[] Buffs { get; internal set; }
         public StatusAmount[] Debuffs { get; }
         public StatusAmount[] AllyBuffs { get; internal set; }
         public StatusCardSpawn[] Cards { get; }
         public bool Lifesteal { get; }
         public bool SelfDestruct { get; }
-        public int AllyBlock { get; internal set; }
-        public int HealAllies { get; }
+        public Big AllyBlock { get; internal set; }
+        public Big HealAllies { get; }
         /// <summary>Expansion effects (summons, steal Strength, cleanse…); <see cref="IntentExtras.None"/> for the original enemies.</summary>
         public IntentExtras Extras { get; internal set; } = IntentExtras.None;
-        public EnemyIntent(IntentKind kind, int value = 0, int hits = 1, string name = "", string id = "", string description = "",
-            int block = 0, StatusAmount[] buffs = null, StatusAmount[] debuffs = null, StatusAmount[] allyBuffs = null,
-            StatusCardSpawn[] cards = null, bool lifesteal = false, bool selfDestruct = false, int allyBlock = 0, int healAllies = 0)
+        public EnemyIntent(IntentKind kind, Big value = default, int hits = 1, string name = "", string id = "", string description = "",
+            Big block = default, StatusAmount[] buffs = null, StatusAmount[] debuffs = null, StatusAmount[] allyBuffs = null,
+            StatusCardSpawn[] cards = null, bool lifesteal = false, bool selfDestruct = false, Big allyBlock = default, Big healAllies = default)
         {
             Kind = kind; Value = value; Hits = hits; Name = name; Id = id; Description = description; Block = block;
             Buffs = buffs ?? Array.Empty<StatusAmount>(); Debuffs = debuffs ?? Array.Empty<StatusAmount>();
@@ -122,9 +121,9 @@ namespace LastWish.Domain
         public string Id { get; }
         public EnemyDefinition Definition { get; }
         public int Floor { get; }
-        public int MaxHp { get; }
-        public int Hp { get; private set; }
-        public int Block { get; private set; }
+        public Big MaxHp { get; }
+        public Big Hp { get; private set; }
+        public Big Block { get; private set; }
         public bool Alive => Hp > 0;
         public StatusSet Statuses { get; } = new StatusSet();
         public EnemyIntent Intent { get; internal set; }
@@ -141,7 +140,7 @@ namespace LastWish.Domain
         public bool PaysGold { get; internal set; } = true;
         public string SummonerId { get; internal set; }
         /// <summary>Damage dealt back for each hit parried during one of the hero's cards (Réplica).</summary>
-        public int Riposte { get; internal set; }
+        public Big Riposte { get; internal set; }
         /// <summary>Minions this enemy has summoned in this fight (summoners have a budget).</summary>
         public int SummonsMade { get; internal set; }
         internal bool PhaseTwo, PartnerHandled, ReviveUsed, AwaitingExhume, GriefUsed, SplitDone, FocusBroken;
@@ -152,28 +151,29 @@ namespace LastWish.Domain
         /// <summary>Its summoned minions that died this fight (Cosecha de Almas).</summary>
         public int MinionsLost { get; internal set; }
         /// <summary>Reflejo owed to the hero by the hits of the current card (paid after the card).</summary>
-        internal int ReflectPending;
+        internal Big ReflectPending;
         /// <summary>Heads cut by the hits of the current card.</summary>
         internal int HeadsCut;
         /// <summary>Vanishes when its summoner dies (Ilusión).</summary>
         public bool Bound { get; internal set; }
         // ---- floor-3 expansion state
         /// <summary>Strength Cólera gave it since its last action (it loses it when it next acts).</summary>
-        public int RageStrength { get; internal set; }
+        public Big RageStrength { get; internal set; }
         /// <summary>Strength Cólera gave it during the current card.</summary>
-        internal int RageGained;
+        internal Big RageGained;
         /// <summary>Its HP when the hero's turn began (Rebobinar heals back up to it).</summary>
-        public int HpAtTurnStart { get; internal set; }
+        public Big HpAtTurnStart { get; internal set; }
         // ---- floor-4 expansion state
         /// <summary>It came back with Rescoldo and has not risen yet: its next action is Renacer.</summary>
         public bool RebirthPending { get; internal set; }
         /// <summary>Times it came back and Arma it lost during the current card.</summary>
-        internal int Rebirths, WeaponWorn;
+        internal int Rebirths;
+        internal Big WeaponWorn;
         // ---- UniqueContent state
         /// <summary>Nothing the hero does can hurt it now (Duelo a Muerte with another enemy, Tregua).</summary>
         public bool Sheltered { get; internal set; }
         /// <summary>Damage left over by the blow that killed it (−1: it is alive or no blow killed it). Golpe Justo wants 0.</summary>
-        public int Overkill { get; private set; } = -1;
+        public Big Overkill { get; private set; } = -1;
         /// <summary>Cadena Arcana: half of the damage each one takes also hits the other.</summary>
         internal EnemyState LinkedTo;
         private bool sharing;
@@ -188,19 +188,23 @@ namespace LastWish.Domain
         // ---- StrategyContent state
         /// <summary>Era Glacial: Frozen does not wear off by itself (a blow wakes a normal enemy; bosses and elites take double damage).</summary>
         internal bool IceAge;
+        /// <summary>Cristal de Escarcha: while it is Frozen, every blow does half its damage more (per grade of the relic).</summary>
+        internal int Brittle;
+        /// <summary>Lanza de Ruptura: while it is set the blow goes past the block.</summary>
+        internal bool Open;
         /// <summary>Contener el Brazo: the blows of the card being played do not land; what this enemy would have taken adds up in <see cref="Held"/>.</summary>
         internal bool Holding;
-        internal BigInteger Held;
+        internal Big Held;
         /// <summary>A blow touched it since the hero's turn began (Aguantar la Respiración).</summary>
         internal bool Struck;
         /// <summary>It arrived in the middle of this play (Polimorfia): what the one before it had lost is not its own.</summary>
         internal bool Fresh;
-        internal void SetHp(int hp) => Hp = Math.Max(0, Math.Min(MaxHp, hp));
-        internal void SetBlock(int block) => Block = Math.Max(0, block);
+        internal void SetHp(Big hp) => Hp = Num.Max(0, Num.Min(MaxHp, hp));
+        internal void SetBlock(Big block) => Block = Num.Max(0, block);
         internal List<CardDefinition> Stomach = new List<CardDefinition>();
         /// <summary>Cards it swallowed (they go back to the discard pile when it dies).</summary>
         public IReadOnlyList<CardDefinition> SwallowedCards => Stomach;
-        public EnemyState(string id, EnemyDefinition definition, int floor, int hp)
+        public EnemyState(string id, EnemyDefinition definition, int floor, Big hp)
         { Id = id; Definition = definition; Floor = floor; MaxHp = Hp = HpAtTurnStart = hp; }
         /// <summary>An independent copy (play previews); the intent object is shared because intents are never mutated after planning.</summary>
         internal EnemyState Clone()
@@ -214,66 +218,67 @@ namespace LastWish.Domain
             copy.Stage = Stage; copy.MinionsLost = MinionsLost; copy.ReflectPending = ReflectPending; copy.HeadsCut = HeadsCut; copy.Bound = Bound;
             copy.RageStrength = RageStrength; copy.RageGained = RageGained; copy.HpAtTurnStart = HpAtTurnStart;
             copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
-            copy.Sheltered = Sheltered; copy.Overkill = Overkill; copy.IceAge = IceAge; copy.Struck = Struck; copy.Fresh = Fresh;
+            copy.Sheltered = Sheltered; copy.Overkill = Overkill; copy.IceAge = IceAge; copy.Brittle = Brittle; copy.Struck = Struck; copy.Fresh = Fresh;
             copy.Stomach = new List<CardDefinition>(Stomach);
             return copy;
         }
-        public void GainBlock(int amount) { if (Alive && amount > 0) Block = (int)Math.Min(int.MaxValue, (long)Block + amount); }
+        public void GainBlock(Big amount) { if (Alive && amount > 0) Block = (Block + amount); }
         public void ClearBlock() => Block = 0;
         /// <summary>Blindaje: keeps at most <paramref name="max"/> block (0 clears it like <see cref="ClearBlock"/>).</summary>
-        public void KeepBlock(int max) => Block = Math.Min(Block, Math.Max(0, max));
-        public int LoseHp(int amount)
+        public void KeepBlock(Big max) => Block = Num.Min(Block, Num.Max(0, max));
+        public Big LoseHp(Big amount)
         {
-            var lost = Math.Min(Hp, Math.Max(0, amount));
-            if (Statuses[StatusKind.Undying] > 0) lost = Math.Max(0, Math.Min(lost, Hp - 1));   // Inmortal: never below 1 while its Filacteria lives
+            var lost = Num.Min(Hp, Num.Max(0, amount));
+            if (Statuses[StatusKind.Undying] > 0) lost = Num.Max(0, Num.Min(lost, Hp - 1));   // Inmortal: never below 1 while its Filacteria lives
             Hp -= lost;
             if (Hp <= 0 && lost > 0 && Statuses[StatusKind.Cinder] > 0)   // Rescoldo: it rises from its ashes
             {
                 Statuses.Set(StatusKind.Cinder, Statuses[StatusKind.Cinder] - 1);
-                Hp = Math.Max(1, (int)((long)MaxHp * Floor4Rules.RebirthPercent / 100)); Block = 0;
+                Hp = Num.Max(1, MaxHp * Floor4Rules.RebirthPercent / 100); Block = 0;
                 Rebirths++; RebirthPending = true;
                 return lost;
             }
             if (lost > 0 && Statuses[StatusKind.Focus] > 0)
             {
-                var focus = Math.Max(0, Statuses[StatusKind.Focus] - lost);
+                var focus = Num.Max(0, Statuses[StatusKind.Focus] - lost);
                 Statuses.Set(StatusKind.Focus, focus);
                 if (focus == 0) FocusBroken = true;
             }
             return lost;
         }
-        public int Heal(int amount)
-        { var gain = Alive ? Math.Min(MaxHp - Hp, Math.Max(0, amount)) : 0; Hp += gain; return gain; }
-        public int Damage(BigInteger amount)
+        public Big Heal(Big amount)
+        { var gain = Alive ? Num.Min(MaxHp - Hp, Num.Max(0, amount)) : 0; Hp += gain; return gain; }
+        public Big Damage(Big amount)
         {
             if (!Alive || amount <= 0) return 0;
             if (Holding) { Held += amount; return 0; }   // Contener el Brazo
             if (Sheltered) return 0;
             if (Statuses[StatusKind.Parry] > 0) { Statuses.Set(StatusKind.Parry, Statuses[StatusKind.Parry] - 1); ParriedHits++; return 0; }
-            amount += (BigInteger)Statuses[StatusKind.Marked] + Statuses[StatusKind.Earth];
+            amount += Statuses[StatusKind.Marked] + Statuses[StatusKind.Earth];
             if (GlassHits > 0) amount *= 1 + GlassHits;   // Corazón de Cristal
+            if (Brittle > 0 && Statuses[StatusKind.Frozen] > 0) amount += amount * Brittle;   // Cristal de Escarcha
             var iced = IceAge && Statuses[StatusKind.Frozen] > 0;   // Era Glacial
             if (iced && (Definition.Boss || Definition.Elite)) { amount *= 2; iced = false; }
             if (Statuses[StatusKind.Ward] > 0) { amount -= Statuses[StatusKind.Ward]; if (amount <= 0) return 0; }   // Amparo
             var shared = LinkedTo != null && !sharing ? amount / 2 : 0;
-            var absorbed = (int)BigInteger.Min(amount, Block); Block -= absorbed; amount -= absorbed;
+            var absorbed = Open ? 0 : Num.Min(amount, Block); Block -= absorbed; amount -= absorbed;
             var over = amount - Hp;
-            var lost = LoseHp((int)BigInteger.Min(amount, Hp));
-            if (!Alive) Overkill = (int)BigInteger.Min(int.MaxValue, over);
+            var lost = LoseHp(Num.Min(amount, Hp));
+            if (!Alive) Overkill = over;
             if (absorbed > 0 || lost > 0) { DamagingHits++; Struck = true; if (iced) Statuses.Remove(StatusKind.Frozen); Floor4Rules.AfterTouch(this); }
             if (lost > 0) { Floor2Rules.AfterHit(this, lost); Floor3Rules.AfterHit(this); }
             if (shared > 0) { LinkedTo.sharing = true; LinkedTo.Damage(shared); LinkedTo.sharing = false; }
             return lost;
         }
         public void Plan(StatusSet hero, IReadOnlyList<EnemyState> enemies) => Intent = EnemyPatterns.Next(this, hero, enemies);
-        public int HitDamage(StatusSet hero)
+        public Big HitDamage(StatusSet hero)
         {
-            var amount = Math.Max(0, (long)Intent.Value + Statuses[StatusKind.Strength] + Statuses[StatusKind.Inspired] - Statuses[StatusKind.Water]
+            var amount = Num.Max(0, Intent.Value + Statuses[StatusKind.Strength] + Statuses[StatusKind.Inspired] - Statuses[StatusKind.Water]
                 + (Intent.Extras.EmberBonus ? Floor4Rules.EmbersWhenEnemiesAct(hero) : 0));
             if (Statuses[StatusKind.Weak] > 0) amount = amount * 3 / 4;
             if (Statuses[StatusKind.Frozen] > 0) amount = Definition.Boss || Definition.Elite ? amount / 2 : 0;
             if (hero[StatusKind.Vulnerable] > 0) amount = amount * 3 / 2;
-            return (int)Math.Min(int.MaxValue, amount);
+            return (amount);
         }
     }
     public static partial class EnemyPatterns
@@ -284,7 +289,7 @@ namespace LastWish.Domain
             if (!enemy.VengeanceUsed && PartnerDead(enemy, enemies))
             { enemy.VengeanceUsed = true; return Vengeance(enemy.Floor); }
             var ai = enemy.Definition.Ai;
-            if ((enemy.Definition.Boss || enemy.Definition.Elite) && !enemy.Enraged && enemy.Hp * 2L <= enemy.MaxHp)
+            if ((enemy.Definition.Boss || enemy.Definition.Elite) && !enemy.Enraged && enemy.Hp * 2 <= enemy.MaxHp)
             { enemy.Enraged = true; return Enrage(ai, enemy.Floor); }
             if (ai == "seta")
                 return Normal(ai, enemy.Statuses[StatusKind.Fuse] <= 1 ? 2 : enemy.Statuses[StatusKind.Fuse] == 2 ? 1 : 0, enemy.Floor);
@@ -295,7 +300,7 @@ namespace LastWish.Domain
             if (ai == "tejedora" && intent.Id == "feast") intent.Hits = 1 + hero.DebuffKinds;
             if (ai == "caballero")
             {
-                if (intent.Id == "blade_dance") intent.Hits = Math.Max(1, enemy.Statuses[StatusKind.Blades]);
+                if (intent.Id == "blade_dance") intent.Hits = Num.Max(1, enemy.Statuses[StatusKind.Blades].Count(100));
                 if (intent.Id == "summon" && enemy.Statuses[StatusKind.Blades] >= 6) intent.Buffs = Array.Empty<StatusAmount>();
             }
             if (ai == "minotauro" && intent.Id == "charge") intent.Value = EnemyCatalog.Scale(15 + 5 * enemy.Charges++, enemy.Floor);

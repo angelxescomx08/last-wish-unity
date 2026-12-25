@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 
 namespace LastWish.Domain
 {
@@ -11,10 +10,10 @@ namespace LastWish.Domain
     {
         public string Kind { get; }
         public string EnemyId { get; }
-        public int Amount { get; }
+        public Big Amount { get; }
         public string Text { get; }
         public bool TurnStart { get; }
-        public UniqueEvent(string kind, string enemyId = "", int amount = 0, string text = "", bool turnStart = false)
+        public UniqueEvent(string kind, string enemyId = "", Big amount = default, string text = "", bool turnStart = false)
         { Kind = kind; EnemyId = enemyId ?? ""; Amount = amount; Text = text ?? ""; TurnStart = turnStart; }
     }
 
@@ -22,8 +21,8 @@ namespace LastWish.Domain
     public sealed class CombatAlly
     {
         public EnemyDefinition Definition { get; }
-        public int Damage { get; }
-        public CombatAlly(EnemyDefinition definition, int damage) { Definition = definition ?? throw new ArgumentNullException(nameof(definition)); Damage = Math.Max(0, damage); }
+        public Big Damage { get; }
+        public CombatAlly(EnemyDefinition definition, Big damage) { Definition = definition ?? throw new ArgumentNullException(nameof(definition)); Damage = Num.Max(0, damage); }
     }
 
     /// <summary>Rules of the cards and relics in <see cref="UniqueContent"/>. The hooks sit in the play, hit, block and turn code;
@@ -41,13 +40,15 @@ namespace LastWish.Domain
         /// <summary>What the Comodín shows in the hand → the Comodín behind it and the card it copied.</summary>
         private Dictionary<CardDefinition, (CardDefinition joker, CardDefinition source)> jokers = new Dictionary<CardDefinition, (CardDefinition, CardDefinition)>();
         private List<EnemyIntent> learned = new List<EnemyIntent>();
-        private List<int> hpAtTurn = new List<int>();
+        private List<Big> hpAtTurn = new List<Big>();
         private CardDefinition lastPlayed, lastRepeatable;
-        private int lastRepeatableMana, spentMana, freePlays;
-        private int painHit, painLessons, bannerHp, bannerStrength, thirteenDamage, playedCombat, ghostSteps, debt;
-        private int extraTurns, owedEnemyTurns, curses, loot, dollsUsed;
+        private Big lastRepeatableMana, spentMana;
+        private int freePlays;
+        private Big painHit, bannerHp, bannerStrength, thirteenDamage, debt;
+        private int painLessons, playedCombat, ghostSteps;
+        private int extraTurns, curses, loot, dollsUsed;
         private bool bareArmor, duel, truce, farewell, stolenTurn;
-        private int hitBlock; private long fatalExcess;
+        private Big hitBlock, fatalExcess;
         private EnemyDefinition firstFallen;
         private ElementKind? lastElement;
 
@@ -57,11 +58,11 @@ namespace LastWish.Domain
         /// <summary>Hand cards the last play or turn replaced (Comodín, Identidad Falsa, Forjar en Combate): the object that left
         /// the hand and the one in its place.</summary>
         public IReadOnlyList<(CardDefinition from, CardDefinition to)> HandChanges => handChanges;
-        public int BannerHp => bannerHp;
+        public Big BannerHp => bannerHp;
         /// <summary>Cards played in this fight (Número Trece strikes every 13).</summary>
         public int CardsPlayedCombat => playedCombat;
         /// <summary>The hardest thing to forget: HP the last enemy blow took (Lección de Dolor).</summary>
-        public int LastPain => painHit;
+        public Big LastPain => painHit;
         /// <summary>The card a Comodín copies now (null: nothing played yet).</summary>
         public CardDefinition LastPlayedCard => lastPlayed;
         /// <summary>The card Huella Fantasma will repeat next turn.</summary>
@@ -70,8 +71,6 @@ namespace LastWish.Domain
         public IReadOnlyList<CardDefinition> PocketCards => pocket.AsReadOnly();
         /// <summary>Another turn starts as soon as this one ends (Turno Robado).</summary>
         public bool ExtraTurnPending => extraTurns > 0;
-        /// <summary>Times each enemy acts at the end of this turn (2 after a stolen turn).</summary>
-        public int EnemyTurnsOwed => 1 + owedEnemyTurns;
         /// <summary>The last <see cref="EndTurn"/> went straight to another turn of the hero.</summary>
         public bool StolenTurn => stolenTurn;
         /// <summary>Heridas Herencia Maldita puts in the run's deck when the fight is over.</summary>
@@ -93,7 +92,7 @@ namespace LastWish.Domain
         public CardDefinition JokerBehind(CardDefinition card) => card != null && jokers.TryGetValue(card, out var j) ? j.joker : null;
 
         /// <summary>The captive of the Jaula Vacía joins the fight.</summary>
-        public void JoinAlly(EnemyDefinition definition, int damage) => Ally = definition == null ? null : new CombatAlly(definition, damage);
+        public void JoinAlly(EnemyDefinition definition, Big damage) => Ally = definition == null ? null : new CombatAlly(definition, damage);
 
         /// <summary>Why the hero cannot play a card now, mana aside ("" when she can).</summary>
         public string PlayBlock(CardDefinition card)
@@ -118,7 +117,7 @@ namespace LastWish.Domain
         }
         private bool TargetAccepts(CardDefinition card) => TargetRefuses(card) == "";
 
-        private void Tell(string kind, EnemyState enemy = null, int amount = 0, string text = "") =>
+        private void Tell(string kind, EnemyState enemy = null, Big amount = default, string text = "") =>
             uniqueEvents.Add(new UniqueEvent(kind, enemy?.Id, amount, text, turnStartTracking));
 
         // ------------------------------------------------------------------ commands
@@ -129,17 +128,17 @@ namespace LastWish.Domain
             switch (command.Kind)
             {
                 case CommandKind.Taunt: Provoke(enemy); return true;
-                case CommandKind.EyeForEye: enemy.Damage(EyeDamage(enemy) + (BigInteger)n); return true;
+                case CommandKind.EyeForEye: enemy.Damage(EyeDamage(enemy) + n); return true;
                 case CommandKind.ShatterArmor: ShatterArmor(n); return true;
                 case CommandKind.Duel: StartDuel(enemy); return true;
                 case CommandKind.BloodDebt:
-                    GainManaOver(UniqueContent.DebtMana); debt = Saturate((long)debt + n); HeroStatuses.Set(StatusKind.Debt, debt); return true;
-                case CommandKind.Forge: Forge((BigInteger)n * spentMana); return true;
+                    GainManaOver(UniqueContent.DebtMana); debt = Saturate(debt + n); HeroStatuses.Set(StatusKind.Debt, debt); return true;
+                case CommandKind.Forge: Forge(n * spentMana); return true;
                 case CommandKind.InstantFoe: if (enemy.Alive) ActNow(enemy); return true;
                 case CommandKind.PainLesson: painLessons++; return true;
                 case CommandKind.PlantBanner:
-                    bannerHp = Saturate((long)bannerHp + UniqueContent.BannerHp); HeroStatuses.Set(StatusKind.Standard, bannerHp);
-                    bannerStrength = Saturate((long)bannerStrength + UniqueContent.BannerStrength); GainStrength(UniqueContent.BannerStrength); return true;
+                    bannerHp = Saturate(bannerHp + UniqueContent.BannerHp); HeroStatuses.Set(StatusKind.Standard, bannerHp);
+                    bannerStrength = Saturate(bannerStrength + UniqueContent.BannerStrength); GainStrength(UniqueContent.BannerStrength); return true;
                 case CommandKind.BareArmor: bareArmor = true; return true;
                 case CommandKind.Comet: if (enemy.Alive) AddDate(new Appointment(DateKind.Comet, UniqueContent.CometTurns, n, enemy.Id)); return true;   // a Cita (CombatState.Strategy)
                 case CommandKind.RuneTrap: if (enemy.Alive) enemy.Statuses.Add(StatusKind.Rune, n); return true;
@@ -150,10 +149,10 @@ namespace LastWish.Domain
                 case CommandKind.FamiliarAct: FamiliarAct(n); return true;
                 case CommandKind.SwapLife: SwapLife(enemy); return true;
                 case CommandKind.TurnBack:
-                    var before = hpAtTurn.Count == 0 ? Hp : hpAtTurn[Math.Max(0, Math.Min(hpAtTurn.Count - 1, Turn - 3))];
-                    if (before > Hp) { Tell("turn_back", null, before - Hp); Hp = Math.Min(Hero.MaxHp, before); } return true;
+                    var before = hpAtTurn.Count == 0 ? Hp : hpAtTurn[Num.Max(0, Num.Min(hpAtTurn.Count - 1, Turn - 3))];
+                    if (before > Hp) { Tell("turn_back", null, before - Hp); Hp = Num.Min(Hero.MaxHp, before); } return true;
                 case CommandKind.LearnMove: Learn(enemy); return true;
-                case CommandKind.Learned: UseLearned(n, enemy); return true;
+                case CommandKind.Learned: UseLearned(n.Count(), enemy); return true;
                 case CommandKind.LeftHand: case CommandKind.TrapCard: case CommandKind.HandCharm: return true;   // PositionDamage, DiscardAt, CharmDamage
                 case CommandKind.SwapBlock:
                     if (!enemy.Alive) return true;
@@ -162,7 +161,7 @@ namespace LastWish.Domain
                 case CommandKind.StealStrength: StealStrength(enemy, n); return true;
                 case CommandKind.PlayDead: HeroStatuses.Set(StatusKind.Hidden, 1); return true;
                 case CommandKind.Loot: if (LastHit > 0 && !enemy.Alive) { loot++; Tell("loot", enemy); } return true;
-                case CommandKind.Thirteen: thirteenDamage = Saturate((long)thirteenDamage + n); return true;
+                case CommandKind.Thirteen: thirteenDamage = Saturate(thirteenDamage + n); return true;
                 case CommandKind.GhostStep: ghostSteps++; return true;
                 case CommandKind.FalseIdentity: FalseIdentity(); return true;
                 case CommandKind.ExactKill: if (LastHit > 0 && !enemy.Alive && enemy.Overkill == 0) { RefillMana(); Tell("exact", enemy); } return true;
@@ -170,16 +169,16 @@ namespace LastWish.Domain
                 case CommandKind.Truce:
                     truce = true; HeroStatuses.Set(StatusKind.Truce, 1); foreach (var e in enemies) e.Sheltered = true; return true;
                 case CommandKind.CurseDeck:
-                    GainManaOver(n); curses++; discard.Add(StatusCard("status_herida")); return true;
+                    GainManaOver(n); curses++; discard.Add(Making(StatusCard("status_herida"), "discard")); return true;
                 case CommandKind.Farewell: farewell = true; return true;
                 case CommandKind.StolenTurn: extraTurns++; return true;
                 default: return false;
             }
         }
 
-        private void GainManaOver(long amount) => Mana = Saturate(Mana + amount);
+        private void GainManaOver(Big amount) => Mana = Saturate(Mana + amount);
         /// <summary>"Recuperas todo tu maná" (with the Ábaco Quemado: what a turn would have given).</summary>
-        private void RefillMana() => Mana = HasRelic("burnt_abacus") ? Saturate((long)Mana + Hero.MaxMana) : Math.Max(Mana, ManaMaximum);
+        private void RefillMana() => Mana = HasRelic("burnt_abacus") ? Saturate(Mana + Hero.MaxMana) : Num.Max(Mana, ManaMaximum);
 
         /// <summary>Provocar: whatever it was going to do becomes one plain blow (an attack it already planned stays).</summary>
         private void Provoke(EnemyState enemy)
@@ -191,15 +190,15 @@ namespace LastWish.Domain
         }
 
         /// <summary>What the enemy announces it will do to the hero this turn, between the card's limits.</summary>
-        private int EyeDamage(EnemyState enemy)
+        private Big EyeDamage(EnemyState enemy)
         {
-            var announced = enemy.Intent != null && enemy.Intent.Kind == IntentKind.Attack ? (long)enemy.HitDamage(HeroStatuses) * Math.Max(1, enemy.Intent.Hits) : 0;
-            return (int)Math.Max(UniqueContent.EyeMin, Math.Min(UniqueContent.EyeMax, announced));
+            var announced = enemy.Intent != null && enemy.Intent.Kind == IntentKind.Attack ? enemy.HitDamage(HeroStatuses) * Num.Max(1, enemy.Intent.Hits) : 0;
+            return Num.Max(UniqueContent.EyeMin, announced);
         }
 
-        private void ShatterArmor(int damage)
+        private void ShatterArmor(Big damage)
         {
-            var shards = Math.Min(UniqueContent.MaxShards, Block / UniqueContent.ShardBlock);
+            var all = Block / UniqueContent.ShardBlock; var shards = all.Count(UniqueContent.ShardsApart);
             Block = 0;
             for (var i = 0; i < shards; i++)
             {
@@ -207,6 +206,7 @@ namespace LastWish.Domain
                 if (alive.Length == 0) return;
                 HeroHit(enemies.IndexOf(alive[random.Next(alive.Length)]), damage);
             }
+            foreach (var share in InRanks(all - shards)) HeroHit(enemies.IndexOf(share.enemy), damage, share.soldiers);   // a rain of them: shared out
         }
 
         private void StartDuel(EnemyState enemy)
@@ -221,19 +221,19 @@ namespace LastWish.Domain
         }
 
         /// <summary>Forjar en Combate: the hand's attack with the highest printed damage hits harder for the rest of the fight.</summary>
-        private void Forge(BigInteger extra)
+        private void Forge(Big extra)
         {
             if (extra <= 0) return;
-            var best = -1; BigInteger most = 0;
+            var best = -1; Big most = 0;
             for (var i = 0; i < hand.Count; i++)
             {
                 if (!hand[i].IsAttack) continue;
-                BigInteger printed = hand[i].Damage.Value;
+                Big printed = hand[i].Damage.Value;
                 if (hand[i].Effects != null) { printed = 0; foreach (var l in hand[i].Effects) if (l.Condition == EffectCondition.Always) printed += l.Damage; }
                 if (printed > most) { most = printed; best = i; }
             }
             if (best < 0) return;
-            Tell("forge", null, (int)BigInteger.Min(int.MaxValue, extra), hand[best].Name);
+            Tell("forge", null, extra, hand[best].Name);
             ReplaceInHand(best, hand[best].WithExtraDamage(extra));
         }
 
@@ -250,24 +250,24 @@ namespace LastWish.Domain
             handChanges.Add((from, to)); EffectVersion++;
         }
 
-        /// <summary>Verdugo Impaciente: the enemy does what it was planning, now, and plans again. What it summons arrives with the
-        /// next enemy turn.</summary>
+        /// <summary>Verdugo Impaciente: the enemy does what it was planning, now, and has nothing left for its own turn. What it
+        /// summons arrives with the next enemy turn.</summary>
         private void ActNow(EnemyState enemy)
         {
             if (enemy.Intent == null || enemy.Intent.Extras.SplitInto != null) return;
             if (enemy.Statuses[StatusKind.Frozen] > 0 && !enemy.Definition.Boss && !enemy.Definition.Elite) { enemy.Statuses.Tick(StatusKind.Frozen); return; }
             EnemyPatterns.BeforeAct(enemy, enemies);
-            var intent = enemy.Intent; var lost = 0L;
+            var intent = enemy.Intent; Big lost = 0;
             var action = new EnemyAction { Index = enemies.IndexOf(enemy), MoveId = intent.Id };
             var ritual = enemy.Statuses[StatusKind.Ritual];
             if (intent.Kind == IntentKind.Stun) action.Stunned = true; else ActOut(enemy, intent, intent.Extras, action, ref lost);
             if (!action.Stunned) AfterActFloor2(enemy, action, ritual);
             AfterActFloor3(enemy, action); AfterActFloor4(enemy, action);
             lastPlay?.Instant.Add(action);
-            if (enemy.Alive && !Defeat) PlanEnemy(enemy);
+            if (enemy.Alive && !Defeat) enemy.Intent = EnemyPatterns.Stunned(1);   // spent: it only plans again after its turn
         }
 
-        private void Link(EnemyState enemy, int alone)
+        private void Link(EnemyState enemy, Big alone)
         {
             if (!enemy.Alive) return;
             var others = enemies.Where(e => e.Alive && e != enemy).ToArray();
@@ -290,18 +290,22 @@ namespace LastWish.Domain
         }
 
         /// <summary>Desbordar: each mana spent hits every enemy and applies the next element (Fuego, Agua, Tierra, Aire).</summary>
-        private void Overflow(int damage)
+        private void Overflow(Big damage)
         {
-            for (var i = 0; i < Math.Min(spentMana, 100); i++)
+            const int Apart = 100; var waves = spentMana.Count(Apart);
+            for (var i = 0; i < waves; i++)
             {
                 if (enemies.All(e => !e.Alive)) return;
                 RawArea(damage);
                 var element = (ElementKind)(i % 4); lastElement = element; elementMask |= 1 << (int)element;
                 for (var k = 0; k < enemies.Count; k++) ApplyElement(k, element, Charged(element, 1));
             }
+            if (spentMana <= waves) return;   // the rest of a flood of mana, in one wave of each element
+            var rest = spentMana - waves; RawArea(damage * rest);
+            for (var i = 0; i < 4; i++) for (var k = 0; k < enemies.Count; k++) ApplyElement(k, (ElementKind)i, Charged((ElementKind)i, (rest + 3) / 4));
         }
 
-        private void FamiliarAct(int stacks)
+        private void FamiliarAct(Big stacks)
         {
             if (!lastElement.HasValue) return;
             var alive = enemies.Where(e => e.Alive).ToArray();
@@ -315,26 +319,25 @@ namespace LastWish.Domain
         private void SwapLife(EnemyState enemy)
         {
             if (!enemy.Alive || enemy.Definition.Boss) return;
-            long mine = Hp, theirs = enemy.Hp;
-            Hp = (int)Math.Max(1, Math.Min(Hero.MaxHp, (theirs * Hero.MaxHp + enemy.MaxHp / 2) / enemy.MaxHp));
-            enemy.SetHp((int)Math.Max(1, Math.Min(enemy.MaxHp, (mine * enemy.MaxHp + Hero.MaxHp / 2) / Hero.MaxHp)));
+            Big mine = Hp, theirs = enemy.Hp;
+            Hp = Num.Max(1, Num.Min(Hero.MaxHp, (theirs * Hero.MaxHp + enemy.MaxHp / 2) / enemy.MaxHp));
+            enemy.SetHp(Num.Max(1, Num.Min(enemy.MaxHp, (mine * enemy.MaxHp + Hero.MaxHp / 2) / Hero.MaxHp)));
             Tell("swap_life", enemy);
         }
 
         // ------------------------------------------------------------------ Libro de Monstruos
-        private const int LearnedDamage = 40, LearnedBlock = 25;
-
+        
         private void Learn(EnemyState enemy)
         {
             var intent = enemy.Intent;
             if (intent == null) return;
-            var damage = intent.Kind == IntentKind.Attack ? (int)Math.Min(LearnedDamage, Math.Max(1L, intent.Value) * Math.Max(1, intent.Hits)) : 0;
-            var block = Math.Min(LearnedBlock, intent.Block + (intent.Kind == IntentKind.Block ? intent.Value : 0));
+            var damage = intent.Kind == IntentKind.Attack ? Num.Max(1, intent.Value) * Num.Max(1, intent.Hits) : 0;
+            var block = intent.Block + (intent.Kind == IntentKind.Block ? intent.Value : 0);
             var useful = damage > 0 || block > 0 || intent.Buffs.Any(b => b.Kind == StatusKind.Strength) || intent.Debuffs.Any(d => LearnedStatus(d.Kind) != null) || intent.HealAllies > 0;
             if (!useful) block = 10;   // it was about to do something only an enemy can do (summon, split): she learns to cover herself
             learned.Add(intent);
             var name = string.IsNullOrWhiteSpace(intent.Name) ? "Truco de " + enemy.Definition.Name : intent.Name;
-            var card = new CardDefinition(UniqueContent.LearnedPrefix + (damage > 0 ? "ataque" : "habilidad"), name, 1, damage, block, rarity: 3, classId: "mage", theme: "epico",
+            var card = new CardDefinition(UniqueContent.LearnedPrefix + (damage > 0 ? "ataque" : "habilidad"), name, 0, damage, block, rarity: 3, classId: "mage", theme: "epico",
                 effects: new[] { new EffectLayer(EffectCondition.Always, damage, block, commands: new[] { new CardCommand(CommandKind.Learned, learned.Count - 1) }, text: LearnedText(intent)) },
                 kind: damage > 0 ? CardKind.Attack : CardKind.Skill);
             if (hand.Count < HandMaxSize) hand.Add(card); else discard.Add(card);
@@ -357,7 +360,7 @@ namespace LastWish.Domain
         public static string LearnedText(EnemyIntent intent)
         {
             var parts = new List<string>();
-            int weak = 0, vulnerable = 0, poison = 0, strength = 0;
+            Big weak = default, vulnerable = 0, poison = 0, strength = 0;
             foreach (var d in intent.Debuffs)
             {
                 var to = LearnedStatus(d.Kind);
@@ -390,28 +393,28 @@ namespace LastWish.Domain
 
         // ------------------------------------------------------------------ La Pícara
         /// <summary>Mano Izquierda: +n damage per card on its left when it leaves the hand (−1: it is not in the hand).</summary>
-        private int PositionDamage(CardDefinition card, int index)
+        private Big PositionDamage(CardDefinition card, int index)
         {
             var each = UniqueContent.TotalOf(card, CommandKind.LeftHand);
-            return each <= 0 || index <= 0 ? 0 : Saturate((long)each * index);
+            return each <= 0 || index <= 0 ? 0 : Saturate(each * index);
         }
 
         /// <summary>Talismán Cosido: the attacks played while it is in the hand (its chroma counts).</summary>
-        private int CharmDamage()
+        private Big CharmDamage()
         {
-            long total = 0;
+            Big total = 0;
             foreach (var card in hand)
-                foreach (var leaf in CardFusion.Leaves(card)) total += (long)UniqueContent.TotalOf(leaf, CommandKind.HandCharm) * card.CastCount;
+                foreach (var leaf in CardFusion.Leaves(card)) total += UniqueContent.TotalOf(leaf, CommandKind.HandCharm) * card.CastCount;
             return Saturate(total);
         }
 
         /// <summary>Carta Trampa: discarded by an effect, it hits.</summary>
         private void SpringTrap(CardDefinition card)
         {
-            var damage = 0;
-            foreach (var leaf in CardFusion.Leaves(card)) damage = Saturate((long)damage + UniqueContent.TotalOf(leaf, CommandKind.TrapCard));
+            Big damage = 0;
+            foreach (var leaf in CardFusion.Leaves(card)) damage = Saturate(damage + UniqueContent.TotalOf(leaf, CommandKind.TrapCard));
             if (damage <= 0) return;
-            for (var cast = 0; cast < card.CastCount; cast++) HitRandom(damage);
+            for (var cast = 0; cast < card.CastCount; cast++) HitRandom(damage, card.Id);
             Tell("trap", null, damage);
         }
 
@@ -438,7 +441,7 @@ namespace LastWish.Domain
 
         /// <summary>A card that resolves without being paid for (Farol, Huella Fantasma): every cast of it, on the selected enemy;
         /// it counts as played. <paramref name="x"/> is the mana an X card counts.</summary>
-        private void PlayFree(CardDefinition card, int x)
+        private void PlayFree(CardDefinition card, Big x)
         {
             if (freePlays >= MaxFreePlays || Finished) return;
             freePlays++; autoPicks++; var held = HoldBlows(card);
@@ -458,14 +461,14 @@ namespace LastWish.Domain
                 playedAt = place;
             }
             finally { if (held) KeepBlows(); autoPicks--; Glass(savedCard); resolvingCard = savedCard; resolvingMask = savedMask; spentMana = savedMana; LastHit = savedHit; }
-            FlushWounds(); NoteRepeats(card.CastCount); cardsPlayed = Saturate((long)cardsPlayed + 1); if (card.IsAttack) attacksPlayed++; else if (card.Kind == CardKind.Skill) skillsPlayed++;
+            FlushWounds(); NoteRepeats(card.CastCount); cardsPlayed = Few(cardsPlayed + 1); if (card.IsAttack) attacksPlayed++; else if (card.Kind == CardKind.Skill) skillsPlayed++;
             CountPlayed(); ChangePlayed(card); EffectVersion++;
         }
 
-        private void StealStrength(EnemyState enemy, int most)
+        private void StealStrength(EnemyState enemy, Big most)
         {
             if (!enemy.Alive) return;
-            var stolen = Math.Min(most, enemy.Statuses[StatusKind.Strength]);
+            var stolen = Num.Min(most, enemy.Statuses[StatusKind.Strength]);
             if (stolen <= 0) return;
             enemy.Statuses.Set(StatusKind.Strength, enemy.Statuses[StatusKind.Strength] - stolen); GainStrength(stolen);
             Tell("steal", enemy, stolen);
@@ -483,7 +486,7 @@ namespace LastWish.Domain
             for (var i = 0; i < hand.Count && pool.Count > 0; i++)
             {
                 if (borrowed.Contains(hand[i])) continue;
-                var at = random.Next(pool.Count); var lent = pool[at].Copy(); pool.RemoveAt(at);
+                var at = random.Next(pool.Count); var lent = pool[at].Upgrade().Copy(); pool.RemoveAt(at);
                 var from = hand[i]; discard.Add(Behind(from)); jokers.Remove(from);
                 hand[i] = lent; borrowed.Add(lent); handChanges.Add((from, lent));
             }
@@ -493,7 +496,7 @@ namespace LastWish.Domain
         // ------------------------------------------------------------------ Neutrales
         private void DestinyDie()
         {
-            var roll = 0; for (var i = 0; i < 1 + RelicPower("bone_die"); i++) roll = Math.Max(roll, 1 + random.Next(6));
+            var roll = 0; for (var i = 0; i < 1 + RelicPower("bone_die"); i++) roll = Num.Max(roll, 1 + random.Next(6));
             Tell("die", null, roll);
             if (roll == 1) LoseOwnHp(6);
             if (roll == 2) DiscardRandom();
@@ -524,7 +527,8 @@ namespace LastWish.Domain
         // ------------------------------------------------------------------ hooks: play
         private int PositionCost(CardDefinition card)
         {
-            var cost = borrowed.Contains(card) ? -1 : 0;
+            if (borrowed.Contains(card)) return -card.Cost;   // Identidad Falsa: what is lent is free
+            var cost = 0;
             var glove = RelicPower("fingerless_glove");
             if (glove <= 0) return cost;
             var index = hand.IndexOf(card);
@@ -535,9 +539,9 @@ namespace LastWish.Domain
 
         private void CountPlayed()
         {
-            playedCombat = Saturate((long)playedCombat + 1);
+            playedCombat = Few(playedCombat + 1);
             if (thirteenDamage <= 0 || playedCombat % UniqueContent.ThirteenCards != 0) return;
-            Tell("thirteen", null, thirteenDamage); RawArea(thirteenDamage);
+            Tell("thirteen", null, thirteenDamage); RawArea(thirteenDamage, "r_numero_trece");
         }
 
         /// <summary>After a card of the hand has resolved: Número Trece, and who the Comodín, the Huella Fantasma and the Carta de
@@ -551,21 +555,21 @@ namespace LastWish.Domain
         }
 
         /// <summary>Lección de Dolor: the first attack of the turn is at least as strong as the last blow that hurt.</summary>
-        private BigInteger PainfulDamage(BigInteger damage) =>
+        private Big PainfulDamage(Big damage) =>
             painLessons > 0 && attacksPlayed == 0 && resolvingCard != null && resolvingCard.IsAttack && damage < painHit ? painHit : damage;
 
-        private BigInteger PainfulBonus(CardDefinition card, BigInteger bonus)
+        private Big PainfulBonus(CardDefinition card, Big bonus)
         {
             if (painLessons <= 0 || attacksPlayed > 0 || !card.IsAttack) return bonus;
-            BigInteger printed = 0;
+            Big printed = 0;
             if (card.Effects == null) printed = card.Damage.Value; else foreach (var l in card.Effects) if (Active(l, resolvingMask)) printed += l.Damage;
             return printed > 0 && printed + bonus < painHit ? painHit - printed : bonus;
         }
 
-        /// <summary>Termómetro Loco: the charged element counts double (×3 golden…).</summary>
-        private int Charged(ElementKind element, int stacks) => ChargedElement == element ? Saturate((long)stacks * (1 + RelicPower("mad_thermometer"))) : stacks;
-        private int CardStacks(CardDefinition card, ElementKind element, int stacks)
-        { lastElement = element; return Charged(element, Saturate((long)stacks + ElementBonus(card, element))); }
+        /// <summary>Termómetro Loco: the charged element counts three times (×5 golden…).</summary>
+        private Big Charged(ElementKind element, Big stacks) => ChargedElement == element ? Saturate(stacks * (1 + RelicPower("mad_thermometer", 2))) : stacks;
+        private Big CardStacks(CardDefinition card, ElementKind element, Big stacks)
+        { lastElement = element; return Charged(element, Saturate(stacks + ElementBonus(card, element))); }
 
         // ------------------------------------------------------------------ hooks: enemy hits
         /// <summary>Tregua, Hacerse la Muerta, Duelo a Muerte: this enemy cannot hit the hero now.</summary>
@@ -575,7 +579,7 @@ namespace LastWish.Domain
         /// <summary>False while something (Tregua, Hacerse la Muerta, a duel with another enemy, a rune that will kill it first)
         /// keeps this enemy's attack from landing: what the damage forecast leaves out.</summary>
         public bool CanHit(EnemyState enemy) =>
-            enemy != null && !HitsPrevented(enemy) && enemy.Statuses[StatusKind.Rune] < (long)enemy.Hp + enemy.Block;
+            enemy != null && !HitsPrevented(enemy) && enemy.Statuses[StatusKind.Rune] < enemy.Hp + enemy.Block;
 
         /// <summary>Runa Trampa bursts before the enemy's first blow. True: it did not survive.</summary>
         private bool BurstRune(EnemyState enemy)
@@ -588,14 +592,14 @@ namespace LastWish.Domain
         }
 
         /// <summary>The standing banner takes the blow for the hero.</summary>
-        private bool BannerTakes(EnemyState enemy, int damage)
+        private bool BannerTakes(EnemyState enemy, Big damage)
         {
             if (bannerHp <= 0 || damage <= 0) return false;
-            var taken = Math.Min(bannerHp, damage); bannerHp -= taken; HeroStatuses.Set(StatusKind.Standard, bannerHp);
+            var taken = Num.Min(bannerHp, damage); bannerHp -= taken; HeroStatuses.Set(StatusKind.Standard, bannerHp);
             Tell("banner", enemy, taken);
             if (bannerHp <= 0)
             {
-                var lost = Math.Min(Strength, bannerStrength); bannerStrength = 0;
+                var lost = Num.Min(Strength, bannerStrength); bannerStrength = 0;
                 Strength -= lost; HeroStatuses.Set(StatusKind.Strength, Strength);
                 Tell("banner_fall", enemy);
             }
@@ -608,27 +612,27 @@ namespace LastWish.Domain
             var fire = HeroStatuses[StatusKind.Fire];
             if (fire <= 0) return;
             HeroStatuses.Remove(StatusKind.Fire);
-            Tell("cloak", enemy, enemy.Damage((long)fire * (UniqueContent.CloakDamage / UniqueContent.CloakFire)));
+            Tell("cloak", enemy, enemy.Damage(fire * (UniqueContent.CloakDamage / UniqueContent.CloakFire)));
         }
 
         /// <summary>One blow on the hero: what the block takes and the HP lost (remembering what a fatal one would have cost).</summary>
-        private int TakeHit(int damage, int absorbed)
+        private Big TakeHit(Big damage, Big absorbed)
         {
-            hitBlock = Block; fatalExcess = Math.Max(0L, (long)damage - absorbed - Hp);
+            hitBlock = Block; fatalExcess = Num.Max(0, damage - absorbed - Hp);
             Block -= absorbed;
-            var lost = Invincible ? 0 : Survive(Math.Min(Hp, damage - absorbed)); Hp -= lost;
+            var lost = Invincible ? 0 : Survive(Num.Min(Hp, damage - absorbed)); Hp -= lost;
             return lost;
         }
 
         /// <summary>Cota del Condenado and Balanza Rota: what stands between a fatal blow and the relics that are used up.</summary>
         private bool CheatDeath()
         {
-            if (Math.Max(Block, hitBlock) > 0 && HasRelic("doomed_mail")) { Hp = 1; Block = 0; Tell("doomed_mail"); return true; }
+            if (Num.Max(Block, hitBlock) > 0 && HasRelic("doomed_mail")) { Hp = 1; Block = 0; Tell("doomed_mail"); return true; }
             var scale = RelicPower("broken_scale");
             if (scale <= 0 || purse == null) return false;
             var price = ((1 + fatalExcess) * UniqueContent.GoldPerHp + scale - 1) / scale;
-            if (price > purse.Gold || !purse.Spend((int)price)) return false;
-            Hp = 1; Tell("broken_scale", null, (int)price); return true;
+            if (price > purse.Gold || !purse.Spend(price)) return false;
+            Hp = 1; Tell("broken_scale", null, price); return true;
         }
 
         /// <summary>Muñeco de Trapo: the first debuffs of the fight go back to the enemy that threw them.</summary>
@@ -643,15 +647,16 @@ namespace LastWish.Domain
         }
 
         // ------------------------------------------------------------------ hooks: turns
-        /// <summary>Baraja de Otro: before the first hand, one card of the deck is another one of the hero's class.</summary>
+        /// <summary>Baraja de Otro: before the first hand, the plainest card of the deck is an Épica or Legendaria of the hero's class.</summary>
         private void SwapForeignCards()
         {
             var count = RelicPower("foreign_deck"); if (count <= 0) return;
-            var pool = ClassCards(RunContent.ClassOf(Hero.Kind));
+            var pool = ClassCards(RunContent.ClassOf(Hero.Kind)).Where(c => c.Rarity >= 4).ToList();
             for (var k = 0; k < count && pool.Count > 0; k++)
             {
                 var options = Enumerable.Range(0, draw.Count).Where(i => !draw[i].PlayOnDraw && !draw[i].Id.StartsWith("status_", StringComparison.Ordinal)).ToArray();
                 if (options.Length == 0) return;
+                var lowest = options.Min(i => draw[i].Rarity); options = options.Where(i => draw[i].Rarity == lowest).ToArray();
                 var at = options[random.Next(options.Length)]; var pick = random.Next(pool.Count);
                 Tell("foreign_deck", null, 0, draw[at].Name + "|" + pool[pick].Name);
                 draw[at] = pool[pick].Copy(); pool.RemoveAt(pick);
@@ -684,16 +689,13 @@ namespace LastWish.Domain
             return true;
         }
 
-        /// <summary>Turno Robado: this end of turn goes straight to another turn. The enemies will act once more for it.</summary>
+        /// <summary>Turno Robado: this end of turn goes straight to another turn.</summary>
         private bool StealTurn()
         {
             if (extraTurns <= 0) return false;
-            extraTurns--; owedEnemyTurns++; stolenTurn = true; Tell("stolen_turn");
+            extraTurns--; stolenTurn = true; Tell("stolen_turn");
             return true;
         }
-
-        /// <summary>Extra times every enemy acts now, for the turns the hero stole.</summary>
-        private int TakeOwedTurns() { var n = owedEnemyTurns; owedEnemyTurns = 0; return n; }
 
         /// <summary>The promises that last until the hero's next turn are over.</summary>
         private void EndPromises()
@@ -732,7 +734,7 @@ namespace LastWish.Domain
         {
             copy.uniqueEvents = new List<UniqueEvent>(uniqueEvents); copy.handChanges = new List<(CardDefinition, CardDefinition)>(handChanges);
             copy.pocket = new List<CardDefinition>(pocket); copy.borrowed = new HashSet<CardDefinition>(borrowed);
-            copy.jokers = new Dictionary<CardDefinition, (CardDefinition, CardDefinition)>(jokers); copy.learned = new List<EnemyIntent>(learned); copy.hpAtTurn = new List<int>(hpAtTurn);
+            copy.jokers = new Dictionary<CardDefinition, (CardDefinition, CardDefinition)>(jokers); copy.learned = new List<EnemyIntent>(learned); copy.hpAtTurn = new List<Big>(hpAtTurn);
             CloneCombo(copy); CloneStrategy(copy);
             foreach (var enemy in enemies) if (enemy.LinkedTo != null && map.TryGetValue(enemy.LinkedTo, out var other)) map[enemy].LinkedTo = other;
         }

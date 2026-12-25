@@ -14,7 +14,7 @@ namespace LastWish.Presentation
         public string[] Texts;
         public Dictionary<string, string> KeywordText = new Dictionary<string, string>();
         public string[] Badges;
-        public (string element, int stacks, bool all)[] Chips;
+        public (string element, Big stacks, bool all)[] Chips;
         public bool NeedsTarget, HitsAll, Unplayable, Exhaust, Ethereal, PlayOnDraw, PowerTurn;
         public string[] Keywords;
         /// <summary>A fused card: the names of its parts, and the texts of the attack or skill parts of a fused power (they act
@@ -107,7 +107,7 @@ namespace LastWish.Presentation
                 Id = Json.Str(c.Get("id")), Name = Json.Str(c.Get("name")), Type = Json.Str(c.Get("type")), Rarity = Json.Int(c.Get("rarity")),
                 Cost = Json.Int(c.Get("cost")), Class = Json.Str(c.Get("class")), Theme = Json.Str(c.Get("theme")), Target = Json.Str(c.Get("target")),
                 Texts = Json.Arr(c.Get("texts")).Select(Json.Str).ToArray(), Badges = Json.Arr(c.Get("badges")).Select(Json.Str).ToArray(),
-                Chips = Json.Arr(c.Get("chips")).Select(x => { var a = Json.Arr(x); return (Json.Str(a[0]), Json.Int(a[1]), (bool)a[2]); }).ToArray(),
+                Chips = Json.Arr(c.Get("chips")).Select(x => { var a = Json.Arr(x); return (Json.Str(a[0]), (Big)Json.Int(a[1]), (bool)a[2]); }).ToArray(),
                 NeedsTarget = (bool)c.Get("needs_target"), HitsAll = (bool)c.Get("hits_all"), Unplayable = (bool)c.Get("unplayable"),
                 Exhaust = (bool)c.Get("exhaust"), Ethereal = (bool)c.Get("ethereal"), PlayOnDraw = (bool)c.Get("play_on_draw"), PowerTurn = (bool)c.Get("power_turn"),
                 Keywords = Json.Arr(c.Get("keywords")).Select(Json.Str).ToArray(),
@@ -160,7 +160,7 @@ namespace LastWish.Presentation
             }
             if (card != null && card.Id.StartsWith(UniqueContent.LearnedPrefix, StringComparison.Ordinal)) return Learned(card);
             return new CardInfo { Id = card?.Id ?? "?", Name = card?.Name ?? "?", Type = card != null && card.IsAttack ? "ATTACK" : "SKILL", Rarity = card?.Rarity ?? 1,
-                Texts = Array.Empty<string>(), Badges = Array.Empty<string>(), Chips = Array.Empty<(string, int, bool)>(), Keywords = Array.Empty<string>(), Target = "SELF" };
+                Texts = Array.Empty<string>(), Badges = Array.Empty<string>(), Chips = Array.Empty<(string, Big, bool)>(), Keywords = Array.Empty<string>(), Target = "SELF" };
         }
         /// <summary>What makes this copy of a card say something else than the others: the lines of a Página, what a Hechizo Roto is now,
         /// the numbers that Números Locos or the Espejo de Feria changed ("": nothing).</summary>
@@ -178,7 +178,7 @@ namespace LastWish.Presentation
             if (learnedCards.TryGetValue(key, out var info)) return info;
             var aims = card.IsAttack || text.Contains("aplica ");
             return learnedCards[key] = new CardInfo { Id = card.Id, Name = card.Name, Type = card.IsAttack ? "ATTACK" : "SKILL", Rarity = card.Rarity, Cost = card.Cost, Class = card.ClassId, Theme = card.Theme,
-                Texts = string.IsNullOrEmpty(text) ? Array.Empty<string>() : new[] { text }, Badges = Array.Empty<string>(), Chips = Array.Empty<(string, int, bool)>(), Keywords = Array.Empty<string>(),
+                Texts = string.IsNullOrEmpty(text) ? Array.Empty<string>() : new[] { text }, Badges = Array.Empty<string>(), Chips = Array.Empty<(string, Big, bool)>(), Keywords = Array.Empty<string>(),
                 NeedsTarget = aims, Target = aims ? "ENEMY" : "SELF", Notes = new[] { "Aprendida con el Libro de Monstruos: solo dura este combate." } };
         }
         public RelicInfo Relic(string tag) => tag != null && RelicsByTag.TryGetValue(tag, out var r) ? r : null;
@@ -277,7 +277,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>glossary.status_short</summary>
-        public string StatusShortText(string name, int stacks)
+        public string StatusShortText(string name, Big stacks)
         {
             if (!StatusShort.TryGetValue(name, out var text))
             {

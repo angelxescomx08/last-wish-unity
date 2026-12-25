@@ -24,25 +24,25 @@ namespace LastWish.Presentation
                 if ((mask & Bit(c)) != 0 && HasLayer(card, c)) m |= Bit(c);
             return m;
         }
-        public static BigInteger Damage(CardDefinition card, uint mask = 0)
+        public static Big Damage(CardDefinition card, uint mask = 0)
         {
             if (card.Effects == null) return card.Damage.Value;
-            BigInteger d = 0; foreach (var l in card.Effects) if (Active(l, mask)) d += l.Damage; return d;
+            Big d = 0; foreach (var l in card.Effects) if (Active(l, mask)) d += l.Damage; return d;
         }
-        public static long Block(CardDefinition card, uint mask = 0)
+        public static Big Block(CardDefinition card, uint mask = 0)
         {
             if (card.Effects == null) return card.Block + ((mask & Bit(EffectCondition.Combo)) != 0 ? card.ComboBlock : 0);
-            long b = 0; foreach (var l in card.Effects) if (Active(l, mask)) b += l.Block; return b;
+            Big b = 0; foreach (var l in card.Effects) if (Active(l, mask)) b += l.Block; return b;
         }
         public static int Draw(CardDefinition card, uint mask = 0)
         {
             if (card.Effects == null) return card.Draw;
             var d = 0; foreach (var l in card.Effects) if (Active(l, mask)) d += l.Draw; return d;
         }
-        public static int Mana(CardDefinition card, uint mask = 0)
+        public static Big Mana(CardDefinition card, uint mask = 0)
         {
             if (card.Effects == null) return card.ManaGain;
-            var d = 0; foreach (var l in card.Effects) if (Active(l, mask)) d += l.Mana; return d;
+            Big d = 0; foreach (var l in card.Effects) if (Active(l, mask)) d += l.Mana; return d;
         }
     }
 
@@ -50,14 +50,14 @@ namespace LastWish.Presentation
     public struct CardShow
     {
         public bool Unaffordable;
-        public BigInteger BonusDamage;
-        public long BonusBlock;
+        public Big BonusDamage;
+        public Big BonusBlock;
         /// <summary>Ready keyword layers (bits of <see cref="EffectCondition"/>).</summary>
         public uint Ready;
-        public int? Cost;
+        public Big? Cost;
         /// <summary>Part of the cost will be paid with life (Moneda de Sangre): the number is red.</summary>
         public bool Blood;
-        public static CardShow With(BigInteger bonusDamage, long bonusBlock) => new CardShow { BonusDamage = bonusDamage, BonusBlock = bonusBlock };
+        public static CardShow With(Big bonusDamage, Big bonusBlock) => new CardShow { BonusDamage = bonusDamage, BonusBlock = bonusBlock };
     }
 
     /// <summary>
@@ -76,7 +76,7 @@ namespace LastWish.Presentation
             ["ATTACK"] = (new Rgba(70, 18, 22), new Rgba(150, 44, 40)), ["SKILL"] = (new Rgba(16, 30, 66), new Rgba(44, 90, 150)),
             ["POWER"] = (new Rgba(40, 16, 64), new Rgba(110, 56, 160)), ["WEAPON"] = (new Rgba(52, 34, 16), new Rgba(140, 96, 44)), ["STATUS"] = (new Rgba(26, 36, 14), new Rgba(82, 110, 34)),
         };
-        private static readonly Rgba InkDark = new Rgba(34, 24, 18), InkLight = new Rgba(236, 230, 214), ManaInk = new Rgba(200, 230, 255),
+        private static readonly Rgba InkDark = new Rgba(34, 24, 18), InkLight = new Rgba(236, 230, 214), ReadyInk = new Rgba(255, 224, 110), ManaInk = new Rgba(200, 230, 255),
             AtkInk = new Rgba(255, 150, 120), DefInk = new Rgba(150, 210, 255), BonusInk = new Rgba(140, 240, 140), Hole = new Rgba(18, 16, 24);
         public static readonly Dictionary<string, string> ElementIcon = new Dictionary<string, string> { ["Fuego"] = "fire", ["Agua"] = "water", ["Tierra"] = "earth", ["Aire"] = "air" };
         private static readonly Dictionary<string, (Rgba dark, Rgba mid, Rgba motif)> ElementBackdrop = new Dictionary<string, (Rgba, Rgba, Rgba)>
@@ -123,7 +123,7 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ text
         private static string FitText(string text, FontFace font, int maxW)
         {
-            if (font.Width(text) <= maxW) return text;
+            if (font.Width(text, -1) <= maxW) return text;
             while (text.Length > 1 && font.Width(text + "…") > maxW) text = text.Substring(0, text.Length - 1);
             return text + "…";
         }
@@ -136,23 +136,25 @@ namespace LastWish.Presentation
             switch (card.Kind) { case CardKind.Power: return "POWER"; case CardKind.Status: return "STATUS"; case CardKind.Attack: return "ATTACK"; default: return "SKILL"; }
         }
 
-        private static readonly (string key, EffectCondition cond, string active, string label)[] KeywordLines =
+        private static readonly (string key, EffectCondition cond, string label)[] KeywordLines =
         {
-            ("combo", EffectCondition.Combo, "¡Combo activo!", "Combo"), ("singular", EffectCondition.Singular, "¡Singular activo!", "Singular"),
-            ("void", EffectCondition.Void, "¡Vacío activo!", "Vacío"), ("spoil", EffectCondition.Spoil, "¡Despojo activo!", "Despojo"),
-            ("reaction", EffectCondition.Reaction, "¡Reacción!", "Reacción"), ("fury", EffectCondition.Fury, "¡Furia activa!", "Furia"),
-            ("endure", EffectCondition.Endure, "¡Aguante activo!", "Aguante"),
+            ("combo", EffectCondition.Combo, "Combo"), ("singular", EffectCondition.Singular, "Singular"),
+            ("void", EffectCondition.Void, "Vacío"), ("spoil", EffectCondition.Spoil, "Despojo"),
+            ("reaction", EffectCondition.Reaction, "Reacción"), ("fury", EffectCondition.Fury, "Furia"),
+            ("endure", EffectCondition.Endure, "Aguante"),
         };
 
-        /// <summary>_ability_lines: Spanish effect lines from the card data (effective values), at most 4.</summary>
-        public static List<string> AbilityLines(GameContext g, CardDefinition card, BigInteger damage, long block, uint mask)
+        /// <summary>What the card says, line by line: its numbers in one short line each ("32 de daño"), then its rules and its keywords.
+        /// The words never change with the fight, only the numbers; <paramref name="lit"/> gets the lines of the keywords that are
+        /// ready (they light up).</summary>
+        public static List<string> AbilityLines(GameContext g, CardDefinition card, Big damage, Big block, uint mask, ICollection<int> lit = null)
         {
             var lines = new List<string>();
             var info = g.Data?.Card(card);
             var type = TypeOf(g, card);
             var draw = CardTotals.Draw(card, mask); var mana = CardTotals.Mana(card, mask);
-            if (type == "ATTACK" && damage > 0) lines.Add("Inflige " + Numbers.FormatInt(damage) + " de daño.");
-            if (block > 0) lines.Add("Gana " + Numbers.FormatInt(block) + " de escudo.");
+            if (type == "ATTACK" && damage > 0) lines.Add(Numbers.FormatInt(damage) + " de daño.");
+            if (block > 0) lines.Add(Numbers.FormatInt(block) + " de escudo.");
             if (draw > 0) lines.Add("Roba " + draw + " carta" + (draw > 1 ? "s" : "") + ".");
             if (mana > 0) lines.Add("+" + mana + " de maná.");
             var anyText = false;
@@ -165,14 +167,14 @@ namespace LastWish.Presentation
                 }
             var turnLine = TurnPartLine(info, card);
             if (type == "POWER" && !anyText && turnLine == null) lines.Add("Poder permanente.");
-            foreach (var (key, cond, active, label) in KeywordLines)
+            foreach (var (key, cond, label) in KeywordLines)
             {
                 if (info == null || !info.KeywordText.TryGetValue(key, out var kt)) continue;
-                lines.Add((mask & CardTotals.Bit(cond)) != 0 ? active : label + ": " + kt + ".");
+                if ((mask & CardTotals.Bit(cond)) != 0) lit?.Add(lines.Count);
+                lines.Add(label + ": " + kt + ".");
             }
             if (turnLine != null) lines.Add(turnLine);
-            var cap = card.IsFusion ? MaxFusedLines : 4;   // a fused card says what all its parts do (smaller letters if needed)
-            if (lines.Count > cap) lines.RemoveRange(cap, lines.Count - cap);
+            if (lines.Count > MaxFusedLines) lines.RemoveRange(MaxFusedLines, lines.Count - MaxFusedLines);
             return lines;
         }
 
@@ -200,7 +202,7 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ face cache
         private struct FaceKey : IEquatable<FaceKey>
         {
-            public string Id, Name, Variant; public int Rarity, ShownCost, PrintedCost, W, H; public BigInteger Damage; public long Block;
+            public string Id, Name, Variant; public int Rarity, PrintedCost, W, H; public Big Damage, Block, ShownCost;
             public bool BoostD, BoostB, Affordable, Blood, Upgraded; public uint Mask; public ChromaKind Chroma;
             /// <summary>The art window is left transparent: an animated illustration is drawn behind the face.</summary>
             public bool Hollow;
@@ -216,7 +218,7 @@ namespace LastWish.Presentation
                 unchecked
                 {
                     var h = Id.GetHashCode() * 31 + Name.GetHashCode();
-                    h = h * 31 + ShownCost; h = h * 31 + W; h = h * 31 + H * 7 + Rarity; h = h * 31 + Damage.GetHashCode(); h = h * 31 + Block.GetHashCode();
+                    h = h * 31 + ShownCost.GetHashCode(); h = h * 31 + W; h = h * 31 + H * 7 + Rarity; h = h * 31 + Damage.GetHashCode(); h = h * 31 + Block.GetHashCode();
                     h = h * 31 + (int)Mask; h = h * 31 + (int)Chroma; h = h * 31 + (Affordable ? 1 : 0) + (BoostD ? 2 : 0) + (BoostB ? 4 : 0) + (Upgraded ? 8 : 0) + (Hollow ? 16 : 0) + (Blood ? 32 : 0);
                     h = h * 31 + Res; h = h * 31 + Variant.GetHashCode();
                     return h;
@@ -265,29 +267,28 @@ namespace LastWish.Presentation
             }
         }
 
-        /// <summary>render_card_surface: the static face at (w, h), composed once and cached (an animated illustration shows its still frame).</summary>
-        public static Sprite Face(GameContext g, CardDefinition card, in CardShow show, int w = CardW, int h = CardH) => ComposeFace(g, card, show, w, h, false, 1);
-
-        /// <summary>The face laid out at (w, h) and rendered <paramref name="res"/> times larger (a sprite of w·res × h·res
-        /// texels): drawn at any size up to that it shows the same lines, numbers and fonts as the (w, h) face.</summary>
-        public static Sprite Face(GameContext g, CardDefinition card, in CardShow show, int w, int h, int res) => ComposeFace(g, card, show, w, h, false, Math.Max(1, res));
+        /// <summary>The face of a card, composed once and cached (an animated illustration shows its still frame). There is one layout for
+        /// every screen, <see cref="CardW"/> × <see cref="CardH"/>: a card shows the same letters, lines and numbers in the hand, hovered, in
+        /// the shop or in a list, and is only resized (user, 2026-12-24: the text changed size). The sprite has <paramref name="res"/> texels
+        /// per pixel of that layout: draw it with <see cref="Canvas.BlitRect(Sprite, RectF, Rgba, Blend)"/> at the size you want.</summary>
+        public static Sprite Face(GameContext g, CardDefinition card, in CardShow show, int res = MinRes) => ComposeFace(g, card, show, CardW, CardH, false, Res(res));
 
         /// <summary>The face with a transparent art window, for <see cref="Draw"/> and <see cref="DrawAt"/> to put an animation behind.</summary>
-        private static Sprite HollowFace(GameContext g, CardDefinition card, in CardShow show, int w, int h, int res = 1) => ComposeFace(g, card, show, w, h, true, res);
+        private static Sprite HollowFace(GameContext g, CardDefinition card, in CardShow show, int res = MinRes) => ComposeFace(g, card, show, CardW, CardH, true, Res(res));
 
-        /// <summary>Most texels per layout pixel a face is rendered with (a card is never shown more than twice its layout).</summary>
-        public const int MaxRes = 2;
+        /// <summary>Texels per layout pixel: the letters are drawn at half size, so always an even number.</summary>
+        public const int MinRes = 2, MaxRes = 4;
+        private static int Res(int res) => res > MinRes ? MaxRes : MinRes;
 
-        /// <summary>Render resolution for a face laid out at <paramref name="layoutW"/> px and shown <paramref name="shownW"/> px wide:
-        /// 1 when shown at its size or smaller, 2 when shown bigger (the text is magnified from a ×2 render, never re-laid out).</summary>
-        public static int ResFor(int layoutW, int shownW) => shownW > layoutW ? MaxRes : 1;
+        /// <summary>Render resolution of a card shown <paramref name="shownW"/> px wide: twice its size, four times when it is magnified.</summary>
+        public static int ResFor(int shownW) => shownW > CardW * 1.15f ? MaxRes : MinRes;
 
         private static Sprite ComposeFace(GameContext g, CardDefinition card, in CardShow show, int w, int h, bool hollow, int res)
         {
             var canvas = g.Canvas;
             var mask = CardTotals.Normalize(card, show.Ready);
             var rawDamage = CardTotals.Damage(card, mask); var rawBlock = CardTotals.Block(card, mask);
-            var damage = rawDamage > 0 ? rawDamage + show.BonusDamage : BigInteger.Zero;
+            var damage = rawDamage > 0 ? rawDamage + show.BonusDamage : Big.Zero;
             var block = rawBlock > 0 ? rawBlock + show.BonusBlock : 0;
             var comboDmg = mask != 0 && rawDamage > CardTotals.Damage(card);
             var comboBlk = mask != 0 && rawBlock > CardTotals.Block(card);
@@ -363,72 +364,37 @@ namespace LastWish.Presentation
             }
             {
                 var nameRect = ZRect(Z(art, "name"), w, h);
-                var size = Math.Max(8, MathX.Round(nameRect.H * 0.78));
-                var font = fonts.Bold(size);
-                while (size > 7 && font.Width(card.Name) > nameRect.W - 4) { size--; font = fonts.Bold(size); }
-                if (font.Width(card.Name) > nameRect.W - 4) font = fonts.Tiny(8 * Math.Max(1, nameRect.H / 13));
-                var text = FitText(card.Name, font, nameRect.W - 4);
-                var tw = font.Width(text);
-                font.Draw(canvas, text, nameRect.CenterX - tw / 2, nameRect.CenterY - font.Height / 2, InkDark);
+                DrawHalf(canvas, () =>
+                {
+                    const int left = NameLeft * 2, room = (NameRight - NameLeft) * 2; var font = fonts.Card; var pack = font.Width(card.Name) <= room ? 0 : -1;   // a long name packs its letters
+                    if (font.Width(card.Name, pack) > room) { font = fonts.CardSmall; pack = font.Width(card.Name) <= room ? 0 : -1; }
+                    var text = font.Width(card.Name, pack) <= room ? card.Name : FitText(card.Name, font, room);
+                    font.Draw(canvas, text, left + (room - font.Width(text, pack)) / 2, nameRect.Y * 2 + nameRect.H - CapMiddle(font), InkDark, pack);
+                });
             }
-            var textRect = ZRect(Z(art, "text"), w, h);
+            var textRect = TextPanel;
             if (card.Chroma != ChromaKind.None)
             {
                 var st = ChromaFx.Style(card.Chroma);
                 var casts = card.CastCount;
                 var label = st.Name.ToUpperInvariant() + (casts > 1 ? "  x" + casts : "");
-                var font = fonts.Get(Math.Max(7, MathX.Round(h * 0.048)));
-                var pw = font.Width(label) + 2; var ph = font.Height + 2;
-                Txt.OutlinedCross(canvas, font, label, textRect.CenterX - pw / 2, textRect.Bottom - ph, st.Bright, st.Dark);
-                textRect = new IRect(textRect.X, textRect.Y, textRect.W, Math.Max(1, textRect.H - ph));
+                DrawHalf(canvas, () => Txt.OutlinedCross(canvas, fonts.CardSmall, label, textRect.CenterX * 2 - fonts.CardSmall.Width(label) / 2 - 1, textRect.Bottom * 2 - 10 - CapMiddle(fonts.CardSmall), st.Bright, st.Dark));
+                textRect = TextRectOf(g, card);
             }
-            var lines = AbilityLines(g, card, key.Damage, key.Block, mask);
-            if (lines.Count > 0 && data != null)
+            if (data != null)
             {
-                var font = fonts.Bold(Math.Max(8, MathX.Round(h * 0.052)));
-                var wrapped = new List<RichLine>();
-                foreach (var raw in lines) wrapped.AddRange(RichText.Lines(data.Glossary, raw, font, textRect.W, InkLight));
-                if (card.IsFusion && wrapped.Count > Math.Max(1, textRect.H / font.LineSize))
-                {
-                    // a fused card with more to say than fits: the narrow pixel face of the same size
-                    var small = fonts.Tiny(Math.Max(8, MathX.Round(h * 0.052)));
-                    var again = new List<RichLine>();
-                    foreach (var raw in lines) again.AddRange(RichText.Lines(data.Glossary, raw, small, textRect.W, InkLight));
-                    if (again.Count * small.LineSize < wrapped.Count * font.LineSize) { font = small; wrapped = again; }
-                }
-                var lineH = font.LineSize;
-                var maxLines = Math.Max(1, textRect.H / lineH);
-                var truncated = wrapped.Count > maxLines;
-                if (truncated) wrapped.RemoveRange(maxLines, wrapped.Count - maxLines);
-                var y = textRect.CenterY - wrapped.Count * lineH / 2;
-                for (var i = 0; i < wrapped.Count; i++)
-                {
-                    var line = wrapped[i];
-                    if (truncated && i == wrapped.Count - 1)
-                    {
-                        var dotsW = font.Width("…");
-                        var keep = Math.Min(line.Width, textRect.W - dotsW);
-                        var jw = keep + dotsW; var x = textRect.CenterX - jw / 2;
-                        PushFaceClip(canvas, new RectF(x, y, keep, line.Height));
-                        line.Draw(canvas, x, y);
-                        canvas.PopClip();
-                        font.Draw(canvas, "…", x + keep, y, InkLight);
-                    }
-                    else line.Draw(canvas, textRect.CenterX - line.Width / 2, y);
-                    y += lineH;
-                }
+                var layout = LayoutText(g, card, key.Damage, key.Block, mask, textRect);
+                DrawHalf(canvas, () => { foreach (var (line, x, y) in layout.Lines) line.Draw(canvas, x, y); });
             }
             foreach (var (zone, isDamage) in new[] { ("attack", true), ("block", false) })
             {
-                var value = isDamage ? key.Damage : new BigInteger(key.Block);
+                var value = isDamage ? key.Damage : key.Block;
                 if (value <= 0) continue;
                 var (cx, cy, r) = ZCircle(Z(art, zone), w, h);
-                var txt = Numbers.FormatInt(value);
-                var size = Math.Max(8, MathX.Round(r * (txt.Length <= 2 ? 2.0 : txt.Length == 3 ? 1.5 : 1.2)));
-                var font = fonts.Bold(size);
-                var boosted = isDamage ? key.BoostD : key.BoostB;
-                var tw = font.Width(txt) + 2; var th = font.Height + 2;
-                Txt.OutlinedCross(canvas, font, txt, cx - tw / 2, cy - th / 2, boosted ? BonusInk : isDamage ? AtkInk : DefInk);
+                var txt = Numbers.FormatInt(value); if (txt.Length > 4) txt = Numbers.Tiny(value);   // the circle holds four letters
+                var boosted = isDamage ? key.BoostD : key.BoostB; var ink = boosted ? BonusInk : isDamage ? AtkInk : DefInk;
+                if (txt.Length <= 2) { var font = fonts.Bold(16); Txt.OutlinedCross(canvas, font, txt, cx - (font.Width(txt) + 2) / 2, cy - (font.Height + 2) / 2, ink); }
+                else DrawHalf(canvas, () => Txt.OutlinedCross(canvas, fonts.Card, txt, cx * 2 - fonts.Card.Width(txt) / 2 - 1, cy * 2 - CapMiddle(fonts.Card) - 1, ink));
             }
             if (!key.Affordable) canvas.PopTint();
         }
@@ -439,6 +405,58 @@ namespace LastWish.Presentation
             var (x0, y0) = canvas.Transform.Apply(r.X, r.Y); var (x1, y1) = canvas.Transform.Apply(r.Right, r.Bottom);
             canvas.PushClip(new RectF(Math.Min(x0, x1), Math.Min(y0, y1), Math.Abs(x1 - x0), Math.Abs(y1 - y0)));
         }
+
+        // ------------------------------------------------------------------ the letters (in half pixels of the layout)
+        /// <summary>The dark panel of the frame, in layout pixels; its two lower corners belong to the circles of damage and block.</summary>
+        private static readonly IRect TextPanel = new IRect(18, 114, 104, 61);
+        private const int CornerTop = 154, CornerW = 17;
+        /// <summary>The plate of the name between the cost and the corner of the frame (the narrowest of the five frames).</summary>
+        private const int NameLeft = 41, NameRight = 118;
+
+        private static void DrawHalf(Canvas canvas, Action draw) { canvas.PushTransform(Mat2D.Scale(.5f, .5f)); draw(); canvas.PopTransform(); }
+        /// <summary>From the top of a glyph cell to the middle of its capitals.</summary>
+        private static int CapMiddle(FontFace font) => font.Ascent - (font.LineSize - 5) / 2;
+
+        public sealed class TextLayout
+        {
+            /// <summary>Each line and where it goes, in half pixels of the face.</summary>
+            public readonly List<(RichLine line, int x, int y)> Lines = new List<(RichLine, int, int)>();
+            public FontFace Font; public bool Whole = true;
+        }
+
+        /// <summary>The lines of a card in its panel: always the same letters (<see cref="FontRegistry.Card"/>); only a fused card or an absurd
+        /// number that does not fit uses the small ones. The rows beside the corner circles are narrower.</summary>
+        public static TextLayout LayoutText(GameContext g, CardDefinition card, Big damage, Big block, uint mask) => LayoutText(g, card, damage, block, mask, TextRectOf(g, card));
+        private static IRect TextRectOf(GameContext g, CardDefinition card) => card.Chroma == ChromaKind.None ? TextPanel : new IRect(TextPanel.X, TextPanel.Y, TextPanel.W, TextPanel.H - ChromaRow);
+        private const int ChromaRow = 10;
+        private static TextLayout LayoutText(GameContext g, CardDefinition card, Big damage, Big block, uint mask, IRect panel)
+        {
+            var lit = new HashSet<int>(); var said = AbilityLines(g, card, damage, block, mask, lit);
+            var layout = new TextLayout(); if (said.Count == 0) return layout;
+            foreach (var font in new[] { g.Fonts.Card, g.Fonts.CardSmall })
+            {
+                var last = font == g.Fonts.CardSmall; var pitch = font.LineSize; var most = panel.H * 2 / pitch;
+                List<RichLine> rows = null; var top = 0;
+                for (var guess = 1; guess <= most + 1; guess++)   // the block is centred, so how many rows there are decides which ones are narrow
+                {
+                    top = panel.Y * 2 + (panel.H * 2 - guess * pitch) / 2; rows = new List<RichLine>();
+                    for (var i = 0; i < said.Count; i++)
+                    {
+                        var before = rows.Count;
+                        rows.AddRange(RichText.Wrap(g.Data.Glossary, said[i], font, k => RowWidth(panel, top + (before + k) * pitch, pitch), lit.Contains(i) ? ReadyInk : InkLight, false, true));
+                    }
+                    if (rows.Count <= guess) break;
+                }
+                layout.Font = font; layout.Whole = rows.Count <= most;
+                if (!layout.Whole && !last) continue;
+                if (!layout.Whole) { rows.RemoveRange(most, rows.Count - most); top = panel.Y * 2; }
+                else top = panel.Y * 2 + (panel.H * 2 - rows.Count * pitch) / 2;
+                for (var k = 0; k < rows.Count; k++) layout.Lines.Add((rows[k], panel.X * 2 + panel.W - rows[k].Width / 2, top + k * pitch + (pitch - 5) - font.Ascent + 2));
+                break;
+            }
+            return layout;
+        }
+        private static int RowWidth(IRect panel, int y, int pitch) => (y + pitch - 6 > CornerTop * 2 ? panel.W - 2 * CornerW : panel.W) * 2;
 
         private static void DrawTypeBackdrop(Canvas canvas, string type, IRect r)
         {
@@ -727,7 +745,7 @@ namespace LastWish.Presentation
             }
         }
 
-        private static (int w, int h) ChipSize(GameContext g, (string element, int stacks, bool all) chip, int scale)
+        private static (int w, int h) ChipSize(GameContext g, (string element, Big stacks, bool all) chip, int scale)
         {
             var icon = g.Art.Icon(ElementIcon[chip.element]);
             var iw = icon.Valid ? icon.W * scale : 0;
@@ -737,7 +755,7 @@ namespace LastWish.Presentation
             return (iw + nw + (ew > 0 ? ew + 2 : 0) + 8, Math.Max(iw, nh) + 4);
         }
 
-        private static void DrawChip(Canvas canvas, GameContext g, (string element, int stacks, bool all) chip, int scale, int x, int y, (int w, int h) size)
+        private static void DrawChip(Canvas canvas, GameContext g, (string element, Big stacks, bool all) chip, int scale, int x, int y, (int w, int h) size)
         {
             var ink = g.Data.Glossary.ElementColor.TryGetValue(chip.element, out var c) ? c : Rgba.White;
             var rect = new RectF(x, y, size.w, size.h);
@@ -772,13 +790,13 @@ namespace LastWish.Presentation
             var lift = selected || hovered ? -20 : 0;
             var rect = new IRect((int)x, (int)y + lift, CardW, CardH);
             var anim = CardArtAnimations.For(g.Art, card.Id);
-            var body = anim != null ? HollowFace(g, card, show, CardW, CardH) : Face(g, card, show);
+            var body = anim != null ? HollowFace(g, card, show) : Face(g, card, show);
             var t = g.Time;
             var ready = ReadyMask(card, show.Ready);
             if (ready != 0) CardFx.DrawReadyBack(canvas, g.Art, card.Rarity, rect.CenterX, rect.CenterY, CardW, CardH, ready, t, 0);
             if (card.Chroma != ChromaKind.None) ChromaFx.DrawCardAura(canvas, g.Art, card.Rarity, rect.CenterX, rect.CenterY, CardW, CardH, 0, ChromaFx.Style(card.Chroma).Glow, t);
             if (anim != null) DrawAnimatedArt(canvas, g, card, anim, rect, show.Unaffordable);
-            canvas.Blit(body, rect.X, rect.Y);
+            canvas.BlitRect(body, rect, Rgba.White);
             if (card.IsFusion) DrawFusionSeams(canvas, g, card, rect, show.Unaffordable);
             if (card.Chroma != ChromaKind.None)
             {
@@ -810,18 +828,14 @@ namespace LastWish.Presentation
         public static float QuantizeScale(float scale) => Math.Max(ScaleStep, MathX.Round(scale / ScaleStep) * ScaleStep);
         public static (int w, int h) CardSize(float scale) { var q = QuantizeScale(scale); return (MathX.Round(CardW * q), MathX.Round(CardH * q)); }
 
-        /// <summary>draw_card_at: centred, scaled (5 % steps) and tilted. ``faceScale`` is the size the face is laid out at:
-        /// the card then shows exactly the same text at any size (only resized), rendered at ×2 when shown bigger than its
-        /// layout so the magnified text stays sharp. The combat hand lays every card out at 1.0, so hovering, aiming or
-        /// playing a card never changes its fonts or line breaks.</summary>
+        /// <summary>draw_card_at: centred, scaled (5 % steps) and tilted; the face is the same at any size.</summary>
         public static RectF DrawAt(Canvas canvas, GameContext g, CardDefinition card, float centerX, float centerY, in CardShow show,
-            float scale = 1f, float angle = 0f, Rgba? outline = null, float? faceScale = null)
+            float scale = 1f, float angle = 0f, Rgba? outline = null)
         {
             var (w, h) = CardSize(scale);
-            var (fw, fh) = faceScale.HasValue ? CardSize(faceScale.Value) : (w, h);
-            var res = ResFor(fw, w);
+            var res = ResFor(w);
             var anim = CardArtAnimations.For(g.Art, card.Id);
-            var body = anim != null ? HollowFace(g, card, show, fw, fh, res) : Face(g, card, show, fw, fh, res);
+            var body = anim != null ? HollowFace(g, card, show, res) : Face(g, card, show, res);
             var tilt = MathX.Round(angle);
             int cx = MathX.Round(centerX), cy = MathX.Round(centerY);
             var t = g.Time;

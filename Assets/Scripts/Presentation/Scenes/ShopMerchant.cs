@@ -1,4 +1,5 @@
 using System;
+using LastWish.Domain;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -49,8 +50,8 @@ namespace LastWish.Presentation
             [MerchantCue.SoldOut] = new[] { "¡Me dejaste sin nada! Hasta la próxima, viajero." },
         };
 
-        public static string Fill(string line, string item, int shortBy) =>
-            line.Replace("{item}", item ?? "Eso").Replace("{short}", shortBy.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " "));
+        public static string Fill(string line, string item, Big shortBy) =>
+            line.Replace("{item}", item ?? "Eso").Replace("{short}", Numbers.FormatGold(shortBy));
     }
 
     /// <summary>

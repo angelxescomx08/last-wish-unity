@@ -7,6 +7,7 @@ using static LastWish.Tests.Floor1Kit;
 namespace LastWish.Tests
 {
     /// <summary>Planned intent sequences of the 15 floor-3 enemies (8+ plans each, phases and alternatives) and the catalog.</summary>
+    [OriginalFloors]
     public sealed class Floor3PatternTests
     {
         private static EnemyState Three(string ai, string id = "e0") => EnemyCatalog.Create(ai, 3, id);

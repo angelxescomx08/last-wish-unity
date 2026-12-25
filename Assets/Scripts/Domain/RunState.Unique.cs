@@ -16,9 +16,9 @@ namespace LastWish.Domain
         /// <summary>The captive that will fight in the next combat ("" when the cage is empty).</summary>
         public string CagedAi { get; private set; } = "";
         /// <summary>Fuerza a Cinturón de Cicatrices keeps for the next fight.</summary>
-        public int CarriedStrength { get; private set; }
+        public Big CarriedStrength { get; private set; }
         /// <summary>Soldados that follow the hero to the next fight (La Última Reina).</summary>
-        public int CarriedSoldiers { get; private set; }
+        public Big CarriedSoldiers { get; private set; }
         /// <summary>The Legendary a Semilla Dormida bloomed into after the last fight (null: none did).</summary>
         public CardDefinition LastBloom { get; private set; }
 
@@ -44,10 +44,11 @@ namespace LastWish.Domain
             if (state.FirstFallen != null && HasRelic(UniqueContent.EmptyCage) && CageFloor != Floor) { CagedAi = state.FirstFallen.Ai; CageFloor = Floor; }
             foreach (var fed in state.ThirstKills)   // Hoja Sedienta: what it killed stays in it
                 if (fed.Key < deck.Count && deck[fed.Key].Id == ComboContent.Thirsty)
-                    deck[fed.Key] = deck[fed.Key].WithExtraDamage(ComboContent.ThirstDamage * (System.Numerics.BigInteger)fed.Value).WithGrowth(deck[fed.Key].Growth + fed.Value);
+                    deck[fed.Key] = deck[fed.Key].WithExtraDamage((Big)ComboContent.ThirstDamage * fed.Value).WithGrowth(deck[fed.Key].Growth + fed.Value);
             BindInks(state); CarriedSoldiers = state.SoldiersThatStay;
             var belt = RelicEffect(ComboContent.ScarBelt);   // Cinturón de Cicatrices
-            CarriedStrength = belt <= 0 ? 0 : (int)Math.Min((long)ComboContent.CarriedCap * belt, Math.Min(state.Strength, state.Strength * (long)belt / 2));
+            CarriedStrength = state.Strength * belt;
+            foreach (var r in ownedRelics) if (r.Definition.Tag == "spectral_shield") r.Restore(true, 0);   // Escudo Espectral: once per fight
             for (var i = 0; i < state.CursesForDeck; i++) deck.Add(CombatState.StatusCard("status_herida"));
             LastBloom = null;
             for (var i = 0; i < deck.Count; i++)
@@ -95,7 +96,7 @@ namespace LastWish.Domain
         {
             if (string.IsNullOrEmpty(CagedAi)) return;
             var definition = EnemyCatalog.AllDefinitions.FirstOrDefault(d => d.Ai == CagedAi);
-            state.JoinAlly(definition, Clamp((long)(UniqueContent.CageDamage + UniqueContent.CageDamagePerFloor * (long)Floor) * Math.Max(1, RelicEffect(UniqueContent.EmptyCage))));
+            state.JoinAlly(definition, (Big)(UniqueContent.CageDamage + UniqueContent.CageDamagePerFloor * Floor) * Math.Max(1, RelicEffect(UniqueContent.EmptyCage)));
         }
 
         // ------------------------------------------------------------------ Desvalijar
@@ -148,7 +149,7 @@ namespace LastWish.Domain
             ownedRelics.Remove(relic);
             foreach (var group in relicFusions) group.Remove(relic);
             relicFusions.RemoveAll(g => g.Count < 2);
-            fusionVersion++; Hp = Math.Min(Hp, MaxHp);
+            fusionVersion++; Hp = Num.Min(Hp, MaxHp);
         }
 
         // ------------------------------------------------------------------ Carta de Despedida

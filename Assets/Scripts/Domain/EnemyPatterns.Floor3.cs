@@ -38,7 +38,7 @@ namespace LastWish.Domain
                 }
                 case "wendigo":
                     return Make("endless_hunger", "Hambre Insaciable", "Su hambre no tiene fondo: se cura 15, gana 1 de Cólera y 2 de Fuerza.", f,
-                        buffs: St((StatusKind.Rage, 1), (StatusKind.Strength, 2)), extras: new IntentExtras { HealSelf = EnemyCatalog.Scale(15, f) });
+                        buffs: St((StatusKind.Rage, 1), (StatusKind.Strength, 2)), extras: new IntentExtras { HealSelf = EnemyCatalog.ScaleLife(15, f) });
                 case "cronomante":
                     return Make("time_loop", "Bucle Temporal", "Cierra un bucle temporal: recuperará toda la vida que le quites este turno y ganará 2 de Fuerza.", f,
                         buffs: St((StatusKind.Strength, 2)), extras: new IntentExtras { Rewind = true, Dynamic = true });
@@ -231,7 +231,7 @@ namespace LastWish.Domain
         /// <summary>Campanada: one hit per Cuerda (at least 1); afterwards Cuerda goes back to 1. Recalculated before it acts.</summary>
         private static EnemyIntent Chime(EnemyState e)
         {
-            var spring = Math.Max(1, e.Statuses[StatusKind.Spring]);
+            var spring = Math.Max(1, e.Statuses[StatusKind.Spring].Count(100));
             return Make("chime", "Campanada", "Da la hora: un golpe por cada Cuerda que tenga. Después le queda 1 de Cuerda.", e.Floor, attack: 4, hits: spring,
                 extras: new IntentExtras { Dynamic = true, SetSelf = St((StatusKind.Spring, 1)) });
         }
@@ -248,12 +248,12 @@ namespace LastWish.Domain
         /// </summary>
         public static void Floor3Auras(IReadOnlyList<EnemyState> enemies)
         {
-            long banners = 0;
+            Big banners = 0;
             foreach (var e in enemies) if (e.Alive) banners += e.Statuses[StatusKind.Banner];
             foreach (var e in enemies)
             {
                 var own = e.Alive ? e.Statuses[StatusKind.Banner] : 0;
-                var inspired = e.Alive ? (int)Math.Min(int.MaxValue, banners - own) : 0;
+                var inspired = e.Alive ? banners - own : 0;
                 if (e.Statuses[StatusKind.Inspired] != inspired) e.Statuses.Set(StatusKind.Inspired, inspired);
                 var anchor = EnemyCatalog.Profile(e.Definition.Ai)?.UndyingWhile;
                 if (anchor == null) continue;

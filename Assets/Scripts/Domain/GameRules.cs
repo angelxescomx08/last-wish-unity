@@ -1,25 +1,24 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Numerics;
 using System.Linq;
 
 namespace LastWish.Domain
 {
     public sealed class BigValue
     {
-        public BigInteger BaseValue { get; }
-        public BigInteger FlatBonus { get; }
-        public BigInteger Multiplier { get; }
-        public BigInteger Value => (BaseValue + FlatBonus) * Multiplier;
-        public BigValue(BigInteger value) : this(value, BigInteger.Zero, BigInteger.One) { }
-        private BigValue(BigInteger value, BigInteger flat, BigInteger multiplier)
+        public Big BaseValue { get; }
+        public Big FlatBonus { get; }
+        public Big Multiplier { get; }
+        public Big Value => (BaseValue + FlatBonus) * Multiplier;
+        public BigValue(Big value) : this(value, Big.Zero, Big.One) { }
+        private BigValue(Big value, Big flat, Big multiplier)
         {
             if (value < 0 || flat < 0 || multiplier < 0) throw new ArgumentOutOfRangeException();
             BaseValue = value; FlatBonus = flat; Multiplier = multiplier;
         }
-        public BigValue AddFlat(BigInteger amount) => new BigValue(BaseValue, FlatBonus + amount, Multiplier);
-        public BigValue MultiplyBy(BigInteger factor) => new BigValue(BaseValue, FlatBonus, Multiplier * factor);
+        public BigValue AddFlat(Big amount) => new BigValue(BaseValue, FlatBonus + amount, Multiplier);
+        public BigValue MultiplyBy(Big factor) => new BigValue(BaseValue, FlatBonus, Multiplier * factor);
         public override string ToString() => Value.ToString();
     }
 
@@ -29,15 +28,15 @@ namespace LastWish.Domain
     {
         public HeroKind Kind { get; }
         public string Name { get; }
-        public int MaxHp { get; }
-        public int MaxMana { get; }
-        public int AttackBonus { get; }
-        public int Dexterity { get; }
+        public Big MaxHp { get; }
+        public Big MaxMana { get; }
+        public Big AttackBonus { get; }
+        public Big Dexterity { get; }
         public int Luck { get; }
         public string AssetId => Kind.ToString().ToLowerInvariant();
-        private HeroDefinition(HeroKind kind, string name, int hp, int mana, int attack, int dexterity = 0, int luck = 0)
+        private HeroDefinition(HeroKind kind, string name, Big hp, Big mana, Big attack, Big dexterity = default, int luck = 0)
         { Kind = kind; Name = name; MaxHp = hp; MaxMana = mana; AttackBonus = attack; Dexterity = dexterity; Luck = luck; }
-        public HeroDefinition WithBonuses(int attack, int mana, int hp, int luck = 0, int dexterity = 0) =>
+        public HeroDefinition WithBonuses(Big attack, Big mana, Big hp, int luck = 0, Big dexterity = default) =>
             new HeroDefinition(Kind, Name, MaxHp + hp, MaxMana + mana, AttackBonus + attack, Dexterity + dexterity, Luck + luck);
         /// <summary>The heroes of the real runs. Every hero has 3 mana (user rule 2026-12-23; the original had 2, 4 and 3).</summary>
         public static HeroDefinition OriginalFor(HeroKind kind)
@@ -46,7 +45,7 @@ namespace LastWish.Domain
             {
                 case HeroKind.Warrior: return new HeroDefinition(kind, "La Guerrera", 100, 3, 4, 4, 2);
                 case HeroKind.Mage: return new HeroDefinition(kind, "El Mago", 60, 3, 8, 1, 5);
-                case HeroKind.Rogue: return new HeroDefinition(kind, "La Pícara", 70, 3, 6, 2, 8);
+                case HeroKind.Rogue: return new HeroDefinition(kind, "La Pícara", 80, 3, 6, 3, 8);
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }
         }
@@ -68,19 +67,19 @@ namespace LastWish.Domain
         public string Name { get; }
         public int Cost { get; private set; }
         public BigValue Damage { get; private set; }
-        public int Block { get; private set; }
+        public Big Block { get; private set; }
         public CardKind Kind { get; }
         public bool IsAttack => Kind == CardKind.Attack;
         public ReadOnlyCollection<EffectLayer> Effects { get; private set; }
         public int Draw { get; private set; }
-        public int ManaGain { get; private set; }
+        public Big ManaGain { get; private set; }
         public bool Upgraded { get; }
         public int Rarity { get; }
         public string ClassId { get; }
         public string Theme { get; }
-        public int ComboBlock { get; }
-        public int EndureStrength { get; }
-        public int FireStacks { get; }
+        public Big ComboBlock { get; }
+        public Big EndureStrength { get; }
+        public Big FireStacks { get; }
         public ChromaKind Chroma { get; private set; }
         public int CastCount => (int)Chroma + 1;
         public bool PlayOnDraw { get; }
@@ -90,7 +89,7 @@ namespace LastWish.Domain
         /// <summary>Its place in the deck it was copied from for this fight (−1: it is not one of those). Hoja Sedienta.</summary>
         internal int Origin { get; set; } = -1;
         /// <summary>Números Locos, Espejo de Feria: its numbers are this percentage of the printed ones (100: untouched).</summary>
-        public int NumberScale { get; private set; } = 100;
+        public Big NumberScale { get; private set; } = 100;
 
         // ------------------------------------------------------------------ fusion (CardFusion)
         private CardDefinition[] parts;
@@ -126,8 +125,8 @@ namespace LastWish.Domain
             var unique = UniqueContent.UpgradeOf(this) ?? ComboContent.UpgradeOf(this) ?? StrategyContent.UpgradeOf(this);   // the number is in its rule: its own upgrade
             if (unique != null) return upgradedMemo = unique;
             return upgradedMemo = parts != null ? CardFusion.Upgrade(this) : new CardDefinition(Id, Name + "+", Damage.Value == 0 && Block == 0 && Cost > 0 ? Cost - 1 : Cost,
-                Damage.Value > 0 ? Damage.Value + BigInteger.Max(3, Damage.Value / 3) : Damage.Value,
-                Block > 0 ? (int)Math.Min(int.MaxValue, Block + (long)Math.Max(3, Block / 3)) : 0,
+                Damage.Value > 0 ? Damage.Value + Num.Max(3, Damage.Value / 3) : Damage.Value,
+                Block > 0 ? (Block + Num.Max(3, Block / 3)) : 0,
                 Draw + (Damage.Value == 0 && Block == 0 && Cost == 0 ? 1 : 0), ManaGain, true, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, UpgradedEffects(), Kind, Chroma, PlayOnDraw, Innate) { Growth = Growth, Origin = Origin, NumberScale = NumberScale };
         }
 
@@ -155,9 +154,9 @@ namespace LastWish.Domain
         internal CardDefinition WithMarks(CardDefinition other)
         { var copy = Copy(); copy.Chroma = other.Chroma; copy.Innate = other.Innate; copy.Growth = other.Growth; copy.Origin = other.Origin; copy.upgradedMemo = null; return copy; }
         public CardDefinition WithGrowth(int growth)
-        { var copy = Copy(); copy.Growth = Math.Max(0, growth); copy.upgradedMemo = null; return copy; }
+        { var copy = Copy(); copy.Growth = Num.Max(0, growth); copy.upgradedMemo = null; return copy; }
         /// <summary>Forjar en Combate: the same attack with <paramref name="extra"/> more printed damage.</summary>
-        internal CardDefinition WithExtraDamage(BigInteger extra)
+        internal CardDefinition WithExtraDamage(Big extra)
         {
             if (extra <= 0) return this;
             var copy = Copy(); copy.upgradedMemo = null; copy.byCondition = null;
@@ -173,21 +172,20 @@ namespace LastWish.Domain
 
         /// <summary>The same card at another cost (Atajo, Espiral Arcana).</summary>
         internal CardDefinition WithCost(int cost)
-        { var copy = Copy(); copy.Cost = Math.Max(0, cost); copy.upgradedMemo = null; return copy; }
+        { var copy = Copy(); copy.Cost = Num.Max(0, cost); copy.upgradedMemo = null; return copy; }
 
         /// <summary>The same card with every number of its effects at <paramref name="percent"/> of what it is now (never below 1).</summary>
-        internal CardDefinition Scaled(int percent)
+        internal CardDefinition Scaled(Big percent)
         {
             if (percent == 100 || parts != null) return this;
             var copy = Copy(); copy.upgradedMemo = null; copy.byCondition = null;
-            copy.NumberScale = (int)Math.Max(1L, Math.Min(1000000L, (long)NumberScale * percent / 100));
+            copy.NumberScale = Num.Max(1, NumberScale * percent / 100);
             copy.Damage = new BigValue(ScaleNumber(Damage.Value, percent)); copy.Block = ScaleNumber(Block, percent);
-            copy.Draw = ScaleNumber(Draw, percent); copy.ManaGain = ScaleNumber(ManaGain, percent);
+            copy.Draw = ScaleNumber(Draw, percent).Count(1000); copy.ManaGain = ScaleNumber(ManaGain, percent);
             if (Effects != null) copy.Effects = new List<EffectLayer>(Effects.Select(l => l.Scaled(percent))).AsReadOnly();
             return copy;
         }
-        internal static BigInteger ScaleNumber(BigInteger n, int percent) => n <= 0 ? n : BigInteger.Max(1, (n * percent + 50) / 100);
-        public static int ScaleNumber(int n, int percent) => n <= 0 ? n : (int)Math.Min(int.MaxValue, Math.Max(1L, ((long)n * percent + 50) / 100));
+        public static Big ScaleNumber(Big n, Big percent) => n <= 0 ? n : Num.Max(1, (n * percent + 50) / 100);
 
         private EffectLayer[] UpgradedEffects()
         {
@@ -200,7 +198,7 @@ namespace LastWish.Domain
 
         /// <summary>A distinct object with the same values (each card of a fight is its own object, like the original's copy.copy).</summary>
         public CardDefinition Copy() => (CardDefinition)MemberwiseClone();
-        public CardDefinition(string id, string name, int cost, BigInteger damage, int block, int draw = 0, int manaGain = 0, bool upgraded = false, int rarity = 1, string classId = "neutral", string theme = "acero", int comboBlock = 0, int endureStrength = 0, int fireStacks = 0, EffectLayer[] effects = null, CardKind kind = CardKind.Auto, ChromaKind chroma = ChromaKind.None, bool playOnDraw = false, bool innate = false)
+        public CardDefinition(string id, string name, int cost, Big damage, Big block, int draw = 0, Big manaGain = default, bool upgraded = false, int rarity = 1, string classId = "neutral", string theme = "acero", Big comboBlock = default, Big endureStrength = default, Big fireStacks = default, EffectLayer[] effects = null, CardKind kind = CardKind.Auto, ChromaKind chroma = ChromaKind.None, bool playOnDraw = false, bool innate = false)
         {
             if (string.IsNullOrWhiteSpace(id) || string.IsNullOrWhiteSpace(name)) throw new ArgumentException();
             if (cost < 0 || block < 0 || draw < 0 || manaGain < 0 || rarity < 1 || rarity > 5 || comboBlock < 0 || endureStrength < 0 || fireStacks < 0) throw new ArgumentOutOfRangeException();

@@ -81,16 +81,31 @@ namespace LastWish.Presentation
             maxW = Math.Max(8, maxW);
             var key = (text ?? "", font, maxW, color, shadow);
             if (Cache.TryGetValue(key, out var hit)) return hit;
+            var result = Wrap(g, text, font, _ => maxW, color, shadow);
+            if (Cache.Count > CacheMax) Cache.Clear();
+            Cache[key] = result;
+            return result;
+        }
+
+        /// <summary>The same with a width for each row (a panel whose corners are taken), not cached; <paramref name="tidy"/> leaves no tiny word alone.</summary>
+        public static RichLine[] Wrap(Glossary g, string text, FontFace font, Func<int, int> widthOf, Rgba color, bool shadow = false, bool tidy = false)
+        {
             var space = font.Width(" ");
             var height = font.Height + (shadow ? 1 : 0);
             var lines = new List<RichLine>();
             RichLine current = null; var width = 0;
-            foreach (var pieces in WordRuns(g, text ?? "", color))
+            var words = new List<List<(string, Rgba)>>(); foreach (var word in WordRuns(g, text ?? "", color)) words.Add(new List<(string, Rgba)>(word));
+            if (tidy && words.Count > 2)   // "roba 1.": a tiny last word never goes down alone
+            {
+                var tail = words[words.Count - 1]; var letters = 0; foreach (var (t, _) in tail) letters += t.Length;
+                if (letters <= 3) { words.RemoveAt(words.Count - 1); words[words.Count - 1].Add((" ", color)); words[words.Count - 1].AddRange(tail); }
+            }
+            foreach (var pieces in words)
             {
                 var wordW = 0; foreach (var (t, _) in pieces) wordW += font.Width(t);
                 var surfW = wordW + (shadow ? 1 : 0);
                 var extra = surfW + (current != null && current.Runs.Count > 0 ? space : 0);
-                if (current != null && current.Runs.Count > 0 && width + extra > maxW)
+                if (current != null && current.Runs.Count > 0 && width + extra > widthOf(lines.Count))
                 {
                     current.Width = width; lines.Add(current); current = null; width = 0; extra = surfW;
                 }
@@ -101,10 +116,7 @@ namespace LastWish.Presentation
             }
             if (current != null) { current.Width = width; lines.Add(current); }
             if (lines.Count == 0) lines.Add(new RichLine { Height = height, Width = 1, Shadow = shadow, Font = font });
-            var result = lines.ToArray();
-            if (Cache.Count > CacheMax) Cache.Clear();
-            Cache[key] = result;
-            return result;
+            return lines.ToArray();
         }
 
         /// <summary>render_line: one colour-coded line, never wrapped.</summary>

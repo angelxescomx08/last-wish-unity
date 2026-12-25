@@ -289,13 +289,13 @@ namespace LastWish.Presentation
             PixelUi.Topbar(canvas, Art, 68);
             PixelUi.Ribbon(canvas, Art, cx, 24, "PISO " + run.Floor, 18);
             var bar = new IRect(cx - 70, 44, 140, 14);
-            var ratio = run.MaxHp > 0 ? run.Hp / (double)run.MaxHp : 0;
+            var ratio = Big.Share(run.Hp, run.MaxHp);
             canvas.Rect(bar, new Rgba(50, 14, 18), 0, 3);
             canvas.Rect(new RectF(bar.X, bar.Y, (int)(bar.W * ratio), bar.H), new Rgba(200, 46, 52), 0, 3);
             canvas.Rect(bar, new Rgba(14, 8, 12), 1, 3);
             var heart = Art.Icon("heal");
             if (heart.Valid) canvas.BlitRect(heart, RectF.CenteredInt(bar.X - 2, bar.CenterY, heart.W, heart.H), Rgba.White);
-            Txt.OutlinedAt(canvas, Fonts.Get(11), run.Hp + "/" + run.MaxHp, Anchor.Center, bar.CenterX, bar.CenterY, Colors.Cream);
+            Txt.OutlinedAt(canvas, Fonts.Get(11), Numbers.Pair(run.Hp, run.MaxHp), Anchor.Center, bar.CenterX, bar.CenterY, Colors.Cream);
             PixelUi.Button(canvas, Art, relicRect, "Reliquias (" + run.RelicSlots.Count + ")", icon: "bag", state: PixelUi.StateOf(relicRect, mouse, false), size: 15, t: Game.Time);
             PixelUi.Button(canvas, Art, deckRect, "Mazo (" + run.Deck.Count + ")", icon: "deck", state: PixelUi.StateOf(deckRect, mouse, false), size: 15, t: Game.Time);
             if (run.CanSkipRooms) PixelUi.Button(canvas, Art, skipRect, Skipping ? "Cancelar" : "Saltar una sala", icon: "cards", state: PixelUi.StateOf(skipRect, mouse, Skipping), size: 15, t: Game.Time);

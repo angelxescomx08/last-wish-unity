@@ -8,6 +8,7 @@ namespace LastWish.Tests
 {
     /// <summary>Combat rules of the floor-4 expansion: Ascuas, Piel Ardiente, Costra, Presión, Arma, Rescoldo, Festín de Fuego,
     /// Detonar, Infierno, Bocanada, the minions of the forge and the floor-4 rolls.</summary>
+    [OriginalFloors]
     public sealed class Floor4MechanicTests
     {
         private static EnemyState Four(string ai, string id = "e0") => EnemyCatalog.Create(ai, 4, id);

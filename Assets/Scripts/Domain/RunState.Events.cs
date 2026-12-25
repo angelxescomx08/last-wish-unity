@@ -7,7 +7,7 @@ namespace LastWish.Domain
 {
     public sealed partial class RunState
     {
-        private int eventMaxHpPenalty;
+        private Big eventMaxHpPenalty;
         private readonly Dictionary<string, EventSession> eventSessions = new Dictionary<string, EventSession>();
         private readonly HashSet<string> seenEvents = new HashSet<string>();
         private readonly HashSet<string> eventFlags = new HashSet<string>();
@@ -17,7 +17,7 @@ namespace LastWish.Domain
         private readonly List<EventRecord> eventHistory = new List<EventRecord>();
         public IReadOnlyCollection<string> EventFlags => Array.AsReadOnly(eventFlags.OrderBy(f => f, StringComparer.Ordinal).ToArray());
         public ReadOnlyCollection<EventRecord> EventHistory => eventHistory.AsReadOnly();
-        public int PermanentMaxHpAdjustment => BonusMaxHp - eventMaxHpPenalty;
+        public Big PermanentMaxHpAdjustment => BonusMaxHp - eventMaxHpPenalty;
 
         /// <summary>
         /// Stories the hero left open, in the order their chapters come: each next chapter waits for an event room (the first
@@ -100,10 +100,10 @@ namespace LastWish.Domain
         {
             // Validation in EventSession precedes every mutation, including random consumption.
             Gold -= choice.GoldCost; Hp -= choice.HpCost;
-            eventMaxHpPenalty = Clamp((long)eventMaxHpPenalty + choice.MaxHpCost);
-            Hp = Math.Min(Hp, MaxHp);
-            if (effect.MaxHp > 0) { BonusMaxHp = Clamp((long)BonusMaxHp + effect.MaxHp); }
-            Hp = Math.Max(1, Hp - Math.Min(Hp - 1, effect.Damage));
+            eventMaxHpPenalty += choice.MaxHpCost;
+            Hp = Num.Min(Hp, MaxHp);
+            if (effect.MaxHp > 0) { BonusMaxHp += effect.MaxHp; }
+            Hp = Num.Max(1, Hp - Num.Min(Hp - 1, effect.Damage));
             Heal(effect.Heal);
             BonusLuck = Clamp((long)BonusLuck + effect.Luck);
             GainGold(effect.Gold);

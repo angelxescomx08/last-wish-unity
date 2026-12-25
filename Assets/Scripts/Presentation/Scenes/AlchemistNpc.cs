@@ -1,4 +1,5 @@
 using System;
+using LastWish.Domain;
 using System.Collections.Generic;
 
 namespace LastWish.Presentation
@@ -42,8 +43,8 @@ namespace LastWish.Presentation
             [AlchemistCue.AllDone] = new[] { "Ya fundiste lo que podías en este piso. ¡Ve a probarlo!", "Nada más que mezclar por hoy. Buen viaje." },
         };
 
-        public static string Fill(string line, string item, int shortBy) =>
-            line.Replace("{item}", item ?? "eso").Replace("{short}", shortBy.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " "));
+        public static string Fill(string line, string item, Big shortBy) =>
+            line.Replace("{item}", item ?? "eso").Replace("{short}", Numbers.FormatGold(shortBy));
     }
 
     /// <summary>What La Alquimista says and when (<see cref="NpcSpeech{TCue}"/>).</summary>

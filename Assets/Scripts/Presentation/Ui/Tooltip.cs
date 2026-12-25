@@ -30,13 +30,17 @@ namespace LastWish.Presentation
         public Rgba? Accent; public List<TooltipPanel> Panels = new List<TooltipPanel>();
         /// <summary>Chips drawn under the title instead of the small subtitle line (cards: rarity, type, cost, class).</summary>
         public List<TooltipChip> Chips = new List<TooltipChip>();
+        /// <summary>Cards shown beside the box, each with how it comes in (<see cref="CardMakes"/>).</summary>
+        public List<CardMakes.Made> Cards = new List<CardMakes.Made>();
+        /// <summary>Each line of the body is one effect: it gets its icon (or a dot) and some air, so that it is clear where it ends.</summary>
+        public bool Listed;
         /// <summary>Title in the bold face, coloured like <see cref="Accent"/>, with a 2 px frame of that colour (cards).</summary>
         public bool Bold;
         public TooltipContent(string title) { Title = title ?? ""; }
 
         /// <summary>The same tooltip (title, chips, colours, panels) with other body lines (Warlock, purge).</summary>
         public TooltipContent WithLines(List<string> lines) =>
-            new TooltipContent(Title) { Lines = lines, Icon = Icon, Subtitle = Subtitle, Tag = Tag, Accent = Accent, Panels = Panels, Chips = Chips, Bold = Bold };
+            new TooltipContent(Title) { Lines = lines, Icon = Icon, Subtitle = Subtitle, Tag = Tag, Accent = Accent, Panels = Panels, Chips = Chips, Bold = Bold, Cards = Cards, Listed = Listed };
 
         /// <summary>Every visible string (searches and the layout cache key).</summary>
         public string AllText()
@@ -45,13 +49,15 @@ namespace LastWish.Presentation
             void Add(string s) { if (!string.IsNullOrEmpty(s)) sb.Append(Tooltip.StripIcon(s)).Append('\n'); }
             Add(Title); Add(Subtitle); Add(Tag); foreach (var c in Chips) Add(c.Text); foreach (var l in Lines) Add(l);
             foreach (var p in Panels) { Add(p.Title); Add(p.Tag); foreach (var l in p.Lines) Add(l); }
+            foreach (var m in Cards) { Add(m.How); Add(m.Card.Name); }
             return sb.ToString();
         }
 
         internal string Key()
         {
             var sb = new StringBuilder();
-            sb.Append(Title).Append('\u0001').Append(Icon).Append('\u0001').Append(Subtitle).Append('\u0001').Append(Tag).Append('\u0001').Append(Accent?.ToString()).Append(Bold ? "\u0001B" : "");
+            sb.Append(Title).Append('\u0001').Append(Icon).Append('\u0001').Append(Subtitle).Append('\u0001').Append(Tag).Append('\u0001').Append(Accent?.ToString()).Append(Bold ? "\u0001B" : "").Append(Listed ? "\u0001L" : "");
+            foreach (var m in Cards) sb.Append('\u0006').Append(m.Card.Id).Append(m.Card.Upgraded ? "+" : "").Append(m.How);
             foreach (var c in Chips) sb.Append('\u0005').Append(c.Text).Append('\u0001').Append(c.Icon).Append('\u0001').Append(c.Color.ToString()).Append(c.Gem ? "g" : "");
             foreach (var l in Lines) sb.Append('\u0002').Append(l);
             foreach (var p in Panels)
@@ -101,7 +107,10 @@ namespace LastWish.Presentation
         { ("combo", EffectCondition.Combo), ("endure", EffectCondition.Endure), ("fury", EffectCondition.Fury), ("reaction", EffectCondition.Reaction),
           ("singular", EffectCondition.Singular), ("spoil", EffectCondition.Spoil), ("void", EffectCondition.Void) };
 
-        public static TooltipContent Card(GameContext game, CardDefinition card, BigInteger bonusDamage, long bonusBlock = 0, uint active = 0)
+        /// <summary>What a card does, one effect per line; the sums of its numbers in a box of their own (<paramref name="damageFrom"/>, <paramref name="blockFrom"/>: what
+        /// adds to the card's, by name; without them, her Ataque and her Destreza); and the cards it brings, beside.</summary>
+        public static TooltipContent Card(GameContext game, CardDefinition card, Big bonusDamage, Big bonusBlock = default, uint active = 0,
+            IReadOnlyList<(string name, Big n)> damageFrom = null, IReadOnlyList<(string name, Big n)> blockFrom = null)
         {
             var g = game.Data.Glossary; var info = game.Data.Card(card);
             var mask = CardTotals.Normalize(card, active);
@@ -115,22 +124,22 @@ namespace LastWish.Presentation
                 Icon = TypeIcon.TryGetValue(type, out var ti) ? ti : null,
                 Subtitle = typeName + "  ·  " + cost + "  ·  " + className,
                 Accent = RarityInk(rarity), Bold = true, Tag = RunContent.ClassLabel(card.ClassId ?? "neutral"),
-                Chips = CardChips(card, type, typeName, info.Unplayable),
+                Chips = CardChips(card, type, typeName, info.Unplayable), Listed = true, Cards = CardMakes.Of(card),
             };
             var lines = content.Lines;
-            var dmg = CardTotals.Damage(card, mask); var blk = CardTotals.Block(card, mask);
+            var dmg = CardTotals.Damage(card, mask); var blk = CardTotals.Block(card, mask); var sums = new List<string>();
             if (dmg > 0)
             {
-                lines.Add("Inflige " + Numbers.FormatInt(dmg + bonusDamage) + " de daño a un enemigo.");
-                if (bonusDamage > 0) lines.Add("  (" + Numbers.FormatInt(dmg) + " base + " + bonusDamage + " bonus)");
+                lines.Add("[[damage]]Inflige " + Numbers.FormatInt(dmg + bonusDamage) + " de daño a un enemigo.");
+                if (bonusDamage > 0) sums.Add(SumLine("damage", dmg, bonusDamage, "de daño", damageFrom, "tu Ataque"));
             }
             if (blk > 0)
             {
-                lines.Add("Gana " + Numbers.FormatInt(blk + bonusBlock) + " de escudo.");
-                if (bonusBlock > 0) lines.Add("  (" + Numbers.FormatInt(blk) + " base + " + bonusBlock + " destreza)");
+                lines.Add("[[block]]Gana " + Numbers.FormatInt(blk + bonusBlock) + " de escudo.");
+                if (bonusBlock > 0) sums.Add(SumLine("block", blk, bonusBlock, "de escudo", blockFrom, "tu Destreza"));
             }
             var draw = CardTotals.Draw(card, mask);
-            if (draw > 0) lines.Add("Roba " + draw + " carta" + (draw > 1 ? "s" : "") + ".");
+            if (draw > 0) lines.Add("[[draw]]Roba " + draw + " carta" + (draw > 1 ? "s" : "") + ".");
             var texts = info.Texts ?? Array.Empty<string>();
             foreach (var (element, stacks, all) in info.Chips)
             {
@@ -140,7 +149,9 @@ namespace LastWish.Presentation
             }
             var anyText = false;
             foreach (var t in texts) if (!string.IsNullOrEmpty(t)) { lines.Add(Sentence(t)); anyText = true; }
-            foreach (var note in info.Notes) lines.Add("  " + note);
+            // the notes go with what the card does, before the bare keywords ("Agotar."), which have a box of their own
+            var tail = lines.Count; while (tail > 1 && !lines[tail - 1].Contains(' ')) tail--;
+            lines.InsertRange(tail, info.Notes.Select(n => "  " + n));
             if (UniqueContent.SpendsAllMana(card)) lines.Add("  Coste X: gasta todo el maná que tengas.");
             if (card.Id == UniqueContent.Seed) lines.Add("Combates ganados: " + card.Growth + " de " + UniqueContent.SeedWins + ".");
             if (card.Id == ComboContent.Thirsty && card.Growth > 0) lines.Add("Enemigos que ha matado: " + card.Growth + " (+" + card.Growth * ComboContent.ThirstDamage + " de daño).");
@@ -160,6 +171,7 @@ namespace LastWish.Presentation
             if (type == "POWER") lines.Add("  Poder: al jugarla queda activa todo el combate, junto a tu héroe.");
             if (type == "WEAPON") lines.Add("  Arma: al jugarla queda equipada. Al equipar otra, esta va al descarte.");
 
+            if (sums.Count > 0) content.Panels.Add(new TooltipPanel(sums.Count == 1 ? "De dónde sale el número" : "De dónde salen los números", sums, null, new Rgba(188, 180, 160), "", "sums"));
             foreach (var (key, cond) in KeywordOrder)
             {
                 if (!info.KeywordText.TryGetValue(key, out var kt) || !g.KeywordTerms.TryGetValue(key, out var term)) continue;
@@ -176,6 +188,16 @@ namespace LastWish.Presentation
             }
             AddGlossary(g, content);
             return content;
+        }
+
+        /// <summary>"12 de daño = 5 de la carta + 4 de tu Ataque + 3 de tu Fuerza".</summary>
+        private static string SumLine(string icon, Big own, Big bonus, string what, IReadOnlyList<(string name, Big n)> from, string otherwise)
+        {
+            var sb = new StringBuilder("[[" + icon + "]]" + Numbers.FormatInt(own + bonus) + " " + what + " = " + Numbers.FormatInt(own) + " de la carta"); Big rest = bonus;
+            foreach (var (name, n) in from ?? new[] { (otherwise, bonus) })
+            { if (n <= 0 || rest <= 0) continue; var part = Num.Min(n, rest); rest -= part; sb.Append(" + ").Append(Numbers.FormatInt(part)).Append(" de ").Append(name); }
+            if (rest > 0) sb.Append(" + ").Append(Numbers.FormatInt(rest)).Append(" de tus reliquias y cartas");
+            return sb.Append('.').ToString();
         }
 
         /// <summary>Title and frame colour of a card tooltip by rarity: the rarity colours of the card frames, bright enough to read.</summary>
@@ -222,10 +244,10 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ enemies and intents
         private static readonly Dictionary<string, string> CardPile = new Dictionary<string, string> { ["draw"] = "tu pila de robo", ["discard"] = "tu pila de descarte", ["hand"] = "tu mano" };
 
-        public static string AttackIcon(long total) => total < 8 ? "attack_1" : total < 16 ? "attack_2" : total < 26 ? "attack_3" : "attack_4";
-        public static string IntentIcon(EnemyIntent it, int? hitDamage = null)
+        public static string AttackIcon(Big total) => total < 8 ? "attack_1" : total < 16 ? "attack_2" : total < 26 ? "attack_3" : "attack_4";
+        public static string IntentIcon(EnemyIntent it, Big? hitDamage = null)
         {
-            if (it.Kind == IntentKind.Attack) return AttackIcon((long)(hitDamage ?? it.Value) * Math.Max(1, it.Hits));
+            if (it.Kind == IntentKind.Attack) return AttackIcon((hitDamage ?? it.Value) * Math.Max(1, it.Hits));
             switch (it.Kind)
             {
                 case IntentKind.Block: return "defend"; case IntentKind.Buff: return "buff"; case IntentKind.Debuff: return "debuff";
@@ -247,7 +269,7 @@ namespace LastWish.Presentation
         {
             var parts = new List<string>();
             var strength = enemy.Statuses[StatusKind.Strength];
-            if (strength != 0) parts.Add("+" + strength + " Fuerza" + (enemy.RageStrength > 0 ? " (" + Math.Min(strength, enemy.RageStrength) + " de Cólera)" : ""));
+            if (strength != 0) parts.Add("+" + strength + " Fuerza" + (enemy.RageStrength > 0 ? " (" + Num.Min(strength, enemy.RageStrength) + " de Cólera)" : ""));
             var inspired = enemy.Statuses[StatusKind.Inspired];
             if (inspired != 0) parts.Add("+" + inspired + " Inspiración");
             if (enemy.Intent.Extras.EmberBonus && hero != null && Floor4Rules.EmbersWhenEnemiesAct(hero) > 0) parts.Add("+" + Floor4Rules.EmbersWhenEnemiesAct(hero) + " Ascuas");
@@ -259,12 +281,12 @@ namespace LastWish.Presentation
             return parts.Count > 0 ? "  Base " + enemy.Intent.Value + " por golpe · " + string.Join(" · ", parts) : "";
         }
 
-        public static List<string> IntentLines(GameContext game, EnemyState enemy, int? hitDamage, CombatState player)
+        public static List<string> IntentLines(GameContext game, EnemyState enemy, Big? hitDamage, CombatState player)
         {
             var g = game.Data.Glossary; var it = enemy.Intent; var lines = new List<string>();
             if (it.Kind == IntentKind.Attack)
             {
-                long dmg = hitDamage ?? it.Value; var hits = Math.Max(1, it.Hits); var total = dmg * hits;
+                var dmg = hitDamage ?? it.Value; var hits = Math.Max(1, it.Hits); var total = dmg * hits;
                 var icon = AttackIcon(total);
                 lines.Add(hits > 1 ? "[[" + icon + "]]Te atacará " + hits + " veces de " + dmg + " de daño (" + total + " de daño en total)." : "[[" + icon + "]]Te atacará por " + dmg + " de daño.");
                 var note = DamageBreakdown(g, enemy, player?.HeroStatuses);
@@ -272,7 +294,7 @@ namespace LastWish.Presentation
                 if (it.Extras.Pierce) lines.Add("[[damage]]Perforante: atraviesa tu escudo.");
                 if (player != null)
                 {
-                    var stopped = it.Extras.Pierce ? 0 : Math.Min(player.Block, total); var lost = total - stopped;
+                    var stopped = it.Extras.Pierce ? 0 : Num.Min(player.Block, total); var lost = total - stopped;
                     if (stopped > 0) lines.Add("  Tu escudo para " + stopped + ": perderías " + lost + " de vida.");
                     else if (it.Extras.Pierce && player.Block > 0) lines.Add("  Tu escudo no lo para: perderías " + lost + " de vida.");
                     if (player.Hp > 0 && lost >= player.Hp) lines.Add(it.Extras.Pierce ? "[[lethal]]¡Este ataque te matará: el escudo no sirve!" : "[[lethal]]¡Este ataque te matará si no te proteges!");
@@ -323,7 +345,7 @@ namespace LastWish.Presentation
             if (x.StealStrength > 0)
             {
                 var have = player?.Strength ?? 0;
-                lines.Add(have > 0 ? "[[strength]]Te robará " + (x.StealStrength == int.MaxValue ? "toda tu Fuerza" : Math.Min(have, x.StealStrength) + " de Fuerza") + " (ahora " + have + ")."
+                lines.Add(have > 0 ? "[[strength]]Te robará " + (x.StealStrength == int.MaxValue ? "toda tu Fuerza" : Num.Min(have, x.StealStrength) + " de Fuerza") + " (ahora " + have + ")."
                     : "[[strength]]Te robaría Fuerza; como no tienes, ganará " + x.StrengthFallback + ".");
             }
             if (x.SiphonBlockPercent > 0)
@@ -351,7 +373,7 @@ namespace LastWish.Presentation
             if (x.ReturnDebuffs) lines.Add("[[debuff]]Te pasará su Veneno, Débil y Vulnerable (y perderá su Marcado).");
             if (x.Rewind)
             {
-                var back = Math.Max(0, enemy.HpAtTurnStart - enemy.Hp);
+                var back = Big.Positive(enemy.HpAtTurnStart - enemy.Hp);
                 lines.Add("[[hourglass]]Rebobinará: recuperará toda la vida que le quites este turno" + (back > 0 ? " (ahora " + back + ")." : "."));
             }
             if (x.Devour)
@@ -388,7 +410,7 @@ namespace LastWish.Presentation
         { [IntentKind.Attack] = "Va a atacar", [IntentKind.Block] = "Va a defenderse", [IntentKind.Buff] = "Va a fortalecerse", [IntentKind.Debuff] = "Va a debilitarte", [IntentKind.Unknown] = "Intención desconocida",
           [IntentKind.Summon] = "Va a invocar", [IntentKind.Stun] = "Está aturdido" };
 
-        public static TooltipContent Intent(GameContext game, EnemyState enemy, int? hitDamage, CombatState player)
+        public static TooltipContent Intent(GameContext game, EnemyState enemy, Big? hitDamage, CombatState player)
         {
             var it = enemy.Intent;
             var content = new TooltipContent(!string.IsNullOrEmpty(it.Name) ? it.Name : IntentTitle[it.Kind])
@@ -398,11 +420,13 @@ namespace LastWish.Presentation
             };
             if (!string.IsNullOrEmpty(it.Description)) content.Lines.Add("  " + it.Description);
             content.Panels.AddRange(IntentPanels(game, enemy));
+            foreach (var c in it.Cards ?? Array.Empty<StatusCardSpawn>())
+                if (CombatState.StatusCard(c.Id) is CardDefinition junk && content.Cards.All(m => m.Card.Id != junk.Id)) content.Cards.Add(new CardMakes.Made(junk, "Mete " + c.Count + " en " + (CardPile.TryGetValue(c.Pile, out var pile) ? pile : "tu mazo")));
             AddGlossary(game.Data.Glossary, content);
             return content;
         }
 
-        public static TooltipPanel StatusPanel(GameContext game, string name, int stacks, bool onPlayer = false)
+        public static TooltipPanel StatusPanel(GameContext game, string name, Big stacks, bool onPlayer = false)
         {
             var g = game.Data.Glossary; var buff = g.IsBuffStatus(name);
             var term = g.StatusTerm(name, buff);
@@ -413,7 +437,7 @@ namespace LastWish.Presentation
             return new TooltipPanel(name + " " + stacks, lines, term.Icon, buff ? g.BuffTitle : g.DebuffTitle, buff ? "Mejora" : "Perjuicio", name);
         }
 
-        public static TooltipContent Status(GameContext game, string name, int stacks, bool onPlayer = false)
+        public static TooltipContent Status(GameContext game, string name, Big stacks, bool onPlayer = false)
         {
             var p = StatusPanel(game, name, stacks, onPlayer);
             return new TooltipContent(p.Title) { Lines = p.Lines, Icon = p.Icon, Subtitle = game.Data.Glossary.IsBuffStatus(name) ? "Mejora" : "Perjuicio", Accent = p.Color };
@@ -438,7 +462,7 @@ namespace LastWish.Presentation
             return "  Grupo: " + enemy.PairName + ".";
         }
 
-        public static TooltipContent Enemy(GameContext game, EnemyState enemy, int? hitDamage, CombatState player)
+        public static TooltipContent Enemy(GameContext game, EnemyState enemy, Big? hitDamage, CombatState player)
         {
             var g = game.Data.Glossary; var it = enemy.Intent;
             var lines = new List<string> { "Vida: " + enemy.Hp + " / " + enemy.MaxHp };
@@ -466,12 +490,12 @@ namespace LastWish.Presentation
         public const int QuickMaxStatuses = 5;
         public const string InspectHint = "  Clic derecho (o mantener pulsado): ver todo";
 
-        public static string IntentSummary(GameContext game, EnemyState enemy, int? hitDamage)
+        public static string IntentSummary(GameContext game, EnemyState enemy, Big? hitDamage)
         {
             var g = game.Data.Glossary; var it = enemy.Intent; var parts = new List<string>();
             if (it.Kind == IntentKind.Attack)
             {
-                long dmg = hitDamage ?? it.Value; var hits = Math.Max(1, it.Hits);
+                var dmg = hitDamage ?? it.Value; var hits = Math.Max(1, it.Hits);
                 parts.Add(hits > 1 ? "ataca " + dmg + "×" + hits + " (" + dmg * hits + " de daño)" : "ataca " + dmg + " de daño");
             }
             else if (it.Kind == IntentKind.Block && it.Value > 0) parts.Add("+" + it.Value + " de escudo");
@@ -506,7 +530,7 @@ namespace LastWish.Presentation
             return lines;
         }
 
-        public static TooltipContent EnemyQuick(GameContext game, EnemyState enemy, int? hitDamage)
+        public static TooltipContent EnemyQuick(GameContext game, EnemyState enemy, Big? hitDamage)
         {
             var lines = new List<string> { "Vida " + enemy.Hp + "/" + enemy.MaxHp + (enemy.Block > 0 ? "  ·  Escudo " + enemy.Block : ""), IntentSummary(game, enemy, hitDamage) };
             lines.AddRange(QuickStatusLines(game, enemy.Statuses)); lines.Add(InspectHint);
@@ -520,37 +544,37 @@ namespace LastWish.Presentation
         }
 
         /// <summary>HP the hero would lose to <paramref name="incoming"/> attack damage: Perforante attacks ignore the block.</summary>
-        public static int LossFrom(CombatState state, int incoming)
+        public static Big LossFrom(CombatState state, Big incoming)
         {
-            long pierce = 0;
+            Big pierce = 0;
             foreach (var e in state.Enemies)
-                if (e.Alive && e.Intent != null && e.Intent.Kind == IntentKind.Attack && e.Intent.Extras.Pierce && state.CanHit(e)) pierce += (long)e.HitDamage(state.HeroStatuses) * Math.Max(1, e.Intent.Hits);
-            pierce = Math.Max(0, Math.Min(pierce, incoming));
-            var lost = state.GlassLoss(pierce + Math.Max(0L, incoming - pierce - state.Block));   // Corazón de Cristal
-            if (state.Soldiers > 0) lost = Math.Min(lost, LossBehindSoldiers(state));               // La Legión
-            if (state.CannotDie) lost = Math.Min(lost, Math.Max(0, state.Hp - 1));                // Aferrarse a la Vida, Arena Contada
-            return (int)Math.Min(int.MaxValue, lost);
+                if (e.Alive && e.Intent != null && e.Intent.Kind == IntentKind.Attack && e.Intent.Extras.Pierce && state.CanHit(e)) pierce += e.HitDamage(state.HeroStatuses) * Math.Max(1, e.Intent.Hits);
+            pierce = Num.Max(0, Num.Min(pierce, incoming));
+            var lost = state.GlassLoss(pierce + Big.Positive(incoming - pierce - state.Block));   // Corazón de Cristal
+            if (state.Soldiers > 0) lost = Num.Min(lost, LossBehindSoldiers(state));               // La Legión
+            if (state.CannotDie) lost = Num.Min(lost, Big.Positive(state.Hp - 1));                // Aferrarse a la Vida, Arena Contada
+            return lost;
         }
 
         /// <summary>What gets through when a Soldado steps in on every blow that beats the block.</summary>
-        private static long LossBehindSoldiers(CombatState state)
+        private static Big LossBehindSoldiers(CombatState state)
         {
-            long block = state.Block, through = 0; var soldiers = state.Soldiers;
+            Big block = state.Block, through = 0; var soldiers = state.Soldiers;
             foreach (var e in state.Enemies)
             {
                 if (!e.Alive || e.Intent == null || e.Intent.Kind != IntentKind.Attack || !state.CanHit(e)) continue;
-                long blow = e.HitDamage(state.HeroStatuses);
+                var blow = e.HitDamage(state.HeroStatuses);
                 for (var hit = 0; hit < Math.Max(1, e.Intent.Hits); hit++)
                 {
-                    var stopped = e.Intent.Extras.Pierce ? 0 : Math.Min(block, blow); block -= stopped; var left = blow - stopped;
-                    if (left > 0 && soldiers > 0) { soldiers--; left = Math.Max(0, left - StrategyContent.SoldierBlock); }
+                    var stopped = e.Intent.Extras.Pierce ? 0 : Num.Min(block, blow); block -= stopped; var left = blow - stopped;
+                    if (left > 0 && soldiers > 0) { soldiers--; left = Big.Positive(left - StrategyContent.SoldierBlock); }
                     through += left;
                 }
             }
             return state.GlassLoss(through);
         }
 
-        public static TooltipContent PlayerQuick(GameContext game, CombatState state, int incoming)
+        public static TooltipContent PlayerQuick(GameContext game, CombatState state, Big incoming)
         {
             var lines = new List<string> { "Vida " + state.Hp + "/" + state.Hero.MaxHp + (state.Block != 0 ? "  ·  Escudo " + state.Block : "") };
             if (incoming != 0)
@@ -564,7 +588,7 @@ namespace LastWish.Presentation
             return new TooltipContent(state.Hero.Name) { Lines = lines, Subtitle = "Tu héroe" };
         }
 
-        public static TooltipContent Player(GameContext game, CombatState state, int incoming, int luck)
+        public static TooltipContent Player(GameContext game, CombatState state, Big incoming, int luck)
         {
             var g = game.Data.Glossary;
             var lines = new List<string> { "Vida: " + state.Hp + " / " + state.Hero.MaxHp };
@@ -632,7 +656,7 @@ namespace LastWish.Presentation
         {
             var content = new TooltipContent(ChromaFx.Title(card.Name, card.Chroma))
             {
-                Icon = StrategyContent.IsWeapon(card.Id) ? "weapon" : "ritual", Subtitle = StrategyContent.IsWeapon(card.Id) ? "Arma equipada" : "Poder  ·  activo todo el combate", Tag = copies > 1 ? "×" + copies : "",
+                Icon = StrategyContent.IsWeapon(card.Id) ? "weapon" : "ritual", Cards = CardMakes.Of(card), Subtitle = StrategyContent.IsWeapon(card.Id) ? "Arma equipada" : "Poder  ·  activo todo el combate", Tag = copies > 1 ? "×" + copies : "",
                 Accent = PowerColor, Lines = PowerText.Lines(game, card, copies, state),
             };
             AddGlossary(game.Data.Glossary, content);
@@ -650,7 +674,7 @@ namespace LastWish.Presentation
             if (relic.ClassId != "neutral" && CardClassLabel.TryGetValue(relic.ClassId, out var cl)) lines.Add("Solo para " + cl);
             if (chroma != ChromaKind.None) lines.Add(ChromaFx.Style(chroma).RelicNote);
             lines.Add(""); lines.Add(active ? "Estado: Activo" : "Estado: Agotado");
-            var content = new TooltipContent(ChromaFx.Title(relic.Name, chroma)) { Lines = lines, Subtitle = "Reliquia" };
+            var content = new TooltipContent(ChromaFx.Title(relic.Name, chroma)) { Lines = lines, Subtitle = "Reliquia", Cards = CardMakes.OfRelic(relic.Tag) };
             AddGlossary(game.Data.Glossary, content);
             return content;
         }
@@ -668,6 +692,7 @@ namespace LastWish.Presentation
             if (slot.Chroma != ChromaKind.None) lines.Add(ChromaFx.Style(slot.Chroma).RelicNote);
             lines.Add(""); lines.Add("Fusionadas por La Alquimista: cuentan como una sola reliquia.");
             var content = new TooltipContent(slot.Name) { Lines = lines, Subtitle = "Reliquia fusionada" };
+            foreach (var p in slot.Parts) foreach (var made in CardMakes.OfRelic(p.Definition.Tag)) if (content.Cards.All(m => m.Card.Id != made.Card.Id)) content.Cards.Add(made);
             AddGlossary(game.Data.Glossary, content);
             return content;
         }
@@ -690,7 +715,7 @@ namespace LastWish.Presentation
             };
         }
 
-        public static TooltipContent Mana(int current, int maximum) => new TooltipContent("Maná")
+        public static TooltipContent Mana(Big current, Big maximum) => new TooltipContent("Maná")
         { Icon = "mana", Lines = new List<string> { "Disponible: " + current + " / " + maximum, "", "Recurso para jugar cartas. Se recarga completamente al inicio de cada turno." } };
 
         // ------------------------------------------------------------------ renderer
@@ -700,16 +725,16 @@ namespace LastWish.Presentation
         // opaque: the cards and the room behind a tooltip never show through its text
         private static readonly Rgba Bg = new Rgba(16, 13, 26), PanelBg = new Rgba(22, 18, 34), Accent0 = new Rgba(215, 180, 75);
 
-        private struct Row { public Sprite Icon; public bool HasIcon; public RichLine Line; public int Indent; }
+        private struct Row { public Sprite Icon; public bool HasIcon, Dot, First; public RichLine Line; public int Indent; }
         private sealed class Head { public Sprite Icon; public bool HasIcon; public int TitleX; public string Tag; public FontFace TagFont; public List<string> Lines = new List<string>(); public FontFace Font; public Rgba Color; public int H; }
         private sealed class Block { public bool Main; public Head Head; public List<RichLine> Sub; public List<Row> Rows; public int H; public Rgba Accent; public Rgba Color; public bool Bold;
             public List<(TooltipChip chip, RectF rect)> Chips = new List<(TooltipChip, RectF)>(); public int ChipsH; }
-        private sealed class Layout { public List<List<Block>> Columns = new List<List<Block>>(); public int W, H; }
+        private sealed class Layout { public List<List<Block>> Columns = new List<List<Block>>(); public int W, H; public List<(CardMakes.Made made, RichLine[] how, float scale)> Cards = new List<(CardMakes.Made, RichLine[], float)>(); }
 
         private static readonly Dictionary<string, Layout> layouts = new Dictionary<string, Layout>();
         private static readonly Queue<string> layoutOrder = new Queue<string>();
 
-        private static List<Row> Body(GameContext game, List<string> lines, FontFace font, int width, Rgba baseColor)
+        private static List<Row> Body(GameContext game, List<string> lines, FontFace font, int width, Rgba baseColor, bool listed = false)
         {
             var g = game.Data.Glossary; var rows = new List<Row>();
             foreach (var original in lines)
@@ -719,14 +744,16 @@ namespace LastWish.Presentation
                 var m = IconPrefix.Match(raw);
                 if (m.Success) { icon = game.Art.Icon(m.Groups[1].Value); hasIcon = icon.Valid; raw = raw.Substring(m.Length); }
                 var dim = raw.StartsWith("  ");
-                var indent = hasIcon ? icon.W + 5 : dim ? 8 : 0;
+                var dot = listed && !hasIcon && !dim;
+                var indent = listed ? 21 : hasIcon ? icon.W + 5 : dim ? 8 : 0;
                 var parts = RichText.Lines(g, raw.Trim(), font, width - indent, dim ? g.Dim : baseColor);
-                for (var k = 0; k < parts.Length; k++) rows.Add(new Row { Icon = icon, HasIcon = hasIcon && k == 0, Line = parts[k], Indent = indent });
+                for (var k = 0; k < parts.Length; k++) rows.Add(new Row { Icon = icon, HasIcon = hasIcon && k == 0, Dot = dot && k == 0, First = listed && k == 0 && !dim && rows.Count > 0, Line = parts[k], Indent = indent });
             }
             return rows;
         }
         private static int RowH(Row r) => Math.Max(r.Line.Height, r.HasIcon ? r.Icon.H - 2 : 0);
-        private static int BodyHeight(List<Row> rows) { var h = 0; foreach (var r in rows) h += r.Line == null ? Gap * 2 : RowH(r) + Gap; return h; }
+        private static int BodyHeight(List<Row> rows) { var h = 0; foreach (var r in rows) h += r.Line == null ? Gap * 2 : RowH(r) + Gap + (r.First ? EffectGap : 0); return h; }
+        private const int EffectGap = 5, CardColumn = 150;
 
         private static List<string> WordWrap(string text, FontFace font, int maxW)
         {
@@ -767,7 +794,7 @@ namespace LastWish.Presentation
                 b.Sub = new List<RichLine>();
             }
             else b.Sub = string.IsNullOrEmpty(content.Subtitle) ? new List<RichLine>() : new List<RichLine>(RichText.Lines(game.Data.Glossary, content.Subtitle, f.Get(11), inner, new Rgba(160, 152, 138)));
-            b.Rows = Body(game, content.Lines, f.Get(13), inner, game.Data.Glossary.Body);
+            b.Rows = Body(game, content.Lines, f.Get(13), inner, game.Data.Glossary.Body, content.Listed);
             var h = Pad * 2 + b.Head.H; foreach (var s in b.Sub) h += s.Height; if (b.Sub.Count > 0) h += 2;
             if (b.ChipsH > 0) h += 6 + b.ChipsH;
             if (b.Rows.Count > 0) h += 10 + BodyHeight(b.Rows);
@@ -866,6 +893,16 @@ namespace LastWish.Presentation
             if (hidden > 0) layout.Columns[layout.Columns.Count - 1].Add(MeasurePanel(game, new TooltipPanel("+" + hidden + " más", new[] { "Clic derecho para verlo todo." }, "unknown", new Rgba(176, 170, 160))));
             foreach (var col in layout.Columns) { var h = 0; foreach (var b in col) h += b.H; h += StackGap * (col.Count - 1); layout.H = Math.Max(layout.H, h); }
             layout.W = MainW * layout.Columns.Count + 6 * (layout.Columns.Count - 1);
+            if (content.Cards.Count > 0)
+            {
+                var shown = content.Cards.Take(3).ToList(); var scale = shown.Count == 1 ? 1f : shown.Count == 2 ? 0.9f : 0.72f; var tall = 0;
+                foreach (var made in shown)
+                {
+                    var how = RichText.Lines(game.Data.Glossary, made.How + ":", game.Fonts.Get(13), CardColumn - 14, new Rgba(236, 224, 196)); layout.Cards.Add((made, how, scale));
+                    tall += how.Sum(l => l.Height) + 12 + (int)(CardWidget.CardH * scale) + 10;
+                }
+                layout.W += CardColumn + 6; layout.H = Math.Max(layout.H, tall);
+            }
             layouts[key] = layout; layoutOrder.Enqueue(key);
             if (layoutOrder.Count > 48) layouts.Remove(layoutOrder.Dequeue());
             return layout;
@@ -899,7 +936,9 @@ namespace LastWish.Presentation
             foreach (var r in rows)
             {
                 if (r.Line == null) { y += Gap * 2; continue; }
+                if (r.First) y += EffectGap;
                 var rh = RowH(r);
+                if (r.Dot) { var dy = y + r.Line.Height / 2 - 2; canvas.Fill(new RectF(x + 5, dy, 4, 4), new Rgba(214, 180, 104)); canvas.Fill(new RectF(x + 5, dy, 2, 2), new Rgba(255, 236, 180)); }
                 if (r.HasIcon) canvas.Blit(r.Icon, x - 1, y + rh / 2 - r.Icon.H / 2);
                 r.Line.Draw(canvas, x + r.Indent, y + (rh - r.Line.Height) / 2);
                 y += rh + Gap;
@@ -943,6 +982,16 @@ namespace LastWish.Presentation
                         y += b.H + StackGap;
                     }
                 }
+            }
+            if (layout.Cards.Count == 0) return;
+            var cx = tx + layout.Columns.Count * (MainW + 6); var top = ty;
+            foreach (var (made, how, scale) in layout.Cards)
+            {
+                var head = how.Sum(l => l.Height) + 8; DrawBox(canvas, new RectF(cx, top, CardColumn, head), PanelBg, new Rgba(150, 128, 84)); var hy = top + 4;
+                foreach (var line in how) { line.Draw(canvas, cx + (CardColumn - line.Width) / 2, hy); hy += line.Height; }
+                var h = (int)(CardWidget.CardH * scale); top += head + 4;
+                CardWidget.DrawAt(canvas, game, made.Card, cx + CardColumn / 2, top + h / 2, CardShow.With(0, 0), scale, 0f, null);
+                top += h + 10;
             }
         }
 

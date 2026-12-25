@@ -630,7 +630,7 @@ namespace LastWish.Presentation
 
         private void RelicIcon(Canvas canvas, int size, float cx, float cy, Rgba tint)
         {
-            var s = Art.Relic(result?.Relic?.Definition.Name);
+            var s = Art.Relic(result?.Relic?.Definition.Name, result?.Relic?.Chroma ?? ChromaKind.None);
             if (s.Valid) canvas.BlitRect(s, RectF.CenteredInt((int)cx, (int)cy, size, size), tint);
         }
 
@@ -1019,10 +1019,10 @@ namespace LastWish.Presentation
         /// <summary>What the price button says: "405 oro" in the chunky face (plus "faltan N" when short), shrinking
         /// to "405" and then to the small face so it never leaves a button <paramref name="maxW"/> wide.
         /// <c>width</c> includes the 32 px of the coin.</summary>
-        public (string label, int size, string shortBy, int width) PriceLine(int price, int gold, int maxW)
+        public (string label, int size, string shortBy, int width) PriceLine(Big price, Big gold, int maxW)
         {
-            var amount = price.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ");
-            var shortBy = gold >= price ? null : "faltan " + (price - gold).ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ");
+            var amount = Numbers.FormatGold(price);
+            var shortBy = gold >= price ? null : "faltan " + Numbers.FormatGold(price - gold);
             foreach (var (label, size, extra) in new[] { (amount + " oro", 20, shortBy), (amount, 20, shortBy), (amount, 16, shortBy), (amount, 16, null) })
             {
                 var text = price == 0 ? "¡Gratis!" : label;

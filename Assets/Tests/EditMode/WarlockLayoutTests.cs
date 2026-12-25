@@ -27,7 +27,7 @@ namespace LastWish.Tests
             return new GameContext(new Canvas(render), art, new SoundPlayer(new SilentAudio(), .7f, 0f), new Preferences(), null) { Data = data };
         }
 
-        private static void SetGold(RunState run, int gold) => typeof(RunState).GetProperty("Gold").SetValue(run, gold);
+        private static void SetGold(RunState run, int gold) => typeof(RunState).GetProperty("Gold").SetValue(run, (Big)gold);
         private static RunState Run(int gold, HeroKind hero = HeroKind.Warrior, int seed = 5) { var run = new RunState(hero, seed); SetGold(run, gold); return run; }
         private static WarlockScene Room(RunState run) => new WarlockScene(Game(), run);
         private static void Click(WarlockScene s, RectF r) => s.HandleEvent(new InputEvent(EventType.MouseDown, r.CenterX, r.CenterY, 1));

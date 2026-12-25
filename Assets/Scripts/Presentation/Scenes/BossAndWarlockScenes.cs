@@ -10,9 +10,9 @@ namespace LastWish.Presentation
     {
         /// <summary>What the card always does (every unconditional layer, the turn part of a fused power included). A fused
         /// card keeps each part's base layer, so its damage and block may sit in different layers: all of them count.</summary>
-        private static (BigInteger d, long b, long draw, long mana) Base(CardDefinition c)
+        private static (Big d, Big b, long draw, Big mana) Base(CardDefinition c)
         {
-            BigInteger d = 0; long b = 0, r = 0, m = 0;
+            Big d = 0, b = 0, m = 0; long r = 0;
             void Add(CardDefinition card)
             {
                 foreach (var l in CardFusion.LayersOf(card))

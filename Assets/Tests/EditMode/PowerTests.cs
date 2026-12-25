@@ -32,15 +32,15 @@ namespace LastWish.Tests
                 new CardCommand(CommandKind.Berserker), new CardCommand(CommandKind.IronWill)),
                 Card("lose", CardKind.Skill, new CardCommand(CommandKind.LoseHp, 8), new CardCommand(CommandKind.LoseHp, 4)));
             state.PlayCard(Index(state, "powers")); state.PlayCard(Index(state, "lose"));
-            Assert.That(state.Hp, Is.EqualTo(98)); Assert.That(state.Strength, Is.EqualTo(2));
-            Assert.That(state.Block, Is.EqualTo(6)); Assert.That(state.HpLostThisTurn, Is.EqualTo(2));
+            Assert.That(state.Hp, Is.EqualTo(98)); Assert.That(state.Strength, Is.EqualTo(8), "Berserker and the Voluntad de Hierro, once each per loss");
+            Assert.That(state.Block, Is.EqualTo(10)); Assert.That(state.HpLostThisTurn, Is.EqualTo(2));
         }
         [Test] public void HiddenDaggersPlayOnDrawWithoutTakingAHandSlot()
         {
             var state = Battle(Card("hide", CardKind.Skill, new CardCommand(CommandKind.HideDaggers, 2)));
             state.PlayCard(0); Assert.That(state.DrawCount, Is.EqualTo(2));
             var hp = state.EnemyHp; state.EndTurn();
-            Assert.That(state.EnemyHp, Is.EqualTo(hp - 8));
+            Assert.That(state.EnemyHp, Is.EqualTo(hp - 12));
             Assert.That(state.Hand.Count, Is.EqualTo(1)); Assert.That(state.ExhaustedCount, Is.Zero);
         }
         [Test] public void RandomCardOutcomesRespectBoundsOverManySeeds()
@@ -50,8 +50,8 @@ namespace LastWish.Tests
                 var card = new CardDefinition("dice", "dice", 0, 0, 0, effects: new[] {
                     new EffectLayer(EffectCondition.Always, 0, commands: new[] { new CardCommand(CommandKind.RollDice) }) });
                 var state = new CombatState(HeroDefinition.OriginalFor(HeroKind.Rogue), new[] { card }, seed);
-                typeof(CombatState).GetProperty("Mana").SetValue(state, 0); state.PlayCard(0);
-                Assert.That(state.Mana, Is.InRange(0, 3));
+                typeof(CombatState).GetProperty("Mana").SetValue(state, (Big)0); state.PlayCard(0);
+                Assert.That(state.Mana, Is.InRange((Big)0, (Big)3));
             }
         }
     }

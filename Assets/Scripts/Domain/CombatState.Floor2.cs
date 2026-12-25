@@ -12,11 +12,11 @@ namespace LastWish.Domain
     public sealed partial class CombatState
     {
         private bool thirstFed;
-        private List<(string enemyId, int strength)> thirstFeeds = new List<(string, int)>();
+        private List<(string enemyId, Big strength)> thirstFeeds = new List<(string, Big)>();
         private HashSet<string> dispelled = new HashSet<string>();
 
         /// <summary>Ansia de Sangre since the last card or end of turn: who gained how much Strength.</summary>
-        public IReadOnlyList<(string enemyId, int strength)> ThirstFeeds => thirstFeeds;
+        public IReadOnlyList<(string enemyId, Big strength)> ThirstFeeds => thirstFeeds;
 
         private static readonly StatusKind[] Mirrored = { StatusKind.Poison, StatusKind.Weak, StatusKind.Vulnerable };
 
@@ -39,17 +39,17 @@ namespace LastWish.Domain
         }
 
         /// <summary>Rencor, Reflejo: not an attack (no decoys, defence relics or Corona de Espinas); block absorbs it.</summary>
-        private int HitHeroDirect(int damage, bool ownTurn)
+        private Big HitHeroDirect(Big damage, bool ownTurn)
         {
             if (damage <= 0) return 0;
-            var lost = TakeHit(damage, Math.Min(Block, damage)); OnHpLost(lost, ownTurn); Revive();
+            var lost = TakeHit(damage, Num.Min(Block, damage)); OnHpLost(lost, ownTurn); Revive();
             return lost;
         }
 
         /// <summary>Sangrado: 1 HP per card played, through block.</summary>
-        private int BleedHero()
+        private Big BleedHero()
         {
-            var lost = Invincible ? 0 : Survive(Math.Min(Hp, 1)); Hp -= lost; OnHpLost(lost, true); Revive();
+            var lost = Invincible ? 0 : Survive(Num.Min(Hp, 1)); Hp -= lost; OnHpLost(lost, true); Revive();
             return lost;
         }
 
@@ -68,7 +68,7 @@ namespace LastWish.Domain
         }
 
         /// <summary>End of an enemy's action (it acted and is alive): Rito gives Strength, Cicatrización heals unless it burns or is poisoned.</summary>
-        private void AfterActFloor2(EnemyState enemy, EnemyAction action, int ritual)
+        private void AfterActFloor2(EnemyState enemy, EnemyAction action, Big ritual)
         {
             if (!enemy.Alive) return;
             if (ritual > 0) { enemy.Statuses.Add(StatusKind.Strength, ritual); action.RitualStrength = ritual; }
@@ -85,7 +85,7 @@ namespace LastWish.Domain
                 var n = enemy.Statuses[kind];
                 if (n <= 0) continue;
                 enemy.Statuses.Remove(kind);
-                action.DebuffsReturned = Saturate((long)action.DebuffsReturned + n);
+                action.DebuffsReturned = Saturate(action.DebuffsReturned + n);
                 if (!BlocksDebuff(kind, n, enemy)) { HeroStatuses.Add(kind, n); action.Debuffs.Add(new StatusAmount(kind, n)); }
             }
             enemy.Statuses.Remove(StatusKind.Marked);
@@ -98,7 +98,7 @@ namespace LastWish.Domain
             if (victim == null) return;
             var strength = victim.Statuses[StatusKind.Strength];
             victim.LoseHp(victim.Hp);
-            var gain = Saturate((long)strength + x.DevourStrength);
+            var gain = Saturate(strength + x.DevourStrength);
             enemy.Statuses.Add(StatusKind.Strength, gain);
             action.Healed += enemy.Heal(x.DevourHeal);
             action.Devoured = victim.Id; action.DevouredStrength = gain;

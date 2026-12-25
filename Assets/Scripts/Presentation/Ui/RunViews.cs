@@ -8,8 +8,8 @@ namespace LastWish.Presentation
     /// <summary>application/card_preview.py: the numbers a card shows outside the hand.</summary>
     public readonly struct CardBonus
     {
-        public readonly int Attack, Block;
-        public CardBonus(int attack, int block) { Attack = attack; Block = block; }
+        public readonly Big Attack, Block;
+        public CardBonus(Big attack, Big block) { Attack = attack; Block = block; }
         public static readonly CardBonus None = new CardBonus(0, 0);
         public CardShow For(CardDefinition card) =>
             CardShow.With(CardTotals.Damage(card) > 0 ? Attack : 0, CardTotals.Block(card) > 0 ? Block : 0);
@@ -17,7 +17,7 @@ namespace LastWish.Presentation
         {
             if (run == null) return None;
             var hero = run.Hero;
-            return new CardBonus(hero.AttackBonus + Tuning.Current.ExtraDamage + run.RelicEffect("fire_orb", 2), hero.Dexterity + Tuning.Current.ExtraDexterity);
+            return new CardBonus(hero.AttackBonus + Tuning.Current.ExtraDamage + run.RelicEffect("fire_orb", 4), hero.Dexterity + Tuning.Current.ExtraDexterity);
         }
     }
 
@@ -54,7 +54,7 @@ namespace LastWish.Presentation
             foreach (var k in Tuning.ChromaKinds) { r.Golden[k] = GoldenChance(k, r.Luck); r.BaseGolden[k] = GoldenChance(k, r.Base); }
             foreach (var relic in run.OwnedRelics)
             {
-                var tag = relic.Definition.Tag; var amount = tag == "seven_leaf_clover" ? 100 : tag == "silver_horseshoe" ? 30 : tag == "rabbit_foot" ? 15 : 0;
+                var tag = relic.Definition.Tag; var amount = tag == "seven_leaf_clover" ? 100 : tag == "silver_horseshoe" ? 50 : tag == "rabbit_foot" ? 25 : 0;
                 if (amount > 0 && relic.Active) r.Sources.Add((relic.Definition.Name, amount * relic.Multiplier));
             }
             return r;

@@ -244,10 +244,10 @@ namespace LastWish.Domain
 
         // ------------------------------------------------------------ creation
         /// <summary>The enemy with its HP and starting statuses, without an intent yet.</summary>
-        public static EnemyState CreateUnplanned(string ai, int floor, string id, double hpFactor = 1, int? exactHp = null)
+        public static EnemyState CreateUnplanned(string ai, int floor, string id, double hpFactor = 1, Big? exactHp = null)
         {
             var definition = Definition(ai);
-            var hp = exactHp.HasValue ? Math.Max(1, exactHp.Value) : Math.Max(1, (int)(Scale(definition.BaseHp, floor) * hpFactor));
+            var hp = Num.Max(1, exactHp ?? ScaleLife(definition.BaseHp, floor).Part(hpFactor));
             var enemy = new EnemyState(id, definition, Math.Max(1, floor), hp);
             if (ai == "seta") enemy.Statuses.Add(StatusKind.Fuse, 3);
             if (ai == "caballero") enemy.Statuses.Add(StatusKind.Blades, 2);
@@ -301,7 +301,7 @@ namespace LastWish.Domain
         }
 
         /// <summary>A summoned, split or revived enemy; the combat plans it (step 0) after it arrives.</summary>
-        internal static EnemyState CreateSummon(string ai, int floor, string id, string summonerId, double hpFactor, bool paysGold, int? exactHp = null)
+        internal static EnemyState CreateSummon(string ai, int floor, string id, string summonerId, double hpFactor, bool paysGold, Big? exactHp = null)
         {
             var enemy = CreateUnplanned(ai, floor, id, hpFactor, exactHp);
             enemy.Summoned = true; enemy.SummonerId = summonerId; enemy.PaysGold = paysGold;

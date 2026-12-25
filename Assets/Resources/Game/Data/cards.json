@@ -96,11 +96,11 @@
   "name": "Furia",
   "type": "ATTACK",
   "rarity": 4,
-  "cost": 3,
+  "cost": 2,
   "class": "mage",
   "theme": "acero",
   "texts": [
-   ""
+   "hace 24 de daño más cada vez que la juegas este combate"
   ],
   "combo": null,
   "singular": null,
@@ -119,7 +119,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "+24 de daño por cada uso"
+  ]
  },
  "a_punio": {
   "id": "a_punio",
@@ -278,11 +281,11 @@
   "name": "Gran Golpe",
   "type": "ATTACK",
   "rarity": 4,
-  "cost": 3,
+  "cost": 2,
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   ""
+   "tu Fuerza cuenta 5 veces"
   ],
   "combo": null,
   "singular": null,
@@ -308,11 +311,11 @@
   "name": "Golpe Total",
   "type": "ATTACK",
   "rarity": 3,
-  "cost": 2,
+  "cost": 1,
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   "inflige 10 de daño a todos los enemigos"
+   "inflige 16 de daño a todos los enemigos"
   ],
   "combo": null,
   "singular": null,
@@ -363,6 +366,9 @@
   "power_turn": false,
   "keywords": [
    "combo"
+  ],
+  "short": [
+   "inflige 2 de daño por carta en tu mano"
   ]
  },
  "r_estocada_oportuna": {
@@ -577,6 +583,9 @@
   "power_turn": false,
   "keywords": [
    "combo"
+  ],
+  "short": [
+   "inflige 4 de daño al azar"
   ]
  },
  "r_abanico_de_cuchillas": {
@@ -584,14 +593,14 @@
   "name": "Abanico de Cuchillas",
   "type": "ATTACK",
   "rarity": 4,
-  "cost": 2,
+  "cost": 1,
   "class": "rogue",
   "theme": "acero",
   "texts": [
-   "inflige 5 de daño a todos los enemigos"
+   "inflige 14 de daño a todos los enemigos"
   ],
   "combo": null,
-  "singular": "+5 de escudo, roba 1",
+  "singular": "+8 de escudo, roba 1",
   "void": null,
   "spoil": null,
   "reaction": null,
@@ -609,6 +618,9 @@
   "power_turn": false,
   "keywords": [
    "singular"
+  ],
+  "short": [
+   "14 de daño a todos"
   ]
  },
  "r_punalada_trapera": {
@@ -716,7 +728,7 @@
   "class": "rogue",
   "theme": "acero",
   "texts": [
-   "inflige 2 de daño por cada carta jugada este turno (esta incluida)"
+   "inflige 4 de daño por cada carta jugada este turno (esta incluida)"
   ],
   "combo": null,
   "singular": null,
@@ -735,7 +747,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "inflige 4 de daño por carta jugada este turno"
+  ]
  },
  "r_lanzar_la_daga": {
   "id": "r_lanzar_la_daga",
@@ -765,6 +780,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
+  "notes": ["La Daga Oculta es una carta aparte: cuando la robas, se lanza sola a un enemigo al azar y robas otra carta."],
   "keywords": []
  },
  "r_corte_afortunado": {
@@ -776,7 +792,7 @@
   "class": "rogue",
   "theme": "acero",
   "texts": [
-   "crítico según tu Suerte: inflige 6 de daño más"
+   "crítico según tu Suerte: inflige 14 de daño más"
   ],
   "combo": null,
   "singular": null,
@@ -795,7 +811,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "crítico: inflige 14 más"
+  ]
  },
  "r_abrir_la_guardia": {
   "id": "r_abrir_la_guardia",
@@ -839,7 +858,7 @@
    ""
   ],
   "combo": null,
-  "singular": "+8 de daño",
+  "singular": "+16 de daño",
   "void": null,
   "spoil": null,
   "reaction": null,
@@ -1057,7 +1076,7 @@
   "name": "Diluvio",
   "type": "ATTACK",
   "rarity": 3,
-  "cost": 3,
+  "cost": 2,
   "class": "mage",
   "theme": "acero",
   "texts": [
@@ -1065,7 +1084,7 @@
   ],
   "combo": null,
   "singular": null,
-  "void": "10 de daño a todos",
+  "void": "16 de daño a todos",
   "spoil": null,
   "reaction": null,
   "fury": null,
@@ -1135,11 +1154,11 @@
   "name": "Terremoto",
   "type": "ATTACK",
   "rarity": 3,
-  "cost": 3,
+  "cost": 2,
   "class": "mage",
   "theme": "acero",
   "texts": [
-   "10 de daño a todos"
+   "16 de daño a todos"
   ],
   "combo": null,
   "singular": null,
@@ -1615,11 +1634,11 @@
   "name": "Torbellino de Acero",
   "type": "ATTACK",
   "rarity": 3,
-  "cost": 2,
+  "cost": 1,
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   "7 de daño a todos"
+   "12 de daño a todos"
   ],
   "combo": null,
   "singular": null,
@@ -1647,11 +1666,11 @@
   "name": "Represalia",
   "type": "ATTACK",
   "rarity": 3,
-  "cost": 2,
+  "cost": 1,
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   "inflige el doble de la vida que perdiste este turno"
+   "inflige el triple de la vida que perdiste este turno"
   ],
   "combo": null,
   "singular": null,
@@ -1709,11 +1728,11 @@
   "name": "Martillo Sísmico",
   "type": "ATTACK",
   "rarity": 3,
-  "cost": 3,
+  "cost": 2,
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   "18 de daño a todos"
+   "24 de daño a todos"
   ],
   "combo": null,
   "singular": null,
@@ -1831,7 +1850,7 @@
   "name": "Baluarte",
   "type": "SKILL",
   "rarity": 4,
-  "cost": 3,
+  "cost": 2,
   "class": "warrior",
   "theme": "escudo",
   "texts": [
@@ -1843,7 +1862,7 @@
   "spoil": null,
   "reaction": null,
   "fury": null,
-  "endure": "+1 de Fuerza",
+  "endure": "+3 de Fuerza",
   "badges": [],
   "chips": [],
   "needs_target": false,
@@ -2017,7 +2036,7 @@
   "name": "Gran Muralla",
   "type": "SKILL",
   "rarity": 4,
-  "cost": 3,
+  "cost": 2,
   "class": "warrior",
   "theme": "escudo",
   "texts": [
@@ -2143,7 +2162,7 @@
   "texts": [
    ""
   ],
-  "combo": "los enemigos infligen 25% menos de daño este turno",
+  "combo": "te hacen un 25 % menos de daño",
   "singular": null,
   "void": null,
   "spoil": null,
@@ -2237,7 +2256,7 @@
   "texts": [
    ""
   ],
-  "combo": "inflige 3 de daño a un enemigo al azar",
+  "combo": "inflige 3 de daño al azar",
   "singular": null,
   "void": null,
   "spoil": null,
@@ -2269,7 +2288,7 @@
   "texts": [
    ""
   ],
-  "combo": "mete 1 Daga Oculta en tu pila de robo",
+  "combo": "mete 1 Daga Oculta",
   "singular": null,
   "void": null,
   "spoil": null,
@@ -2286,6 +2305,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
+  "notes": ["La Daga Oculta es una carta aparte: cuando la robas, se lanza sola a un enemigo al azar y robas otra carta."],
   "keywords": [
    "combo"
   ]
@@ -2350,7 +2370,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "descarta 1 al azar"
+  ]
  },
  "r_deshacerse": {
   "id": "r_deshacerse",
@@ -2410,14 +2433,17 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "el próximo ataque golpea a otro"
+  ]
  },
  "r_capa_de_sombras": {
   "id": "r_capa_de_sombras",
   "name": "Capa de Sombras",
   "type": "SKILL",
   "rarity": 3,
-  "cost": 2,
+  "cost": 1,
   "class": "rogue",
   "theme": "escudo",
   "texts": [
@@ -2440,7 +2466,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "conservas tu escudo un turno"
+  ]
  },
  "r_contraataque": {
   "id": "r_contraataque",
@@ -2470,14 +2499,17 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "cada golpe bloqueado devuelve 3 de daño"
+  ]
  },
  "r_estilo_propio": {
   "id": "r_estilo_propio",
   "name": "Estilo Propio",
   "type": "SKILL",
   "rarity": 4,
-  "cost": 2,
+  "cost": 1,
   "class": "rogue",
   "theme": "escudo",
   "texts": [
@@ -2781,7 +2813,7 @@
   "class": "warrior",
   "theme": "escudo",
   "texts": [
-   "1 de escudo por cada 2 de vida que te faltan (máx. 30)"
+   "1 de escudo por cada 2 de vida que te faltan"
   ],
   "combo": null,
   "singular": null,
@@ -2807,11 +2839,11 @@
   "name": "Segunda Piel",
   "type": "POWER",
   "rarity": 3,
-  "cost": 2,
+  "cost": 1,
   "class": "warrior",
   "theme": "escudo",
   "texts": [
-   "cada vez que pierdes vida, ganas 3 de escudo"
+   "cada vez que pierdes vida, ganas 5 de escudo"
   ],
   "combo": null,
   "singular": null,
@@ -2880,8 +2912,16 @@
   "reaction": null,
   "fury": null,
   "endure": null,
-  "badges": [],
-  "chips": [],
+  "badges": [
+   "Aire"
+  ],
+  "chips": [
+   [
+    "Aire",
+    3,
+    false
+   ]
+  ],
   "needs_target": false,
   "hits_all": false,
   "target": "ENEMY",
@@ -2963,7 +3003,7 @@
   "texts": [
    ""
   ],
-  "combo": "+4 de daño, +4 de escudo",
+  "combo": "+4 de daño y de escudo",
   "singular": null,
   "void": null,
   "spoil": null,
@@ -3194,7 +3234,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "1 de daño a todos por carta en tu pila de robo"
+  ]
  },
  "m_grito_de_guerra": {
   "id": "m_grito_de_guerra",
@@ -3235,7 +3278,7 @@
   "class": "rogue",
   "theme": "magia",
   "texts": [
-   "la siguiente carta que juegues este turno cuesta 1 menos"
+   "la siguiente carta que juegues este turno cuesta 0"
   ],
   "combo": null,
   "singular": null,
@@ -3254,14 +3297,17 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "la siguiente carta cuesta 0"
+  ]
  },
  "r_rebuscar": {
   "id": "r_rebuscar",
   "name": "Rebuscar",
   "type": "SKILL",
   "rarity": 3,
-  "cost": 2,
+  "cost": 1,
   "class": "rogue",
   "theme": "magia",
   "texts": [
@@ -3325,9 +3371,9 @@
   "class": "rogue",
   "theme": "magia",
   "texts": [
-   "mete 2 Dagas Ocultas en tu pila de robo"
+   "mete 3 Dagas Ocultas en tu pila de robo: se lanzan solas al robarlas"
   ],
-  "combo": "mete 3 en vez de 2",
+  "combo": "mete 4 en vez de 3",
   "singular": null,
   "void": null,
   "spoil": null,
@@ -3344,6 +3390,8 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
+  "short": ["3 Dagas Ocultas a tu mazo: se lanzan al robarlas"],
+  "notes": ["Son cartas aparte: cuando robas una, se lanza sola a un enemigo al azar y robas otra carta."],
   "keywords": [
    "combo"
   ]
@@ -3413,7 +3461,7 @@
   "name": "Danza de Sombras",
   "type": "POWER",
   "rarity": 4,
-  "cost": 2,
+  "cost": 0,
   "class": "rogue",
   "theme": "magia",
   "texts": [
@@ -3436,7 +3484,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "tus Combos se activan siempre"
+  ]
  },
  "r_chatarra": {
   "id": "r_chatarra",
@@ -3475,7 +3526,7 @@
   "name": "Vaciar Bolsillos",
   "type": "SKILL",
   "rarity": 3,
-  "cost": 1,
+  "cost": 0,
   "class": "rogue",
   "theme": "magia",
   "texts": [
@@ -3498,7 +3549,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "descarta tu mano y roba otras tantas"
+  ]
  },
  "r_juego_de_manos": {
   "id": "r_juego_de_manos",
@@ -3528,7 +3582,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "recupera la última carta descartada"
+  ]
  },
  "r_carterista": {
   "id": "r_carterista",
@@ -3599,7 +3656,7 @@
   "class": "rogue",
   "theme": "magia",
   "texts": [
-   "gana de 0 a 3 de maná al azar (la Suerte da tiradas extra)"
+   "gana de 1 a 3 de maná al azar (la Suerte da tiradas extra)"
   ],
   "combo": null,
   "singular": null,
@@ -3618,7 +3675,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "+1 a 3 de maná al azar (Suerte)"
+  ]
  },
  "r_marcar_objetivo": {
   "id": "r_marcar_objetivo",
@@ -3659,7 +3719,7 @@
   "class": "mage",
   "theme": "magia",
   "texts": [
-   "duplica el Fuego del enemigo"
+   "triplica el Fuego del enemigo"
   ],
   "combo": null,
   "singular": null,
@@ -3759,7 +3819,7 @@
   "name": "Ojo del Huracán",
   "type": "POWER",
   "rarity": 3,
-  "cost": 2,
+  "cost": 1,
   "class": "mage",
   "theme": "magia",
   "texts": [
@@ -3831,11 +3891,11 @@
   "name": "Catalizador",
   "type": "SKILL",
   "rarity": 4,
-  "cost": 1,
+  "cost": 0,
   "class": "mage",
   "theme": "magia",
   "texts": [
-   "tu próxima reacción este turno ocurre 2 veces"
+   "tu próxima reacción este turno ocurre 3 veces"
   ],
   "combo": null,
   "singular": null,
@@ -3854,7 +3914,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "la próxima reacción, 3 veces"
+  ]
  },
  "wr_herida_abierta": {
   "id": "wr_herida_abierta",
@@ -4021,7 +4084,7 @@
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "pierdes 4 de vida"
+   "pierdes 2 de vida"
   ],
   "combo": null,
   "singular": null,
@@ -4047,7 +4110,7 @@
   "name": "Transfusión",
   "type": "SKILL",
   "rarity": 3,
-  "cost": 2,
+  "cost": 1,
   "class": "warrior",
   "theme": "magia",
   "texts": [
@@ -4171,7 +4234,7 @@
   "class": "neutral",
   "theme": "epico",
   "texts": [
-   ""
+   "y le quita el 15 % de su vida máxima"
   ],
   "combo": null,
   "singular": null,
@@ -4209,7 +4272,7 @@
   "spoil": null,
   "reaction": null,
   "fury": null,
-  "endure": "+2 de Fuerza",
+  "endure": "+3 de Fuerza",
   "badges": [],
   "chips": [],
   "needs_target": false,
@@ -4229,7 +4292,7 @@
   "name": "Tormenta",
   "type": "ATTACK",
   "rarity": 5,
-  "cost": 3,
+  "cost": 2,
   "class": "mage",
   "theme": "epico",
   "texts": [
@@ -4289,11 +4352,12 @@
   "name": "Ejecución",
   "type": "ATTACK",
   "rarity": 5,
-  "cost": 3,
+  "cost": 2,
   "class": "warrior",
   "theme": "epico",
   "texts": [
-   "si lo mata, te curas 10"
+   "remata si queda por debajo del 30 % de vida",
+   "si muere, te curas 20"
   ],
   "combo": null,
   "singular": null,
@@ -4312,14 +4376,17 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "remata por debajo del 30 % y te cura 20"
+  ]
  },
  "ep_bastion": {
   "id": "ep_bastion",
   "name": "Bastión",
   "type": "SKILL",
   "rarity": 5,
-  "cost": 3,
+  "cost": 2,
   "class": "warrior",
   "theme": "epico",
   "texts": [
@@ -4409,11 +4476,11 @@
   "name": "Lluvia de Golpes",
   "type": "ATTACK",
   "rarity": 5,
-  "cost": 3,
+  "cost": 1,
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "inflige 5 de daño a todos por cada ataque en el descarte"
+   "inflige 12 de daño a todos por cada ataque en el descarte"
   ],
   "combo": null,
   "singular": null,
@@ -4439,11 +4506,11 @@
   "name": "Mazo Impecable",
   "type": "ATTACK",
   "rarity": 5,
-  "cost": 2,
+  "cost": 1,
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "inflige 40 de daño si toda tu mano cuesta 1 o menos"
+   "inflige 55 de daño si toda tu mano cuesta 1 o menos"
   ],
   "combo": "+12 de daño",
   "singular": null,
@@ -4464,6 +4531,9 @@
   "power_turn": false,
   "keywords": [
    "combo"
+  ],
+  "short": [
+   "inflige 55 de daño si tu mano cuesta 1 o menos"
   ]
  },
  "ep_tormenta_veneno": {
@@ -4471,11 +4541,11 @@
   "name": "Tormenta de Veneno",
   "type": "SKILL",
   "rarity": 5,
-  "cost": 3,
+  "cost": 2,
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "aplica 5 de Veneno a todos los enemigos"
+   "aplica 8 de Veneno a todos los enemigos y después duplica su Veneno"
   ],
   "combo": null,
   "singular": null,
@@ -4494,18 +4564,21 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "8 de Veneno a todos y luego se duplica"
+  ]
  },
  "r_ritmo_letal": {
   "id": "r_ritmo_letal",
   "name": "Ritmo Letal",
   "type": "POWER",
   "rarity": 5,
-  "cost": 2,
+  "cost": 1,
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "este combate, la primera carta de cada turno cuesta 1 menos"
+   "este combate, la primera carta de cada turno cuesta 0"
   ],
   "combo": null,
   "singular": null,
@@ -4524,7 +4597,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "la primera carta de cada turno cuesta 0"
+  ]
  },
  "r_tormenta_de_acero": {
   "id": "r_tormenta_de_acero",
@@ -4535,10 +4611,10 @@
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "al inicio de cada turno, inflige 3 de daño a todos los enemigos"
+   "al inicio de cada turno, inflige 7 de daño a todos los enemigos, y 4 más cada turno"
   ],
   "combo": null,
-  "singular": "5 de daño en vez de 3",
+  "singular": "empieza en 11",
   "void": null,
   "spoil": null,
   "reaction": null,
@@ -4556,6 +4632,9 @@
   "power_turn": true,
   "keywords": [
    "singular"
+  ],
+  "short": [
+   "cada turno, 7 de daño a todos, y 4 más cada vez"
   ]
  },
  "r_rapina": {
@@ -4567,7 +4646,7 @@
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "este combate, cada carta que descartes inflige 3 de daño a un enemigo al azar"
+   "este combate, cada carta que descartes inflige 8 de daño a un enemigo al azar"
   ],
   "combo": null,
   "singular": null,
@@ -4586,7 +4665,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "cada descarte hace 8 de daño al azar"
+  ]
  },
  "r_maestra_de_dagas": {
   "id": "r_maestra_de_dagas",
@@ -4597,7 +4679,7 @@
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "este combate, cada Daga Oculta que robes mete otra en tu pila de robo"
+   "mete 3 Dagas Ocultas en tu pila de robo; cada una que robes mete otra, y todas hacen 1 de daño más"
   ],
   "combo": null,
   "singular": null,
@@ -4616,14 +4698,18 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "notes": ["Son cartas aparte: cuando robas una, se lanza sola a un enemigo al azar y robas otra carta."],
+  "keywords": [],
+  "short": [
+   "3 Dagas Ocultas al mazo; cada una mete otra y duele más"
+  ]
  },
  "r_sombra_gemela": {
   "id": "r_sombra_gemela",
   "name": "Sombra Gemela",
   "type": "POWER",
   "rarity": 4,
-  "cost": 2,
+  "cost": 1,
   "class": "rogue",
   "theme": "epico",
   "texts": [
@@ -4676,7 +4762,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": true,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "cada turno: 50 % roba 1, 50 % gana 4 de escudo"
+  ]
  },
  "r_nada_que_perder": {
   "id": "r_nada_que_perder",
@@ -4706,14 +4795,17 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "cada turno descarta 1 al azar y roba 2"
+  ]
  },
  "r_cadena_perfecta": {
   "id": "r_cadena_perfecta",
   "name": "Cadena Perfecta",
   "type": "POWER",
   "rarity": 5,
-  "cost": 2,
+  "cost": 1,
   "class": "rogue",
   "theme": "epico",
   "texts": [
@@ -4736,18 +4828,21 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "cada quinta carta del turno se lanza otra vez"
+  ]
  },
  "r_asesina": {
   "id": "r_asesina",
   "name": "Asesina",
   "type": "POWER",
   "rarity": 5,
-  "cost": 3,
+  "cost": 2,
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "tus ataques rematan a los enemigos que queden por debajo del 25 % de vida"
+   "tus ataques rematan a los enemigos que queden por debajo del 35 % de vida"
   ],
   "combo": null,
   "singular": null,
@@ -4766,18 +4861,21 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "tus Ataques rematan por debajo del 35 % de vida"
+  ]
  },
  "r_mil_cortes": {
   "id": "r_mil_cortes",
   "name": "Mil Cortes",
   "type": "ATTACK",
   "rarity": 5,
-  "cost": 3,
+  "cost": 1,
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "por cada carta en tu descarte, 3 de daño a un enemigo al azar"
+   "por cada carta en tu descarte, 10 de daño a un enemigo al azar"
   ],
   "combo": null,
   "singular": null,
@@ -4796,18 +4894,21 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "10 de daño al azar por carta en tu descarte"
+  ]
  },
  "mg_combustion": {
   "id": "mg_combustion",
   "name": "Combustión",
   "type": "ATTACK",
   "rarity": 4,
-  "cost": 2,
+  "cost": 1,
   "class": "mage",
   "theme": "epico",
   "texts": [
-   "consume su Fuego: x3 de daño"
+   "luego consume su Fuego: x8 de daño"
   ],
   "combo": null,
   "singular": null,
@@ -4819,7 +4920,13 @@
   "badges": [
    "Fuego"
   ],
-  "chips": [],
+  "chips": [
+   [
+    "Fuego",
+    3,
+    false
+   ]
+  ],
   "needs_target": true,
   "hits_all": false,
   "target": "ENEMY",
@@ -4830,6 +4937,9 @@
   "power_turn": false,
   "keywords": [
    "void"
+  ],
+  "short": [
+   "luego gasta su Fuego: ×8 de daño"
   ]
  },
  "mg_avalancha": {
@@ -4837,11 +4947,11 @@
   "name": "Avalancha",
   "type": "ATTACK",
   "rarity": 4,
-  "cost": 2,
+  "cost": 1,
   "class": "mage",
   "theme": "epico",
   "texts": [
-   "+4 de daño por cada Tierra"
+   "luego +8 de daño por cada Tierra"
   ],
   "combo": null,
   "singular": null,
@@ -4853,7 +4963,13 @@
   "badges": [
    "Tierra"
   ],
-  "chips": [],
+  "chips": [
+   [
+    "Tierra",
+    3,
+    false
+   ]
+  ],
   "needs_target": false,
   "hits_all": false,
   "target": "ENEMY",
@@ -4869,11 +4985,11 @@
   "name": "Corazón Ígneo",
   "type": "POWER",
   "rarity": 4,
-  "cost": 2,
+  "cost": 1,
   "class": "mage",
   "theme": "epico",
   "texts": [
-   "al inicio de tu turno, +1 de Fuego a todos"
+   "al inicio de tu turno, +4 de Fuego a todos"
   ],
   "combo": null,
   "singular": null,
@@ -4901,11 +5017,11 @@
   "name": "Convergencia",
   "type": "ATTACK",
   "rarity": 5,
-  "cost": 3,
+  "cost": 2,
   "class": "mage",
   "theme": "epico",
   "texts": [
-   "+2 de Fuego, Agua, Tierra y Aire, en orden"
+   "aplica 5 de Fuego, Agua, Tierra y Aire, en orden, a todos"
   ],
   "combo": null,
   "singular": null,
@@ -4921,9 +5037,9 @@
    "Aire"
   ],
   "chips": [],
-  "needs_target": true,
-  "hits_all": false,
-  "target": "ENEMY",
+  "needs_target": false,
+  "hits_all": true,
+  "target": "ALL_ENEMIES",
   "unplayable": false,
   "exhaust": false,
   "ethereal": false,
@@ -4936,11 +5052,11 @@
   "name": "Archimago",
   "type": "POWER",
   "rarity": 5,
-  "cost": 3,
+  "cost": 1,
   "class": "mage",
   "theme": "epico",
   "texts": [
-   "tus reacciones afectan a todos los enemigos"
+   "tus reacciones afectan a todos los enemigos y son el triple de fuertes"
   ],
   "combo": null,
   "singular": null,
@@ -4959,25 +5075,28 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "tus reacciones: a todos y el triple de fuertes"
+  ]
  },
  "wr_furia_desatada": {
   "id": "wr_furia_desatada",
   "name": "Furia Desatada",
   "type": "ATTACK",
   "rarity": 4,
-  "cost": 2,
+  "cost": 1,
   "class": "warrior",
   "theme": "epico",
   "texts": [
-   "4 golpes de 4"
+   "4 golpes de 8"
   ],
   "combo": null,
   "singular": null,
   "void": null,
   "spoil": null,
   "reaction": null,
-  "fury": "+2 golpes",
+  "fury": "+3 golpes",
   "endure": null,
   "badges": [],
   "chips": [],
@@ -5058,11 +5177,11 @@
   "name": "Doblar Escudo",
   "type": "SKILL",
   "rarity": 5,
-  "cost": 2,
+  "cost": 1,
   "class": "warrior",
   "theme": "epico",
   "texts": [
-   "duplica tu escudo"
+   "luego duplica tu escudo"
   ],
   "combo": null,
   "singular": null,
@@ -5088,7 +5207,7 @@
   "name": "Muralla Infranqueable",
   "type": "SKILL",
   "rarity": 5,
-  "cost": 3,
+  "cost": 2,
   "class": "warrior",
   "theme": "epico",
   "texts": [
@@ -5118,11 +5237,11 @@
   "name": "Piel de Acero",
   "type": "POWER",
   "rarity": 4,
-  "cost": 2,
+  "cost": 1,
   "class": "warrior",
   "theme": "epico",
   "texts": [
-   "al final de tu turno ganas 6 de escudo"
+   "al final de tu turno ganas 10 de escudo"
   ],
   "combo": null,
   "singular": null,
@@ -5148,11 +5267,11 @@
   "name": "Berserker",
   "type": "POWER",
   "rarity": 5,
-  "cost": 2,
+  "cost": 1,
   "class": "warrior",
   "theme": "epico",
   "texts": [
-   "cada vez que pierdes vida, +1 de Fuerza"
+   "cada vez que pierdes vida, +2 de Fuerza"
   ],
   "combo": null,
   "singular": null,
@@ -5178,11 +5297,11 @@
   "name": "Voluntad de Hierro",
   "type": "POWER",
   "rarity": 5,
-  "cost": 2,
+  "cost": 1,
   "class": "warrior",
   "theme": "epico",
   "texts": [
-   "tus propios efectos no te quitan más de 1 de vida cada vez"
+   "al inicio de tu turno pierdes 1 de vida. Tus propios efectos no te quitan más de 1 cada vez, y entonces ganas 2 de Fuerza"
   ],
   "combo": null,
   "singular": null,
@@ -5200,8 +5319,11 @@
   "exhaust": false,
   "ethereal": false,
   "play_on_draw": false,
-  "power_turn": false,
-  "keywords": []
+  "power_turn": true,
+  "keywords": [],
+  "short": [
+   "−1 de vida por turno. Tus pérdidas son de 1 y dan 2 de Fuerza"
+  ]
  },
  "espadazo_base": {
   "id": "espadazo_base",
@@ -5584,7 +5706,7 @@
   "class": "neutral",
   "theme": null,
   "texts": [
-   "al robarla: inflige 4 de daño a un enemigo al azar"
+   "al robarla: inflige 6 de daño a un enemigo al azar y robas otra carta"
   ],
   "combo": null,
   "singular": null,

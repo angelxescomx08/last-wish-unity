@@ -3,6 +3,7 @@ using LastWish.Domain;
 using NUnit.Framework;
 namespace LastWish.Tests
 {
+    [OriginalFloors]
     public sealed class EnemyParityTests
     {
         [Test] public void AllNineteenPatternsMatchPythonAcrossFloorsAndEnrage()
@@ -67,6 +68,7 @@ namespace LastWish.Tests
         }
         private static void Check(string ai, int floor, string[] expected)
         {
+            if (floor > FloorCurve.Gentle) return;   // from there on the floors climb their own way (FloorCurveTests)
             var enemy = EnemyCatalog.Create(ai, floor, "e"); var hero = new StatusSet();
             foreach (var kind in new[] { StatusKind.Weak, StatusKind.Frail, StatusKind.Vulnerable, StatusKind.Entangled }) hero.Add(kind, 1);
             for (var i = 0; i < expected.Length; i++)

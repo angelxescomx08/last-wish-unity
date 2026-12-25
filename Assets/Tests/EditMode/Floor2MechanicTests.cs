@@ -8,6 +8,7 @@ namespace LastWish.Tests
 {
     /// <summary>Combat rules of the floor-2 expansion: Amparo, Rito, Rencor, Sangrado, Cicatrización, bound Ilusiones, Cabezas,
     /// Reflejo, Ansia de Sangre, Necrosis, Espejo Maldito, Ofrenda Oscura, Cosecha de Almas and the floor-2 rolls.</summary>
+    [OriginalFloors]
     public sealed class Floor2MechanicTests
     {
         private static EnemyState Two(string ai, string id = "e0") => EnemyCatalog.Create(ai, 2, id);
@@ -183,7 +184,7 @@ namespace LastWish.Tests
             Assert.That(hp - hpAfter, Is.EqualTo(2 * back), "two stacks, two reflections");
             var small = Two("reina_espejos", "q2");
             var bonus = Fight(new[] { Two("trol", "t") }).AttackBonusNow;
-            var other = Fight(new[] { small }, Many(Hit(Floor2Rules.ReflectFrom - 1 - bonus), 4), invincible: false);
+            var other = Fight(new[] { small }, Many(Hit(Floor2Rules.ReflectFrom - 1 - bonus.Count()), 4), invincible: false);
             var before = other.Hp; other.SelectEnemy(0); other.PlayCard(0);
             Assert.That(other.Hp, Is.EqualTo(before), "a hit under 15 is not reflected");
             Assert.That(small.Statuses[StatusKind.Reflect], Is.EqualTo(2));
@@ -235,14 +236,14 @@ namespace LastWish.Tests
             state.EndTurn();                                   // Toque Necrótico: Necrosis 2
             Assert.That(state.HeroStatuses[StatusKind.Necrosis], Is.EqualTo(2));
             var hp = state.Hp;
-            typeof(CombatState).GetMethod("HealHero", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(state, new object[] { 10L });
+            typeof(CombatState).GetMethod("HealHero", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(state, new object[] { (Big)10 });
             Assert.That(state.Hp, Is.EqualTo(hp));
             Assert.That(state.Block, Is.Zero, "not even as block");
             state.EndTurn(); state.EndTurn();
             Assert.That(state.HeroStatuses[StatusKind.Necrosis], Is.Zero);
             var lower = state.Hp;
-            typeof(CombatState).GetMethod("HealHero", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(state, new object[] { 5L });
-            Assert.That(state.Hp, Is.EqualTo(System.Math.Min(state.Hero.MaxHp, lower + 5)));
+            typeof(CombatState).GetMethod("HealHero", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).Invoke(state, new object[] { (Big)5 });
+            Assert.That(state.Hp, Is.EqualTo(Num.Min(state.Hero.MaxHp, lower + 5)));
         }
 
         [Test] public void SoulHarvestGrowsWithEveryFallenSkeleton()
@@ -269,7 +270,7 @@ namespace LastWish.Tests
             var state = Fight(new[] { priest }, Many(Wait(), 12));
             state.EndTurn();                                   // Llamada al Abismo
             var zealot = state.Enemies.Single(e => e.Definition.Ai == "fanatico");
-            Assert.That(zealot.MaxHp, Is.EqualTo((int)(EnemyCatalog.Scale(50, 2) * 0.5)));
+            Assert.That(zealot.MaxHp, Is.EqualTo(EnemyCatalog.Scale(50, 2).Part(0.5)));
             Assert.That(zealot.PaysGold, Is.False);
             state.EndTurn();                                   // Daga Ceremonial; the zealot starts his rite
             Assert.That(priest.Intent.Id, Is.EqualTo("dark_offering"));

@@ -7,6 +7,7 @@ using static LastWish.Tests.Floor1Kit;
 namespace LastWish.Tests
 {
     /// <summary>Planned intent sequences of the 17 floor-1 enemies (8+ plans each, phases and alternatives).</summary>
+    [OriginalFloors]
     public sealed class Floor1PatternTests
     {
         private static void Cycle(string ai, params string[] expected)

@@ -27,7 +27,7 @@ namespace LastWish.Tests
             return new GameContext(new Canvas(render), art, new SoundPlayer(new SilentAudio(), .7f, 0f), new Preferences(), null) { Data = data };
         }
 
-        private static RunState Run(int gold, int seed = 5) { var run = new RunState(HeroKind.Rogue, seed); typeof(RunState).GetProperty("Gold").SetValue(run, gold); return run; }
+        private static RunState Run(int gold, int seed = 5) { var run = new RunState(HeroKind.Rogue, seed); typeof(RunState).GetProperty("Gold").SetValue(run, (Big)gold); return run; }
         private static ShopScene Shop(RunState run) => new ShopScene(Game(), run);
         private static void Click(ShopScene s, IRect r) => s.HandleEvent(new InputEvent(EventType.MouseDown, r.CenterX, r.CenterY, 1));
         private static bool Inside(RectF a, RectF b) => a.X >= b.X && a.Y >= b.Y && a.Right <= b.Right && a.Bottom <= b.Bottom;
@@ -100,7 +100,7 @@ namespace LastWish.Tests
             Assert.That(sp.Cue, Is.EqualTo(golden ? MerchantCue.BuyGolden : MerchantCue.BuyRelic));
             Click(shop, ShopScene.RelicRect(0));
             Assert.That(sp.Cue, Is.EqualTo(MerchantCue.Sold), "clicking a sold offer");
-            typeof(RunState).GetProperty("Gold").SetValue(run, 3);
+            typeof(RunState).GetProperty("Gold").SetValue(run, (Big)3);
             Click(shop, ShopScene.RelicRect(1));
             Assert.That(sp.Cue, Is.EqualTo(MerchantCue.Poor));
             if (sp.Text.Contains("Te faltan")) StringAssert.Contains((shop.RelicPrice - 3).ToString(), sp.Text);
@@ -186,7 +186,7 @@ namespace LastWish.Tests
             Click(shop, ShopScene.RelicRect(0)); shop.Update(1 / 60f);
             Assert.That(pose.Anim, Is.EqualTo("no"), "clicking a sold offer interrupts the bow");
             Tick(shop, 0.3f);
-            typeof(RunState).GetProperty("Gold").SetValue(run, 3);
+            typeof(RunState).GetProperty("Gold").SetValue(run, (Big)3);
             Click(shop, ShopScene.RelicRect(1)); shop.Update(1 / 60f);
             Assert.That(pose.Anim, Is.EqualTo("no")); Assert.That(pose.Elapsed, Is.LessThan(0.05f), "each refusal shakes his head again");
         }

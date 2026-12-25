@@ -90,6 +90,8 @@ python Tools/ExportCardFx.py --source-dir RUTA_PYTHON
 python Tools/ExportPixelFonts.py --source-dir RUTA_PYTHON
 ```
 
+La letra de las cartas (Jersey 15 y Jersey 10, licencia OFL) se genera aparte con `Tools/ExportCardFonts.py`.
+
 Efectos de sonido (cuarta vuelta, 12-12-2026; método en `docs/pixellab-workflow.md` §8): **todos** salen de tomas de
 PixelLab, también el gachapón, la interfaz, las cartas y la mejora del Brujo. Los premios se montan con notas de un kit
 de instrumentos de PixelLab (`kit_*`: glockenspiel, marimba, arpa, campana, coro, metales, golpe grave, brillo) afinadas a
@@ -504,7 +506,8 @@ dos cartas del mazo en una o dos reliquias en una, pagando oro:
   del Ladrón y la Tarjeta de Socio, y la Hucha cuenta la sala como tienda.
 
 Una jugada nunca resuelve más de 4096 capas (lanzamientos × repeticiones de Combo y Despojo × partes de turno), para que las
-combinaciones extremas (Sombra Gemela ×1024, Corona del Solitario, fusiones de todo el mazo) quepan en un fotograma.
+combinaciones extremas (Sombra Gemela, Corona del Solitario, fusiones de todo el mazo) quepan en un fotograma; lo que pasa de ahí se
+resuelve de una vez, multiplicado, sin perder nada.
 Reglas en `Domain/CardFusion.cs`, `RunState.Fusion.cs`, `CombatState.Fusion.cs` y `FusionContent.cs`; la sala en
 `Presentation/Scenes/FusionScene.cs`. En Pruebas, «Todas las salas: la Alquimista» la abre en cada combate. Arte:
 

@@ -40,7 +40,7 @@ namespace LastWish.Presentation
                 case "funhouse": return ("{2} ×3", VioletText, "wild", "Espejo de Feria", "Los números de {2} se triplican este combate.");
                 // Números Rojos
                 case "owe": return ("", BloodInk, "tab", "Maná a deber", "Quedas a deber {1} de maná.");
-                case "tab_book": return ("Robas {1}", GoldText, "tab", "Libreta de Fiado", "Primera deuda del combate: robas {1}.");
+                case "tab_book": return ("Robas {1}", GoldText, "tab", "Libreta de Fiado", "Primera deuda del turno: robas {1}.");
                 case "blood_quill": return ("Deuda: −{1} de vida", BloodInk, "quill", "Pluma de Sangre", "Pagas tu deuda con {1} de vida.");
                 case "debt_mana": return ("Deuda: −{1} de maná", BloodInk, "tab", "Maná a deber", "Pagas {1} de maná de lo que debías.");
                 case "bankrupt": return ("¡BANCARROTA!", BloodInk, "tab", "Bancarrota", "Terminas el turno debiendo {1} de maná: lo pagas con la vida.");
@@ -57,7 +57,7 @@ namespace LastWish.Presentation
                 case "oath_dagger": return ("¡Juramento! {1}", BloodInk, "strength", "Daga del Juramento", "Tu sangre la paga {0}: −{1} de vida.");
                 // La Carga
                 case "charge": return ("", GoldText, "charge", "Carga", "Guardas {1} de Carga.");
-                case "release": return ("¡SUELTA {1}!", GoldText, "charge", "Soltar el Golpe", "Sueltas toda tu Carga: {1} de daño más.");
+                case "release": return ("¡SUELTA {1}!", GoldText, "charge", "Soltar el Golpe", "Sueltas el doble de tu Carga: {1} de daño más.");
                 case "breath": return ("Carga +{1}", GoldText, "charge", "Aguantar la Respiración", "No golpeaste a nadie: tu Carga crece {1}.");
                 case "judgment": return ("¡JUICIO! {1}", GoldText, "charge", "Golpe del Juicio", "Tu Carga cae sobre todos: {1} de daño a cada uno.");
                 // La Legión
@@ -74,7 +74,7 @@ namespace LastWish.Presentation
                 // La Bestia, support and the other relics
                 case "beast": return (e.Amount >= StrategyContent.BeastWhole ? "¡LA BESTIA DESPIERTA!" : "Algo despierta en ti…", BloodInk, "beast", "La Bestia",
                     e.Amount >= StrategyContent.BeastWhole ? "Llevas sus 5 piezas: cuestan 0 y vuelven a tu mano cada turno. Tus Ataques golpean una vez más." : "Llevas {1} piezas distintas: tus Ataques golpean una vez más por la mitad de su daño.");
-                case "ash_urn": return ("+{1} de maná", EmberInk, "exhaust", "Urna de Cenizas", "Tres cartas agotadas más: +{1} de maná.");
+                case "ash_urn": return ("+{1} de maná", EmberInk, "exhaust", "Urna de Cenizas", "Dos cartas agotadas más: +{1} de maná y robas {1}.");
                 case "music_box": return ("♪ Otra vez ♪", GoldText, "ritual", "Caja de Música", "Las reliquias del principio del combate actúan otra vez.");
                 case "knot": return ("{2}: hasta luego", ArcaneText, "hand_cards", "Nudo en el Pañuelo", "{2} vuelve en tu próximo turno y cuesta {1} menos.");
                 case "compass": return ("{2}", ArcaneText, "draw", "Brújula Vieja", "Traes a tu mano {2}.");
@@ -121,7 +121,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>Polimorfia: the new enemy takes the place, the box and the slot of the old one, and nothing that one had lost is shown as a blow.</summary>
-        private void SwapPolymorphed(int[] oldHp, int[] oldBlock, StatusSet[] oldStatuses, List<EnemyState> before)
+        private void SwapPolymorphed(Big[] oldHp, Big[] oldBlock, StatusSet[] oldStatuses, List<EnemyState> before)
         {
             foreach (var e in state.UniqueEvents)
             {
@@ -138,7 +138,7 @@ namespace LastWish.Presentation
             }
         }
 
-        private TooltipContent HeroStatusTooltip(string name, int stacks)
+        private TooltipContent HeroStatusTooltip(string name, Big stacks)
         {
             var content = Tooltip.Status(Game, name, stacks, true);
             foreach (var pair in Game.Data.Glossary.StatusName) if (pair.Value == name) content.Lines.AddRange(Tooltip.StrategyLines(state, pair.Key));

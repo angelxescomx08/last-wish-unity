@@ -97,7 +97,7 @@ namespace LastWish.Domain
                         case 0: return Make("lava_spit", "Escupitajo de Lava", "Te escupe lava: Ascuas 5.", f, attack: 5, debuffs: St((StatusKind.Embers, 5)));
                         case 1: return Make("tail_lash", "Coletazo Ardiente", "Descarga la cola por encima del lomo.", f, attack: 10);
                         default: return Make("fire_feast", "Festín de Fuego", "Se come el fuego que te quema: se cura 5, y 2 más por cada Ascua que tengas. Se cubre.", f, block: 6,
-                            extras: new IntentExtras { HealSelf = EnemyCatalog.Scale(5, f), HealPerEmber = 2 });
+                            extras: new IntentExtras { HealSelf = EnemyCatalog.ScaleLife(5, f), HealPerEmber = 2 });
                     }
                 case "ascuilla":
                     return step % 2 == 0 ? Make("crackle", "Chisporroteo", "Se lanza de cabeza contra ti.", f, attack: 4)
@@ -198,12 +198,12 @@ namespace LastWish.Domain
         /// <summary>Llamarada: one hit per Presión (at least 1); afterwards Presión goes back to 1. Recalculated before it acts.</summary>
         private static EnemyIntent Flare(EnemyState e) =>
             Make("flare", "Llamarada", "Lo suelta todo en llamas: un golpe por cada Presión que tenga. Después le queda 1.", e.Floor, attack: 4,
-                hits: Math.Max(1, e.Statuses[StatusKind.Pressure]), extras: new IntentExtras { Dynamic = true, SetSelf = St((StatusKind.Pressure, 1)) });
+                hits: Math.Max(1, e.Statuses[StatusKind.Pressure].Count(100)), extras: new IntentExtras { Dynamic = true, SetSelf = St((StatusKind.Pressure, 1)) });
 
         /// <summary>Bocanada: one hit, and one more per swallowed card.</summary>
         private static EnemyIntent Belch(EnemyState e) =>
             Make("fire_belch", "Bocanada", "Escupe fuego: un golpe, y uno más por cada carta que tenga dentro (máximo " + Floor4Rules.MaxBelches + ").", e.Floor, attack: e.PhaseTwo ? 6 : 5,
-                hits: Math.Min(Floor4Rules.MaxBelches, 1 + e.Statuses[StatusKind.Swallowed]), extras: new IntentExtras { Dynamic = true });
+                hits: Math.Min(Floor4Rules.MaxBelches, 1 + e.Statuses[StatusKind.Swallowed].Count(100)), extras: new IntentExtras { Dynamic = true });
 
         private static EnemyIntent Forge(string id, string name, string description, int f, int attack, int weapon) =>
             Make(id, name, description, f, attack: attack, block: 8, buffs: St((StatusKind.Weapon, weapon)));

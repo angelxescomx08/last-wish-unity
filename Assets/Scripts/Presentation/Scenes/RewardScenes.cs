@@ -30,7 +30,7 @@ namespace LastWish.Presentation
         public RectF? SkipRect => Layout().HasSecondary ? Layout().Secondary : (RectF?)null;
         public RectF PrimaryRect => Layout().Primary;
 
-        public CombatRewardScene(GameContext game, RunState run, int goldEarned, List<OfferedCard> cards, RelicOffer relic = null, bool elite = false, bool takesAll = false)
+        public CombatRewardScene(GameContext game, RunState run, Big goldEarned, List<OfferedCard> cards, RelicOffer relic = null, bool elite = false, bool takesAll = false)
             : base(game, run, elite || relic != null ? VictoryKind.Elite : VictoryKind.Combat, goldEarned, cards, relic != null ? new List<RelicOffer> { relic } : null)
         {
             Relic = relic; TakesAllCards = takesAll;
@@ -62,7 +62,7 @@ namespace LastWish.Presentation
         public RectF PrimaryRect => Layout().Primary;
         public RectF? SkipRect => Layout().HasSecondary ? Layout().Secondary : (RectF?)null;
 
-        public BossRewardScene(GameContext game, RunState run, int goldEarned, List<RelicOffer> relics)
+        public BossRewardScene(GameContext game, RunState run, Big goldEarned, List<RelicOffer> relics)
             : base(game, run, VictoryKind.Boss, goldEarned, null, relics)
         {
             AddStep(RewardStepKind.Pack, "Sobre épico");

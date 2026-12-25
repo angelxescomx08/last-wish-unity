@@ -19,14 +19,16 @@ public static class Program
             {
                 var cases = method.GetCustomAttributes<TestCaseAttribute>().ToArray();
                 if (cases.Length == 0 && method.GetCustomAttribute<TestAttribute>() == null) continue;
+                var actions = suite.GetType().GetCustomAttributes(true).Concat(method.GetCustomAttributes(true)).OfType<ITestAction>().ToArray();   // [OriginalFloors]
                 var arguments = cases.Length == 0 ? new[] { Array.Empty<object>() } : cases.Select(c => c.Arguments).ToArray();
                 foreach (var values in arguments)
                 {
                     try
                     {
+                        foreach (var a in actions) a.BeforeTest(null);
                         foreach (var s in setUp) s.Invoke(suite, null);
                         try { method.Invoke(suite, values); passed++; }
-                        finally { foreach (var t in tearDown) t.Invoke(suite, null); }
+                        finally { foreach (var t in tearDown) t.Invoke(suite, null); foreach (var a in actions) a.AfterTest(null); }
                     }
                     catch (TargetInvocationException failure)
                     {

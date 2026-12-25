@@ -35,7 +35,7 @@ namespace LastWish.Domain
                 {
                     e.Step = 0;
                     var bat = Room(e, enemies, "murcielago", 1) >= 1;
-                    var x = new IntentExtras { HealSelf = EnemyCatalog.Scale(15, f) };
+                    var x = new IntentExtras { HealSelf = EnemyCatalog.ScaleLife(15, f) };
                     if (bat) x.Summons = new[] { new SummonSpec("murcielago", 1, 0.6, false) };
                     return Make("eternal_hunger", "Hambre Eterna", bat ? "Su hambre no tiene fin: se cura 15, gana 1 de Ansia de Sangre y llama a un Murciélago Vampiro."
                         : "Su hambre no tiene fin: se cura 15 y gana 1 de Ansia de Sangre.", f, buffs: St((StatusKind.Thirst, 1)), extras: x);
@@ -69,7 +69,7 @@ namespace LastWish.Domain
         {
             if (e.Definition.Ai != "hidra") return null;
             var f = e.Floor;
-            var grow = Math.Max(0, Math.Min(2, Floor2Rules.MaxHeads - e.Statuses[StatusKind.Heads]));
+            var grow = Num.Max(0, Num.Min(2, Floor2Rules.MaxHeads - e.Statuses[StatusKind.Heads]));
             if (e.Stage < 1 && e.Hp * 3L <= e.MaxHp * 2L)
             {
                 e.Stage = 1;
@@ -267,13 +267,13 @@ namespace LastWish.Domain
 
         /// <summary>Mordisco Múltiple: one bite per head; recalculated after every card (heads can be cut).</summary>
         private static EnemyIntent ManyBites(EnemyState e) =>
-            Make("many_bites", "Mordisco Múltiple", "Muerde con cada cabeza: un golpe por cabeza.", e.Floor, attack: 4, hits: Math.Max(1, e.Statuses[StatusKind.Heads]),
+            Make("many_bites", "Mordisco Múltiple", "Muerde con cada cabeza: un golpe por cabeza.", e.Floor, attack: 4, hits: Math.Max(1, e.Statuses[StatusKind.Heads].Count(100)),
                 extras: new IntentExtras { Dynamic = true });
 
         private static EnemyIntent Offering(EnemyState e, IReadOnlyList<EnemyState> enemies) =>
             DevourVictim(e, enemies) != null
                 ? Make("dark_offering", "Ofrenda Oscura", "Sacrifica a su Fanático más fuerte: se queda su Fuerza más 2 y se cura 12. Mátalo antes y no podrá.", e.Floor,
-                    extras: new IntentExtras { Devour = true, DevourHeal = EnemyCatalog.Scale(12, e.Floor), DevourStrength = 2, Dynamic = true })
+                    extras: new IntentExtras { Devour = true, DevourHeal = EnemyCatalog.ScaleLife(12, e.Floor), DevourStrength = 2, Dynamic = true })
                 : Punish(e.Floor);
 
         private static EnemyIntent Punish(int f) => Make("abyss_punish", "Castigo Abisal", "Sin nadie a quien sacrificar, te castiga él mismo.", f, attack: 13);

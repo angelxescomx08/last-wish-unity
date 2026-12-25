@@ -11,7 +11,6 @@ namespace LastWish.Presentation
     public sealed partial class CombatScene
     {
         private static readonly Rgba ArcaneText = new Rgba(143, 241, 255), VioletText = new Rgba(199, 155, 255), GoldText = new Rgba(255, 214, 90), WoundText = new Rgba(255, 110, 96);
-        private const float UniqueRow = 24f;
         private EnemyAnimator ally; private bool allyTried;
         /// <summary>HP a comet, the ally… took from each enemy at the start of the turn (shown when it lands, like fused powers).</summary>
         private const float CometFlight = 0.4f;
@@ -44,8 +43,8 @@ namespace LastWish.Presentation
                 case "thirteen": return ("¡TRECE!", WoundText, "combo", "Número Trece", "La carta número 13: {1} de daño a todos.");
                 case "ghost": return ("{2}", ArcaneText, "ethereal", "Huella Fantasma", "Se repite sola: {2}.");
                 case "exact": return ("¡JUSTO!", GoldText, "mana", "Golpe Justo", "{0} cae en 0 exacto: recuperas todo tu maná.");
-                case "die": return ("Dado: {1}", GoldText, "clover", "Dado del Destino", "Sale un {1}. " + DieText(e.Amount));
-                case "stolen_turn": return ("¡Turno robado!", GoldText, "hourglass", "Turno Robado", "Juegas otro turno. Después los enemigos actuarán una vez más.");
+                case "die": return ("Dado: {1}", GoldText, "clover", "Dado del Destino", "Sale un {1}. " + DieText(e.Amount.Count()));
+                case "stolen_turn": return ("¡Turno robado!", GoldText, "hourglass", "Turno Robado", "Juegas otro turno.");
                 case "rag_doll": return ("¡Muñeco de Trapo!", VioletText, "status_debuff", "Muñeco de Trapo", "El perjuicio se lo queda {0}.");
                 case "doomed_mail": return ("¡Aún en pie!", GoldText, "block", "Cota del Condenado", "Tu escudo se rompe y te quedas en 1 de vida.");
                 case "broken_scale": return ("−{1} de oro", GoldText, "coin", "Balanza Rota", "Pagas {1} de oro por seguir con vida.");
@@ -75,20 +74,22 @@ namespace LastWish.Presentation
 
         /// <summary>Labels, lights and history lines of the events: the ones of the play or of the enemies' turn at
         /// <paramref name="at"/>, the ones of the hero's new turn from <paramref name="turnStartAt"/>.</summary>
-        private void ShowUnique(float at, float turnStartAt, IReadOnlyList<EnemyState> before = null)
+        private void ShowUnique(float at, float turnStartAt, IReadOnlyList<EnemyState> before = null, Func<string, float?> actedAt = null)
         {
-            var rows = new Dictionary<string, int>(); int early = 0, late = 0;
+            int early = 0, late = 0;
             foreach (var e in state.UniqueEvents)
             {
                 var (label, ink, icon, title, line) = UniqueText(e);
                 if (title.Length == 0) continue;
                 var name = e.EnemyId.Length > 0 ? NameOfEnemy(e.EnemyId) : "";
-                var when = e.TurnStart ? turnStartAt + 0.22f * late++ : at + 0.12f * early++;
+                var when = e.TurnStart ? turnStartAt + 0.22f * late++ : (actedAt != null && e.EnemyId.Length > 0 ? actedAt(e.EnemyId) : null) ?? at + 0.12f * early++;
                 IRect? rect = e.EnemyId.Length > 0 ? RectOf(e.EnemyId, before) : null;
                 var onHero = !rect.HasValue || e.Kind == "steal" || e.Kind == "banner";
-                var key = onHero ? "" : e.EnemyId; rows.TryGetValue(key, out var row); rows[key] = row + 1;
-                float x = onHero ? HeroCenter.x : rect.Value.CenterX, y = (onHero ? HeroCenter.y - 64 : rect.Value.Y - 6) - UniqueRow * row;
-                if (label.Length > 0) fx.AddText(x, y, Fill(label, e, name), ink, 1.3f, when, icon);
+                if (label.Length > 0)
+                {
+                    if (onHero) HeroRow(Fill(label, e, name), ink, when, icon);
+                    else foreach (var foe in state.Enemies) if (foe.Id == e.EnemyId) { EnemyRow(foe, rect.Value, Fill(label, e, name), ink, when, icon); break; }
+                }
                 log.Effect(state.Turn - (e.TurnStart || before == null ? 0 : 1), icon, title, new[] { Fill(line, e, name) }, null);
                 UniqueLight(e, rect, when);
                 if (e.Kind == "thirteen") powerBar.Flash("r_numero_trece");
@@ -135,7 +136,7 @@ namespace LastWish.Presentation
         private void ShowInstant(PlayResult result, IReadOnlyList<EnemyIntent> planned, float delay)
         {
             if (result.Instant.Count == 0) return;
-            var at = delay + 0.45f; var blows = new List<Blow>(); var lostTotal = 0; float? wound = null;
+            var at = delay + 0.45f; var blows = new List<Blow>(); Big lostTotal = 0; float? wound = null;
             foreach (var action in result.Instant)
             {
                 var v = ViewOf(action.Index);
@@ -153,19 +154,20 @@ namespace LastWish.Presentation
                     if (strikes.Length > 0) times = strikes;
                     foreach (var t in times) cues.AddNamed(StrikeSound(anim.Sheet, name), t);
                 }
+                Big lostNow = 0;
                 for (var j = 0; j < action.Hits.Count; j++)
                 {
                     var t = times[Math.Min(j, times.Length - 1)]; var lost = action.Hits[j];
-                    blows.Add(new Blow(t, lost, from)); lostTotal += lost;
+                    blows.Add(new Blow(t, lost, from)); lostTotal += lost; lostNow += lost;
                     if (lost <= 0) continue;
                     wound = wound ?? t;
                     if (playerRect.HasValue) fx.AddHitFlash(playerRect.Value, lost, (j - (action.Hits.Count - 1) / 2f) * NumberStep, t, false, true);
                 }
                 AnnounceExtras(action, times[times.Length - 1], from);
-                log.Enemy(state.Turn, icon, title, detail, action.Hits.Sum(), E(v.Value).Definition.Name, Array.Empty<LogTarget>());
+                log.Enemy(state.Turn, icon, title, detail, lostNow, E(v.Value).Definition.Name, Array.Empty<LogTarget>());
                 at = times[times.Length - 1] + 0.4f;
             }
-            if (lostTotal > 0 && wound.HasValue) { pendingHeroHurt = wound; pendingHeroName = state.Hp > 0 ? "hurt" : "death"; }
+            if (lostTotal > 0 && wound.HasValue) HurtHero(wound.Value, state.Hp <= 0);
             HeroBlows(blows, false);
         }
 

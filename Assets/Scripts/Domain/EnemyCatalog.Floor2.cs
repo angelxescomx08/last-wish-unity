@@ -168,13 +168,13 @@ namespace LastWish.Domain
         public const int ReflectFrom = 15;
 
         /// <summary>After a hit took HP: Reflejo owes half of it to the hero, a big hit cuts a head.</summary>
-        internal static void AfterHit(EnemyState enemy, int lost)
+        internal static void AfterHit(EnemyState enemy, Big lost)
         {
             var reflect = enemy.Statuses[StatusKind.Reflect];
             if (reflect > 0 && lost >= ReflectFrom)
             {
                 enemy.Statuses.Set(StatusKind.Reflect, reflect - 1);
-                enemy.ReflectPending = (int)Math.Min(int.MaxValue, (long)enemy.ReflectPending + lost / 2);
+                enemy.ReflectPending += lost / 2;
             }
             var heads = enemy.Statuses[StatusKind.Heads];
             if (heads > MinHeads && lost >= HeadCut) { enemy.Statuses.Set(StatusKind.Heads, heads - 1); enemy.HeadsCut++; }

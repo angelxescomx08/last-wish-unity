@@ -8,6 +8,7 @@ namespace LastWish.Tests
 {
     /// <summary>Combat rules of the floor-1 expansion: summons and the on-screen cap, Pinchos, Desvío, Blindaje, Carroña,
     /// Buche, stolen Strength and block, Muda, Carga, Vigilancia, División and the paired bosses.</summary>
+    [OriginalFloors]
     public sealed class Floor1MechanicTests
     {
         private static CardDefinition[] Many(CardDefinition card, int n) => Enumerable.Repeat(card, n).ToArray();

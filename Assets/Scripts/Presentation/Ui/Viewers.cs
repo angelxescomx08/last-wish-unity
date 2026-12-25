@@ -169,9 +169,9 @@ namespace LastWish.Presentation
         /// <summary>The run's relic list (<see cref="RunState.RelicSlots"/>): fused relics share one tile.</summary>
         public RelicViewer(GameContext game, IEnumerable<RelicSlot> slots) : base(game, "Tus reliquias", slots, "reliquias") { }
 
-        public static void DrawRelicIcon(Canvas canvas, Art art, string name, int size, float cx, float cy, float alpha = 1f)
+        public static void DrawRelicIcon(Canvas canvas, Art art, string name, int size, float cx, float cy, float alpha = 1f, ChromaKind chroma = ChromaKind.None)
         {
-            var s = art.Relic(name); if (!s.Valid) return;
+            var s = art.Relic(name, chroma); if (!s.Valid) return;
             canvas.BlitRect(s, RectF.CenteredInt(cx, cy, size, size), Rgba.White.WithAlpha((int)(255 * alpha)));
         }
 
@@ -183,7 +183,7 @@ namespace LastWish.Presentation
             var box = rect.Inflate(-8, -12);
             canvas.Rect(box, Colors.BgDark, 0, 8);
             canvas.Rect(box, Colors.RelicBorder, 1, 8);
-            DrawRelicIcon(canvas, Game.Art, def.Name, 64, box.X + 48, box.CenterY);
+            DrawRelicIcon(canvas, Game.Art, def.Name, 64, box.X + 48, box.CenterY, 1f, item.Chroma);
             f.Get(18).Draw(canvas, ChromaFx.Title(def.Name, item.Chroma), box.X + 96, box.Y + 12, Colors.TextAccent);
             var font = f.Get(14);
             var lines = CardWrap(def.Description, font, box.W - 115);
@@ -206,7 +206,7 @@ namespace LastWish.Presentation
             for (var k = 0; k < n; k++)
             {
                 var size = n == 1 ? 64 : 40;
-                DrawRelicIcon(canvas, Game.Art, slot.Parts[k].Definition.Name, size, box.X + 28 + k * 22, box.CenterY - 14 + k * 14);
+                DrawRelicIcon(canvas, Game.Art, slot.Parts[k].Definition.Name, size, box.X + 28 + k * 22, box.CenterY - 14 + k * 14, 1f, slot.Parts[k].Chroma);
             }
             f.Get(18).Draw(canvas, TextFit.Fit(f.Get(18), ChromaFx.Title(slot.Name, slot.Chroma), box.W - 115), box.X + 96, box.Y + 12, Colors.TextAccent);
             var font = f.Get(14);

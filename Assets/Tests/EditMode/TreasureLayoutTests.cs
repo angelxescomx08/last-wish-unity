@@ -244,13 +244,13 @@ namespace LastWish.Tests
         {
             Assert.That(Room(Run(), Three()).BonusGold, Is.EqualTo(0));
             var run = Run(); run.AcquireRelic("miner_pick");
-            Assert.That(Room(run, Three()).BonusGold, Is.EqualTo(25));
+            Assert.That(Room(run, Three()).BonusGold, Is.EqualTo(60));
             run.AcquireRelic("lockpick");
             var room = Room(run, Three());
-            Assert.That(room.BonusGold, Is.EqualTo(45));
+            Assert.That(room.BonusGold, Is.EqualTo(110));
             Assert.That(room.BonusSources, Does.Contain("Pico de Minero").And.Contain("Ganzúa"));
             var golden = Run(); golden.AcquireRelic("miner_pick", ChromaKind.Golden);
-            Assert.That(Room(golden, Three()).BonusGold, Is.EqualTo(50), "golden: x2, like the gold the room paid");
+            Assert.That(Room(golden, Three()).BonusGold, Is.EqualTo(120), "golden: x2, like the gold the room paid");
         }
 
         [Test] public void OnlyTooltipsThatAddSomethingShowAndNeverSayEstado()

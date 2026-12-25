@@ -38,7 +38,7 @@ namespace LastWish.Tests
             var scene = new CombatScene(Game(), state, run.OwnedRelics);
             Frames(scene, 40);
             ((List<CardDefinition>)typeof(CombatState).GetField("hand", F).GetValue(state)).Insert(0, card.Copy());
-            typeof(CombatState).GetProperty("Mana").SetValue(state, mana);
+            typeof(CombatState).GetProperty("Mana").SetValue(state, (Big)mana);
             Frames(scene, 20);
             return scene;
         }
@@ -52,7 +52,7 @@ namespace LastWish.Tests
         {
             Draw(scene);
             var boxes = (List<EntityHitboxes>)typeof(CombatScene).GetField("enemyHitboxes", F).GetValue(scene);
-            return boxes.Take(scene.State.Enemies.Count).Select(b => b.Statuses.Where(s => s.Name == status).Select(s => s.Stacks).DefaultIfEmpty(0).First()).ToArray();
+            return boxes.Take(scene.State.Enemies.Count).Select(b => b.Statuses.Where(s => s.Name == status).Select(s => s.Stacks.Count()).DefaultIfEmpty(0).First()).ToArray();
         }
 
         /// <summary>The floating labels alive now ("+5 Veneno", "-6"…).</summary>
@@ -77,19 +77,19 @@ namespace LastWish.Tests
                 var n = scene.State.Enemies.Count; var casts = storm.CastCount;
                 Assert.That(n, Is.GreaterThan(1), "the test wants a group");
                 Play(scene, 0, 0);
-                Assert.That(scene.State.Enemies.Select(e => e.Statuses[StatusKind.Poison]), Is.All.EqualTo(5 * casts), "the rules applied every cast");
+                Assert.That(scene.State.Enemies.Select(e => e.Statuses[StatusKind.Poison]), Is.All.EqualTo(16 * ((1 << casts) - 1)), "the rules applied every cast");
                 Assert.That(Shown(scene, "Veneno"), Is.All.EqualTo(0), chroma + ": before the first cast the badges still show no poison");
                 var step = CastStep(scene); var t = 0f;
                 for (var k = 0; k < casts; k++)
                 {
                     var at = CastIntro + k * step + 0.05f;
                     while (t < at) { scene.Update(1f / 60f); t += 1f / 60f; }
-                    Assert.That(Shown(scene, "Veneno"), Is.All.EqualTo(5 * (k + 1)), chroma + ": after cast " + (k + 1));
-                    Assert.That(Labels(scene).Count(l => l == "+5 Veneno"), Is.GreaterThanOrEqualTo(n), chroma + ": cast " + (k + 1) + " floats its poison over every enemy");
+                    Assert.That(Shown(scene, "Veneno"), Is.All.EqualTo(16 * ((1 << k + 1) - 1)), chroma + ": after cast " + (k + 1));
+                    Assert.That(Labels(scene).Count(l => l == "+" + (16 << k) + " Veneno"), Is.GreaterThanOrEqualTo(n), chroma + ": cast " + (k + 1) + " floats its poison over every enemy");
                 }
-                if (casts == 2) Assert.That(Labels(scene).Count(l => l == "+5 Veneno"), Is.EqualTo(n * casts), "one label per enemy and cast");
+                if (casts == 2) Assert.That(Labels(scene).Count(l => l.EndsWith(" Veneno")), Is.EqualTo(n * casts), "one label per enemy and cast");
                 Frames(scene, 300);
-                Assert.That(Shown(scene, "Veneno"), Is.All.EqualTo(5 * casts), chroma + ": the replay ends on the real numbers");
+                Assert.That(Shown(scene, "Veneno"), Is.All.EqualTo(16 * ((1 << casts) - 1)), chroma + ": the replay ends on the real numbers");
             }
         }
 
@@ -97,7 +97,7 @@ namespace LastWish.Tests
         {
             var card = new CardDefinition("m", "Maná", 1, 0, 0, manaGain: 1).WithChroma(ChromaKind.Golden);
             var scene = Scene(card, 1);
-            int ShownMana() => (int)typeof(CombatScene).GetProperty("ShownMana", F).GetValue(scene);
+            Big ShownMana() => (Big)typeof(CombatScene).GetProperty("ShownMana", F).GetValue(scene);
             Play(scene, 0, 0);
             Assert.That(scene.State.Mana, Is.EqualTo(2));
             Assert.That(ShownMana(), Is.EqualTo(0), "paid, nothing cast yet");
@@ -117,7 +117,9 @@ namespace LastWish.Tests
             var scene = Scene(mark);
             Play(scene, 0, 0);
             Assert.That(Labels(scene), Has.Some.EqualTo("+3 Marcado"));
-            Assert.That(Shown(scene, "Marcado")[0], Is.EqualTo(3), "no replay for a single cast: the badge shows it at once");
+            Assert.That(Shown(scene, "Marcado")[0], Is.EqualTo(0), "the spell is still in the air");
+            Frames(scene, 60);
+            Assert.That(Shown(scene, "Marcado")[0], Is.EqualTo(3), "no replay for a single cast: the badge has it when the spell lands");
         }
 
         [Test] public void ReplayingEveryGoldenStatusCardDrawsEveryCast()

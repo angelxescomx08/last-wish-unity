@@ -12,7 +12,7 @@ namespace LastWish.Tests
     /// User, 2026-11-04: "cuando se hace hover en una carta como que el texto cambia […] coste, texto, daño" and "que se vea
     /// mejor el texto en la explicación y agregar la calidad de la carta, legendaria o así". The hand used to lay a hovered
     /// card out again at 1.3× (other pixel-font sizes, other line breaks, a tiny name); now every card of the hand area is
-    /// laid out at 1.0 and only resized (rendered at ×2 when shown bigger). The card tooltip is opaque, its title and frame
+    /// laid out at 1.0 and only resized (rendered at ×2, and at ×4 when shown bigger: 2026-12-24). The card tooltip is opaque, its title and frame
     /// take the rarity colour and chips say the rarity, type and cost; rewards and packs show the rarity under each card.
     /// </summary>
     public sealed class CardHoverAndTooltipTests
@@ -73,11 +73,11 @@ namespace LastWish.Tests
                 var show = new CardShow { Cost = cost, BonusDamage = 2, BonusBlock = 1 };
                 render.Quads.Clear();
                 g.Canvas.BeginFrame();
-                var one = CardWidget.Face(g, card, show, CardWidget.CardW, CardWidget.CardH, 1);
-                var two = CardWidget.Face(g, card, show, CardWidget.CardW, CardWidget.CardH, 2);
+                var one = CardWidget.Face(g, card, show, CardWidget.MinRes);
+                var two = CardWidget.Face(g, card, show, CardWidget.MaxRes);
                 g.Canvas.EndFrame();
-                Assert.That((one.W, one.H), Is.EqualTo((CardWidget.CardW, CardWidget.CardH)), card.Id);
-                Assert.That((two.W, two.H), Is.EqualTo((CardWidget.CardW * 2, CardWidget.CardH * 2)), card.Id + ": ×2 texels");
+                Assert.That((one.W, one.H), Is.EqualTo((CardWidget.CardW * 2, CardWidget.CardH * 2)), card.Id);
+                Assert.That((two.W, two.H), Is.EqualTo((CardWidget.CardW * 4, CardWidget.CardH * 4)), card.Id + ": ×4 texels");
                 var a = render.Quads.Where(q => q.Target == one.Texture.Key).ToList();
                 var b = render.Quads.Where(q => q.Target == two.Texture.Key).ToList();
                 Assert.That(a.Count, Is.GreaterThan(5), card.Id);
@@ -91,22 +91,22 @@ namespace LastWish.Tests
             }
         }
 
-        [TestCase(140, 140, 1)] [TestCase(140, 98, 1)] [TestCase(140, 141, 2)] [TestCase(140, 154, 2)] [TestCase(140, 182, 2)] [TestCase(140, 280, 2)] [TestCase(140, 100000, 2)]
-        public void BiggerThanItsLayoutIsRenderedAtTwice(int layoutW, int shownW, int res) => Assert.That(CardWidget.ResFor(layoutW, shownW), Is.EqualTo(res));
+        [TestCase(140, 2)] [TestCase(98, 2)] [TestCase(154, 2)] [TestCase(182, 4)] [TestCase(280, 4)] [TestCase(100000, 4)]
+        public void ACardShownBiggerIsRenderedWithMoreDetail(int shownW, int res) => Assert.That(CardWidget.ResFor(shownW), Is.EqualTo(res));
 
         [Test] public void DrawAtResizesTheFaceItWasToldToLayOut()
         {
             var (g, render) = Game();
             var card = RunContent.Cards.First(c => c.Id == "wr_tajo_brutal");
-            foreach (var (scale, w, tw) in new[] { (1f, 140, 140), (1.1f, 154, 280), (1.3f, 182, 280), (0.6f, 84, 140), (2f, 280, 280) })
+            foreach (var (scale, w, tw) in new[] { (1f, 140, 280), (1.1f, 154, 280), (1.3f, 182, 560), (0.6f, 84, 280), (2f, 280, 560) })
             {
                 render.Quads.Clear();
                 g.Canvas.BeginFrame();
-                CardWidget.DrawAt(g.Canvas, g, card, 640, 360, new CardShow { Cost = 4100 }, scale, 0f, null, 1f);
+                CardWidget.DrawAt(g.Canvas, g, card, 640, 360, new CardShow { Cost = 4100 }, scale, 0f, null);
                 g.Canvas.EndFrame();
                 var face = render.Quads.Last(q => q.Target == null && q.Tex != null && q.Tex.StartsWith("card_face_", StringComparison.Ordinal));
                 Assert.That(face.X1 - face.X0, Is.EqualTo(w).Within(0.01f), "shown at " + scale);
-                Assert.That((face.TexW, face.TexH), Is.EqualTo((tw, tw * CardWidget.CardH / CardWidget.CardW)), "laid out at 1.0, ×2 when bigger: " + scale);
+                Assert.That((face.TexW, face.TexH), Is.EqualTo((tw, tw * CardWidget.CardH / CardWidget.CardW)), "laid out at 1.0, ×4 when bigger: " + scale);
             }
         }
 
@@ -135,7 +135,7 @@ namespace LastWish.Tests
         {
             var (g, render) = Game();
             var scene = Fight(g);
-            var rest = new HashSet<(int, int)> { (CardWidget.CardW, CardWidget.CardH), (CardWidget.CardW * 2, CardWidget.CardH * 2) };
+            var rest = new HashSet<(int, int)> { (CardWidget.CardW * 2, CardWidget.CardH * 2), (CardWidget.CardW * 4, CardWidget.CardH * 4) };
             void Check(string when)
             {
                 render.Quads.Clear(); Frame(g, scene);
@@ -143,8 +143,8 @@ namespace LastWish.Tests
                 Assert.That(faces, Is.Not.Empty, when);
                 foreach (var (shown, w, h) in faces)
                 {
-                    Assert.That(rest.Contains((w, h)), Is.True, when + ": a face laid out at " + w + "×" + h + " (only 1.0, rendered ×1 or ×2)");
-                    if (shown > CardWidget.CardW + 1) Assert.That(w, Is.EqualTo(CardWidget.CardW * 2), when + ": a bigger card uses the sharp ×2 render");
+                    Assert.That(rest.Contains((w, h)), Is.True, when + ": a face laid out at " + w + "×" + h + " (only 1.0, rendered ×2 or ×4)");
+                    if (shown > CardWidget.CardW * 1.2f) Assert.That(w, Is.EqualTo(CardWidget.CardW * 4), when + ": a bigger card uses the sharp ×4 render");
                 }
             }
             Check("at rest");
@@ -177,8 +177,8 @@ namespace LastWish.Tests
             var card = RunContent.Cards.First(c => c.Id == "wr_torbellino_acero");
             var show = new CardShow { Cost = 4200, BonusDamage = 3 };
             g.Canvas.BeginFrame();
-            CardWidget.DrawAt(g.Canvas, g, card, 400, 400, show, 1f, 0f, null, 1f);
-            CardWidget.DrawAt(g.Canvas, g, card, 800, 400, show, 1.3f, 0f, null, 1f);
+            CardWidget.DrawAt(g.Canvas, g, card, 400, 400, show, 1f, 0f, null);
+            CardWidget.DrawAt(g.Canvas, g, card, 800, 400, show, 1.3f, 0f, null);
             g.Canvas.EndFrame();
             var faces = render.Quads.Where(q => q.Target == null && q.Tex != null && q.Tex.StartsWith("card_face_", StringComparison.Ordinal)).Select(q => (q.Tex, q.TexW)).Distinct().ToList();
             Assert.That(faces.Count, Is.EqualTo(2));

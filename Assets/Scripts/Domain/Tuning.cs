@@ -9,7 +9,7 @@ namespace LastWish.Domain
     /// </summary>
     public sealed class Tuning
     {
-        public const int DefaultStartingGold = 2000;
+        public const int DefaultStartingGold = 150;
         public static readonly string[] ChromaKinds = { "card", "relic", "pack" };
         public static Tuning Current { get; private set; } = new Tuning();
 

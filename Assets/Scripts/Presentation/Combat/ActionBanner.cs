@@ -7,8 +7,9 @@ namespace LastWish.Presentation
     /// <summary>ui/action_banner.py: one banner per acting enemy ("Caballero Hueco usa Danza de Espadas — 2 golpes · …").</summary>
     public sealed class ActionBanners
     {
-        public const float FadeIn = 0.15f, Hold = 2.1f, FadeOut = 0.35f;
-        public const int Width = 560;
+        public const float FadeIn = 0.12f, Hold = 2.1f, FadeOut = 0.25f;
+        /// <summary>Between the hero and the enemies, under the top bar: over nobody, never under the hand.</summary>
+        public const int Width = 292, CenterX = 505, MaxShown = 2;
         private static readonly Dictionary<string, string> PileName = new Dictionary<string, string> { ["draw"] = "tu pila de robo", ["discard"] = "tu descarte", ["hand"] = "tu mano" };
         private static readonly Dictionary<IntentKind, string> Generic = new Dictionary<IntentKind, string>
         { [IntentKind.Attack] = "ataca", [IntentKind.Block] = "se defiende", [IntentKind.Buff] = "se fortalece", [IntentKind.Debuff] = "te debilita", [IntentKind.Unknown] = "actúa",
@@ -16,7 +17,9 @@ namespace LastWish.Presentation
 
         public sealed class Banner
         {
-            public string Icon, Title, Detail; public float Delay, Age;
+            public string Icon, Title, Detail; public float Delay, Age, Hold = ActionBanners.Hold;
+            /// <summary>Tied to a moment of the enemies' turn: it never waits for the others.</summary>
+            public bool Timed;
             public float Alpha
             {
                 get
@@ -42,7 +45,7 @@ namespace LastWish.Presentation
             var parts = new List<string>();
             if (intent.Kind == IntentKind.Attack && action.Hits.Count > 0)
             {
-                var n = action.Hits.Count; var lost = 0; foreach (var h in action.Hits) lost += h;
+                var n = action.Hits.Count; Big lost = 0; foreach (var h in action.Hits) lost += h;
                 var hits = n + " " + (n == 1 ? "golpe" : "golpes");
                 parts.Add(lost == 0 ? hits + " · ¡todo bloqueado!" : hits + " · pierdes " + lost + " de vida");
             }
@@ -80,22 +83,33 @@ namespace LastWish.Presentation
             return (Tooltip.IntentIcon(intent), title, string.Join(" · ", parts));
         }
 
+        private static readonly Rgba TitleInk = new Rgba(246, 220, 150);
         public readonly int Top;
         private readonly List<Banner> items = new List<Banner>();
-        public ActionBanners(int top = 372) { Top = top; }
+        public ActionBanners(int top = 78) { Top = top; }
         public IReadOnlyList<Banner> Active => items;
         public void Clear() => items.Clear();
-        public void Add(string icon, string title, string detail = "", float delay = 0f) => items.Add(new Banner { Icon = icon, Title = title, Detail = detail ?? "", Delay = delay });
+        /// <summary>The same words are never up twice: a rule that is already waiting or on show is not repeated.</summary>
+        public void Add(string icon, string title, string detail = "", float delay = 0f, float hold = Hold, bool timed = false)
+        {
+            if (!timed) foreach (var b in items) if (b.Title == title && b.Detail == (detail ?? "")) return;
+            items.Add(new Banner { Icon = icon, Title = title, Detail = detail ?? "", Delay = delay, Hold = hold, Timed = timed });
+        }
 
         public void Update(float dt)
         {
-            foreach (var b in items) b.Age += dt;
+            var shown = 0;
+            foreach (var b in items)
+            {
+                if (b.Age + dt >= b.Delay && !b.Timed && shown >= MaxShown) { b.Age = Math.Min(b.Age + dt, b.Delay - 0.001f); continue; }   // two at a time
+                b.Age += dt; if (b.Age >= b.Delay) shown++;
+            }
             items.RemoveAll(b => b.Done);
         }
 
         public void Draw(Canvas canvas, Art art, Glossary g)
         {
-            var y = Top; const int cx = Canvas.Width / 2;
+            var y = Top; const int cx = CenterX;
             var titleFont = art.Fonts.Get(16); var detailFont = art.Fonts.Get(13);
             foreach (var b in items)
             {
@@ -105,14 +119,14 @@ namespace LastWish.Presentation
                 var icon = hasIcon ? art.Icon(b.Icon) : default;
                 var iconW = hasIcon ? icon.W * 2 + 6 : 0;
                 var textMax = Width - iconW - 24;
-                var title = TextFit.Fit(titleFont, b.Title, textMax);
+                var titles = RichText.Lines(g, b.Title, titleFont, textMax, TitleInk);
                 RichLine[] details = b.Detail.Length > 0 ? RichText.Lines(g, b.Detail, detailFont, textMax, new Rgba(230, 224, 212), true) : Array.Empty<RichLine>();
-                var shownLines = Math.Min(3, details.Length);
-                var textW = titleFont.Width(title);
+                var shownLines = Math.Min(6, details.Length);
+                var textW = 0; foreach (var line in titles) textW = Math.Max(textW, line.Width);
                 for (var k = 0; k < shownLines; k++) textW = Math.Max(textW, details[k].Width);
-                var w = Math.Min(Width, Math.Max(260, textW + iconW + 24));
+                var w = Math.Min(Width, Math.Max(180, textW + iconW + 24));
                 var lineH = detailFont.LineSize;
-                var h = shownLines > 0 ? 36 + lineH * shownLines - 2 : 36;
+                var titleH = titleFont.LineSize * titles.Length; var h = shownLines > 0 ? titleH + 17 + lineH * shownLines : titleH + 19;
                 var slide = (int)((1 - Math.Min(1.0, a * 1.2)) * -10);
                 var panel = new IRect(cx - w / 2, y + slide, w, h);
                 canvas.PushAlpha(a);
@@ -125,8 +139,8 @@ namespace LastWish.Presentation
                     canvas.Blit(icon, x - 2, panel.Y + h / 2 - ih / 2, 2);
                     x += icon.W * 2 + 6;
                 }
-                titleFont.Draw(canvas, title, x, panel.Y + (shownLines > 0 ? 5 : (h - titleFont.Height) / 2), new Rgba(246, 220, 150));
-                for (var k = 0; k < shownLines; k++) details[k].Draw(canvas, x, panel.Y + 5 + titleFont.Height + 3 + k * lineH);
+                for (var k = 0; k < titles.Length; k++) foreach (var (text, _, rx) in titles[k].Runs) titleFont.Draw(canvas, text, x + rx, panel.Y + (shownLines > 0 ? 5 : 9) + k * titleFont.LineSize, TitleInk);
+                for (var k = 0; k < shownLines; k++) details[k].Draw(canvas, x, panel.Y + 7 + titleH + k * lineH);
                 canvas.PopAlpha();
                 y += h + 6;
             }

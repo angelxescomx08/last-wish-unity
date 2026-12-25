@@ -1,4 +1,5 @@
 using System;
+using LastWish.Domain;
 using System.Collections.Generic;
 
 namespace LastWish.Presentation
@@ -112,64 +113,142 @@ namespace LastWish.Presentation
         }
     }
 
-    /// <summary>ui/fx.py: hit flashes and floating numbers / labels. Every text has an ink outline so it reads over any
-    /// sprite; damage and block numbers are big and pop in (one frame at a larger pixel size, then a hop), coloured by who
-    /// they hit: warm white for the damage you deal, red for the damage you take, blue for your block.</summary>
+    /// <summary>
+    /// ui/fx.py: hit flashes and the words of the fight. Every text has an ink outline so it reads over any sprite. Two kinds, and none
+    /// covers another (user, 2026-12-24: the indicators must be grouped where they belong):
+    /// numbers and shouts pop over the one they happen to and rise together — one that would land on another moves below it —; what
+    /// somebody gains or suffers (statuses, cards, strength) is a row of the short list of that fighter, in the order it happens.
+    /// Damage and block numbers are coloured by who they hit: warm white for the damage you deal, red for the damage you take, blue for a shield.
+    /// </summary>
     public sealed class FxLayer
     {
         private sealed class Effect
         {
-            public bool Flash, Number; public RectF Rect; public Rgba Color; public float Life, Age;
+            public bool Flash, Number, Placed; public RectF Rect; public Rgba Color; public float Life, Age;
             public float X, Y; public string Text; public Sprite Icon; public int Size;
+            /// <summary>The list this row belongs to, its row and whether X is its left edge (the hero's list) or its middle.</summary>
+            public string List; public int Row; public bool Left; public int Rows;
         }
-        public static readonly Rgba DealtInk = new Rgba(255, 238, 172), TakenInk = new Rgba(255, 84, 76), BlockInk = new Rgba(120, 198, 255);
-        private const float PopT = 0.08f;
+        public static readonly Rgba DealtInk = new Rgba(255, 238, 172), TakenInk = new Rgba(255, 84, 76), BlockInk = new Rgba(120, 198, 255), MonstrousInk = new Rgba(255, 196, 64);
+        private const float PopT = 0.08f, Rise = 30f;
+        public const int RowH = 20;
         private readonly List<Effect> effects = new List<Effect>();
         private readonly FontFace font; private readonly Art art;
         public FxLayer(Art art, FontFace font) { this.art = art; this.font = font; }
         public int Count => effects.Count;
 
         /// <summary>A blow's number over <paramref name="rect"/> (and a red flash when <paramref name="flash"/>): warm white on an
-        /// enemy, red on the hero (<paramref name="onHero"/>); 30 or more is drawn bigger.</summary>
-        public void AddHitFlash(RectF rect, long damage, float dx = 0, float delay = 0, bool flash = true, bool onHero = false)
+        /// enemy, red on the hero (<paramref name="onHero"/>), or the colour of what caused it (<paramref name="ink"/>: a reaction, the poison);
+        /// 30 or more is drawn bigger, a thousand bigger still, a million in gold.</summary>
+        public void AddHitFlash(RectF rect, Big damage, float dx = 0, float delay = 0, bool flash = true, bool onHero = false, Rgba? ink = null)
         {
             if (flash) effects.Add(new Effect { Flash = true, Rect = rect, Color = new Rgba(220, 40, 40), Life = 0.25f, Age = -Math.Max(0, delay) });
-            effects.Add(new Effect { Number = true, X = (int)rect.X + (int)rect.W / 2 + dx, Y = rect.Y + 24, Text = "-" + damage, Color = onHero ? TakenInk : DealtInk,
-                Size = damage >= 30 ? 32 : 24, Life = 0.95f, Age = -Math.Max(0, delay) });
+            effects.Add(new Effect { Number = true, X = (int)rect.X + (int)rect.W / 2 + dx, Y = rect.Y + 24, Text = "-" + damage, Color = ink ?? (onHero ? TakenInk : damage >= 1000000 ? MonstrousInk : DealtInk),
+                Size = damage >= 1000 && damage.Short().Length <= 5 ? 40 : damage >= 30 ? 32 : 24, Life = 1.05f, Age = -Math.Max(0, delay) });
         }
-        public void AddBlockFlash(RectF rect, long amount, bool flash = true, float delay = 0f)
+        public void AddBlockFlash(RectF rect, Big amount, bool flash = true, float delay = 0f) => AddGain(rect, amount, BlockInk, "block", flash ? new Rgba(60, 140, 255) : (Rgba?)null, delay);
+        /// <summary>A "+8" with its icon over whoever gains block or life.</summary>
+        public void AddGain(RectF rect, Big amount, Rgba ink, string icon, Rgba? flash, float delay = 0f)
         {
-            if (flash) effects.Add(new Effect { Flash = true, Rect = rect, Color = new Rgba(60, 140, 255), Life = 0.30f, Age = -Math.Max(0, delay) });
-            effects.Add(new Effect { Number = true, X = (int)rect.X + (int)rect.W / 2, Y = rect.Y + 24, Text = "+" + amount, Color = BlockInk, Size = 24, Life = 0.95f,
-                Age = -Math.Max(0, delay), Icon = art.Icon("block") });
+            if (flash.HasValue) effects.Add(new Effect { Flash = true, Rect = rect, Color = flash.Value, Life = 0.30f, Age = -Math.Max(0, delay) });
+            effects.Add(new Effect { Number = true, X = (int)rect.X + (int)rect.W / 2, Y = rect.Y + 24, Text = "+" + amount, Color = ink, Size = 24, Life = 1.05f,
+                Age = -Math.Max(0, delay), Icon = art.Icon(icon) });
         }
+        /// <summary>A shout that rises from (x, y): ¡COMBO!, ¡Bloqueado!, ¡Renace!…</summary>
         public void AddText(float x, float y, string text, Rgba color, float lifetime = 1f, float delay = 0f, string icon = null)
             => effects.Add(new Effect { X = x, Y = y, Text = text, Color = color, Life = lifetime, Age = -Math.Max(0, delay), Icon = icon != null ? art.Icon(icon) : default });
+        /// <summary>A row of a fighter's list, whose first row is at (x, y): it takes the first free row when its time comes, waits if the list
+        /// is full (<paramref name="rows"/>), stays still while it is read and goes out.</summary>
+        public void AddRow(string list, float x, float y, int rows, bool left, string text, Rgba color, float lifetime = 1.6f, float delay = 0f, string icon = null)
+            => effects.Add(new Effect { List = list, X = x, Y = y, Rows = Math.Max(1, rows), Left = left, Text = text, Color = color, Life = lifetime, Age = -Math.Max(0, delay), Icon = icon != null && art.HasIcon(icon) ? art.Icon(icon) : default });
         public void AddDeathFlash(RectF rect, float delay = 0) => effects.Add(new Effect { Flash = true, Rect = rect, Color = Rgba.White, Life = 0.4f, Age = -Math.Max(0, delay) });
 
         public void Update(float dt)
         {
             for (var i = effects.Count - 1; i >= 0; i--)
             {
-                var e = effects[i]; e.Age += dt;
-                if (!e.Flash && e.Age > 0) e.Y -= (e.Number ? 34f : 42f) * dt;
+                var e = effects[i]; if (e.Age >= 0 && !e.Placed && !e.Flash) continue;   // a row waiting for room
+                e.Age += dt;
+                if (!e.Flash && e.List == null && e.Age > 0) e.Y -= Rise * dt;
                 if (e.Age >= e.Life) effects.RemoveAt(i);
             }
+            Place();
+        }
+
+        // ------------------------------------------------------------------ where each one goes
+        /// <summary>Words whose moment has come find a place that no other word on screen is using.</summary>
+        private void Place()
+        {
+            foreach (var e in effects)
+            {
+                if (e.Placed || e.Flash || e.Age < 0) continue;
+                if (e.List != null)
+                {
+                    var row = 0; while (row < e.Rows && Taken(e.List, row)) row++;
+                    if (row >= e.Rows) { e.Age = 0; continue; }
+                    e.Row = row; e.Placed = true; continue;
+                }
+                var (w, h) = SizeOf(e);
+                e.X = Math.Max(66 + w / 2f, Math.Min(Canvas.Width - 6 - w / 2f, e.X));
+                for (var turn = 0; turn < 12; turn++)
+                {
+                    Effect hit = null;
+                    foreach (var o in effects) if (o != e && o.Placed && !o.Flash && o.List == null && Meets(e, w, h, o)) { hit = o; break; }
+                    if (hit == null) break;
+                    e.Y = hit.Y + SizeOf(hit).h / 2f + h / 2f + 1;
+                }
+                e.Placed = true;
+            }
+        }
+        private bool Taken(string list, int row) { foreach (var o in effects) if (o.Placed && o.List == list && o.Row == row) return true; return false; }
+        private bool Meets(Effect e, float w, float h, Effect o)
+        { var (ow, oh) = SizeOf(o); return Math.Abs(e.X - o.X) < (w + ow) / 2f && Math.Abs(e.Y - o.Y) < (h + oh) / 2f; }
+        private (float w, float h) SizeOf(Effect e)
+        {
+            if (e.Number) { var k = e.Size >= 32 ? 3 : 2; return (PixelUi.InkTextWidth(art, e.Text, e.Size, true) + (e.Icon.Valid ? e.Icon.W * k + 4 : 0), e.Size * 0.8f); }
+            return (font.Width(e.Text) + 2 + (e.Icon.Valid ? e.Icon.W * 2 + 4 : 0), font.Height + 2);
+        }
+        /// <summary>The boxes of the words on screen now (tests: none covers another).</summary>
+        public List<(string text, RectF box)> Boxes()
+        {
+            var list = new List<(string, RectF)>();
+            foreach (var e in effects)
+            {
+                if (e.Flash || !e.Placed || e.Age < 0) continue;
+                var (w, h) = SizeOf(e);
+                if (e.List != null) { var rw = RowWidth(e); list.Add((e.Text, new RectF(e.Left ? e.X : e.X - rw / 2f, e.Y + e.Row * RowH, rw, RowH - 1))); }
+                else list.Add((e.Text, new RectF(e.X - w / 2f, e.Y - h / 2f, w, h)));
+            }
+            return list;
         }
 
         public void Draw(Canvas canvas)
         {
+            Place();
             foreach (var e in effects)
             {
-                if (e.Age < 0) continue;
+                if (e.Age < 0 || !e.Flash && !e.Placed) continue;
                 if (e.Flash) { canvas.Fill(e.Rect, e.Color.WithAlpha((int)(170 * Math.Max(0, 1 - e.Age / e.Life)))); continue; }
-                var fade = e.Number ? MathX.Clamp01((e.Life - e.Age) / 0.35f) : Math.Max(0, 1 - e.Age / e.Life);
+                var fade = MathX.Clamp01((e.Life - e.Age) / 0.35f);
                 if (fade <= 0) continue;
                 canvas.PushAlpha(fade);
-                if (e.Number) DrawNumber(canvas, e);
+                if (e.List != null) DrawRow(canvas, e);
+                else if (e.Number) DrawNumber(canvas, e);
                 else DrawLabel(canvas, e);
                 canvas.PopAlpha();
             }
+        }
+
+        private int RowWidth(Effect e) => font.Width(e.Text) + 12 + (e.Icon.Valid ? e.Icon.W + 4 : 0);
+        /// <summary>A row of a list: its icon and text on a dark strip that slides in.</summary>
+        private void DrawRow(Canvas canvas, Effect e)
+        {
+            var w = RowWidth(e); var slide = (int)Math.Round(8 * (1 - MathX.EaseOutCubic(MathX.Clamp01(e.Age / 0.15f))));
+            var x = (float)Math.Floor(e.Left ? e.X - slide : e.X - w / 2f); var y = (float)Math.Floor(e.Y + e.Row * RowH + (e.Left ? 0 : slide));
+            canvas.Rect(new IRect((int)x, (int)y, w, RowH - 2), new Rgba(10, 8, 18, 190), 0, 4);
+            var tx = x + 6;
+            if (e.Icon.Valid) { canvas.Blit(e.Icon, tx, y + (RowH - 2 - e.Icon.H) / 2, 1); tx += e.Icon.W + 4; }
+            font.Draw(canvas, e.Text, tx, y + (RowH - 2 - font.Height) / 2 + 1, e.Color);
         }
 
         /// <summary>A label: icon (×2) and text with an ink outline.</summary>

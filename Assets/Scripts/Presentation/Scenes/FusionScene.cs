@@ -107,7 +107,7 @@ namespace LastWish.Presentation
         private bool Visible(int i) { var r = TileRect(i); return r.Bottom > Viewport.Y && r.Y < Viewport.Bottom; }
 
         // ------------------------------------------------------------------ prices and texts (tests check that they fit)
-        public int Price => !first.HasValue || !second.HasValue ? 0
+        public Big Price => !first.HasValue || !second.HasValue ? 0
             : tab == Tab.Cards ? run.CardFusionPrice(first.Value, second.Value, purchases) : run.RelicFusionPrice(first.Value, second.Value, purchases);
         public string Block => !first.HasValue || !second.HasValue ? ""
             : tab == Tab.Cards ? run.CardFusionBlock(first.Value, second.Value, purchases) : run.RelicFusionBlock(first.Value, second.Value, purchases);
@@ -141,9 +141,9 @@ namespace LastWish.Presentation
         /// <summary>The card the two picked cards would make.</summary>
         public CardDefinition Preview() => tab == Tab.Cards && first.HasValue && second.HasValue ? run.PreviewCardFusion(first.Value, second.Value) : null;
 
-        public (string label, int size, int width) PriceLine(int price, float room)
+        public (string label, int size, int width) PriceLine(Big price, float room)
         {
-            string Num(int n) => n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ");
+            string Num(Big n) => Numbers.FormatGold(n);
             foreach (var (label, size) in new[] { (Num(price) + " oro", 20), (Num(price), 20), (Num(price) + " oro", 16), (Num(price), 16) })
             {
                 var w = 32 + PixelUi.InkTextWidth(Art, label, size);
@@ -587,12 +587,12 @@ namespace LastWish.Presentation
         private void DrawSlotIcons(Canvas canvas, RelicSlot slot, float cx, float cy, int size)
         {
             var n = Math.Min(3, slot.Parts.Count);
-            if (n == 1) { RelicViewer.DrawRelicIcon(canvas, Art, slot.Main.Definition.Name, size, cx, cy); return; }
+            if (n == 1) { RelicViewer.DrawRelicIcon(canvas, Art, slot.Main.Definition.Name, size, cx, cy, 1f, slot.Main.Chroma); return; }
             var small = (int)(size * 0.72f);
             for (var k = 0; k < n; k++)
             {
                 var ox = (k - (n - 1) / 2f) * small * 0.6f; var oy = (k % 2 == 0 ? -1 : 1) * small * 0.18f;
-                RelicViewer.DrawRelicIcon(canvas, Art, slot.Parts[k].Definition.Name, small, cx + ox, cy + oy);
+                RelicViewer.DrawRelicIcon(canvas, Art, slot.Parts[k].Definition.Name, small, cx + ox, cy + oy, 1f, slot.Parts[k].Chroma);
             }
             canvas.Fill(new RectF((float)Math.Floor(cx) - 1, cy - size / 2f, 2, size), Glows.Scaled(PinkDeep, 0.9).WithAlpha(150));
         }
@@ -725,7 +725,7 @@ namespace LastWish.Presentation
             if (tab == Tab.Cards)
             {
                 var result = fusing ? cardResult : Preview();
-                rr = result != null ? CardWidget.DrawAt(canvas, Game, result, rx + jx, ry + jy, bonus.For(result), ResultScale * pop, 0f, null, 1f)   // laid out at 1.0 like the hand: every line fits, only magnified
+                rr = result != null ? CardWidget.DrawAt(canvas, Game, result, rx + jx, ry + jy, bonus.For(result), ResultScale * pop)   // laid out at 1.0 like the hand: every line fits, only magnified
                     : RectF.CenteredInt(rx, ry, CardWidget.CardW, CardWidget.CardH);
             }
             else
@@ -781,7 +781,7 @@ namespace LastWish.Presentation
                 var no = CancelButton.Move(0, dy);
                 var noState = cancelHovered ? (mouseDown ? ButtonState.Press : ButtonState.Hover) : ButtonState.Idle;
                 PixelUi.Button(canvas, Art, no, "Cancelar", "bronze", noState, null, "Esc", time, 0f, 16);
-                var note = block == "" ? "Tienes " + run.Gold.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ") + " de oro · no se puede deshacer"
+                var note = block == "" ? "Tienes " + Numbers.FormatGold(run.Gold) + " de oro · no se puede deshacer"
                     : affordable ? block : "Te faltan " + (price - run.Gold) + " de oro";
                 PixelUi.InkText(canvas, Art, TextFit.Fit(Fonts.Get(13), note, (int)panel.W - 60), 13, Anchor.Center, panel.CenterX, panel.Bottom - 22, block == "" ? Dim : Short);
             }
@@ -792,7 +792,7 @@ namespace LastWish.Presentation
         /// <summary>One of the two things being fused (a card or a relic) centred at (x, y), scaled and turned.</summary>
         private void DrawThing(Canvas canvas, object thing, float x, float y, float scale, float degrees, CardBonus bonus)
         {
-            if (thing is CardDefinition card) { CardWidget.DrawAt(canvas, Game, card, x, y, bonus.For(card), scale, degrees, null, 1f); return; }
+            if (thing is CardDefinition card) { CardWidget.DrawAt(canvas, Game, card, x, y, bonus.For(card), scale, degrees); return; }
             if (!(thing is RelicSlot slot)) return;
             var turned = scale != 1f || degrees != 0f;
             if (turned) canvas.PushRotateScale(x, y, (float)Math.Round(degrees), scale);

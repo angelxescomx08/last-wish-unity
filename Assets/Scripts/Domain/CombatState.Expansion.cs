@@ -14,7 +14,7 @@ namespace LastWish.Domain
         private sealed class QueuedArrival
         {
             public EnemyDefinition Definition; public string SummonerId; public double HpFactor; public bool PaysGold;
-            public int? ExactHp; public bool Revive;
+            public Big? ExactHp; public bool Revive;
         }
         private List<QueuedArrival> arrivals = new List<QueuedArrival>();   // empty outside EndTurn
         private int summonCounter;
@@ -24,16 +24,16 @@ namespace LastWish.Domain
         /// <summary>Deaths handled since the last card or end of turn (returned cards, Carroña).</summary>
         public IReadOnlyList<EnemyDeathEvent> DeathEvents => deathEvents;
 
-        private (int hp, int hits)[] ExpansionSnapshot()
+        private (Big hp, int hits)[] ExpansionSnapshot()
         {
-            var snapshot = new (int, int)[enemies.Count];
+            var snapshot = new (Big, int)[enemies.Count];
             for (var i = 0; i < enemies.Count; i++) { enemies[i].ParriedHits = 0; enemies[i].ReflectPending = 0; enemies[i].HeadsCut = 0; enemies[i].RageGained = 0; enemies[i].Rebirths = 0; enemies[i].WeaponWorn = 0; snapshot[i] = (enemies[i].Hp, enemies[i].DamagingHits); }
             deathEvents.Clear(); thirstFeeds.Clear();
             return snapshot;
         }
 
         /// <summary>After a card: Vigilancia, then Pinchos and Réplica (skipped when the card left no enemy alive), then floors 2 to 4.</summary>
-        private void AfterCardExpansion(PlayResult result, CardDefinition card, (int hp, int hits)[] snapshot)
+        private void AfterCardExpansion(PlayResult result, CardDefinition card, (Big hp, int hits)[] snapshot)
         {
             foreach (var enemy in enemies)
             {
@@ -63,10 +63,10 @@ namespace LastWish.Domain
         }
 
         /// <summary>Pinchos / Réplica: not an attack (no decoys, defence relics or Corona de Espinas); block absorbs it.</summary>
-        private int HitHeroOwnTurn(int damage)
+        private Big HitHeroOwnTurn(Big damage)
         {
             if (damage <= 0) return 0;
-            var lost = TakeHit(damage, Math.Min(Block, damage)); OnHpLost(lost, true); Revive();
+            var lost = TakeHit(damage, Num.Min(Block, damage)); OnHpLost(lost, true); Revive();
             return lost;
         }
 
@@ -80,14 +80,14 @@ namespace LastWish.Domain
             if (x.ReturnDebuffs) ReturnDebuffs(enemy, action);
             if (x.Cleanse)
             {
-                var stacks = 0L;
+                Big stacks = 0;
                 foreach (var kind in Cleansed) { stacks += enemy.Statuses[kind]; enemy.Statuses.Remove(kind); }
                 action.Cleansed = Saturate(stacks);
-                enemy.GainBlock(Saturate(Math.Min(x.CleanseBlockCap, stacks * x.CleanseBlockPerStack)));
+                enemy.GainBlock(Saturate(Num.Min(x.CleanseBlockCap, stacks * x.CleanseBlockPerStack)));
             }
             if (x.StealStrength > 0)
             {
-                var stolen = Math.Min(Strength, x.StealStrength);
+                var stolen = Num.Min(Strength, x.StealStrength);
                 if (stolen > 0)
                 {
                     Strength -= stolen; HeroStatuses.Set(StatusKind.Strength, Strength);
@@ -97,7 +97,7 @@ namespace LastWish.Domain
             }
             if (x.SiphonBlockPercent > 0)
             {
-                var taken = (int)((long)Block * x.SiphonBlockPercent / 100);
+                var taken = Block * x.SiphonBlockPercent / 100;
                 Block -= taken; enemy.GainBlock(taken); action.BlockStolen = taken;
             }
         }
@@ -122,8 +122,8 @@ namespace LastWish.Domain
         {
             var definition = EnemyCatalog.Definition(spec.Ai);
             var profile = EnemyCatalog.Profile(summoner.Definition.Ai);
-            var budget = profile == null ? spec.Count : Math.Max(0, profile.SummonBudget - summoner.SummonsMade);
-            var n = Math.Min(Math.Min(spec.Count, budget), EnemyField.Free(enemies, QueuedDefinitions(), EnemyField.IsLarge(definition)));
+            var budget = profile == null ? spec.Count : Num.Max(0, profile.SummonBudget - summoner.SummonsMade);
+            var n = Num.Min(Num.Min(spec.Count, budget), EnemyField.Free(enemies, QueuedDefinitions(), EnemyField.IsLarge(definition)));
             if (n <= 0) { action.SummonBlocked = true; return; }
             if (n < spec.Count) action.SummonBlocked = true;
             for (var i = 0; i < n; i++)
@@ -142,10 +142,10 @@ namespace LastWish.Domain
         /// <summary>División: the enemy dies and its fragments (half of its HP each) arrive at the end of the enemy turn.</summary>
         private void Split(EnemyState enemy, IntentExtras x, EnemyAction action)
         {
-            var hp = Math.Max(1, enemy.Hp / 2);
+            var hp = Num.Max(1, enemy.Hp / 2);
             enemy.LoseHp(enemy.Hp); enemy.SplitDone = true; action.Split = true;
             var definition = EnemyCatalog.Definition(x.SplitInto);
-            var n = Math.Min(Math.Max(1, x.SplitCount), EnemyField.Free(enemies, QueuedDefinitions(), EnemyField.IsLarge(definition)));
+            var n = Num.Min(Num.Max(1, x.SplitCount), EnemyField.Free(enemies, QueuedDefinitions(), EnemyField.IsLarge(definition)));
             if (n < x.SplitCount) action.SummonBlocked = true;
             for (var i = 0; i < n; i++)
                 arrivals.Add(new QueuedArrival { Definition = definition, SummonerId = enemy.Id, HpFactor = 1.0, PaysGold = true, ExactHp = hp });
@@ -216,7 +216,7 @@ namespace LastWish.Domain
                         var carrion = feeder.Statuses[StatusKind.Carrion];
                         if (feeder == dead || !feeder.Alive || carrion <= 0) continue;
                         feeder.Statuses.Add(StatusKind.Strength, carrion);
-                        var healed = feeder.Heal(Saturate(3L * carrion));
+                        var healed = feeder.Heal(Saturate(3 * carrion));
                         ev.Carrion.Add((feeder.Id, carrion, healed));
                     }
                 if (ev.ReturnedCards.Count > 0 || ev.Carrion.Count > 0 || ev.GrudgeDamage > 0 || EnemyCatalog.IsExpansion(dead.Definition.Ai)) deathEvents.Add(ev);

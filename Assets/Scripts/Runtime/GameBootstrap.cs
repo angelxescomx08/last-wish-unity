@@ -48,9 +48,7 @@ namespace LastWish.Runtime
             view = cameraObject.GetComponent<Camera>();
             view.clearFlags = CameraClearFlags.SolidColor; view.backgroundColor = Color.black;
             view.cullingMask = 0; view.orthographic = true; view.allowHDR = false; view.allowMSAA = false;
-            target = new RenderTexture(Canvas.Width, Canvas.Height, 0, RenderTextureFormat.ARGB32)
-            { name = "LastWish virtual canvas", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, useMipMap = false, hideFlags = HideFlags.HideAndDontSave };
-            target.Create();
+            target = NewTarget(TargetScale(Screen.width, Screen.height));
             backend = new UnityRenderBackend { MainTarget = target };
             canvas = new Canvas(backend);
             input = new InputBridge();
@@ -114,6 +112,17 @@ namespace LastWish.Runtime
             IsReady = true;
         }
 
+        /// <summary>How many texels a canvas pixel gets: the canvas is drawn at a whole multiple of 1280×720 that covers the window and
+        /// then reduced to it, so letters and pixel art stay sharp in a 1080p window instead of being stretched from 720p.</summary>
+        public static int TargetScale(int width, int height) =>
+            Math.Max(1, Math.Min(3, (int)Math.Ceiling(Math.Min(width / (double)Canvas.Width, height / (double)Canvas.Height) - 0.01)));
+        private static RenderTexture NewTarget(int scale)
+        {
+            var rt = new RenderTexture(Canvas.Width * scale, Canvas.Height * scale, 0, RenderTextureFormat.ARGB32)
+            { name = "LastWish virtual canvas", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp, useMipMap = false, hideFlags = HideFlags.HideAndDontSave };
+            rt.Create(); return rt;
+        }
+
         private void Fail(Exception error)
         {
             Failed = true;
@@ -164,8 +173,10 @@ namespace LastWish.Runtime
                 scale = Math.Min(w / (float)Canvas.Width, h / (float)Canvas.Height);
                 destW = (int)(Canvas.Width * scale); destH = (int)(Canvas.Height * scale);
                 offX = (w - destW) / 2; offY = (h - destH) / 2;
+                var texels = TargetScale(w, h);
+                if (texels * Canvas.Width != target.width) { var old = target; target = NewTarget(texels); backend.MainTarget = target; old.Release(); Destroy(old); }
             }
-            target.filterMode = destW == Canvas.Width && destH == Canvas.Height ? FilterMode.Point : FilterMode.Bilinear;
+            target.filterMode = destW == target.width && destH == target.height ? FilterMode.Point : FilterMode.Bilinear;
         }
 
         /// <summary>viewport.present: the canvas aspect-fit into the window (black bars from the camera clear).

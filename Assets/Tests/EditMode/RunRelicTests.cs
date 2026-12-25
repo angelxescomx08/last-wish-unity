@@ -9,7 +9,7 @@ namespace LastWish.Tests
         [Test] public void HpRelicsIncreaseMaximumWithoutHealingAndLuckIsPersistent()
         {
             var run=new RunState(HeroKind.Warrior,42);run.AcquireRelic("iron_heart");
-            Assert.That(run.MaxHp,Is.EqualTo(115));Assert.That(run.Hp,Is.EqualTo(100));
+            Assert.That(run.MaxHp,Is.EqualTo(135));Assert.That(run.Hp,Is.EqualTo(100));
             run.AcquireRelic("seven_leaf_clover",ChromaKind.Golden);Assert.That(run.Luck,Is.EqualTo(202));
         }
         [Test] public void CombatUsesOwnedRelicRulesWithoutDoubleApplyingManaDrawOrDamage()
@@ -28,8 +28,8 @@ namespace LastWish.Tests
         [Test] public void PendingDeckChoicesFollowTheLimitsAndCannotRemoveTheLastCard()
         {
             var run=new RunState(HeroKind.Warrior,42);run.AcquireRelic("tailor_scissors");
-            Assert.That(run.PendingChoices[0].Count,Is.EqualTo(3));
-            var choice=run.NextChoice();Assert.That(run.ChoiceLimit(choice.Kind,choice.Count),Is.EqualTo(3));
+            Assert.That(run.PendingChoices[0].Count,Is.EqualTo(5));
+            var choice=run.NextChoice();Assert.That(run.ChoiceLimit(choice.Kind,choice.Count),Is.EqualTo(5));
             Assert.That(run.ApplyChoice(choice.Kind,new[]{0,0,1,2,-1}),Is.EqualTo(3));
             Assert.That(run.Deck.Count,Is.EqualTo(7));Assert.That(run.PendingChoices.Count,Is.Zero);
             run.AcquireRelic("marked_cards");choice=run.NextChoice();run.ApplyChoice(choice.Kind,new[]{0});Assert.That(run.Deck[0].Innate,Is.True);
@@ -38,7 +38,7 @@ namespace LastWish.Tests
         [Test] public void InterestIsPaidOnceOnPositiveGainsOnly()
         {
             var run=new RunState(HeroKind.Warrior,42);run.AcquireRelic("compound_interest");run.GainGold(100);
-            Assert.That(run.Gold,Is.EqualTo(2310));run.GainGold(0);Assert.That(run.Gold,Is.EqualTo(2310));Assert.That(run.LastInterest,Is.Zero);
+            Assert.That(run.Gold,Is.EqualTo(275));run.GainGold(0);Assert.That(run.Gold,Is.EqualTo(275));Assert.That(run.LastInterest,Is.Zero);
         }
         [Test] public void VoucherAndMemberPricesAndFreePullsAreStateful()
         {
@@ -52,7 +52,7 @@ namespace LastWish.Tests
             var run=new RunState(HeroKind.Warrior,42);run.AcquireRelic("portable_anvil");run.AcquireRelic("spectral_shield",ChromaKind.Golden);
             run.OwnedRelics.Last().Restore(true,1);run.AddCard(NumericCards.All.First().WithChroma(ChromaKind.Diamond).WithInnate());
             var restored=RunState.FromSave(run.CreateSave());
-            Assert.That(restored.Deck.Count(c=>c.Upgraded),Is.EqualTo(1));Assert.That(restored.OwnedRelics.Last().TimesTriggered,Is.EqualTo(1));
+            Assert.That(restored.Deck.Count(c=>c.Upgraded),Is.EqualTo(2));Assert.That(restored.OwnedRelics.Last().TimesTriggered,Is.EqualTo(1));
             Assert.That(restored.OwnedRelics.Last().Chroma,Is.EqualTo(ChromaKind.Golden));Assert.That(restored.Deck.Last().Chroma,Is.EqualTo(ChromaKind.Diamond));Assert.That(restored.Deck.Last().Innate,Is.True);
         }
         [Test] public void BottomlessBagKeepsThreeFromGoldenPacks()

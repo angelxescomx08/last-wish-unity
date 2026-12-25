@@ -1,4 +1,5 @@
 using System;
+using LastWish.Domain;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -119,7 +120,7 @@ namespace LastWish.Presentation
         public const float CharsPerSecond = 40f, Hold = 4.2f, Fade = 0.3f, HoverGap = 5f, HoverChance = 0.45f;
         private readonly Rng rng;
         private readonly IReadOnlyDictionary<TCue, string[]> lines;
-        private readonly Func<string, string, int, string> fill;
+        private readonly Func<string, string, Big, string> fill;
         private readonly TCue idleCue;
         private readonly List<string> recent = new List<string>();
         private string hoverKey;
@@ -131,7 +132,7 @@ namespace LastWish.Presentation
         public float Quiet { get; private set; }
         public int Lines { get; private set; }
 
-        protected NpcSpeech(int seed, IReadOnlyDictionary<TCue, string[]> lines, TCue idleCue, Func<string, string, int, string> fill)
+        protected NpcSpeech(int seed, IReadOnlyDictionary<TCue, string[]> lines, TCue idleCue, Func<string, string, Big, string> fill)
         { rng = new Rng(seed); this.lines = lines; this.idleCue = idleCue; this.fill = fill; idleAfter = NextIdle(); }
 
         private float NextIdle() => (float)rng.Uniform(12, 19);
@@ -143,7 +144,7 @@ namespace LastWish.Presentation
         public bool Talking => Text != null && Shown < Text.Length;
 
         /// <summary>Say a line of <paramref name="cue"/> (always, replacing what he was saying).</summary>
-        public string Say(TCue cue, string item = null, int shortBy = 0)
+        public string Say(TCue cue, string item = null, Big shortBy = default)
         {
             var all = lines[cue];
             var fresh = all.Where(l => !recent.Contains(l)).ToList();
@@ -156,7 +157,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>Maybe comment on what is under the mouse (<paramref name="key"/> identifies it).</summary>
-        public bool Hover(string key, TCue cue, string item, int shortBy = 0)
+        public bool Hover(string key, TCue cue, string item, Big shortBy = default)
         {
             if (key == hoverKey) return false;
             hoverKey = key;

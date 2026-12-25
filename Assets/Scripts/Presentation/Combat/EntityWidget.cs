@@ -7,8 +7,8 @@ namespace LastWish.Presentation
     /// <summary>One status badge on the battlefield (hover → its rule).</summary>
     public readonly struct StatusBadge
     {
-        public readonly string Name; public readonly int Stacks; public readonly IRect Rect;
-        public StatusBadge(string name, int stacks, IRect rect) { Name = name; Stacks = stacks; Rect = rect; }
+        public readonly string Name; public readonly Big Stacks; public readonly IRect Rect;
+        public StatusBadge(string name, Big stacks, IRect rect) { Name = name; Stacks = stacks; Rect = rect; }
     }
 
     /// <summary>The <c>hitboxes</c> dict of entity_widget.py: intent rect, element badge and status badges.</summary>
@@ -34,19 +34,20 @@ namespace LastWish.Presentation
         private static RectF Outlined(Canvas canvas, FontFace font, string text, Anchor anchor, float x, float y, Rgba color, Rgba? outline = null)
             => Txt.OutlinedAt(canvas, font, text, anchor, x, y, color, outline ?? OutlineInk);
 
-        private static void HpBar(Canvas canvas, Art art, IRect rect, int current, int maximum, int block = 0, int previewLoss = 0, float t = 0f)
+        private static void HpBar(Canvas canvas, Art art, IRect rect, Big current, Big maximum, Big block = default, Big previewLoss = default, float t = 0f, double lag = 0)
         {
-            var ratio = maximum > 0 ? Math.Max(0.0, Math.Min(1.0, current / (double)maximum)) : 0.0;
+            double ratio = Big.Share(current, maximum);
             var fillCol = ratio < 0.35 ? Colors.HpLow : Colors.HpFill;
             canvas.Rect(rect, Colors.HpEmpty, 0, 3);
+            if (lag > ratio) { var from = (int)(rect.W * ratio); canvas.Rect(new IRect(rect.X + from, rect.Y, Math.Max(2, (int)(rect.W * Math.Min(1, lag)) - from), rect.H), new Rgba(255, 226, 170), 0, 3); }   // what has just been lost
             if (ratio > 0)
             {
                 var fill = new IRect(rect.X, rect.Y, (int)(rect.W * ratio), rect.H);
                 canvas.Rect(fill, fillCol, 0, 3);
-                var loss = Math.Min(current, Math.Max(0, previewLoss));
+                var loss = Num.Min(current, Big.Positive(previewLoss));
                 if (loss > 0 && maximum > 0)
                 {
-                    var after = (int)(rect.W * (long)(current - loss) / (double)maximum);
+                    var after = (int)(rect.W * Big.Share(current - loss, maximum));
                     var seg = new IRect(rect.X + after, rect.Y, Math.Max(2, fill.W - after), rect.H);
                     var k = 0.5 + 0.5 * Math.Sin(t * 6.0);
                     canvas.Fill(seg, new Rgba((int)(160 + 90 * k), (int)(36 + 50 * k), (int)(40 + 40 * k)));
@@ -58,10 +59,10 @@ namespace LastWish.Presentation
                 }
             }
             canvas.Rect(rect, block > 0 ? Colors.BlockColor : Colors.BorderDim, block > 0 ? 2 : 1, 3);
-            Outlined(canvas, art.Fonts.Get(11), current + "/" + maximum, Anchor.Center, rect.CenterX, rect.CenterY, Colors.HpText);
+            Outlined(canvas, art.Fonts.Get(11), Numbers.Pair(current, maximum), Anchor.Center, rect.CenterX, rect.CenterY, Colors.HpText);
         }
 
-        private static IRect? BlockBadge(Canvas canvas, Art art, int cx, int cy, int block)
+        private static IRect? BlockBadge(Canvas canvas, Art art, int cx, int cy, Big block)
         {
             if (block <= 0) return null;
             var font = art.Fonts.Get(13);
@@ -70,13 +71,16 @@ namespace LastWish.Presentation
                 const int radius = 14;
                 canvas.Circle(cx, cy, radius, Colors.BlockBg);
                 canvas.Circle(cx, cy, radius, Colors.BlockColor, 2);
-                Txt.DrawAt(canvas, font, block.ToString(), Anchor.Center, cx, cy, Colors.BlockColor);
+                Txt.DrawAt(canvas, font, Numbers.Badge(block), Anchor.Center, cx, cy, Colors.BlockColor);
                 return new IRect(cx - radius, cy - radius, radius * 2, radius * 2);
             }
             var icon = art.Icon("block");
             var rect = IRect.AtCenter(cx, cy, icon.W * 2, icon.H * 2);
             canvas.Blit(icon, rect.X, rect.Y, 2);
-            Outlined(canvas, font, block.ToString(), Anchor.Center, cx, cy - 1, new Rgba(240, 248, 255), new Rgba(10, 26, 60));
+            var number = Numbers.Badge(block); var ink = new Rgba(240, 248, 255); var edge = new Rgba(10, 26, 60);
+            // a long number grows away from the life bar, never over it
+            if (font.Width(number) <= rect.W) Outlined(canvas, font, number, Anchor.Center, cx, cy - 1, ink, edge);
+            else Outlined(canvas, font, number, Anchor.MidRight, rect.Right - 2, cy - 1, ink, edge);
             return rect;
         }
 
@@ -99,7 +103,7 @@ namespace LastWish.Presentation
                 if (art.HasIcon(iconName)) canvas.Blit(art.Icon(iconName), badge.X, badge.Y, 2);
                 else canvas.Rect(badge.Inflate(-6, -6), buff ? Colors.BuffColor : Colors.DebuffColor, 0, 3);
                 var ink = buff ? new Rgba(160, 245, 170) : new Rgba(255, 240, 236);
-                Outlined(canvas, font, stacks.ToString(), Anchor.BottomRight, badge.Right + 3, badge.Bottom + 3, ink);
+                Outlined(canvas, font, Numbers.Tiny(stacks), Anchor.BottomRight, badge.Right + 3, badge.Bottom + 3, ink);
                 output?.Add(new StatusBadge(name, stacks, badge));
             }
         }
@@ -117,11 +121,11 @@ namespace LastWish.Presentation
 
         private static bool Any<T>(T[] a) => a != null && a.Length > 0;
 
-        public static string IntentLabel(EnemyIntent it, int? damage = null)
+        public static string IntentLabel(EnemyIntent it, Big? damage = null)
         {
             var label = IntentShort[it.Kind];
             var value = damage.HasValue && it.Kind == IntentKind.Attack ? damage.Value : it.Value;
-            if (value > 0) label += " " + value;
+            if (value > 0) label += " " + Numbers.Badge(value);
             if (it.Hits > 1) label += "x" + it.Hits;
             var extras = new List<string>();
             if (it.Block > 0) extras.Add("BLQ");
@@ -132,10 +136,10 @@ namespace LastWish.Presentation
             return label;
         }
 
-        public static string IntentNumber(EnemyIntent it, int? damage = null)
+        public static string IntentNumber(EnemyIntent it, Big? damage = null)
         {
-            if (it.Kind == IntentKind.Attack) { var v = damage ?? it.Value; return it.Hits > 1 ? v + "×" + it.Hits : v.ToString(); }
-            if (it.Kind == IntentKind.Block && it.Value > 0) return it.Value.ToString();
+            if (it.Kind == IntentKind.Attack) { var v = damage ?? it.Value; return it.Hits > 1 ? Numbers.Badge(v) + "×" + it.Hits : Numbers.Badge(v); }
+            if (it.Kind == IntentKind.Block && it.Value > 0) return Numbers.Badge(it.Value);
             if (it.Kind == IntentKind.Summon && SummonCount(it) > 1) return "×" + SummonCount(it);
             return "";
         }
@@ -188,7 +192,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>draw_intent: icon + number + extras centred on <paramref name="cx"/>, bottom at <paramref name="bottom"/>.</summary>
-        public static IRect DrawIntent(Canvas canvas, Art art, EnemyIntent it, int cx, int bottom, int? damage = null, bool lethal = false, float t = 0f)
+        public static IRect DrawIntent(Canvas canvas, Art art, EnemyIntent it, int cx, int bottom, Big? damage = null, bool lethal = false, float t = 0f)
         {
             var mainName = Tooltip.IntentIcon(it, damage);
             if (!art.HasIcon(mainName)) return IntentBubble(canvas, art, it, cx, bottom - 11, damage);
@@ -235,7 +239,7 @@ namespace LastWish.Presentation
             return rect;
         }
 
-        private static IRect IntentBubble(Canvas canvas, Art art, EnemyIntent it, int cx, int cy, int? damage)
+        private static IRect IntentBubble(Canvas canvas, Art art, EnemyIntent it, int cx, int cy, Big? damage)
         {
             var col = IntentColor[it.Kind]; var label = IntentLabel(it, damage);
             var font = art.Fonts.Get(10);
@@ -258,8 +262,8 @@ namespace LastWish.Presentation
         }
 
         public static IRect DrawEnemy(Canvas canvas, Art art, Glossary g, EnemyState enemy, int x, int y, bool targeted = false, bool highlighted = false,
-            Sprite? sprite = null, bool framed = true, (int w, int h)? size = null, int? intentDamage = null, bool lethal = false, float t = 0f, EntityHitboxes hitboxes = null,
-            (int hp, int block)? shown = null, int hudDrop = 0, StatusSet statuses = null)
+            Sprite? sprite = null, bool framed = true, (int w, int h)? size = null, Big? intentDamage = null, bool lethal = false, float t = 0f, EntityHitboxes hitboxes = null,
+            (Big hp, Big block)? shown = null, int hudDrop = 0, StatusSet statuses = null, EnemyIntent intent = null, float intentAlpha = 1f, bool acting = false, double lag = 0)
         {
             statuses = statuses ?? enemy.Statuses;   // a golden replay draws the statuses cast by cast
             var (w, h) = size ?? (EnemyW, EnemyH);
@@ -274,7 +278,16 @@ namespace LastWish.Presentation
                 return rect;
             }
             var nameRect = Outlined(canvas, art.Fonts.Get(12), enemy.Definition.Name, Anchor.MidBottom, rect.CenterX, y - 2, Colors.TextAccent);
-            var intentRect = DrawIntent(canvas, art, enemy.Intent, rect.CenterX, (int)nameRect.Y - 1, intentDamage, lethal, t);
+            // what it is going to do; bigger while it does it, nothing once it has
+            IRect? intentRect = null;
+            if (intentAlpha > 0f)
+            {
+                if (intentAlpha < 1f) canvas.PushAlpha(intentAlpha);
+                if (acting) canvas.PushTransform(Mat2D.Translate(-rect.CenterX, -(nameRect.Y - 1)).Then(Mat2D.Scale(1.25f, 1.25f)).Then(Mat2D.Translate(rect.CenterX, nameRect.Y - 1)));
+                intentRect = DrawIntent(canvas, art, intent ?? enemy.Intent, rect.CenterX, (int)nameRect.Y - 1, intentDamage, lethal, t);
+                if (acting) canvas.PopTransform();
+                if (intentAlpha < 1f) canvas.PopAlpha();
+            }
 
             Rgba body, border; int bw;
             if (highlighted) { body = new Rgba(160, 70, 40); border = new Rgba(255, 160, 50); bw = 2; }
@@ -297,7 +310,7 @@ namespace LastWish.Presentation
                 }
             }
             var hp = new IRect(x, rect.Bottom + 4 + hudDrop, w, HpH);
-            HpBar(canvas, art, hp, hpNow, enemy.MaxHp, blockNow);
+            HpBar(canvas, art, hp, hpNow, enemy.MaxHp, blockNow, 0, 0f, lag);
             BlockBadge(canvas, art, hp.X, hp.CenterY, blockNow);
 
             var element = ElementOf(statuses);
@@ -334,7 +347,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>draw_element_badge: dark disc, pulsing rim in the element colour, its icon and the stacks.</summary>
-        public static IRect DrawElementBadge(Canvas canvas, Art art, Glossary g, string name, int stacks, int cx, int cy, float t = 0f)
+        public static IRect DrawElementBadge(Canvas canvas, Art art, Glossary g, string name, Big stacks, int cx, int cy, float t = 0f)
         {
             var ink = g.ElementColor.TryGetValue(name, out var c) ? c : Rgba.White;
             const int r = ElementBadgeR;
@@ -354,7 +367,7 @@ namespace LastWish.Presentation
 
         // ------------------------------------------------------------------ player
         public static IRect DrawPlayer(Canvas canvas, Art art, Glossary g, CombatState state, int x, int y, Sprite? sprite = null, bool framed = true,
-            int incomingLoss = 0, float t = 0f, EntityHitboxes hitboxes = null, int? blockShown = null, StatusSet statusesShown = null)
+            Big incomingLoss = default, float t = 0f, EntityHitboxes hitboxes = null, Big? blockShown = null, StatusSet statusesShown = null, Big? hpShown = null, double lag = 0)
         {
             var block = blockShown ?? state.Block;
             var rect = new IRect(x, y, PlayerW, PlayerH);
@@ -367,7 +380,7 @@ namespace LastWish.Presentation
             if (framed) canvas.Rect(rect, Colors.PlayerAccent, 2, Corner);
             Outlined(canvas, art.Fonts.Get(12), state.Hero.Name, Anchor.MidBottom, rect.CenterX, y - 4, Colors.TextAccent);
             var hp = new IRect(x, rect.Bottom + 4, PlayerW, HpH + 2);
-            HpBar(canvas, art, hp, state.Hp, state.Hero.MaxHp, block, incomingLoss, t);
+            HpBar(canvas, art, hp, hpShown ?? state.Hp, state.Hero.MaxHp, block, incomingLoss, t, lag);
             BlockBadge(canvas, art, hp.X, hp.CenterY, block);
             if (incomingLoss > 0) Outlined(canvas, art.Fonts.Get(14), "-" + incomingLoss, Anchor.MidLeft, hp.Right + 5, hp.CenterY, new Rgba(255, 110, 96));
             hitboxes?.Clear();

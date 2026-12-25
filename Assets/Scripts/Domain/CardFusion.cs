@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 
 namespace LastWish.Domain
 {
@@ -36,7 +35,7 @@ namespace LastWish.Domain
         public static CardDefinition Fuse(CardDefinition a, CardDefinition b)
         {
             if (!Fusible(a) || !Fusible(b)) throw new ArgumentException("Card cannot be fused");
-            var chroma = (ChromaKind)Math.Max((int)a.Chroma, (int)b.Chroma);
+            var chroma = (ChromaKind)Num.Max((int)a.Chroma, (int)b.Chroma);
             return FromLeaves(Leaves(a).Concat(Leaves(b)), chroma, a.Innate || b.Innate);
         }
 
@@ -61,13 +60,13 @@ namespace LastWish.Domain
         private static CardDefinition Build(string id, string name, int cost, CardDefinition[] layered, CardDefinition[] all, CardKind kind, ChromaKind chroma, bool innate)
         {
             var layers = layered.SelectMany(LayersOf).ToArray();
-            BigInteger damage = 0; long block = 0, draw = 0, mana = 0;
+            Big damage = 0, block = 0, mana = 0; var draw = 0L;
             foreach (var l in layers)
                 if (l.Condition == EffectCondition.Always)
                 { damage += l.Damage; block += l.Block; draw += l.Draw; mana += l.Mana; }
             var rarity = all.Max(l => l.Rarity);
             var classId = all.Select(l => l.ClassId).FirstOrDefault(c => c != "neutral") ?? "neutral";
-            return new CardDefinition(id, name, cost, damage, (int)Math.Min(int.MaxValue, block), (int)Math.Min(100, draw), (int)Math.Min(100, mana),
+            return new CardDefinition(id, name, cost, damage, block, (int)Math.Min(100, draw), mana,
                 all.All(l => l.Upgraded), rarity, classId, all[0].Theme ?? "acero", effects: layers, kind: kind, chroma: chroma, innate: innate);
         }
 

@@ -25,8 +25,8 @@ namespace LastWish.Tests
             return new GameContext(new Canvas(render), art, new SoundPlayer(new SilentAudio(), .7f, 0f), new Preferences(), null) { Data = data };
         }
 
-        private static void SetGold(RunState run, int gold) => typeof(RunState).GetProperty("Gold").SetValue(run, gold);
-        private static void SetHp(RunState run, int hp) => typeof(RunState).GetProperty("Hp").SetValue(run, hp);
+        private static void SetGold(RunState run, int gold) => typeof(RunState).GetProperty("Gold").SetValue(run, (Big)gold);
+        private static void SetHp(RunState run, int hp) => typeof(RunState).GetProperty("Hp").SetValue(run, (Big)hp);
 
         /// <summary>A run where <paramref name="def"/> can open: its floor and its story flag reached through the real parent events.</summary>
         private static RunState RunFor(EventDefinition def, long seed = 42, HeroKind hero = HeroKind.Warrior)
@@ -67,7 +67,7 @@ namespace LastWish.Tests
                 Assert.That(scene.Session.Definition.Id, Is.EqualTo(def.Id));
                 foreach (var pick in path) scene.Session.Choose(pick);
                 if (scene.Session.Completed || !seen.Add(scene.Session.StageIndex)) continue;
-                SetGold(run, gold); if (hp > 0) SetHp(run, Math.Min(hp, run.MaxHp));
+                SetGold(run, gold); if (hp > 0) SetHp(run, Math.Min(hp, run.MaxHp.Count()));
                 yield return (scene, run);
                 var stage = scene.Session.Stage;
                 for (var i = 0; i < stage.Choices.Count; i++)
@@ -162,8 +162,8 @@ namespace LastWish.Tests
                     Assert.That(Words(lay.ResultLines), Is.EqualTo(Words(new[] { scene.Session.LastEffect.Text })), label + ": every word of the outcome");
                     foreach (var p in lay.ResultPieces) Assert.That(Inside(p.Rect, lay.ResultPanel.Inflate(-24, -16)), Is.True, label + ": " + p.Chip.Text);
                     var texts = lay.ResultPieces.Select(p => p.Chip.Text).ToList();
-                    if (run.Gold != gold) Assert.That(texts, Has.Some.EqualTo((run.Gold > gold ? "+" : "−") + Math.Abs(run.Gold - gold) + " oro"), label);
-                    if (run.Hp != hp) Assert.That(texts, Has.Some.EndsWith(Math.Abs(run.Hp - hp) + " vida"), label);
+                    if (run.Gold != gold) Assert.That(texts, Has.Some.EqualTo((run.Gold > gold ? "+" : "−") + Math.Abs((run.Gold - gold).Count()) + " oro"), label);
+                    if (run.Hp != hp) Assert.That(texts, Has.Some.EndsWith(Math.Abs((run.Hp - hp).Count()) + " vida"), label);
                     if (def.Stages[0].Choices[i].SuccessPercent < 100) Assert.That(lay.Outcome.HasValue, Is.True, label + ": risky choices say how it went");
                 }
         }

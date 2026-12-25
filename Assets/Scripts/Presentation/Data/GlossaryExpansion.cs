@@ -137,7 +137,7 @@ namespace LastWish.Presentation
             new StatusEntry { Kind = StatusKind.HeldArm, Icon = "held_arm", Short = "tu próximo Ataque se guarda como Carga",
                 Rule = "Tu siguiente Ataque de este turno no golpea: el daño que haría se suma a tu Carga." },
             new StatusEntry { Kind = StatusKind.Charge, Icon = "charge", Short = "{n} de daño guardado",
-                Rule = "Tu Carga: daño guardado para más tarde. Dura todo el combate. Soltar el Golpe la gasta entera y Golpe del Juicio la usa sin gastarla." },
+                Rule = "Tu Carga: daño guardado para más tarde. Dura todo el combate. Soltar el Golpe suma el doble y la gasta entera; Golpe del Juicio la usa sin gastarla." },
             new StatusEntry { Kind = StatusKind.Soldiers, Icon = "soldier", Short = "{n} pelean por ti",
                 Rule = "Al terminar tu turno, cada Soldado hace 2 de daño a un enemigo al azar. Si un golpe atraviesa tu escudo, uno se pone delante, para hasta 5 y cae." },
             new StatusEntry { Kind = StatusKind.Beast, Icon = "beast", Short = "{n} piezas: algo despierta en ti",

@@ -11,9 +11,9 @@ namespace LastWish.Domain
     public sealed partial class CombatState
     {
         /// <summary>HP the hero lost to Congelación at the end of the last turn (cards left in the hand).</summary>
-        public int FrostbiteLost { get; private set; }
+        public Big FrostbiteLost { get; private set; }
         /// <summary>Mana Agotamiento took at the start of this turn.</summary>
-        public int ManaExhausted { get; private set; }
+        public Big ManaExhausted { get; private set; }
 
         /// <summary>After a card: the Strength each enemy gained from Cólera.</summary>
         private void AfterCardFloor3(PlayResult result)
@@ -26,9 +26,9 @@ namespace LastWish.Domain
         }
 
         /// <summary>Congelación: 1 HP per card left in the hand, through block (not an attack).</summary>
-        private int FrostbiteHero(int cards)
+        private Big FrostbiteHero(int cards)
         {
-            var lost = Invincible ? 0 : Survive(Math.Min(Hp, Math.Max(0, cards))); Hp -= lost; OnHpLost(lost, true); Revive();
+            var lost = Invincible ? 0 : Survive(Num.Min(Hp, Num.Max(0, cards))); Hp -= lost; OnHpLost(lost, true); Revive();
             return lost;
         }
 
@@ -38,7 +38,7 @@ namespace LastWish.Domain
             if (!enemy.Alive) return;
             if (enemy.RageStrength > 0)
             {
-                var spent = Math.Min(enemy.RageStrength, enemy.Statuses[StatusKind.Strength]);
+                var spent = Num.Min(enemy.RageStrength, enemy.Statuses[StatusKind.Strength]);
                 enemy.Statuses.Set(StatusKind.Strength, enemy.Statuses[StatusKind.Strength] - spent);
                 action.RageSpent = spent; enemy.RageStrength = 0;
             }
@@ -51,7 +51,7 @@ namespace LastWish.Domain
         /// <summary>Rebobinar: it heals all the HP it lost since the hero's turn began.</summary>
         private void Rewind(EnemyState enemy, EnemyAction action)
         {
-            var back = enemy.Heal(Math.Max(0, enemy.HpAtTurnStart - enemy.Hp));
+            var back = enemy.Heal(Num.Max(0, enemy.HpAtTurnStart - enemy.Hp));
             action.Rewound = back; action.Healed += back;
         }
     }

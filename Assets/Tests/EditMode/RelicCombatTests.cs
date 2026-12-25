@@ -22,7 +22,7 @@ namespace LastWish.Tests
         [Test] public void FireOrbAddsToTheMainHitAndNotToExtraStrikes()
         {
             var card=new CardDefinition("hit","hit",0,5,0,effects:new[]{new EffectLayer(EffectCondition.Always,5,commands:new[]{new CardCommand(CommandKind.Strike,5)})});
-            var state=State(new[]{Owned("fire_orb")},card);state.PlayCard(0);Assert.That(state.EnemyHp,Is.EqualTo(9984));
+            var state=State(new[]{Owned("fire_orb")},card);state.PlayCard(0);Assert.That(state.EnemyHp,Is.EqualTo(9982));
         }
         [Test] public void SpectralShieldIsSpentBeforeAnkhAcrossMultiHitAttacks()
         {

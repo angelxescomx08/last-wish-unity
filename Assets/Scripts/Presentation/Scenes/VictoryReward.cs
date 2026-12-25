@@ -83,8 +83,8 @@ namespace LastWish.Presentation
         private (float x, float y) mouse = (-1, -1);
 
         public VictoryKind Kind { get; }
-        public int GoldEarned { get; }
-        public int Interest { get; }
+        public Big GoldEarned { get; }
+        public Big Interest { get; }
         public Phase State { get; private set; }
         public bool Cleared { get; set; }
         public IReadOnlyList<RewardStep> Steps => steps;
@@ -101,7 +101,7 @@ namespace LastWish.Presentation
         public bool TakesAllCards { get; protected set; }
         private bool AllCards(RewardStep s) => TakesAllCards && s != null && s.Kind == RewardStepKind.Card && cards.Count > 1;
 
-        protected VictoryRewardScene(GameContext game, RunState run, VictoryKind kind, int goldEarned, List<OfferedCard> cards, List<RelicOffer> relics) : base(game)
+        protected VictoryRewardScene(GameContext game, RunState run, VictoryKind kind, Big goldEarned, List<OfferedCard> cards, List<RelicOffer> relics) : base(game)
         {
             this.run = run; Kind = kind; GoldEarned = goldEarned; Interest = run?.LastInterest ?? 0;
             this.cards = cards?.Where(c => c != null).ToList() ?? new List<OfferedCard>();
@@ -114,7 +114,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>"+45 oro" / "+45 oro +4 interés".</summary>
-        public static string GoldText(int gold, int interest) => "+" + gold + " oro" + (interest > 0 ? " +" + interest + " interés" : "");
+        public static string GoldText(Big gold, Big interest) => "+" + gold + " oro" + (interest > 0 ? " +" + interest + " interés" : "");
 
         protected RewardStep AddStep(RewardStepKind kind, string label) { var s = new RewardStep(kind, label); steps.Add(s); return s; }
 
@@ -250,7 +250,7 @@ namespace LastWish.Presentation
             }
             else if (s != null && s.Kind == RewardStepKind.Pack)
             {
-                var (pw2, ph) = PackArt.Size(Art, PackTheme.Epico, PackH);
+                var (pw2, ph) = PackArt.Fit(Art, PackTheme.Epico, PackH);
                 if (pw2 == 0) { pw2 = 180; ph = PackH; }
                 lay.Pack = RectF.CenteredInt(Canvas.Width / 2f, PackCy, pw2, ph);
             }
@@ -799,7 +799,7 @@ namespace LastWish.Presentation
                 var x = x0 + (x1 - x0) * u; var y = y0 + (y1 - y0) * u - 70 * (float)Math.Sin(Math.PI * u);
                 var size = (int)Math.Round((RelicCards.IconSize - 62 * u) / 2) * 2;
                 Glows.Draw(canvas, Art, x, y, 44, Glows.Scaled(CardWidget.RarityColor(relics[selected].Definition.Rarity), 0.6));
-                RelicViewer.DrawRelicIcon(canvas, Art, relics[selected].Definition.Name, size, x, y);
+                RelicViewer.DrawRelicIcon(canvas, Art, relics[selected].Definition.Name, size, x, y, 1f, relics[selected].Chroma);
             }
         }
 

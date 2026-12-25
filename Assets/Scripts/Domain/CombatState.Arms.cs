@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 
 namespace LastWish.Domain
 {
@@ -11,18 +10,18 @@ namespace LastWish.Domain
     {
         private List<CardDefinition> equipped = new List<CardDefinition>();
         private HashSet<CardDefinition> everEquipped = new HashSet<CardDefinition>();
-        private int mistresses, pendingWounds, scarPride, usefulPain, heldArms, charge, breaths, soldiers, queens;
-        private bool rosaryUsed;
+        private int mistresses, pendingWounds, scarPride, heldArms, breaths, queens;
+        private Big usefulPain, charge, soldiers;
 
         // ------------------------------------------------------------------ what the screen reads
         /// <summary>The Armas she carries now, the oldest first.</summary>
         public IReadOnlyList<CardDefinition> Equipped => equipped.AsReadOnly();
         /// <summary>What stays at her side: the active powers and the equipped Armas (the badges of the screen).</summary>
         public IReadOnlyList<CardDefinition> InPlay => equipped.Count == 0 ? powers.AsReadOnly() : powers.Concat(equipped).ToList().AsReadOnly();
-        public int ChargeNow => charge;
-        public int Soldiers => soldiers;
+        public Big ChargeNow => charge;
+        public Big Soldiers => soldiers;
         /// <summary>Soldados that follow her to the next fight (La Última Reina).</summary>
-        public int SoldiersThatStay => queens > 0 ? soldiers : 0;
+        public Big SoldiersThatStay => queens > 0 ? soldiers : 0;
         /// <summary>The Heridas can be played (Dolor Útil).</summary>
         public bool WoundsPlayable => usefulPain > 0;
         /// <summary>Heridas in the draw pile, the hand and the discard (El Martirio).</summary>
@@ -31,7 +30,7 @@ namespace LastWish.Domain
         public bool HoldsNextAttack => heldArms > 0;
 
         /// <summary>The Soldados of the last fight.</summary>
-        public void CarrySoldiers(int count) => AddSoldiers(count);
+        public void CarrySoldiers(Big count) => AddSoldiers(count);
 
         private bool ExecuteArms(CardCommand command, EnemyState enemy, int target)
         {
@@ -42,27 +41,30 @@ namespace LastWish.Domain
                 case CommandKind.ArmsMistress:
                     mistresses++;
                     foreach (var weapon in everEquipped.Where(w => !equipped.Contains(w)).ToArray()) if (TakeFromPiles(weapon)) equipped.Add(weapon);
+                    for (var i = 0; i < n.Count(8); i++) Equip(StrategyContent.NewWeapon(random.Next(StrategyContent.WeaponCount)));
                     Tell("arms_mistress", null, equipped.Count); return true;
-                case CommandKind.Wound: for (var i = 0; i < n; i++) discard.Add(StatusCard(StrategyContent.Wound)); Tell("wound", null, n); return true;
-                case CommandKind.SwallowPain: pendingWounds = Saturate((long)pendingWounds + n); return true;   // they enter after the draw (FlushWounds)
+                case CommandKind.Wound: for (var i = 0; i < n.Count(100); i++) discard.Add(Making(StatusCard(StrategyContent.Wound), "discard")); Tell("wound", null, n); return true;
+                case CommandKind.SwallowPain: pendingWounds = Few((long)pendingWounds + n.Count(1000)); return true;   // they enter after the draw (FlushWounds)
                 case CommandKind.StitchWounds: StitchWounds(n); return true;
-                case CommandKind.ScarPride: scarPride++; return true;
-                case CommandKind.UsefulPain: usefulPain = Saturate((long)usefulPain + n); return true;
-                case CommandKind.Martyrdom: var pain = (long)n * WoundCount; for (var i = 0; i < enemies.Count; i++) HeroHit(i, pain); return true;
+                case CommandKind.ScarPride: scarPride = Few((long)scarPride + n.Count(1000)); return true;
+                case CommandKind.UsefulPain: usefulPain = Saturate(usefulPain + n); return true;
+                case CommandKind.Martyrdom: var pain = n * WoundCount; for (var i = 0; i < enemies.Count; i++) HeroHit(i, pain); return true;
                 case CommandKind.HoldArm: heldArms++; HeroStatuses.Set(StatusKind.HeldArm, heldArms); return true;
                 case CommandKind.Charge: GainCharge(n); return true;
-                case CommandKind.ReleaseCharge: if (charge > 0) { Tell("release", enemy, charge); charge = 0; HeroStatuses.Remove(StatusKind.Charge); } return true;
+                case CommandKind.ReleaseCharge: if (charge > 0) { Tell("release", enemy, charge * 2); charge = 0; HeroStatuses.Remove(StatusKind.Charge); } return true;
                 case CommandKind.HoldBreath: breaths++; return true;
-                case CommandKind.Judgment: Tell("judgment", null, charge); RawArea(charge); return true;
+                case CommandKind.Judgment: GainCharge(charge); Tell("judgment", null, charge); RawArea(charge); return true;
                 case CommandKind.Soldiers: AddSoldiers(n); return true;
-                case CommandKind.ShieldWall: GainEffectBlock((long)n * soldiers); return true;
+                case CommandKind.ShieldWall: GainEffectBlock(n * soldiers); return true;
                 case CommandKind.SoldiersCharge:
-                    for (var i = 0; i < soldiers; i++)
+                    var charging = soldiers.Count(StrategyContent.SoldiersApart);
+                    for (var i = 0; i < charging; i++)
                     {
                         if (enemies.All(e => !e.Alive)) break;
                         if (!enemies[target].Alive) { EnsureTarget(); target = SelectedEnemy; }
                         HeroHit(target, n);
                     }
+                    if (soldiers > charging && Aim(ref target)) HeroHit(target, n, soldiers - charging);
                     Tell("soldiers_charge", null, soldiers); return true;
                 case CommandKind.LastQueen: queens++; return true;
                 default: return false;
@@ -91,21 +93,21 @@ namespace LastWish.Domain
         }
 
         /// <summary>HP and block of every enemy before an attack resolves (null: nothing follows her attacks).</summary>
-        private long[] BeforeAttack(CardDefinition card) => !card.IsAttack || !AttackFollowUps ? null : enemies.Select(e => e.Alive ? (long)e.Hp + e.Block : -1).ToArray();
+        private Big[] BeforeAttack(CardDefinition card) => !card.IsAttack || !AttackFollowUps ? null : enemies.Select(e => e.Alive ? e.Hp + e.Block : -1).ToArray();
 
         /// <summary>What the Bestia and the Armas add to an attack that just resolved.</summary>
-        private void FollowUps(int target, long[] before)
+        private void FollowUps(int target, Big[] before)
         {
             if (before == null || enemies.All(e => !e.Alive) && ArmPower(StrategyContent.Scythe) == 0) return;
-            long Dealt(int i) => i < 0 || i >= before.Length || before[i] < 0 ? 0 : Math.Max(0, before[i] - enemies[i].Hp - enemies[i].Block) + (enemies[i].Alive ? 0 : Math.Max(0, enemies[i].Overkill));
+            Big Dealt(int i) => i < 0 || i >= before.Length || before[i] < 0 ? 0 : Num.Max(0, before[i] - enemies[i].Hp - enemies[i].Block) + (enemies[i].Alive ? 0 : Num.Max(0, enemies[i].Overkill));
             var dealt = Dealt(target);
-            if (beast >= StrategyContent.BeastWakes && dealt > 0 && Aim(ref target)) enemies[target].Damage((dealt + 1) / 2);
+            if (beast >= StrategyContent.BeastWakes && dealt > 0 && Aim(ref target)) Throw(enemies[target], (dealt + 1) / 2, "m_la_bestia");
             for (var k = 0; k < ArmPower(StrategyContent.Mace) && Aim(ref target); k++) HeroHit(target, StrategyContent.MaceDamage);
             if (dealt > 0)
                 for (var k = 0; k < ArmPower(StrategyContent.Spear); k++)
                 {
                     var others = enemies.Where((e, i) => e.Alive && i != target).ToArray();
-                    if (others.Length > 0) others[random.Next(others.Length)].Damage((dealt + StrategyContent.SpearShare - 1) / StrategyContent.SpearShare);
+                    if (others.Length > 0) Throw(others[random.Next(others.Length)], (dealt + StrategyContent.SpearShare - 1) / StrategyContent.SpearShare, StrategyContent.Spear);
                 }
             var reaps = ArmPower(StrategyContent.Scythe);
             if (reaps <= 0) return;
@@ -115,10 +117,10 @@ namespace LastWish.Domain
                 for (var i = 0; i < before.Length; i++)
                 {
                     if (before[i] < 0 || enemies[i].Alive) continue;
-                    before[i] = -1; again = true; pendingDraws = Saturate((long)pendingDraws + reaps); Tell("reap", enemies[i], Math.Max(0, enemies[i].Overkill));
+                    before[i] = -1; again = true; pendingDraws = Few(pendingDraws + reaps); Tell("reap", enemies[i], Num.Max(0, enemies[i].Overkill));
                     if (enemies[i].Overkill <= 0) continue;
                     var alive = enemies.Where(e => e.Alive).ToArray();
-                    if (alive.Length > 0) alive[random.Next(alive.Length)].Damage((BigInteger)enemies[i].Overkill * reaps);
+                    if (alive.Length > 0) Throw(alive[random.Next(alive.Length)], enemies[i].Overkill * reaps, StrategyContent.Scythe);
                 }
             }
         }
@@ -131,17 +133,17 @@ namespace LastWish.Domain
             return enemies[target].Alive;
         }
 
-        /// <summary>Nudillos de Plomo: Strength once more on the first attack of the turn.</summary>
-        private int LeadKnuckles(CardDefinition card = null) =>
-            attacksPlayed == 0 && (card ?? resolvingCard) is CardDefinition c && c.IsAttack && HasRelic("lead_knuckles") ? Saturate((long)Strength * RelicPower("lead_knuckles")) : 0;
+        /// <summary>Nudillos de Plomo: Strength twice more on the first attack of the turn.</summary>
+        private Big LeadKnuckles(CardDefinition card = null) =>
+            attacksPlayed == 0 && (card ?? resolvingCard) is CardDefinition c && c.IsAttack && HasRelic("lead_knuckles") ? Saturate(Strength * RelicPower("lead_knuckles", 2)) : 0;
 
         // ------------------------------------------------------------------ El Martirio
-        private void StitchWounds(int block)
+        private void StitchWounds(Big block)
         {
             var closed = 0;
             for (var i = hand.Count - 1; i >= 0; i--) if (hand[i].Id == StrategyContent.Wound) { exhausted.Add(hand[i]); hand.RemoveAt(i); closed++; }
             if (closed == 0) return;
-            GainEffectBlock((long)block * closed); pendingDraws = Saturate((long)pendingDraws + closed); Tell("stitches", null, closed); EffectVersion++;
+            GainEffectBlock(block * closed); pendingDraws = Few(pendingDraws + closed); Tell("stitches", null, closed); EffectVersion++;
         }
 
         /// <summary>Tragarse el Dolor: the Heridas enter the draw pile once the card has drawn.</summary>
@@ -149,28 +151,26 @@ namespace LastWish.Domain
         {
             if (pendingWounds <= 0) return;
             Tell("wound", null, pendingWounds);
-            for (; pendingWounds > 0; pendingWounds--) draw.Insert(random.Next(draw.Count + 1), StatusCard(StrategyContent.Wound));
+            for (; pendingWounds > 0; pendingWounds--) draw.Insert(random.Next(draw.Count + 1), Making(StatusCard(StrategyContent.Wound), "draw"));
         }
 
-        /// <summary>A Herida was drawn: the pride of her scars and the first bead of the rosary.</summary>
+        /// <summary>A Herida was drawn: the pride of her scars and a bead of the rosary.</summary>
         private void NoteWoundDrawn()
         {
             if (scarPride > 0) { GainStrength(scarPride); Tell("scar_pride", null, scarPride); }
-            if (rosaryUsed || !HasRelic("thorn_rosary")) return;
-            rosaryUsed = true; pendingDraws = Saturate((long)pendingDraws + RelicPower("thorn_rosary"));
+            if (!HasRelic("thorn_rosary")) return;
+            pendingDraws = Few(pendingDraws + RelicPower("thorn_rosary"));
         }
 
-        /// <summary>Daga del Juramento: the enemy with the most life pays three times what her own cards took from her.</summary>
-        private void OathDagger(int lost)
+        /// <summary>Daga del Juramento: every enemy pays three times what her own cards took from her.</summary>
+        private void OathDagger(Big lost)
         {
-            if (oathUsed || !HasRelic("oath_dagger")) return;
-            var enemy = enemies.Where(e => e.Alive && !e.Sheltered).OrderByDescending(e => e.Hp).FirstOrDefault();
-            if (enemy == null) return;
-            oathUsed = true; Tell("oath_dagger", enemy, enemy.LoseHp(Saturate((long)lost * 3 * RelicPower("oath_dagger"))));
+            if (!HasRelic("oath_dagger")) return;
+            foreach (var enemy in enemies.Where(e => e.Alive && !e.Sheltered).ToArray()) Tell("oath_dagger", enemy, enemy.LoseHp(Saturate(lost * 3 * RelicPower("oath_dagger"))));
         }
 
         // ------------------------------------------------------------------ La Carga
-        private void GainCharge(long amount)
+        private void GainCharge(Big amount)
         {
             if (amount <= 0) return;
             charge = Saturate(charge + amount); HeroStatuses.Set(StatusKind.Charge, charge); Tell("charge", null, Saturate(amount));
@@ -188,44 +188,55 @@ namespace LastWish.Domain
         /// <summary>The attack is over: the most any single enemy would have taken is Carga.</summary>
         private void KeepBlows()
         {
-            BigInteger most = 0;
-            foreach (var enemy in enemies) { most = BigInteger.Max(most, enemy.Held); enemy.Holding = false; enemy.Held = 0; }
-            GainCharge((long)BigInteger.Min(int.MaxValue, most));
+            Big most = 0;
+            foreach (var enemy in enemies) { most = Num.Max(most, enemy.Held); enemy.Holding = false; enemy.Held = 0; }
+            GainCharge(most);
         }
 
         private void HoldBreath()
         {
             if (breaths <= 0 || charge <= 0 || enemies.Any(e => e.Struck)) return;
-            long grown = charge; for (var k = 0; k < Math.Min(64, breaths) && grown < int.MaxValue; k++) grown += (grown + 1) / 2;
-            var gain = Saturate(grown) - charge; charge += gain; HeroStatuses.Set(StatusKind.Charge, charge); Tell("breath", null, gain);
+            var grown = charge; for (var k = 0; k < breaths; k++) grown *= 2;
+            var gain = grown - charge; charge += gain; HeroStatuses.Set(StatusKind.Charge, charge); Tell("breath", null, gain);
         }
 
         // ------------------------------------------------------------------ La Legión
-        private void AddSoldiers(int count)
+        private void AddSoldiers(Big count)
         {
             if (count <= 0) return;
-            soldiers = (int)Math.Min(StrategyContent.MaxSoldiers, (long)soldiers + count); HeroStatuses.Set(StatusKind.Soldiers, soldiers); Tell("soldiers", null, count);
+            soldiers = soldiers + count; HeroStatuses.Set(StatusKind.Soldiers, soldiers); Tell("soldiers", null, count);
         }
 
+        /// <summary>What a Soldado hits for at the end of the turn (with La Última Reina, with her Strength too).</summary>
+        public Big SoldierBlow => StrategyContent.SoldierDamage + (queens > 0 ? Strength : 0);
         private void SoldiersStrike()
         {
             if (soldiers <= 0 || enemies.All(e => !e.Alive)) return;
-            var total = 0L;
-            for (var i = 0; i < soldiers; i++)
+            Big total = 0; var each = soldiers.Count(StrategyContent.SoldiersApart);
+            for (var i = 0; i < each; i++)
             {
                 var alive = enemies.Where(e => e.Alive).ToArray(); if (alive.Length == 0) break;
-                total += alive[random.Next(alive.Length)].Damage(StrategyContent.SoldierDamage);
+                total += alive[random.Next(alive.Length)].Damage(SoldierBlow);
             }
-            Tell("soldiers_strike", null, Saturate(total));
+            foreach (var share in InRanks(soldiers - each)) total += share.enemy.Damage(share.soldiers * SoldierBlow);
+            Tell("soldiers_strike", null, total);
+        }
+
+        /// <summary>A crowd no longer strikes one by one: the living enemies share it.</summary>
+        private IEnumerable<(EnemyState enemy, Big soldiers)> InRanks(Big crowd)
+        {
+            var alive = enemies.Where(e => e.Alive).ToArray();
+            if (crowd <= 0 || alive.Length == 0) yield break;
+            for (var i = 0; i < alive.Length; i++) yield return (alive[i], i == 0 ? crowd - crowd / alive.Length * (alive.Length - 1) : crowd / alive.Length);
         }
 
         /// <summary>A blow got through the block: a Soldado steps in, stops part of it and falls.</summary>
-        private int SoldierStops(int damage)
+        private Big SoldierStops(Big damage)
         {
             if (soldiers <= 0 || damage <= 0) return damage;
-            soldiers--; HeroStatuses.Set(StatusKind.Soldiers, soldiers); Tell("soldier_falls", null, Math.Min(damage, StrategyContent.SoldierBlock));
-            GainStrength(RelicPower("roll_of_fallen"));
-            return Math.Max(0, damage - StrategyContent.SoldierBlock);
+            soldiers--; HeroStatuses.Set(StatusKind.Soldiers, soldiers); Tell("soldier_falls", null, Num.Min(damage, StrategyContent.SoldierBlock));
+            GainStrength(RelicPower("roll_of_fallen", 2));
+            return Num.Max(0, damage - StrategyContent.SoldierBlock);
         }
 
         /// <summary>La Última Reina: the fallen rise at her side.</summary>

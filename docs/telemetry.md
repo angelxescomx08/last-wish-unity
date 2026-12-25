@@ -114,6 +114,8 @@ Cómo leerlo sin engañarse:
 - **Muestra.** Con pocos combates todo parece roto. Mira los intervalos (`*_low` y `*_high`) y filtra por un mínimo.
 - **Selección.** Una carta que se elige en mazos que ya iban bien parece fuerte aunque no lo sea. Los
   residuos por piso y sala corrigen una parte; la otra la cubre comparar `hp_vs_avg_played` con `hp_vs_avg_in_deck`.
+- **Cifras enormes.** Las cantidades del juego no tienen tope (`Big`), pero estas columnas son enteras: lo que no cabe llega cortado en
+  2 147 483 647 (o en el máximo de `bigint`). Para comparar partidas así, mira el piso y no el daño.
 - **Daño por jugada.** Cuenta la vida que quitó la jugada (incluidas las reliquias que se disparan con
   ella), no el veneno ni el fuego del turno enemigo.
 

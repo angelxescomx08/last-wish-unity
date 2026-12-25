@@ -8,6 +8,7 @@ namespace LastWish.Tests
 {
     /// <summary>Combat rules of the floor-3 expansion: Pendón, Cólera, Perforante, Agotamiento, Congelación, Rebobinar,
     /// Inmortal, Cuerda, the summoners at the cap and the floor-3 rolls (trios included).</summary>
+    [OriginalFloors]
     public sealed class Floor3MechanicTests
     {
         private static EnemyState Three(string ai, string id = "e0") => EnemyCatalog.Create(ai, 3, id);

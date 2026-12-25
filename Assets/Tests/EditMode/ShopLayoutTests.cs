@@ -25,7 +25,7 @@ namespace LastWish.Tests
             return new GameContext(new Canvas(render), art, new SoundPlayer(new SilentAudio(), .7f, 0f), new Preferences(), null) { Data = data };
         }
 
-        private static void SetGold(RunState run, int gold) => typeof(RunState).GetProperty("Gold").SetValue(run, gold);
+        private static void SetGold(RunState run, int gold) => typeof(RunState).GetProperty("Gold").SetValue(run, (Big)gold);
         private static RunState Run(int gold, HeroKind hero = HeroKind.Rogue, int seed = 5) { var run = new RunState(hero, seed); SetGold(run, gold); return run; }
         private static ShopScene Shop(RunState run, IList<PackOffer> packs = null, IList<RelicOffer> relics = null) => new ShopScene(Game(), run, packs, relics);
 

@@ -5,6 +5,7 @@ using NUnit.Framework;
 
 namespace LastWish.Tests
 {
+    [OriginalFloors]
     public sealed class EnemyTests
     {
         [Test] public void WraithHasTwoClawsThenWail()

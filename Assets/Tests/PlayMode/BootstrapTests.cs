@@ -80,7 +80,7 @@ namespace LastWish.Tests
             yield return GameDriver.Until(() => manager.Top is CombatScene, 5, "combat");
             var state = ((CombatScene)manager.Top).State;
             yield return GameDriver.Seconds(1.5f);
-            var hp = state.Enemies.Sum(e => e.Hp);
+            var hp = state.Enemies.Sum(e => e.Hp.Count());
             var attack = Enumerable.Range(0, state.Hand.Count).FirstOrDefault(i => state.Hand[i].IsAttack && state.CanPlay(i));
             Assume.That(state.Hand[attack].IsAttack, "The opening hand has an attack");
             // hover, press, drag above the play line onto the enemy, release (Slay the Spire style)
@@ -93,7 +93,7 @@ namespace LastWish.Tests
             GameDriver.Capture("aim");
             GameDriver.Send(new InputEvent(EventType.MouseDown, 830, 230, 1));
             GameDriver.Send(new InputEvent(EventType.MouseUp, 830, 230, 1));
-            yield return GameDriver.Until(() => state.Enemies.Sum(e => e.Hp) < hp, 5, "Clicking the enemy must play the attack on it");
+            yield return GameDriver.Until(() => state.Enemies.Sum(e => e.Hp.Count()) < hp, 5, "Clicking the enemy must play the attack on it");
         }
     }
 }

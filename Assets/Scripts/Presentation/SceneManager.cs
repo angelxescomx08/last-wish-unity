@@ -26,7 +26,7 @@ namespace LastWish.Presentation
         private bool mouseDown;
         private float uiTime;
         private RunState goldRun;
-        private int interestSeen;
+        private Big interestSeen;
         // power telemetry: the open choices of the screens on top and when the run started (game clock)
         private ChoiceRecord cardChoice, relicChoice;
         private float runStarted;

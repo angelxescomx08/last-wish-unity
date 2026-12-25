@@ -8,16 +8,16 @@ namespace LastWish.Presentation
     public sealed class EnemyPreview
     {
         public int Index;
-        public (ElementKind element, int stacks)? Before, After;
+        public (ElementKind element, Big stacks)? Before, After;
         public readonly List<ReactionEvent> Reactions = new List<ReactionEvent>();
-        public int HpLoss; public bool Killed;
+        public Big HpLoss; public bool Killed;
         public bool Changed => Reactions.Count > 0 || !Nullable.Equals(Before, After) || HpLoss > 0;
     }
 
     public sealed class PlayPreview
     {
         public readonly List<EnemyPreview> Enemies = new List<EnemyPreview>();
-        public int BlockGain; public bool ReactionKeyword;
+        public Big BlockGain; public bool ReactionKeyword;
     }
 
     /// <summary>application/play_preview.py + ui/element_preview.py: what an aimed Mage card will do, and who would react.</summary>
@@ -47,7 +47,7 @@ namespace LastWish.Presentation
             return ReactionKind.Sandstorm;
         }
 
-        public static (ElementKind, int)? Held(EnemyState enemy)
+        public static (ElementKind, Big)? Held(EnemyState enemy)
         {
             foreach (var k in enemy.Statuses.Active)
                 if (k >= StatusKind.Fire && k <= StatusKind.Air) return ((ElementKind)((int)k - (int)StatusKind.Fire), enemy.Statuses[k]);
@@ -59,16 +59,16 @@ namespace LastWish.Presentation
         {
             if (cardIndex < 0 || cardIndex >= state.Hand.Count) return null;
             var sim = state.Clone();
-            var before = new List<(int hp, (ElementKind, int)? held)>();
+            var before = new List<(Big hp, (ElementKind, Big)? held)>();
             foreach (var e in sim.Enemies) before.Add((e.Hp, Held(e)));
             var block = sim.Block;
             var result = sim.Play(cardIndex, target);
             if (!result.Success) return null;
-            var preview = new PlayPreview { BlockGain = Math.Max(0, sim.Block - block), ReactionKeyword = result.Reaction };
+            var preview = new PlayPreview { BlockGain = Big.Positive(sim.Block - block), ReactionKeyword = result.Reaction };
             for (var i = 0; i < sim.Enemies.Count && i < before.Count; i++)
             {
                 var enemy = sim.Enemies[i]; var (hp, held) = before[i];
-                var ep = new EnemyPreview { Index = i, Before = held, After = Held(enemy), HpLoss = Math.Max(0, hp - enemy.Hp), Killed = hp > 0 && !enemy.Alive };
+                var ep = new EnemyPreview { Index = i, Before = held, After = Held(enemy), HpLoss = Big.Positive(hp - enemy.Hp), Killed = hp > 0 && !enemy.Alive };
                 foreach (var ev in sim.Reactions) if (ev.EnemyId == enemy.Id) ep.Reactions.Add(ev);
                 preview.Enemies.Add(ep);
             }
@@ -125,12 +125,12 @@ namespace LastWish.Presentation
             {
                 var ev = ep.Reactions[k];
                 var row = new List<Part>();
-                var had = ep.Before.HasValue && ep.Before.Value.element == ev.First ? ep.Before.Value.stacks : Math.Max(0, ev.Stacks - 1);
+                var had = ep.Before.HasValue && ep.Before.Value.element == ev.First ? ep.Before.Value.stacks : Big.Positive(ev.Stacks - 1);
                 row.Add(Part.Ic(Icon(ev.First))); row.Add(Part.T(had.ToString(), Ink(g, ev.First))); row.Add(Part.T("+", Text));
-                row.Add(Part.Ic(Icon(ev.Second))); row.Add(Part.T(Math.Max(0, ev.Stacks - had).ToString(), Ink(g, ev.Second))); row.Add(Part.T("=", Text));
+                row.Add(Part.Ic(Icon(ev.Second))); row.Add(Part.T(Big.Positive(ev.Stacks - had).ToString(), Ink(g, ev.Second))); row.Add(Part.T("=", Text));
                 row.Add(Part.Ic(ReactionIcon(g, ev.Kind))); row.Add(Part.T("¡" + CombatLog.ReactionName(g, ev.Kind).ToUpperInvariant() + "!", ReactionColor(g, ev.Kind)));
                 rows.Add(row);
-                rows.Add(new List<Part> { Part.T(CombatLog.ReactionSummary(ev.Kind, ev.Stacks), Text) });
+                rows.Add(new List<Part> { Part.T(CombatLog.ReactionSummary(ev.Kind, ev.Strong), Text) });
             }
             if (ep.Reactions.Count == 0 && ep.After.HasValue && !Nullable.Equals(ep.After, ep.Before))
             {

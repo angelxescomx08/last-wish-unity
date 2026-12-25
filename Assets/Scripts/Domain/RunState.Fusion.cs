@@ -37,9 +37,9 @@ namespace LastWish.Domain
         /// a fusion leaves them as they are. The Ankh and the Escudo Espectral gain uses instead.</summary>
         public static readonly IReadOnlyCollection<string> FusionUnchangedTags = new HashSet<string>
         {
-            "panacea", "crimson_ribbon", "silk_glove", "diamond_cards", "collector_seal", "antiquary_seal", "antidote", "old_scroll",
-            "monk_wraps", "frost_amulet", "anchor", "laurel_leaf", "bottomless_bag", "d20", "voucher", "loaded_die", "member_card",
-            "smith_hammer", "two_faced_coin", "broken_chain", "worn_roundel", "blood_rune", "prismatic_lens", "black_silk", "capuche",
+            "silk_glove", "diamond_cards", "collector_seal", "antiquary_seal", 
+            "frost_amulet", "bottomless_bag", "voucher", "loaded_die", "member_card",
+            "smith_hammer", "two_faced_coin", "worn_roundel", "blood_rune", "black_silk", "capuche",
             "stolen_watch", "singular_mirror", "tailor_scissors", "marked_cards", "portable_anvil", "iron_file",
             FusionContent.PhilosopherStone, FusionContent.Ouroboros,
             UniqueContent.TornMap, "doomed_mail", "upside_candle", UniqueContent.MonkeyPaw, UniqueContent.SplitMask,
@@ -81,10 +81,10 @@ namespace LastWish.Domain
         }
 
         /// <summary>Price after Máscara del Ladrón and, for the first fusion in the room, Tarjeta de Socio.</summary>
-        public int FusionPrice(int basePrice, int purchases)
+        public Big FusionPrice(Big basePrice, int purchases)
         {
             var price = ShopPrice(basePrice);
-            if (purchases == 0 && HasRelic("member_card")) price = Math.Max(1, price / 2);
+            if (purchases == 0 && HasRelic("member_card")) price = Num.Max(1, price / 2);
             return price;
         }
 
@@ -92,7 +92,7 @@ namespace LastWish.Domain
         public bool CanFuseCard(CardDefinition card) => CardFusion.Fusible(card) && (!card.IsFusion || EternalFusions);
         public static int CardFusionBasePrice(CardDefinition a, CardDefinition b) =>
             CardFusionBase + CardFusionPerRarity * (CardFusion.Leaves(a).Sum(l => l.Rarity) + CardFusion.Leaves(b).Sum(l => l.Rarity));
-        public int CardFusionPrice(int a, int b, int purchases = 0) =>
+        public Big CardFusionPrice(int a, int b, int purchases = 0) =>
             a < 0 || b < 0 || a >= deck.Count || b >= deck.Count ? 0 : FusionPrice(CardFusionBasePrice(deck[a], deck[b]), purchases);
 
         /// <summary>Why cards <paramref name="a"/> and <paramref name="b"/> cannot be fused now ("" when they can).</summary>
@@ -129,7 +129,7 @@ namespace LastWish.Domain
         // ------------------------------------------------------------ relics
         public bool CanFuseRelic(RelicSlot slot) => slot != null && (!slot.Fused || EternalFusions);
         public static int RelicFusionBasePrice(RelicSlot a, RelicSlot b) => RelicFusionPerRarity * (a.Parts.Sum(p => p.Definition.Rarity) + b.Parts.Sum(p => p.Definition.Rarity));
-        public int RelicFusionPrice(int a, int b, int purchases = 0)
+        public Big RelicFusionPrice(int a, int b, int purchases = 0)
         {
             var slots = RelicSlots;
             return a < 0 || b < 0 || a >= slots.Count || b >= slots.Count ? 0 : FusionPrice(RelicFusionBasePrice(slots[a], slots[b]), purchases);
@@ -180,7 +180,7 @@ namespace LastWish.Domain
             foreach (var p in parts) p.Promote(to);
             relicFusions.Add(parts);
             RelicFusionFloor = Floor; FusionsMade++; fusionVersion++;
-            Hp = Math.Min(Hp, MaxHp);
+            Hp = Num.Min(Hp, MaxHp);
             return RelicSlots.First(s => s.Parts.Count == parts.Count && s.Parts[0] == parts[0]);
         }
 

@@ -103,7 +103,7 @@ namespace LastWish.Tests
             var run = new RunState(HeroKind.Rogue, 17); var save = run.CreateSave(); save.gold = -1;
             Assert.Throws<ArgumentException>(() => RunState.FromSave(save));
         }
-        [TestCase(HeroKind.Warrior, 100, 3, 10)] [TestCase(HeroKind.Mage, 60, 3, 10)] [TestCase(HeroKind.Rogue, 70, 3, 9)]
+        [TestCase(HeroKind.Warrior, 100, 3, 10)] [TestCase(HeroKind.Mage, 60, 3, 10)] [TestCase(HeroKind.Rogue, 80, 3, 9)]
         public void OriginalHeroesHaveTheirRealStatsAndStarterDecks(HeroKind kind, int hp, int mana, int count)
         {
             var run = new RunState(kind, 42);
@@ -118,7 +118,7 @@ namespace LastWish.Tests
             var expected = run.CombatGold(enemies);
             var gold = run.Gold;
             Assert.That(run.ApplyCombatVictory(50, enemies), Is.EqualTo(expected));
-            Assert.That(run.Hp, Is.EqualTo(58));
+            Assert.That(run.Hp, Is.EqualTo(62));
             Assert.That(run.Gold, Is.EqualTo(gold + expected + (gold + expected) / 10));
         }
         [Test] public void RogueComboNeedsAnEarlierCard()
@@ -129,7 +129,7 @@ namespace LastWish.Tests
             battle.PlayCard(0); Assert.That(battle.Block, Is.Zero);
             battle = new CombatState(hero, new[] { combo, new CardDefinition("zero", "Espera", 0, 0, 0) }, 42);
             battle.PlayCard(battle.Hand.ToList().FindIndex(c => c.Id == "zero"));
-            battle.PlayCard(0); Assert.That(battle.Block, Is.EqualTo(6));
+            battle.PlayCard(0); Assert.That(battle.Block, Is.EqualTo(7));
         }
         [Test] public void WarriorEndureChecksBlockBeforePlayingTheCard()
         {

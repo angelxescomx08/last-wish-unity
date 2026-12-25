@@ -79,7 +79,7 @@ namespace LastWish.Tests
             var g = Game(); var page = Page(PageLine.Red, PageLine.Red, PageLine.Fire, PageLine.Echo);
             Assert.That(g.Data.Card(page).Texts.Single(), Is.EqualTo("después: 6 de daño ×2, 2 de Fuego, Eco")); Assert.That(g.Data.Card(page).Notes[0], Does.Contain("4 de 8")); Assert.That(g.Data.Card(Card(StrategyContent.Page)).Texts.Single(), Does.StartWith("después hace"));
             Assert.That(GameData.VariantOf(page), Is.Not.EqualTo(GameData.VariantOf(Page(PageLine.Red))), "each one is drawn with its own words");
-            var scaled = (CardDefinition)typeof(CardDefinition).GetMethod("Scaled", F).Invoke(Card("mg_embargo"), new object[] { 300 }); Assert.That(g.Data.Card(scaled).Texts[0], Does.Contain("24 de daño")); Assert.That(g.Data.Card(scaled).Notes[0], Does.Contain("300 %"));
+            var scaled = (CardDefinition)typeof(CardDefinition).GetMethod("Scaled", F).Invoke(Card("mg_embargo"), new object[] { (Big)300 }); Assert.That(g.Data.Card(scaled).Texts[0], Does.Contain("48 de daño")); Assert.That(g.Data.Card(scaled).Notes[0], Does.Contain("300 %"));
             var state = StrategyContentTests.Deck(HeroKind.Mage, new[] { Card(StrategyContent.BrokenSpell) }); var spell = state.Hand.Single(); var info = g.Data.Card(spell);
             Assert.That(string.Join("; ", info.Texts), Is.EqualTo(spell.Effects[0].Text)); Assert.That(info.Type, Is.EqualTo(spell.IsAttack ? "ATTACK" : "SKILL")); Assert.That(CardWidget.TypeOf(g, spell), Is.EqualTo(info.Type)); Assert.That(info.NeedsTarget, Is.EqualTo(spell.Damage.Value > 0 || spell.Effects[0].Element.HasValue));
         }
@@ -88,7 +88,7 @@ namespace LastWish.Tests
         {
             var g = Game(); Assert.That(CardWidget.TypeOf(g, Card(StrategyContent.Spear)), Is.EqualTo("WEAPON")); Assert.That(Tooltip.Card(g, Card(StrategyContent.Spear), 0).Chips.Any(c => c.Text == "Arma"), Is.True);
             var state = StrategyContentTests.Fight(HeroKind.Mage, new[] { Card("mg_carta_al_futuro"), Card("mg_escudo_de_manana"), Card(StrategyContent.CheapCopy), Card("mg_tinta_roja") });
-            StrategyContentTests.Play(state, "mg_carta_al_futuro"); StrategyContentTests.Play(state, "mg_escudo_de_manana"); var lines = Tooltip.StrategyLines(state, StatusKind.Dates); Assert.That(lines.Count, Is.EqualTo(3)); Assert.That(lines[0], Does.Contain("Próximo turno: 8 de escudo"));
+            StrategyContentTests.Play(state, "mg_carta_al_futuro"); StrategyContentTests.Play(state, "mg_escudo_de_manana"); var lines = Tooltip.StrategyLines(state, StatusKind.Dates); Assert.That(lines.Count, Is.EqualTo(3)); Assert.That(lines[0], Does.Contain("Próximo turno: 10 de escudo"));
             var content = new TooltipContent("x"); Tooltip.HandNotes(content, state, Card(StrategyContent.CheapCopy)); Assert.That(content.Lines.Single(), Does.Contain("Escudo de Mañana")); content = new TooltipContent("x"); Tooltip.HandNotes(content, state, Card("mg_tinta_roja")); Assert.That(content.Lines.Single(), Does.Contain("5 de escudo"));
         }
 

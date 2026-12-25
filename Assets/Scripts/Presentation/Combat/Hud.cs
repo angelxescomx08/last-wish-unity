@@ -12,7 +12,7 @@ namespace LastWish.Presentation
         private static readonly Rgba[] LiquidSplash = { new Rgba(160, 214, 255), new Rgba(78, 156, 246), new Rgba(232, 248, 255) };
         private static readonly Rgba[] Motes = { new Rgba(232, 248, 255), new Rgba(160, 214, 255), new Rgba(120, 190, 255) };
 
-        private float? level; private int? shown;
+        private float? level; private Big? shown;
         public float T { get; private set; }
         private float flash, splash, shake;
         public (int x, int y) Center = (68, 595);
@@ -22,10 +22,10 @@ namespace LastWish.Presentation
         public float Shake => shake;
         public int ParticleCount => particles.Count;
 
-        public static float Target(int current, int maximum) => maximum > 0 ? Math.Max(0f, Math.Min(1f, current / (float)maximum)) : 0f;
+        public static float Target(Big current, Big maximum) => (float)Big.Share(current, maximum);
         public void Error() => shake = 0.45f;
 
-        public void Update(float dt, int current, int maximum)
+        public void Update(float dt, Big current, Big maximum)
         {
             dt = Math.Max(0f, Math.Min(dt, 0.1f));
             T += dt;
@@ -36,7 +36,7 @@ namespace LastWish.Presentation
             if (current < shown)
             {
                 splash = 0.5f;
-                var n = 6 + 3 * Math.Min(5, shown.Value - current);
+                var n = 6 + 3 * (shown.Value - current).Count(5);
                 particles.Burst(cx, cy - 6, n, LiquidSplash, (60f, 170f), ((float)(Math.PI * 1.1), (float)(Math.PI * 1.9)), (0.35f, 0.7f), (2f, 4f), ParticleStyle.Square, 1f, 420f);
             }
             else if (current > shown)
@@ -82,7 +82,7 @@ namespace LastWish.Presentation
             if (frame.Valid) canvas.Blit(frame, ox, oy, Scale);
         }
 
-        public IRect Draw(Canvas canvas, Art art, int cx0, int cy0, int current, int maximum)
+        public IRect Draw(Canvas canvas, Art art, int cx0, int cy0, Big current, Big maximum)
         {
             Center = (cx0, cy0);
             var dx = shake > 0 ? (int)(Math.Sin(T * 70) * 4 * (shake / 0.45f)) : 0;
@@ -101,8 +101,8 @@ namespace LastWish.Presentation
             }
             var numCol = current <= 0 || shake > 0 ? new Rgba(255, 140, 130) : Rgba.White;
             var outline = new Rgba(6, 14, 40);
-            var bigF = art.Fonts.Get(34); var smallF = art.Fonts.Get(15);
-            var big = current.ToString(); var small = "/" + maximum;
+            var big = Numbers.Tiny(current); var small = "/" + Numbers.Tiny(maximum);
+            var bigF = art.Fonts.Get(big.Length + small.Length <= 5 ? 34 : big.Length <= 3 ? 26 : 18); var smallF = art.Fonts.Get(15);   // monstrous amounts stay inside the glass
             var bw = Txt.OutlinedSize(bigF, big).w; var total = bw + Txt.OutlinedSize(smallF, small).w;
             Txt.OutlinedAt(canvas, bigF, big, Anchor.MidLeft, cx - total / 2, cy - 2, numCol, outline);
             Txt.OutlinedAt(canvas, smallF, small, Anchor.BottomLeft, cx - total / 2 + bw, cy + 12, new Rgba(190, 220, 255), outline);
@@ -129,7 +129,7 @@ namespace LastWish.Presentation
                 else canvas.Rect(shown, Colors.RelicBg, 0, 6);
                 var rim = CardWidget.RarityColor((int)relic.Definition.Rarity);
                 canvas.Rect(shown.Inflate(-6, -6), hovered ? Colors.TextPrimary : rim, 1, 3);
-                var icon = art.Relic(relic.Definition.Name);
+                var icon = art.Relic(relic.Definition.Name, relic.Chroma);
                 if (icon.Valid)
                 {
                     canvas.BlitRect(icon, IRect.AtCenter(shown.CenterX, shown.CenterY, RelicIconSize, RelicIconSize), Rgba.White);
@@ -160,7 +160,7 @@ namespace LastWish.Presentation
                 if (slot.Chroma != slot.Main.Chroma) ChromaFx.DrawBox(canvas, art, shown, slot.Chroma, t, 6);
                 for (var k = 1; k < Math.Min(3, slot.Parts.Count); k++)
                 {
-                    var icon = art.Relic(slot.Parts[k].Definition.Name); if (!icon.Valid) continue;
+                    var icon = art.Relic(slot.Parts[k].Definition.Name, slot.Parts[k].Chroma); if (!icon.Valid) continue;
                     var r = new IRect(shown.Right - 20 - (k - 1) * 14, shown.Bottom - 20, 18, 18);
                     canvas.Rect(r.Inflate(1, 1), CardWidget.FusionSeamEdge, 0, 4);
                     canvas.BlitRect(icon, r, Rgba.White);

@@ -35,7 +35,10 @@ namespace LastWish.Domain
         public static int EncounterCount => Regulars.Count() + Pairs.Count;
 
         public static EnemyDefinition Definition(string ai) => AllDefinitions.FirstOrDefault(d => d.Ai == ai) ?? throw new ArgumentException("Unknown enemy: " + ai);
-        public static int Scale(int value, int floor) => (int)Math.Min(int.MaxValue, Math.Floor(value * (1 + .15 * (Math.Max(1, floor) - 1.0))));
+        /// <summary>A blow (or any harm) of an enemy of that floor: <see cref="FloorCurve"/>.</summary>
+        public static Big Scale(Big value, int floor) => FloorCurve.Blow(value, floor);
+        /// <summary>What keeps an enemy of that floor standing (life, block, healing): <see cref="FloorCurve"/>.</summary>
+        public static Big ScaleLife(Big value, int floor) => FloorCurve.Life(value, floor);
 
         public static EnemyState Create(string ai, int floor, string id, double hpFactor = 1)
         {
@@ -104,7 +107,7 @@ namespace LastWish.Domain
         /// <summary>Later floors: the Señor de la Cripta (random intents, no pattern).</summary>
         public static EnemyState CreateCryptLord(int floor)
         {
-            var hp = Scale(120, floor);
+            var hp = ScaleLife(120, floor);
             var boss = new EnemyState("boss_f" + floor, new EnemyDefinition("crypt", "Señor de la Cripta (Piso " + floor + ")", "wraith", 120, true), floor, hp);
             boss.Intent = new EnemyIntent(IntentKind.Attack, Scale(18, floor));
             return boss;

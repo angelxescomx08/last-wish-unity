@@ -923,7 +923,7 @@ the same.
   pixel-font sizes, other line breaks, the name in the tiny face, a bigger cost and damage. Now every card of the hand
   area (fan, hover, aim, deal, cast stage, leaving ghosts) is laid out at 1.0 (`CombatScene.HandFace`) and only resized.
   `CardWidget.DrawAt(faceScale:)` = the layout size; a face shown bigger than its layout is rendered at ×2
-  (`CardWidget.ResFor`, `MaxRes` = 2): `ComposeFace` lays out in face pixels under a ×2 transform into a target twice as big
+  (`CardWidget.ResFor`; since 2026-12-24 every face is laid out at 1.0 and rendered at ×2, or ×4 when shown bigger): `ComposeFace` lays out in face pixels under a ×2 transform into a target twice as big
   (`FaceKey.Res`; clips mapped through it, `PushFaceClip`), so the hovered card shows exactly the same glyphs and lines,
   sharp. `CardPose.Face` and the face tween are gone. Other screens keep their faces as they were.
 * **Card tooltip** (`Tooltip.Card`, used by the hand, rewards, packs, deck viewers, purge and El Brujo): opaque boxes (the
@@ -1115,6 +1115,82 @@ approved these changes after seeing the numbers:
 * Tests: `PythonOriginal` gives the parity fixtures the heroes and the card of the Python game; new
   `LaterFloorsAlternateTheCitadelAndTheForgeAndGrowWithTheFloor` and `SedDeBatallaHealsHalfTheDamageDone`.
 
+## Numbers without a ceiling, steeper floors and stronger weak cards (2026-12-24)
+
+Three decisions of the user after the study with the three bots: every number must be able to reach monstrous values («como Balatro»), the
+enemies must grow faster and faster so that each floor costs more than the last, and **nothing strong is made weaker**: what was weak goes up.
+
+* **`Domain/Big.cs`** is the type of every amount: life, block, damage, Strength, mana, charge, soldiers, statuses, intents, card numbers, gold
+  and prices. Exact whole numbers up to 10^15, then sixteen digits and an exponent, up to 10^(10^308); above that, `Big.Infinite`. It follows the integer rules (a
+  division drops the fraction). There is **no conversion back to int**: counts (cards, draws, hits, turns, casts, luck) stay `int` and an
+  amount becomes a count with `Count(most)`, which says it may be cut. Use `Num.Max/Min`, `Big.Share` for bars, `Part`/`Times` for fractions.
+  New rules must not cap an amount.
+* **Ceilings removed:** 99 Soldados and Armadura Hecha Añicos 100 (the first ones act one by one, the rest in one blow), Sombra Gemela ×1024, Supernova,
+  Cinturón de Cicatrices 20, Ojo por Ojo 40 (its minimum of 5 stays), Libro de Monstruos 40, Coraza Viva 30, Hierro Fundido 15, Hucha 15,
+  Guante de Ladrón 10, Números Locos, 64 Citas (above that the equal ones merge). Still limited because they are counts or room on
+  the screen: 10 cards in the hand, 3 enemies, draws, the 8 lines of the Página, 2 cards of Desvalijar, 4 of Fuerza of Manos Largas.
+* **Saves:** `RunSave` keeps the old whole numbers and adds `bigGold`, `bigHp`… as text (`Big.Save`/`TryParse`); older checkpoints open. **Telemetry**
+  columns are integers: `PowerTracker` cuts what does not fit.
+* **On screen** (`Ui/Numbers.cs`): every digit below a million in texts, then `1.2M`, `3.4T`, `5.67e45` from 10^15 and `1e123.4K` when the exponent
+  is what matters. `Badge` (block, intents), `Tiny` (status icons, mana orb, circles of a card), `Pair` (life bars). A long block
+  number grows away from the bar, a card whose text no longer fits uses the narrow face, a blow of a thousand is drawn bigger and one of a million in gold.
+* **`Domain/FloorCurve.cs`:** floors 1-4 have their own values (harder since the evening of 2026-12-24); from floor 5 each floor multiplies the last and the zeros it adds grow in proportion. Life
+  (`EnemyCatalog.ScaleLife`: life, block, healing) climbs faster than the blows (`Scale`). Numbers and measures in `docs/enemies.md`.
+  The gold of a fight is 20 per enemy and an eighth of its life, so deeper floors pay more.
+* **Stronger** (changed by hand also in `NumericCards.Generated.cs`, `RelicCatalog.Generated.cs`, `cards.json` and `relics.json`: the exporters would undo it):
+
+| What | Before | Now |
+|---|---|---|
+| Archimago | 3 mana | 2 mana, and the reactions are twice as strong |
+| Tormenta de Veneno | 5 Veneno to all | then it doubles their Veneno |
+| Sin Armadura | 3 mana, the block is damage | 2 mana, twice the block |
+| Voluntad de Hierro | no more than 1 life lost | and each time +1 Fuerza |
+| Identidad Falsa | they cost 1 less | they cost 0 |
+| Relojería | | Carta al Futuro +3 mana and draw 3; Escudo de Mañana 10 (14); Meteoro 30 (40); Adelantar el Reloj draws 1; Cita Doble no longer Agotar; El Día Señalado 2 mana |
+| Invierno | | Picahielo applies 2 Agua (with the Estalactita the freeze is in the set) and +10; Estalactita 11 +11; Hacer Añicos 50 % (25 % bosses); Ventisca 1 mana; Era Glacial 2 |
+| Carga | | Soltar el Golpe adds twice the Carga; Cerrar la Guardia 7 and 6; Aguantar la Respiración doubles it; Golpe del Juicio 2 mana, no Agotar |
+| Arsenal | | every Arma draws 1 when played; Hacha +8; Mangual 4; Cambiar de Arma 15; Maestra de Armas 2 mana |
+| Magia Salvaje | | the power costs 1 and gives upgraded cards; Hechizo Roto 3 effects (4); Números Locos only go up; Polimorfia 1 mana |
+| Números Rojos | | Fiado +3; Intereses 6; Números Rojos 4; Embargo 10 (15); Bancarrota 1 mana and dies above 12 |
+| Grimorio Viviente | cards of 2 mana | cards of 1 mana |
+| Relics | | Ábaco Quemado 16 mana and 1 a turn; Vela al Revés no longer draws less; Corazón de Piedra +60; Reloj de Cuco 2 turns and draws 1; Agenda 5; Punta de Hielo 6; Libreta 3; Puño Vendado 12 |
+| La Pícara | 70 life, 2 Destreza | 80 and 3 |
+
+* Tests: `BigTests`, `HugeNumbersTests` (rules, saves, the whole combat screen with numbers up to infinity), `FloorCurveTests`, `StrongerCardsTests`.
+  `PythonOriginal` gives the fixtures the old Archimago and skips Tormenta de Veneno and the golden Hierro Fundido.
+
+## Rarity you can feel: second balance pass (2026-12-24)
+
+User: «que las cartas más poderosas se sientan como satisfactorias y poderosas, que sean clave para ganar partidas […] que cada vez se vaya notando más el
+poder», and the relics the same: the common ones noticeable, the powerful ones decisive. Nothing was made weaker. 144 cards and 178 relics
+changed; every number is in the C# lists and in the JSON next to it (by hand also in the `*.Generated.cs` files: the exporters would undo it).
+
+**How it was measured.** One card or relic at a time is added to 1,266 decks that the normal bot built in real runs, and the same fights are
+played with and without it, at a depth where that deck wins about one fight in four. The number is how many points it adds to the chance of winning.
+
+| Rarity | Cards before | Cards now | Relics before | Relics now |
+|---|---:|---:|---:|---:|
+| 1★ | 0 | +2 | −2 | +1.5 |
+| 2★ | 0 | −1 | −1 | +2.5 |
+| 3★ | −1 | +2 | −1 | +3.5 |
+| 4★ | −1 | +7 | −1 | +4.5 |
+| 5★ | 0 | +15 | +4 | +12 |
+
+45 of the 47 legendary cards add 5 points or more alone in a random deck (before, 6), and none is dead weight. The relics that act outside a fight (gold,
+shop, gachapon, forge) count as 0 here, so the averages of the relics are higher in play.
+
+* **What makes a card strong deep down:** a flat number stops mattering, so the rare ones now take a share of the life (`CommandKind.LifeShare`: Golpe Mortal
+  15 %, Verdugo Impaciente 10 %), finish off wounded enemies (Ejecución below 30 %), multiply Strength (Gran Golpe ×5, `HeavyArm`), grow with every use
+  or turn (Furia +24, `Rage`; Tormenta de Acero +4 a turn; Plaga Eterna doubles the Veneno) or pay every turn. Commons keep plain numbers, only bigger.
+* **Relics:** the epic and legendary ones that worked once a fight work every turn (Reloj Roto, Llave Falsa, Lente Prismática, Fénix de Papel, Talismán
+  del Último Aliento…). Hierro Fundido counts in every attack, Lanza de Ruptura goes past the block (`EnemyState.Open`), Escudo Espectral returns
+  every fight with half her life, Cinturón de Cicatrices keeps all the Strength, Corazón Desbocado grows by half every turn.
+* **Dagas Ocultas** hit for 6 and no longer take the place of a card: whoever draws one draws another card (at most `DaggersPerDraw` in a draw).
+  Desenvainar now throws 3 of them.
+* **The curve of the floors** was steepened for the stronger decks (`docs/enemies.md`).
+* **Faces:** every card has a short text that fits; `UniqueFacesTests.EveryFaceFitsItsWords` checks all of them, normal and upgraded.
+* Tests: `StrongerCardsTests`, `StrongerRelicsTests`. `PythonOriginal` lists the original cards and relics that no longer follow the Python fixtures.
+
 ## Floor-4 enemy expansion, "La Forja en Llamas" (beyond the original, 2026-12-23)
 
 User: "agrega todos los que puedas, genera su comportamiento y diferentes ataques y sus sprites".
@@ -1233,6 +1309,65 @@ or "no suman"), and its state this turn (Sombra Gemela ready/used, Ritmo Letal, 
 Perfecta count). The hero quick look lists the powers, the inspect panel has one panel per
 power, and power cards say they stay next to the hero.
 
+## A fight that can be followed (beyond the original, 2026-12-24)
+
+* User: «el texto [de las cartas] siento que cambia de tamaño y no sale completo […] no queda del todo claro lo que está haciendo
+  el usuario o lo que están haciendo los enemigos sobre ti […] sobre todo con cosas locas como el mago […] que haya indicadores
+  visuales que se agrupen de manera correcta donde tengan que ir».
+* **One kind of letter on every card.** The rules text is always `FontRegistry.Card` (Jersey 15, OFL; `Tools/ExportCardFonts.py`), drawn
+  at half size on faces that are always rendered at ×2 or ×4. `CardWidget.LayoutText` centres it in the panel, makes the rows beside
+  the damage and block circles narrower and never leaves a tiny word alone; `AbilityLines` writes short sentences ("32 de daño.",
+  "8 de escudo."). Every card, upgraded, golden or diamond and with every keyword lit, fits whole in those letters
+  (`CombatClarityTests`); only fused cards and absurd numbers may use `CardSmall` (Jersey 10), and so do the names that do not fit
+  the plate. A met keyword (Combo, Vacío…) is lit instead of being replaced by "¡Combo activo!".
+* **Sharp in any window.** `GameBootstrap.TargetScale` draws the 1280×720 canvas at a whole multiple (×1–×3) that covers the window
+  and reduces it; at 1080p it used to be stretched from 720p.
+* **The enemies act one after another.** `CombatState.Filming` keeps a `TurnFrame` (`Domain/TurnFilm.cs`) at every moment of
+  `EndTurn` (poison, frozen, each blow, each action, the close). `CombatScene.Flow` plays them back: the one that acts is lit from
+  below (red attack, blue block, gold buff, violet curse) and the others are dimmed; its banner says what it does while it does it;
+  the life, block and statuses on screen are those of that moment, so each number falls with its blow; the others keep the intent
+  they had announced and the next intents appear when the hero's turn begins. A click or a key plays it three times faster.
+* **What is lost is seen.** The part of a life bar that has just gone stays lit a moment (`LagOf`), and it goes when the blow lands
+  or the elements of a reaction clash (`Hold`, `TellReactions`), not when the rules resolve the play.
+* **Each fighter has its own list.** Statuses gained or suffered are rows with their icon under each enemy and beside the hero
+  (`FxLayer.AddRow`, `EnemyRow`, `HeroRow`); numbers and shouts look for a free place, so no word covers another
+  (`FxLayer.Boxes` for the tests). The banners sit between the hero and the enemies, two at most, never the same one twice.
+* **Reactions** go one at a time on each enemy: the element it carried leaves its badge, the new one arrives from the hero's side, they
+  clash, and the icon on its disc, the name and the result belong to that enemy. A golden card waits for the reactions of a cast
+  before the next one (`PlanCasts`). The element an enemy carries only tints the floor; an enemy about to react is lit and beats.
+* **The card played stands between the fighters** while it does what it says, then goes to the discard pile, to the powers row or to
+  ashes (`ShowPlayed`).
+* The toad's hurt pose had a stray stick drawn over its mouth: erased from `Enemies/toad_new_sheet.png`.
+
+## Everything that acts is seen, and money and floors from the start (beyond the original, 2026-12-24, evening)
+
+* User: «poner las reliquias doradas con un filtro · mostrar en las cartas que meten algo en tu mazo una carta emergente de lo que se mete · el paréntesis
+  [de la destreza o la fuerza] como que confunde […] y no sepas dónde acaba el efecto · el diseño de la parte de atrás de las cartas está feo, igual me
+  gustaría un rediseño de los sobres · Dagas Ocultas igual no se ve el ataque del todo claro […] una carta que hace que lluevan cuchillas cada turno y no
+  se ve como animado · inicias con mucho dinero y ganar dinero cuesta mucho · los primeros pisos [son] muy fáciles».
+* **Golden relics** have their own sheets, `Relics/relics_golden.png` and `relics_diamond.png` (same places as `relics.png`), baked by
+  `Tools/GildRelics.py`: run it again whenever an icon changes. `Art.Relic(name, chroma)` and `RelicViewer.DrawRelicIcon(…, chroma)` draw them everywhere.
+* **Back of the cards and packs:** new pictures (`Tools/PixelLab/card_back.py`, prompts in `docs/pixellab-workflow.md`); packs have golden and diamond
+  versions and are drawn at whole multiples (`PackArt.Fit`). The draw and discard piles carry the same star.
+* **Cards that bring cards:** `Domain/CardMakes.cs` says which cards a card or a relic brings; every tooltip shows them at full size beside the box with how they
+  come in («Mete 3 en tu pila de robo:»), chains to their end, and the intent of an enemy shows the junk it will leave. When it happens
+  (`CombatState.MadeCards`) the new cards show their face in the middle of the screen and fly into the pile (`CombatScene.TellMade`).
+  `EverythingIsShownTests` plays every card: nothing may bring a card that `CardMakes` does not know.
+* **The explanation of a card** (`Tooltip.Card`, `TooltipContent.Listed`) is a list: one effect per row, with its icon or a dot and air between them. The sum of
+  a number is no longer a parenthesis in the middle of the effects but a box of its own, «De dónde sale el número»: «12 de daño = 5 de la carta + 4 de tu
+  Ataque + 3 de tu Fuerza».
+* **What strikes by itself is seen** (`Domain/SideBlows.cs`, `CombatScene.Blows.cs`). The rules mark every blow that is not the card's own (`Throw`) with who throws
+  it; it flies from there (a Daga Oculta comes out of the draw pile face up and is thrown, Tormenta de Acero rains blades on every enemy, a relic shoots from
+  its icon) and the life bar falls when it lands. The powers that act as a turn begins or ends (`PowerAct`) do it one after another, each with its badge lit, its
+  name and what it did.
+* **No card is mute.** The life a card costs her (it was never shown), what she heals, Destreza, Ataque, the mana and the draws of each cast of a golden card and
+  the frost of Era Glacial are told; a card that moves nothing on the screen (Afilar, Hoja Envenenada, Turno Robado…) says its name and what it does
+  (`TellQuiet`). `EverythingIsShownTests.EveryCardLeavesASignOnTheScreen` plays every card, plain and golden.
+* **Money:** a run begins with 150 gold (it was 2 000) and every enemy pays 20 plus an eighth of its life (it was only the eighth: some 6 per fight on floor 1,
+  now some 28). A purse of 2 000 saved by Pruebas before this change becomes 150 (`DevSettings.Apply`, key `economy`).
+* **The first floors** are harder (`FloorCurve.EarlyLife`, `EarlyBlow`; `docs/enemies.md`). No card and no relic was weakened. The tests that compare the enemies with
+  the Python original, or with their design numbers, use `[OriginalFloors]`.
+
 ## Power telemetry (beyond the original)
 
 Tracks the power of cards, relics and encounters from real runs and stores it in Supabase
@@ -1310,13 +1445,18 @@ Tracks the power of cards, relics and encounters from real runs and stores it in
   leaving the boss relic; empty offers only continue; the real `SceneManager` adds exactly the card and (only if taken) the
   relic, opens the boss pack, comes back and advances the floor; layout (1–7 cards, every relic × chroma × 1–3 above the
   buttons, tracker under the title); every phase drawn with and without data; 1 000 random inputs per scene.
-* `CardHoverAndTooltipTests` (17 EditMode cases): every card of the game composed at ×1 and ×2 draws the same pieces at
+* `CardHoverAndTooltipTests` (17 EditMode cases): every card of the game composed at ×2 and ×4 draws the same pieces at
   twice the place (same glyphs, fonts, colours); `ResFor`; `DrawAt` resizes the face it was told to lay out; a real
-  `CombatScene` hovering every card, aiming and cancelling never shows a face laid out at 1.1/1.3 (only 1.0, ×1 or ×2) and the
+  `CombatScene` hovering every card, aiming and cancelling never shows a face laid out at 1.1/1.3 (only 1.0, ×2 or ×4) and the
   hovered card still grows to 1.3×; the hovered face uses the resting face's glyphs; every card tooltip (all cards, starters,
   status cards) names its rarity first with its colour, type and cost on one row inside the box, class as the tag; five
   rarity colours; every tooltip quad is opaque; `WithLines` keeps the chips; the reward (with and without an elite relic)
   and the pack pick (with reroll) draw a rarity chip under each card, centred, clear of the buttons.
+* `CombatClarityTests` (8 EditMode cases): every card (normal, upgraded, golden, diamond; with and without its keywords met) is written
+  whole and in the same letters, and whole with 28-digit numbers; in real fights of the three heroes no word covers another,
+  during the plays and the enemies' turn; the enemies act one at a time and in order, with the intent they had announced, and
+  the life shown falls blow by blow to the real one; three enemies take under 6 s and a click cuts it to about a third; a reaction
+  keeps the bar until its elements clash; a banner is never repeated; a golden card waits for its reactions.
 * `Tools/DomainSmoke` also plays 975 floor-1 fights, 1002 floor-2 fights and 1305 floor-3 fights with the expanded roster
   (summons, splits, trios, cap never above 3).
 * Floor-2 expansion: 41 EditMode cases (`Floor2PatternTests`, `Floor2MechanicTests`, `Floor2PresentationTests`: every

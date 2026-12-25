@@ -34,7 +34,7 @@ namespace LastWish.Tests
         {
             var state=State(Rule("echo",new CardCommand(CommandKind.PerfectChain)),Rule("a"),Rule("b"),Rule("c"),Rule("boost",new CardCommand(CommandKind.NextDamage)));
             Play(state,"echo");Play(state,"a");Play(state,"b");Play(state,"c");Play(state,"boost");
-            var bonus=(int)typeof(CombatState).GetField("nextDamage",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(state);
+            var bonus=(Big)typeof(CombatState).GetField("nextDamage",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(state);
             Assert.That(bonus,Is.EqualTo(12));
         }
         [Test] public void TwinShadowRepeatsOnlyThePrintedComboLayer()

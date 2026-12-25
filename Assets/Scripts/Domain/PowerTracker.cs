@@ -56,7 +56,7 @@ namespace LastWish.Domain
             var combat = new CombatRecord
             {
                 Floor = run.Floor, Room = room, Encounter = EncounterKey(run, room, list),
-                EnemyHp = Saturate(list.Sum(e => (long)e.MaxHp)), HpStart = state.Hp, MaxHp = Math.Max(1, state.Hero.MaxHp),
+                EnemyHp = Whole(list.Select(e => e.MaxHp).Aggregate((Big)0, (a, b) => a + b)), HpStart = Whole(state.Hp), MaxHp = Math.Max(1, Whole(state.Hero.MaxHp)),
             };
             combat.Enemies.AddRange(list.Select(e => e.Definition.Ai));
             combat.Deck.AddRange(run.Deck.Select(c => c.Id));
@@ -68,7 +68,7 @@ namespace LastWish.Domain
         }
 
         /// <summary>A card was played: <paramref name="manaPaid"/> is its cost before the play, <paramref name="blockGained"/> the hero's block change.</summary>
-        public void CardPlayed(CardDefinition card, int manaPaid, PlayResult result, long blockGained)
+        public void CardPlayed(CardDefinition card, Big manaPaid, PlayResult result, Big blockGained)
         {
             var combat = Combat;
             if (Finished || combat == null || card == null || result == null || !result.Success) return;
@@ -77,11 +77,11 @@ namespace LastWish.Domain
                 if (combat.Cards.Count >= MaxCardsPerCombat) return;
                 use = new CardUse { Id = card.Id }; uses[card.Id] = use; combat.Cards.Add(use);
             }
-            long damage = 0;
-            foreach (var hits in result.CastHits) foreach (var hit in hits) damage += Math.Max(0, hit);
-            var mana = Math.Max(0, manaPaid);
-            use.Plays = Saturate((long)use.Plays + 1); use.Mana += mana; use.Damage += damage; use.Block += Math.Max(0, blockGained);
-            combat.CardsPlayed = Saturate((long)combat.CardsPlayed + 1); combat.Mana += mana; combat.Damage += damage;
+            Big damage = 0;
+            foreach (var hits in result.CastHits) foreach (var hit in hits) damage += Big.Positive(hit);
+            var mana = Big.Positive(manaPaid);
+            use.Plays = Saturate((long)use.Plays + 1); use.Mana = Sum(use.Mana, mana); use.Damage = Sum(use.Damage, damage); use.Block = Sum(use.Block, Big.Positive(blockGained));
+            combat.CardsPlayed = Saturate((long)combat.CardsPlayed + 1); combat.Mana = Sum(combat.Mana, mana); combat.Damage = Sum(combat.Damage, damage);
             Dirty = true;
         }
 
@@ -89,7 +89,7 @@ namespace LastWish.Domain
         public void EndCombat(CombatState state, CombatOutcome outcome)
         {
             if (Finished || Combat == null || state == null) return;
-            Close(outcome, state.Turn, state.Hp, state.HpLostCombat);
+            Close(outcome, state.Turn, Whole(state.Hp), Whole(state.HpLostCombat));
         }
 
         private void Close(CombatOutcome outcome, int turns, int hpEnd, int hpLost)
@@ -167,7 +167,7 @@ namespace LastWish.Domain
         private void Sync(RunState run, double playedSeconds)
         {
             var r = Record;
-            r.Floor = Math.Max(1, run.Floor); r.Gold = Math.Max(0, run.Gold); r.Hp = Math.Max(0, run.Hp); r.MaxHp = Math.Max(1, run.MaxHp);
+            r.Floor = Math.Max(1, run.Floor); r.Gold = Whole(run.Gold); r.Hp = Whole(run.Hp); r.MaxHp = Math.Max(1, Whole(run.MaxHp));
             r.PlayedSeconds = double.IsNaN(playedSeconds) || playedSeconds < 0 ? 0 : Math.Min(playedSeconds, 1e7);
             r.Tuned |= !IsDefault(Tuning.Current);
             r.Deck.Clear();
@@ -223,13 +223,13 @@ namespace LastWish.Domain
             var text = new StringBuilder();
             foreach (var c in RunContent.Cards)
             {
-                text.Append(c.Id).Append('|').Append(c.Cost).Append('|').Append(c.Damage.Value.ToString(CultureInfo.InvariantCulture)).Append('|')
+                text.Append(c.Id).Append('|').Append(c.Cost).Append('|').Append(c.Damage.Value.Save()).Append('|')
                     .Append(c.Block).Append('|').Append(c.Draw).Append('|').Append(c.ManaGain).Append('|').Append(c.Rarity).Append('|')
                     .Append((int)c.Kind).Append('|').Append(c.ClassId).Append('|').Append(c.ComboBlock).Append('|').Append(c.EndureStrength).Append('|').Append(c.FireStacks);
                 if (c.Effects != null)
                     foreach (var e in c.Effects)
                     {
-                        text.Append('[').Append((int)e.Condition).Append(',').Append(e.Damage.ToString(CultureInfo.InvariantCulture)).Append(',').Append(e.Block).Append(',')
+                        text.Append('[').Append((int)e.Condition).Append(',').Append(e.Damage.Save()).Append(',').Append(e.Block).Append(',')
                             .Append(e.Draw).Append(',').Append(e.Mana).Append(',').Append(e.Stacks).Append(',').Append(e.Text);
                         foreach (var command in e.Commands) text.Append(',').Append((int)command.Kind).Append(':').Append(command.Amount).Append('x').Append(command.Times);
                         foreach (var command in e.TurnCommands) text.Append(';').Append((int)command.Kind).Append(':').Append(command.Amount).Append('x').Append(command.Times);
@@ -245,6 +245,9 @@ namespace LastWish.Domain
             return hash.ToString("x16", CultureInfo.InvariantCulture);
         }
 
+        /// <summary>The database keeps whole numbers: a monstrous amount is sent as the largest that fits (docs/telemetry.md).</summary>
+        private static int Whole(Big value) => Math.Max(0, value.Count());
+        private static long Sum(long a, Big b) => (a + b).CountLong();
         private static int Saturate(long value) => (int)Math.Max(int.MinValue, Math.Min(int.MaxValue, value));
     }
 }

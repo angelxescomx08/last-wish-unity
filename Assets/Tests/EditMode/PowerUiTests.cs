@@ -104,12 +104,12 @@ namespace LastWish.Tests
         [Test] public void NumbersFollowTheCopies()
         {
             var g = Game(); var state = Fight(new CardDefinition("x", "x", 1, 1, 0));
-            Assert.That(PowerText.Effect(g, Run("r_rapina"), 2, state), Does.Contain("6 de daño"));
-            Assert.That(PowerText.Effect(g, Run("wr_piel_acero"), 3, state), Does.Contain("18 de escudo"));
+            Assert.That(PowerText.Effect(g, Run("r_rapina"), 2, state), Does.Contain("16 de daño"));
+            Assert.That(PowerText.Effect(g, Run("wr_piel_acero"), 3, state), Does.Contain("30 de escudo"));
             Assert.That(PowerText.Effect(g, Run("r_sombra_gemela"), 1, state), Does.Contain("2 veces"));
             Assert.That(PowerText.Effect(g, Run("r_sombra_gemela"), 2, state), Does.Contain("4 veces"));
             Assert.That(PowerText.Effect(g, Run("r_sombra_gemela"), 3, state), Does.Contain("8 veces"));
-            Assert.That(PowerText.Effect(g, Run("r_sombra_gemela"), int.MaxValue, state), Does.Contain((1L << CombatState.MaxComboDoublings) + " veces"));
+            Assert.That(PowerText.Effect(g, Run("r_sombra_gemela"), int.MaxValue, state), Does.Contain(Big.PowerOfTwo(int.MaxValue) + " veces"));
             Assert.That(PowerText.Stacking(Run("r_asesina"), 2), Does.Contain("no suman"));
             Assert.That(PowerText.Stacking(Run("r_rapina"), 1), Is.Null);
             Assert.That(PowerText.Stacking(Run("r_rapina").WithChroma(ChromaKind.Golden), 2), Does.Contain("dorada cuenta como 2"));

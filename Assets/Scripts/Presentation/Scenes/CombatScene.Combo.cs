@@ -28,7 +28,7 @@ namespace LastWish.Presentation
                 case "streak": return ("¡Cara! {1}", GoldText, "coin_flip", "Racha", "Sale cara: vuelve a tu mano con {1} de daño base.");
                 case "streak_end": return ("Cruz", DebuffText, "coin_flip", "Racha", "Sale cruz: la racha termina y va al descarte.");
                 case "coin_heads": return ("¡Cara!", GoldText, "coin_flip", "Moneda al Aire", "Sale cara: tu siguiente carta se lanza {1} veces más.");
-                case "coin_tails": return ("Cruz: sin maná", DebuffText, "coin_flip", "Moneda al Aire", "Sale cruz: pierdes el maná que te quedaba.");
+                case "coin_tails": return ("Cruz: robas 1", GoldText, "coin_flip", "Moneda al Aire", "Sale cruz: robas 1 carta.");
                 case "poker": return ("¡{2}!", GoldText, "cards", "Mano de Póker", "{2}: −{1} de vida para {0}.");
                 case "cut": return ("Pila de robo: {1}", ArcaneText, "deck", "Cortar la Baraja", "Tu descarte es ahora tu pila de robo: {1} cartas.");
                 case "dealer": return ("+{1} de maná", GoldText, "mana", "Guantes de Crupier", "Tu pila de robo se vacía: +{1} de maná.");
@@ -72,7 +72,8 @@ namespace LastWish.Presentation
                 case "deja_vu": combatFx.Sigil(HeroFeet, when, CombatFx.Cyan); break;
                 case "offering": combatFx.Sigil(HeroFeet, when, CombatFx.Violet); break;
                 case "sword_back": combatFx.Rise(HeroArea, when, CombatFx.Cyan); break;
-                case "blood_coin": case "sand": case "coin_tails": combatFx.Rise(HeroArea, when, CombatFx.Blood, true); break;
+                case "coin_tails": combatFx.Rise(HeroArea, when, CombatFx.Gold); break;
+                case "blood_coin": case "sand": combatFx.Rise(HeroArea, when, CombatFx.Blood, true); break;
                 default: StrategyLight(e, rect, when); break;
             }
         }

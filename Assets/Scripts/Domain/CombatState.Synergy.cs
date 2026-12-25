@@ -14,9 +14,9 @@ namespace LastWish.Domain
         private List<(CardDefinition from, CardDefinition to)> gilded = new List<(CardDefinition, CardDefinition)>();
 
         /// <summary>Gold the hero carries now: the run's purse (a fight without a run keeps its own, starting at 0).</summary>
-        public int Gold => purse?.Gold ?? 0;
+        public Big Gold => purse?.Gold ?? 0;
         /// <summary>Gold won during this fight and paid at once (Soborno, Monedero de Cuero), interest included.</summary>
-        public int GoldPaid { get; private set; }
+        public Big GoldPaid { get; private set; }
         /// <summary>Cards in the deck when the fight began (Corona del Solitario).</summary>
         public int StartingDeckSize => startingDeckSize;
         /// <summary>Hand cards the last play turned golden (Baño de Oro): the object that left the hand and the one that replaced it.</summary>
@@ -29,27 +29,27 @@ namespace LastWish.Domain
         private sealed class LocalPurse : IGoldPurse
         {
             private readonly int interestPercent;
-            public int Gold { get; private set; }
-            public LocalPurse(int gold, int interestPercent) { Gold = Math.Max(0, gold); this.interestPercent = Math.Max(0, interestPercent); }
-            public bool Spend(int amount) { if (amount < 0 || amount > Gold) return false; Gold -= amount; return true; }
-            public int GainGold(int amount)
+            public Big Gold { get; private set; }
+            public LocalPurse(Big gold, int interestPercent) { Gold = Num.Max(0, gold); this.interestPercent = Num.Max(0, interestPercent); }
+            public bool Spend(Big amount) { if (amount < 0 || amount > Gold) return false; Gold -= amount; return true; }
+            public Big GainGold(Big amount)
             {
                 if (amount <= 0) return 0;
-                Gold = Saturate((long)Gold + amount);
-                var interest = Saturate((long)Gold * interestPercent / 100);
-                Gold = Saturate((long)Gold + interest);
+                Gold = Saturate(Gold + amount);
+                var interest = Saturate(Gold * interestPercent / 100);
+                Gold = Saturate(Gold + interest);
                 return interest;
             }
         }
 
         private IGoldPurse DetachedPurse() => new LocalPurse(Gold, RelicPower("compound_interest", 10));
 
-        private void GainGold(int amount)
+        private void GainGold(Big amount)
         {
             if (amount <= 0) return;
             if (purse == null) purse = DetachedPurse();
             var before = purse.Gold; purse.GainGold(amount);
-            GoldPaid = Saturate((long)GoldPaid + Math.Max(0, purse.Gold - before)); EffectVersion++;
+            GoldPaid = Saturate(GoldPaid + Num.Max(0, purse.Gold - before)); EffectVersion++;
         }
 
         private static bool HasCommand(CardDefinition card, CommandKind kind)
@@ -64,7 +64,7 @@ namespace LastWish.Domain
         }
 
         /// <summary>Soborno: +1 damage per 100 gold carried.</summary>
-        private int GoldDamage(CardDefinition card) => HasCommand(card, CommandKind.Bribe) ? Gold / SynergyContent.BribeGoldPerDamage : 0;
+        private Big GoldDamage(CardDefinition card) => HasCommand(card, CommandKind.Bribe) ? Gold / SynergyContent.BribeGoldPerDamage : 0;
 
         private static ElementKind? ElementOf(EnemyState enemy)
         {
@@ -77,17 +77,17 @@ namespace LastWish.Domain
             target >= 0 && target < enemies.Count && enemies[target].Alive && ElementOf(enemies[target]).HasValue && HasCommand(card, CommandKind.ElementSwing);
 
         /// <summary>Vaivén: Water on Fire (Vapor), Fire on anything else (Vapor, Magma, Incendio) or on no element.</summary>
-        private void SwingElement(int target, int stacks)
+        private void SwingElement(int target, Big stacks)
         {
             if (target < 0 || target >= enemies.Count || !enemies[target].Alive) return;
             var element = ElementOf(enemies[target]) == ElementKind.Fire ? ElementKind.Water : ElementKind.Fire;
             ApplyElement(target, element, resolvingCard != null ? CardStacks(resolvingCard, element, stacks) : Charged(element, stacks));
         }
 
-        /// <summary>Piedra de Eco: after a reaction the enemy keeps 1 of the element that set it off (Incendio already leaves Fire).</summary>
+        /// <summary>Piedra de Eco: after a reaction the enemy keeps 3 of the element that set it off (Incendio already leaves Fire).</summary>
         private void EchoElement(EnemyState enemy, StatusKind incoming)
         {
-            var echo = RelicPower("echo_stone");
+            var echo = RelicPower("echo_stone", 3);
             if (echo <= 0 || !enemy.Alive || ElementOf(enemy).HasValue) return;
             enemy.Statuses.Add(incoming, echo);
         }
@@ -113,20 +113,8 @@ namespace LastWish.Domain
             PoisonEnemy(others[random.Next(others.Length)], stacks);
         }
 
-        /// <summary>Desenvainar: draw <paramref name="count"/>; each Daga Oculta drawn this way draws one more (at most 10 more).</summary>
-        private void DrawBlades(int count)
-        {
-            var remaining = count; var bonus = 0;
-            while (remaining > 0)
-            {
-                remaining--;
-                var daggersBefore = daggersDrawn; var handBefore = hand.Count;
-                DrawCards(1);
-                var found = daggersDrawn - daggersBefore;
-                if (found == 0 && hand.Count == handBefore) break;   // nothing left to draw, or the hand is full
-                for (; found > 0 && bonus < SynergyContent.DrawBladesBonus; found--) { bonus++; remaining++; }
-            }
-        }
+        /// <summary>Desenvainar: that many Dagas Ocultas on top of the draw pile, so the cards it draws bring them out.</summary>
+        private void DrawBlades(int count) { for (var i = 0; i < count; i++) draw.Add(Making(HiddenDagger(), "draw")); }
 
         private static bool Gildable(CardDefinition card) => card.Chroma == ChromaKind.None && !card.Id.StartsWith("status_", StringComparison.Ordinal);
         /// <summary>The card turned golden for this fight (diamond with Cartas de Diamante).</summary>
@@ -154,7 +142,7 @@ namespace LastWish.Domain
         private void CountDrawnDagger()
         {
             if (!HasRelic("juggler_sheath")) return;
-            cardsPlayed = Saturate((long)cardsPlayed + 1); EffectVersion++;
+            cardsPlayed = Few(cardsPlayed + 1); EffectVersion++;
         }
 
         /// <summary>Corona del Solitario: extra casts of the card being played (the first of the turn, or every card with a deck of 8 or fewer).</summary>
@@ -169,8 +157,8 @@ namespace LastWish.Domain
         private void EndTurnSynergyRelics()
         {
             var fount = RelicPower("iron_fount");
-            if (fount > 0 && Block > 0) HealHero((long)(Block / 2) * fount);
-            GainGold(RelicPower("leather_purse", 3));
+            if (fount > 0 && Block > 0) HealHero((Block / 2) * fount);
+            GainGold(RelicPower("leather_purse", 8));
         }
     }
 }

@@ -20,6 +20,15 @@ fail in Unity even if a net8/net9 build passes; check new code against netstanda
 (UnityWebRequest, Physics, ...) also needs that module in `Packages/manifest.json` (`com.unity.modules.*`).
 Unity's real compiler output is in `Library/Bee/tundra.log.json`.
 
+## Numbers without a ceiling — 2026-12-24
+
+User rule: «absolutamente todos los números tienen que llegar a números altos», like Balatro. Every amount (life, block, damage, Strength, mana, statuses, gold, prices…) is a `Domain/Big.cs`; only counts (cards, draws, hits, turns, luck) are `int`. Never cap an amount, never convert one to int except with `Count(most)`, and print it through `Presentation/Ui/Numbers.cs`. Enemies follow `Domain/FloorCurve.cs`: harder and harder, faster and faster, with no last floor. The user does not want strong things made weaker («no nerfees cosas»): raise what is weak, above all what is hard to get. Rarity must be felt: epic and legendary cards and relics decide runs, commons are noticed from the first fight. Details in docs/port-status.md.
+
+## A fight that can be followed — 2026-12-24
+
+User rule: every card is written whole and always in the same letters (`CardWidget.LayoutText`, `FontRegistry.Card`): when a new card does not fit, shorten its `short` text, never the letters. Everything a play or an enemy does is shown when it happens and beside whoever it happens to: a status is a row in its owner's list (`HeroRow` / `EnemyRow`), a number uses `FxLayer` (it looks for a free place), a rule or an enemy's move is a banner. Never write free text over a fighter. A new rule that changes life, block or statuses in the enemies' turn must fall inside a `CombatState.Shoot` frame, or it will jump to its final value. `CombatClarityTests` guards all this. Details in docs/port-status.md.
+A blow that is not the card's own (a power, a relic, a card that throws itself) goes through `CombatState.Throw(enemy, amount, source)`, never `enemy.Damage` alone, and its source gets its flight in `CombatScene.ThrowOf`; a card created in a fight goes through `Making(card, pile)` and into `CardMakes`, so that the explanations show it. When a relic icon changes, run `Tools/GildRelics.py`. `EverythingIsShownTests` guards this: no card may be mute.
+
 ## Event expansion — 2026-10-31
 
 Persistent user preference reconfirmed: Unity only, at C:/Users/USER/Desktop/web/unity/last-wish-unity. The Python project remains frozen reference material.

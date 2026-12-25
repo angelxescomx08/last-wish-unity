@@ -35,10 +35,10 @@ namespace LastWish.Tests
         {
             var type = target.GetType();
             var field = type.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
-            if (field != null) { field.SetValue(target, value); return; }
+            if (field != null) { field.SetValue(target, field.FieldType == typeof(Big) && value is int n ? (Big)n : value); return; }
             var property = type.GetProperty(name, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public);
             if (property == null) throw new ArgumentException("No member " + name);
-            property.SetValue(target, value);
+            property.SetValue(target, property.PropertyType == typeof(Big) && value is int whole ? (Big)whole : value);
         }
 
         public static int IndexOf(CombatState state, string cardId)

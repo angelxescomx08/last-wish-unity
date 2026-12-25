@@ -7,7 +7,8 @@ namespace LastWish.Presentation
     /// <summary>fx/reaction_fx.py: the two element icons clash, burst + flash + shake, then the reaction icon and its result.</summary>
     public sealed class ReactionShow
     {
-        public const float Clash = 0.38f, Life = 1.9f, ShakeTime = 0.22f;
+        /// <summary>The elements meet at <see cref="Clash"/>; the next reaction of the same enemy starts <see cref="Step"/> after this one.</summary>
+        public const float Clash = 0.32f, Step = 0.85f, Life = 1.55f, ShakeTime = 0.22f;
         public const int ShakePx = 5;
         private static readonly Dictionary<ReactionKind, Rgba[]> Palettes = new Dictionary<ReactionKind, Rgba[]>
         {
@@ -22,7 +23,7 @@ namespace LastWish.Presentation
 
         private sealed class Show
         {
-            public float X, Y, Age; public ReactionKind Reaction; public ElementKind? First, Second; public string Result; public bool Hit;
+            public float X, Y, Age; public ReactionKind Reaction; public ElementKind? First, Second; public string Result; public bool Hit; public float Life;
         }
 
         private readonly BurstParticles bursts;
@@ -34,8 +35,13 @@ namespace LastWish.Presentation
         public bool Busy => items.Count > 0;
         public int Count => items.Count;
 
-        public void Add((float x, float y) pos, ReactionKind reaction, ElementKind? first, ElementKind? second, string result, float delay = 0f)
-            => items.Add(new Show { X = pos.x, Y = pos.y, Reaction = reaction, First = first, Second = second, Result = result ?? "", Age = -Math.Max(0f, delay) });
+        public void Add((float x, float y) pos, ReactionKind reaction, ElementKind? first, ElementKind? second, string result, float delay = 0f, float life = Life)
+        {
+            // one at a time on each enemy: the one before leaves as this one's elements meet
+            foreach (var s in items)
+                if (Math.Abs(s.X - pos.x) < 40 && -s.Age <= delay) s.Life = Math.Min(s.Life, Math.Max(Clash, delay + s.Age + Clash));
+            items.Add(new Show { X = pos.x, Y = pos.y, Reaction = reaction, First = first, Second = second, Result = result ?? "", Age = -Math.Max(0f, delay), Life = life });
+        }
 
         public void Update(float dt)
         {
@@ -46,7 +52,7 @@ namespace LastWish.Presentation
                 s.Age += dt;
                 if (!s.Hit && s.Age >= Clash) { s.Hit = true; Impact(s); }
             }
-            items.RemoveAll(s => s.Age >= Life);
+            items.RemoveAll(s => s.Age >= s.Life);
         }
 
         private static Rgba[] FirstTwo(ReactionKind r)
@@ -86,42 +92,44 @@ namespace LastWish.Presentation
         private static void DrawClash(Canvas canvas, Art art, Glossary g, Show s)
         {
             var u = s.Age / Clash; var ease = u * u;
-            foreach (var (el, side) in new[] { (s.First, -1), (s.Second, 1) })
+            // the element it already had comes up from its badge, by the life bar; the new one arrives from the hero's side
+            foreach (var (el, ox, oy) in new[] { (s.First, 58f, 84f), (s.Second, -72f, -34f) })
             {
                 if (!el.HasValue) continue;
                 var iconName = ElementPreview.Icon(el.Value);
                 if (!art.HasIcon(iconName)) continue;
                 var icon = art.Icon(iconName);
-                var x = s.X + side * 90 * (1 - ease);
+                float x = s.X + ox * (1 - ease), y = s.Y + oy * (1 - ease);
                 var ink = ElementPreview.Ink(g, el.Value);
                 for (var k = 1; k < 4; k++)
                 {
-                    var tx = s.X + side * 90 * (1 - Math.Max(0f, ease - 0.08f * k));
-                    canvas.Circle((int)tx, (int)s.Y, Math.Max(1, 5 - k), ink);
+                    var back = 1 - Math.Max(0f, ease - 0.08f * k);
+                    canvas.Circle((int)(s.X + ox * back), (int)(s.Y + oy * back), Math.Max(1, 5 - k), ink);
                 }
-                var r = IRect.AtCenter((int)x, (int)s.Y, icon.W * 3, icon.H * 3);
+                var r = IRect.AtCenter((int)x, (int)y, icon.W * 3, icon.H * 3);
                 canvas.Blit(icon, r.X, r.Y, 3);
             }
         }
 
         private static void DrawResult(Canvas canvas, Art art, Glossary g, Show s)
         {
-            var t = s.Age - Clash; var rest = Life - Clash;
+            var t = s.Age - Clash; var rest = s.Life - Clash;
             var color = ElementPreview.ReactionColor(g, s.Reaction);
             if (t < 0.18f) Glows.Draw(canvas, art, (int)s.X, (int)s.Y, (int)(40 + 160 * t), color);
-            var scale = t < 0.16f ? 5 : 4;
-            var rise = 26 * Math.Max(0f, t - 0.6f);
-            var alpha = t < rest - 0.5f ? 255 : (int)(255 * Math.Max(0f, (rest - t) / 0.5f));
+            var scale = t < 0.12f ? 4 : 3;
+            var rise = 14 * Math.Max(0f, t - 0.6f);
+            var alpha = t < rest - 0.2f ? 255 : (int)(255 * Math.Max(0f, (rest - t) / 0.2f));
             var y = s.Y - rise;
             canvas.PushAlpha(alpha / 255f);
             var iconName = ElementPreview.ReactionIcon(g, s.Reaction);
             if (art.HasIcon(iconName))
             {
-                var icon = art.Icon(iconName); var r = IRect.AtCenter((int)s.X, (int)(y - 22), icon.W * scale, icon.H * scale);
+                var icon = art.Icon(iconName); var r = IRect.AtCenter((int)s.X, (int)(y - 14), icon.W * scale, icon.H * scale);
+                canvas.Circle((int)s.X, (int)(y - 14), 28, new Rgba(14, 10, 20)); canvas.Circle((int)s.X, (int)(y - 14), 28, color, 2);   // on its own disc: it reads over any light
                 canvas.Blit(icon, r.X, r.Y, scale);
             }
-            Txt.OutlinedAt(canvas, art.Fonts.Get(32), "¡" + CombatLog.ReactionName(g, s.Reaction).ToUpperInvariant() + "!", Anchor.Center, (int)s.X, (int)(y + 22), color);
-            if (s.Result.Length > 0) Txt.OutlinedAt(canvas, art.Fonts.Get(16), s.Result, Anchor.Center, (int)s.X, (int)(y + 50), new Rgba(236, 228, 214));
+            Txt.OutlinedAt(canvas, art.Fonts.Bold(16), "¡" + CombatLog.ReactionName(g, s.Reaction) + "!", Anchor.Center, (int)s.X, (int)(y + 18), color);   // no wider than its enemy: neighbours never cover each other
+            if (s.Result.Length > 0) Txt.OutlinedAt(canvas, art.Fonts.Get(16), s.Result, Anchor.Center, (int)s.X, (int)(y + 35), new Rgba(236, 228, 214));
             canvas.PopAlpha();
         }
     }

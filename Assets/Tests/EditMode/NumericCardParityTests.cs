@@ -338,6 +338,7 @@ namespace LastWish.Tests
         }
         private static void Check(string id, bool ready, int[] expected)
         {
+            if (PythonOriginal.Reborn(id)) return;
             var card = PythonOriginal.Card(NumericCards.All.Single(c => c.Id == id));
             var enemy = new EnemyState("e", new EnemyDefinition("fixture", "Objetivo", "wraith", 10000), 1, 10000);
             var hero = PythonOriginal.Hero(HeroKind.Warrior).WithBonuses(0, 8, 0);
@@ -346,9 +347,9 @@ namespace LastWish.Tests
             {
                 typeof(CombatState).GetField("cardsPlayed", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(state, 1);
                 typeof(CombatState).GetField("discardsThisTurn", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(state, 1);
-                typeof(CombatState).GetProperty("HpLostThisTurn").SetValue(state, 2);
-                typeof(CombatState).GetProperty("Block").SetValue(state, 5);
-                typeof(CombatState).GetProperty("Mana").SetValue(state, card.Cost);
+                typeof(CombatState).GetProperty("HpLostThisTurn").SetValue(state, (Big)2);
+                typeof(CombatState).GetProperty("Block").SetValue(state, (Big)5);
+                typeof(CombatState).GetProperty("Mana").SetValue(state, (Big)card.Cost);
                 enemy.Statuses.Add(StatusKind.Fire, 2);
             }
             Assert.That(state.PlayCard(0), Is.True, id);

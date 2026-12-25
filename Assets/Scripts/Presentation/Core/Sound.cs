@@ -1,4 +1,5 @@
 using System;
+using LastWish.Domain;
 using System.Collections.Generic;
 
 namespace LastWish.Presentation
@@ -162,10 +163,10 @@ namespace LastWish.Presentation
         public void PlayFusion() => Play("fusion");
 
         /// <summary>How heavy a blow sounds: 0 light, 1 medium (12+ or a fifth of the target's max HP), 2 heavy (30+ or 40 %).</summary>
-        public static int BlowWeight(long amount, long maxHp)
+        public static int BlowWeight(Big amount, Big maxHp)
         {
             if (amount <= 0) return 0;
-            var max = Math.Max(1, maxHp);
+            var max = Num.Max(1, maxHp);
             if (amount >= 30 || amount * 10 >= max * 4) return 2;
             return amount >= 12 || amount * 5 >= max ? 1 : 0;
         }

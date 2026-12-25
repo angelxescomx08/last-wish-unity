@@ -23,9 +23,9 @@ namespace LastWish.Tests
 
         private sealed class Purse : IGoldPurse
         {
-            public int Gold { get; set; }
-            public int GainGold(int amount) { Gold += amount; return 0; }
-            public bool Spend(int amount) { if (amount > Gold) return false; Gold -= amount; return true; }
+            public Big Gold { get; set; }
+            public Big GainGold(Big amount) { Gold += amount; return 0; }
+            public bool Spend(Big amount) { if (amount > Gold) return false; Gold -= amount; return true; }
         }
 
         // ------------------------------------------------------------ Sangría infinita
@@ -50,8 +50,9 @@ namespace LastWish.Tests
             Assert.That(state.PlayCard(IndexOf(state, herida.Id)), Is.True, "the first one only turns Furia on");
             var hp = state.Hp; var enemyHp = state.EnemyHp;
             for (var i = 0; i < 40; i++) Assert.That(state.PlayCard(IndexOf(state, herida.Id)), Is.True, "loop " + i);
-            Assert.That(state.Hp, Is.EqualTo(hp), "Voluntad de Hierro: lose 1; Sanguijuela: heal 1");
-            Assert.That(enemyHp - state.EnemyHp, Is.EqualTo(80), "Guantelete de Púas: 2 per loop");
+            Assert.That(hp, Is.LessThan(state.Hero.MaxHp)); Assert.That(state.Hp, Is.EqualTo(state.Hero.MaxHp), "Voluntad de Hierro: lose 1; Sanguijuela: heal 3");
+            Assert.That(enemyHp - state.EnemyHp, Is.EqualTo(320), "Guantelete de Púas: 8 per loop");
+            Assert.That(state.Strength, Is.EqualTo(2 * 41), "and the Voluntad makes her stronger every time");
         }
 
         // ------------------------------------------------------------ Desbordamiento
@@ -65,8 +66,8 @@ namespace LastWish.Tests
                 new[] { Owned("iron_fount"), Owned("titan_heart"), Owned("worn_roundel"), Owned("crimson_chalice") });
             var enemyHp = combo.EnemyHp;
             combo.PlayCard(IndexOf(combo, "guard")); combo.EndTurn();
-            Assert.That(combo.Block, Is.EqualTo(24), "24 block + 24 from the overflow, half kept by the Rodela");
-            Assert.That(enemyHp - combo.EnemyHp, Is.EqualTo(12), "Cáliz Carmesí: the overflow also hits");
+            Assert.That(combo.Block, Is.EqualTo(24 + 10), "24 block + 24 from the overflow, half kept by the Rodela, and the 5 the Titán heals when the turn starts");
+            Assert.That(enemyHp - combo.EnemyHp, Is.EqualTo(12 + 5), "Cáliz Carmesí: the overflow also hits");
         }
 
         // ------------------------------------------------------------ Eco elemental
@@ -95,11 +96,11 @@ namespace LastWish.Tests
                 Assert.That(state.PlayCard(IndexOf(state, vaiven.Id)), Is.True);
                 Assert.That(state.Reactions.Count, Is.EqualTo(1), "play " + i + " reacts");
             }
-            Assert.That(enemy.Statuses[StatusKind.Fire] + enemy.Statuses[StatusKind.Water], Is.EqualTo(1), "1 of the last element stays");
+            Assert.That(enemy.Statuses[StatusKind.Fire] + enemy.Statuses[StatusKind.Water], Is.EqualTo(3), "3 of the last element stay");
         }
 
         // ------------------------------------------------------------ Plaga
-        [Test] public void ToxinaMaduraDoublesAndTriplesOnAMarkedTargetWithScorpionVenom()
+        [Test] public void ToxinaMaduraDoublesAndGoesFurtherOnAMarkedTargetWithScorpionVenom()
         {
             var toxina = Card("r_toxina_madura");
             var plain = Fight(HeroKind.Rogue, new[] { toxina.WithInnate() }.Concat(Fillers(9)), new OwnedRelic[0]);
@@ -108,7 +109,7 @@ namespace LastWish.Tests
             var marked = Fight(HeroKind.Rogue, new[] { toxina.WithInnate() }.Concat(Fillers(9)), new[] { Owned("scorpion_venom") });
             marked.Enemies[0].Statuses.Add(StatusKind.Poison, 4); marked.Enemies[0].Statuses.Add(StatusKind.Marked, 3);
             marked.PlayCard(IndexOf(marked, toxina.Id));
-            Assert.That(marked.Enemies[0].Statuses[StatusKind.Poison], Is.EqualTo(12));
+            Assert.That(marked.Enemies[0].Statuses[StatusKind.Poison], Is.EqualTo(4 + 3 * 4));
         }
         [Test] public void ContagioCopiesTheTargetsPoisonToAnotherEnemy()
         {
@@ -116,8 +117,8 @@ namespace LastWish.Tests
             var state = Fight(HeroKind.Rogue, new[] { contagio.WithInnate() }.Concat(Fillers(9)), new OwnedRelic[0], -1, Dummy("a"), Dummy("b"));
             state.Enemies[0].Statuses.Add(StatusKind.Poison, 5);
             state.PlayCard(IndexOf(state, contagio.Id));
-            Assert.That(state.Enemies[0].Statuses[StatusKind.Poison], Is.EqualTo(8));
-            Assert.That(state.Enemies[1].Statuses[StatusKind.Poison], Is.EqualTo(8));
+            Assert.That(state.Enemies[0].Statuses[StatusKind.Poison], Is.EqualTo(5 + 8));
+            Assert.That(state.Enemies[1].Statuses[StatusKind.Poison], Is.EqualTo(5 + 8));
         }
 
         // ------------------------------------------------------------ Tormenta de dagas
@@ -125,10 +126,10 @@ namespace LastWish.Tests
         {
             var state = Fight(HeroKind.Rogue, Fillers(3), new[] { Owned("juggler_sheath") });
             Assert.That(state.Hand.Count, Is.EqualTo(3));
-            Assert.That(state.CardsPlayedThisTurn, Is.EqualTo(2), "the two daggers it hid were drawn and played");
+            Assert.That(state.CardsPlayedThisTurn, Is.EqualTo(4), "the four daggers it hid were drawn and played");
             Assert.That(state.ReadyMask(state.Hand[0]) & 1u << (int)EffectCondition.Combo, Is.Not.Zero);
         }
-        [Test] public void DesenvainarChainsDaggersWithMaestraDeDagasUpToItsCap()
+        [Test] public void DesenvainarThrowsItsDaggersAndMaestraDeDagasMultipliesThem()
         {
             var deck = new[] { Card("r_maestra_de_dagas"), Card("r_lanzar_la_daga"), Card("r_desenvainar") }.Select(c => c.WithInnate());
             var state = Fight(HeroKind.Rogue, deck, new OwnedRelic[0]);
@@ -137,8 +138,9 @@ namespace LastWish.Tests
             state.PlayCard(IndexOf(state, "r_lanzar_la_daga"));
             Assert.That(hp - state.EnemyHp, Is.EqualTo(10));
             state.PlayCard(IndexOf(state, "r_desenvainar"));
-            Assert.That(hp - state.EnemyHp, Is.EqualTo(10 + 12 * 4), "2 draws + 10 more, every one a dagger");
-            Assert.That(state.DrawCount, Is.EqualTo(1), "the last dagger hid another one");
+            Assert.That(hp - state.EnemyHp, Is.EqualTo(10 + 12 * 6 + 11 * 12 / 2), "2 draws + 10 more, every one a dagger sharper than the one before");
+            var alone = Fight(HeroKind.Rogue, new[] { Card("r_desenvainar").WithInnate() }.Concat(Fillers(9)), new OwnedRelic[0]); var hand = alone.Hand.Count; hp = alone.EnemyHp; alone.PlayCard(IndexOf(alone, "r_desenvainar"));
+            Assert.That(hp - alone.EnemyHp, Is.EqualTo(3 * 6)); Assert.That(alone.Hand.Count, Is.EqualTo(hand + 1), "one played, two drawn");
         }
 
         // ------------------------------------------------------------ El Usurero
@@ -166,7 +168,7 @@ namespace LastWish.Tests
             var afterBribe = gold + 2; afterBribe += afterBribe / 10;
             Assert.That(run.Gold, Is.EqualTo(afterBribe));
             state.EndTurn();
-            var afterTurn = afterBribe + 3; afterTurn += afterTurn / 10;
+            var afterTurn = afterBribe + 8; afterTurn += afterTurn / 10;
             Assert.That(run.Gold, Is.EqualTo(afterTurn), "Monedero de Cuero at the end of the turn");
             Assert.That(state.GoldPaid, Is.EqualTo(afterTurn - gold));
         }

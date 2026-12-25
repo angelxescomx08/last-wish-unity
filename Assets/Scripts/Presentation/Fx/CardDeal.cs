@@ -57,7 +57,7 @@ namespace LastWish.Presentation
         {
             var (x, y, scale, angle) = pose;
             var (width, showingFace) = FlipWidth(u);
-            int w0 = face.W, h0 = face.H;
+            const int w0 = CardWidget.CardW, h0 = CardWidget.CardH;   // the face has more texels than that
             var w = Math.Max(1, MathX.Round(w0 * scale * width)); var h = Math.Max(1, MathX.Round(h0 * scale));
             var src = showingFace ? face : art.CardBack;
             int cx = MathX.Round(x), cy = MathX.Round(y);

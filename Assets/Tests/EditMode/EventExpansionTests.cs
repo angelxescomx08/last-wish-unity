@@ -66,7 +66,7 @@ namespace LastWish.Tests
                         Assert.That(session.Choose(choice), Is.True, definition.Id + ": " + session.Message);
                     }
                     Assert.That(session.Completed, Is.True, definition.Id);
-                    Assert.That(run.Hp, Is.InRange(1, run.MaxHp), definition.Id);
+                    Assert.That(run.Hp, Is.InRange((Big)1, run.MaxHp), definition.Id);
                     Assert.That(run.Gold, Is.GreaterThanOrEqualTo(0), definition.Id);
                     Assert.That(run.Deck.Count, Is.GreaterThanOrEqualTo(1), definition.Id);
                     var gold = run.Gold;

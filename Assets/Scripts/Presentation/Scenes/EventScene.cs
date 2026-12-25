@@ -74,7 +74,7 @@ namespace LastWish.Presentation
         private float time, appear, shake, moteClock, feedbackT;
         private string feedback = "";
         private string previous = "";
-        private (int gold, int hp, int maxHp, int luck) before;
+        private (Big gold, Big hp, Big maxHp, int luck) before;
         private List<CardDefinition> deckBefore = new List<CardDefinition>();
         private (float x, float y) mouse = (-1, -1);
         private EventLayout layout; private string layoutKey;
@@ -101,7 +101,7 @@ namespace LastWish.Presentation
         }
 
         private static uint Hash(string s) { var h = 2166136261u; foreach (var ch in s) { h ^= ch; h *= 16777619u; } return h; }
-        private (int, int, int, int) Snapshot() => (run.Gold, run.Hp, run.MaxHp, run.Luck);
+        private (Big, Big, Big, int) Snapshot() => (run.Gold, run.Hp, run.MaxHp, run.Luck);
         private static float Clamp01(float t) => t < 0 ? 0 : t > 1 ? 1 : t;
         private static float Smooth(float t) { t = Clamp01(t); return t * t * (3 - 2 * t); }
 
@@ -394,7 +394,7 @@ namespace LastWish.Presentation
             var pieces = new List<Piece>();
             void Add(string icon, string text, Rgba color, CardDefinition card = null, RelicDefinition relic = null)
                 => pieces.Add(new Piece { Chip = new Chip(icon, text, color) { Card = card, Relic = relic } });
-            string Signed(int d) => d > 0 ? "+" + d : "−" + -d;
+            string Signed(Big d) => d > 0 ? "+" + d : "−" + -d;
             var dg = run.Gold - before.gold; var dh = run.Hp - before.hp; var dm = run.MaxHp - before.maxHp; var dl = run.Luck - before.luck;
             if (dg != 0) Add("coin", Signed(dg) + " oro", dg > 0 ? Gain : Loss);
             if (dm != 0) Add("heal", Signed(dm) + " vida máx.", dm > 0 ? Gain : Loss);
@@ -769,22 +769,22 @@ namespace LastWish.Presentation
             var plate = new RectF(PlateX, FooterY - 20, PlateW, 40);
             PixelUi.Panel(canvas, Art, plate);
             var bar = new IRect((int)plate.X + 38, (int)plate.CenterY - 7, 120, 14);
-            var ratio = run.MaxHp > 0 ? Math.Min(1.0, run.Hp / (double)run.MaxHp) : 0;
+            var ratio = Big.Share(run.Hp, run.MaxHp);
             canvas.Rect(bar, new Rgba(50, 14, 18), 0, 3);
             canvas.Rect(new RectF(bar.X, bar.Y, (int)(bar.W * ratio), bar.H), new Rgba(200, 46, 52), 0, 3);
-            var loss = 0;
+            Big loss = 0;
             if (!Session.Completed && selected >= 0 && selected < Session.Stage.Choices.Count && Session.BlockReason(selected).Length == 0)
-                loss = Math.Min(run.Hp - 1, Session.Stage.Choices[selected].HpCost);
+                loss = Num.Min(run.Hp - 1, Session.Stage.Choices[selected].HpCost);
             if (loss > 0 && run.MaxHp > 0)
             {
-                var after = (int)(bar.W * (run.Hp - loss) / (double)run.MaxHp); var full = (int)(bar.W * ratio);
+                var after = (int)(bar.W * Big.Share(run.Hp - loss, run.MaxHp)); var full = (int)(bar.W * ratio);
                 var kk = 0.5 + 0.5 * Math.Sin(time * 6.0);
                 canvas.Fill(new RectF(bar.X + after, bar.Y + 2, Math.Max(2, full - after), bar.H - 4), new Rgba((int)(170 + 85 * kk), (int)(60 + 90 * kk), (int)(60 + 60 * kk)));
             }
             canvas.Rect(bar, new Rgba(14, 8, 12), 1, 3);
             var heart = Art.Icon("heal");
             if (heart.Valid) canvas.BlitRect(heart, new RectF(plate.X + 14, (float)Math.Floor(plate.CenterY - heart.H / 2f), heart.W, heart.H), Rgba.White);
-            Txt.OutlinedAt(canvas, Fonts.Get(11), run.Hp + "/" + run.MaxHp, Anchor.Center, bar.CenterX, bar.CenterY, Cream);
+            Txt.OutlinedAt(canvas, Fonts.Get(11), Numbers.Pair(run.Hp, run.MaxHp), Anchor.Center, bar.CenterX, bar.CenterY, Cream);
             if (loss > 0) Text(canvas, "−" + loss, 13, Anchor.MidLeft, bar.Right + 6, plate.CenterY - 1, Short);
             var clover = Art.Icon("clover");
             var luckText = "Suerte " + run.Luck; var lx = plate.Right - 18 - TextWidth(luckText, 13) - 20;

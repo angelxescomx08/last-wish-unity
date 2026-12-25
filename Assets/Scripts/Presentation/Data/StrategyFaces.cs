@@ -22,31 +22,31 @@ namespace LastWish.Presentation
             string[] Numbers(string[] texts) => texts?.Select(t => Rescale(t, own)).ToArray();
             var copy = info.WithTexts(Numbers(info.Texts), Numbers(info.Short));
             copy.KeywordText = info.KeywordText.ToDictionary(p => p.Key, p => Rescale(p.Value, own));
-            copy.Chips = info.Chips.Select(c => (c.element, own.TryGetValue(c.stacks, out var n) ? n : c.stacks, c.all)).ToArray();
+            copy.Chips = info.Chips.Select(c => (c.element, own.TryGetValue(c.stacks.Count(), out var n) ? n : c.stacks, c.all)).ToArray();
             copy.Notes = new[] { "Sus números han cambiado este combate: valen el " + card.NumberScale + " % de los normales." };
             return copy;
         }
 
         /// <summary>The numbers of the rules the card is made of → what they are now.</summary>
-        private static Dictionary<int, int> Amounts(CardDefinition card)
+        private static Dictionary<int, Big> Amounts(CardDefinition card)
         {
             var printed = RunContent.Cards.Concat(ComboContent.Tokens).FirstOrDefault(c => c.Id == card.Id);
-            var map = new Dictionary<int, int>();
+            var map = new Dictionary<int, Big>();
             if (printed?.Effects == null || card.Effects == null) return map;
             if (card.Upgraded) printed = printed.Upgrade();
             for (var i = 0; i < printed.Effects.Count && i < card.Effects.Count; i++)
             {
                 EffectLayer was = printed.Effects[i], now = card.Effects[i];
-                void Add(long a, long b) { if (a > 0 && a != b && a < int.MaxValue) map[(int)a] = (int)Math.Min(int.MaxValue, b); }
+                void Add(Big a, Big b) { if (a > 0 && a != b && a < int.MaxValue) map[a.Count()] = b; }
                 Add(was.Stacks, now.Stacks);
-                if (was.Condition != EffectCondition.Always) { Add((long)was.Damage, (long)now.Damage); Add(was.Block, now.Block); Add(was.Draw, now.Draw); Add(was.Mana, now.Mana); }
+                if (was.Condition != EffectCondition.Always) { Add(was.Damage, now.Damage); Add(was.Block, now.Block); Add(was.Draw, now.Draw); Add(was.Mana, now.Mana); }
                 for (var k = 0; k < was.Commands.Count && k < now.Commands.Count; k++) Add(was.Commands[k].Amount, now.Commands[k].Amount);
                 for (var k = 0; k < was.TurnCommands.Count && k < now.TurnCommands.Count; k++) Add(was.TurnCommands[k].Amount, now.TurnCommands[k].Amount);
             }
             return map;
         }
 
-        private static string Rescale(string text, Dictionary<int, int> amounts) => string.IsNullOrEmpty(text) || amounts.Count == 0 ? text
+        private static string Rescale(string text, Dictionary<int, Big> amounts) => string.IsNullOrEmpty(text) || amounts.Count == 0 ? text
             : Regex.Replace(text, "\\d+", m => int.TryParse(m.Value, out var n) && amounts.TryGetValue(n, out var now) ? now.ToString() : m.Value);
 
         /// <summary>The lines of a Página in order, the repeated ones together: "6 de daño ×2, 2 de Fuego, Eco".</summary>

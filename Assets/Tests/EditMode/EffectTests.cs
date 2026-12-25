@@ -4,6 +4,7 @@ using NUnit.Framework;
 
 namespace LastWish.Tests
 {
+    [OriginalFloors]
     public sealed class EffectTests
     {
         private static CombatState Battle(CardDefinition card, params CardDefinition[] prefix)

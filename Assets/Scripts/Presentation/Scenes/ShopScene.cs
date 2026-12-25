@@ -14,14 +14,20 @@ namespace LastWish.Presentation
             var s = art.PackArt(ThemeKey(theme));
             return s.Valid ? (Math.Max(1, MathX.Round(s.W * height / (double)s.H)), height) : (0, 0);
         }
-        /// <summary>Draw the pack centred at (cx, cy); golden packs are gilded and animated.</summary>
+        /// <summary>The size nearest to <paramref name="height"/> that keeps its pixels square: a whole number of times its own.</summary>
+        public static (int w, int h) Fit(Art art, PackTheme theme, int height)
+        {
+            var s = art.PackArt(ThemeKey(theme)); if (!s.Valid) return (0, 0);
+            var k = Math.Max(1, MathX.Round(height / (double)s.H)); return ((int)s.W * k, (int)s.H * k);
+        }
+        /// <summary>Draw the pack centred at (cx, cy); golden packs shine.</summary>
         public static RectF Draw(Canvas canvas, Art art, PackTheme theme, int height, float cx, float cy, ChromaKind chroma = ChromaKind.None, float t = 0, float alpha = 1f, float baseW = 110)
         {
-            var s = art.PackArt(ThemeKey(theme)); if (!s.Valid) return default;
+            var s = art.PackArt(ThemeKey(theme), chroma); if (!s.Valid) return default;
             var (w, h) = Size(art, theme, height);
             var dst = RectF.CenteredInt(cx, cy, w, h);
-            if (chroma != ChromaKind.None) ChromaFx.DrawGilded(canvas, s, dst, chroma, t, baseW, alpha);
-            else canvas.BlitRect(s, dst, Rgba.White.WithAlpha((int)(255 * alpha)));
+            canvas.BlitRect(s, dst, Rgba.White.WithAlpha((int)(255 * alpha)));
+            if (chroma != ChromaKind.None && alpha >= 1f) { ChromaFx.Sheen(canvas, dst, chroma, t, s); ChromaFx.DrawTwinkles(canvas, dst, chroma, t, Math.Max(0.5f, dst.W / baseW)); }
             return dst;
         }
     }
@@ -55,7 +61,7 @@ namespace LastWish.Presentation
         {
             public IRect Rect; public RectF Art, Name, Button; public string Title; public List<(string text, Rgba color, int gem, RectF rect)> Tags = new List<(string, Rgba, int, RectF)>();
             public List<RichLine> Lines = new List<RichLine>(); public List<string> Plain = new List<string>(); public RectF Text;
-            public int Price, BasePrice; public bool Sold, Affordable, Golden;
+            public Big Price, BasePrice; public bool Sold, Affordable, Golden;
         }
 
         private readonly RunState run;
@@ -127,14 +133,14 @@ namespace LastWish.Presentation
             var relic = kind == "relic"; var v = relic ? RelicView(i) : PackView(i);
             if (v.Sold) return;
             var cue = !v.Affordable ? MerchantCue.HoverPoor : v.Golden ? MerchantCue.HoverGolden : relic ? MerchantCue.HoverRelic : MerchantCue.HoverPack;
-            speech.Hover(kind + i, cue, v.Title, Math.Max(0, v.Price - run.Gold));
+            speech.Hover(kind + i, cue, v.Title, Big.Positive(v.Price - run.Gold));
         }
 
         private bool AllSold => soldRelics.Count >= relics.Count && soldPacks.Count >= packs.Count;
 
-        private int Price(int basePrice, bool relic) => run.ShopOfferPrice(basePrice, relic, purchases);
-        public int RelicPrice => Price(RelicCost, true);
-        public int PackPrice(int i) => Price(packs[i].Definition.Cost, false);
+        private Big Price(int basePrice, bool relic) => run.ShopOfferPrice(basePrice, relic, purchases);
+        public Big RelicPrice => Price(RelicCost, true);
+        public Big PackPrice(int i) => Price(packs[i].Definition.Cost, false);
 
         private void Click(float x, float y)
         {
@@ -182,7 +188,7 @@ namespace LastWish.Presentation
         private void ShowFeedback(string text, bool error = false)
         { feedbackText = text; feedbackTime = 2f; feedbackColor = error ? Short : Gilt; }
 
-        private bool PurchaseAllowed(bool sold, int cost)
+        private bool PurchaseAllowed(bool sold, Big cost)
         {
             string message;
             if (sold) { message = "Este objeto ya está agotado"; speech.Say(MerchantCue.Sold); }
@@ -266,8 +272,8 @@ namespace LastWish.Presentation
             var offer = packs[i]; var def = offer.Definition; var r = PackRect(i); var theme = Themes[def.Theme];
             var v = new OfferView { Rect = r, Title = def.Name, Price = PackPrice(i), BasePrice = def.Cost, Sold = soldPacks.Contains(i), Golden = offer.Chroma != ChromaKind.None };
             v.Affordable = run.Gold >= v.Price;
-            var (aw, ah) = PackArt.Size(Art, def.Theme, CardH - 2 * Inset - 4);
-            v.Art = new RectF(r.X + Inset + 2, r.Y + Inset + 2, Math.Max(aw, 96), ah);
+            var (aw, ah) = PackArt.Fit(Art, def.Theme, CardH - 2 * Inset - 4);
+            v.Art = new RectF(r.X + Inset + 2, r.Y + (CardH - ah) / 2, Math.Max(aw, 98), ah);
             var rx = (int)v.Art.Right + 12; var rw = r.Right - Inset - rx;
             v.Name = Txt.Place(PixelUi.InkTextWidth(Art, def.Name, 16, true), Fonts.Bold(16).Height + 2, Anchor.MidLeft, rx, r.Y + Inset + 10);
             var tags = new List<(string, Rgba, int)> { (theme.tag, theme.color, 0) };
@@ -303,9 +309,9 @@ namespace LastWish.Presentation
 
         /// <summary>What the price button says: "150 oro" in the chunky face (+ "faltan N" when short of gold), shrinking so it
         /// never leaves the button; the undiscounted price, struck through, when a relic lowered it.</summary>
-        public (string label, int size, string shortBy, string was, int width) PriceLine(int price, int basePrice, int gold, float room)
+        public (string label, int size, string shortBy, string was, int width) PriceLine(Big price, Big basePrice, Big gold, float room)
         {
-            string Num(int n) => n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ");
+            string Num(Big n) => Numbers.FormatGold(n);
             var shortBy = gold >= price ? null : "faltan " + Num(price - gold);
             var was = price < basePrice ? Num(basePrice) : null;
             foreach (var (label, size, extra, old) in new[] { (Num(price) + " oro", 20, shortBy, was), (Num(price), 20, shortBy, was), (Num(price), 20, shortBy, (string)null), (Num(price), 16, shortBy, (string)null), (Num(price), 16, (string)null, (string)null) })
@@ -531,7 +537,7 @@ namespace LastWish.Presentation
             canvas.BlitRect(cushion, new RectF((float)Math.Floor(n.CenterX - cushion.W), n.Bottom - 6 - cushion.H * 2, cushion.W * 2, cushion.H * 2), empty ? new Rgba(120, 120, 120) : Rgba.White);
             if (empty) return;
             var bob = (float)Math.Round(Math.Sin(time * 1.8 + n.X * 0.01) * 1.2) * 2;
-            RelicViewer.DrawRelicIcon(canvas, Art, offer.Definition.Name, 64, n.CenterX, n.CenterY - 6 + bob);
+            RelicViewer.DrawRelicIcon(canvas, Art, offer.Definition.Name, 64, n.CenterX, n.CenterY - 6 + bob, 1f, offer.Chroma);
             if (offer.Chroma != ChromaKind.None) ChromaFx.Sheen(canvas, n.Inflate(-4, -4), offer.Chroma, Game.Time);
         }
 
@@ -547,13 +553,13 @@ namespace LastWish.Presentation
                 var x = x0 + (x1 - x0) * u; var y = y0 + (y1 - y0) * u - 90 * (float)Math.Sin(Math.PI * u);
                 var size = (int)Math.Round((64 - 34 * u) / 2) * 2;
                 Glows.Draw(canvas, Art, x, y, 40, Glows.Scaled(CardWidget.RarityColor(relics[flyingRelic].Definition.Rarity), 0.6));
-                RelicViewer.DrawRelicIcon(canvas, Art, relics[flyingRelic].Definition.Name, size, x, y);
+                RelicViewer.DrawRelicIcon(canvas, Art, relics[flyingRelic].Definition.Name, size, x, y, 1f, relics[flyingRelic].Chroma);
             }
             if (risingPack >= 0)
             {
                 var v = PackView(risingPack); var u = Ease(riseT / PackRiseT);
                 var x = v.Art.CenterX + (640 - v.Art.CenterX) * u; var y = v.Art.CenterY + (380 - v.Art.CenterY) * u;
-                var h = (int)(v.Art.H * (1 + 0.45f * u));
+                var h = (int)(v.Art.H * (1 + u));   // as big as it is when it opens
                 canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(6, 3, 2, (int)(150 * u)));
                 Glows.Draw(canvas, Art, x, y, 120 + 60 * u, Glows.Scaled(Themes[packs[risingPack].Definition.Theme].color, 0.35 + 0.35 * u));
                 PackArt.Draw(canvas, Art, packs[risingPack].Definition.Theme, h, x, y, packs[risingPack].Chroma, Game.Time, 1f, v.Art.W);

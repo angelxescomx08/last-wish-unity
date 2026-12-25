@@ -10,11 +10,11 @@ namespace LastWish.Domain
         public CardDefinition Power { get; }
         public string EnemyId { get; }
         public string EnemyName { get; }
-        public int HpLost { get; }
+        public Big HpLost { get; }
         public bool Killed { get; }
         /// <summary>Block the hero gained from this resolution (a skill part's block always goes to her).</summary>
-        public int BlockGained { get; }
-        public FusionStrike(CardDefinition power, string enemyId, string enemyName, int hpLost, bool killed, int blockGained = 0)
+        public Big BlockGained { get; }
+        public FusionStrike(CardDefinition power, string enemyId, string enemyName, Big hpLost, bool killed, Big blockGained = default)
         { Power = power; EnemyId = enemyId; EnemyName = enemyName; HpLost = hpLost; Killed = killed; BlockGained = blockGained; }
     }
 
@@ -26,6 +26,8 @@ namespace LastWish.Domain
         /// never gets near it; it keeps stacked multipliers (Sombra Gemela ×1024, Corona del Solitario, fusions) inside one
         /// frame. What would go past it is lost, like the other ceilings (×1024, a hand of 10, 10 draws per play).</summary>
         public const int MaxResolutionsPerPlay = 4096;
+        /// <summary>Repeats of a layer that resolve one by one; what is beyond resolves once with its numbers multiplied.</summary>
+        public const int RepeatsApart = 1023;
         /// <summary>The same ceiling for the turn parts of every fused power at the start of a turn.</summary>
         public const int MaxResolutionsPerTurnStart = 4096;
 
@@ -54,7 +56,7 @@ namespace LastWish.Domain
                 ResolveNumeric(part, target, mask, GoldDamage(part));
             }
             finally { resolvingCard = savedCard; resolvingMask = savedMask; spentMana = savedMana; }
-            strikes.Add(new FusionStrike(power, enemy.Id, enemy.Definition.Name, Math.Max(0, hp - enemy.Hp), !enemy.Alive, Math.Max(0, Block - block)));
+            strikes.Add(new FusionStrike(power, enemy.Id, enemy.Definition.Name, Num.Max(0, hp - enemy.Hp), !enemy.Alive, Num.Max(0, Block - block)));
             EffectVersion++;
         }
 
@@ -78,13 +80,13 @@ namespace LastWish.Domain
             EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(); EnsureTarget();
         }
 
-        private int ManaCap => manaOverflow ? int.MaxValue : ManaMaximum;
+        private Big ManaCap => manaOverflow ? Big.Infinite : ManaMaximum;
 
         /// <summary>HP the hero lost to poison at the start of this turn.</summary>
-        public int TurnStartPoison { get; private set; }
+        public Big TurnStartPoison { get; private set; }
         /// <summary>HP the hero lost at the start of this turn to her own cards: powers that cost life (Sangre Hirviente) and
         /// the costs of fused powers' parts ("pierdes 3 de vida"). Never an enemy's blow.</summary>
-        public int TurnStartSelfLoss { get; private set; }
+        public Big TurnStartSelfLoss { get; private set; }
         private bool turnStartTracking;
     }
 }

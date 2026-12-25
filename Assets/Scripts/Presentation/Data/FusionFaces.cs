@@ -34,7 +34,7 @@ namespace LastWish.Presentation
                 Texts = playedInfo.SelectMany(i => i.Texts ?? Array.Empty<string>()).Where(t => !string.IsNullOrEmpty(t)).ToArray(),
                 Short = playedInfo.Any(i => i.Short != null) ? playedInfo.SelectMany(i => i.FaceTexts ?? Array.Empty<string>()).Where(t => !string.IsNullOrEmpty(t)).ToArray() : null,
                 Badges = all.SelectMany(i => i.Badges ?? Array.Empty<string>()).Distinct().ToArray(),
-                Chips = playedInfo.SelectMany(i => i.Chips ?? Array.Empty<(string, int, bool)>()).ToArray(),   // the turn part says its elements in its line
+                Chips = playedInfo.SelectMany(i => i.Chips ?? Array.Empty<(string, Big, bool)>()).ToArray(),   // the turn part says its elements in its line
                 Keywords = playedInfo.SelectMany(i => i.Keywords ?? Array.Empty<string>()).Distinct().ToArray(),
                 Exhaust = CardFusion.Exhausts(card), Ethereal = all.Any(i => i.Ethereal), Unplayable = false, PlayOnDraw = false,
                 PowerTurn = power && (turn.Count > 0 || playedInfo.Any(i => i.PowerTurn)),

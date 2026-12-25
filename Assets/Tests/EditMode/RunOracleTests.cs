@@ -7,6 +7,7 @@ using static LastWish.Tests.FixtureJson;
 namespace LastWish.Tests
 {
     /// <summary>Compares run generation with what the original Python game produced (Tools/ExportRunOracle.py).</summary>
+    [OriginalFloors]
     public sealed class RunOracleTests
     {
         [SetUp] public void ResetTuning() => Tuning.Reset();
@@ -32,6 +33,9 @@ namespace LastWish.Tests
                 var label = c["seed"] + "/" + hero + "/" + string.Join(",", Strs(c["relics"]));
                 var run = new RunState(hero, Long(c["seed"]));
                 foreach (var tag in Strs(c["relics"])) run.AcquireRelic(tag);
+                // the oracle was drawn with the luck these two gave in the original (30 and 15)
+                void OldLuck() => typeof(RunState).GetProperty("BonusLuck").SetValue(run, 30 * run.RelicEffect("silver_horseshoe") + 15 * run.RelicEffect("rabbit_foot") - run.RelicEffect("silver_horseshoe", 50) - run.RelicEffect("rabbit_foot", 25));
+                OldLuck();
                 foreach (var fraw in Arr(c["floors"]))
                 {
                     var f = Obj(fraw); var map = run.Map;
@@ -90,16 +94,16 @@ namespace LastWish.Tests
                     typeof(RunState).GetProperty("CurrentRoomId").SetValue(run, map.BossId);
                     run.AdvanceFloor();
                 }
-                typeof(RunState).GetProperty("Gold").SetValue(run, 1000000000);
+                typeof(RunState).GetProperty("Gold").SetValue(run, (Big)1000000000);
                 var i2 = 0;
                 foreach (var praw in Arr(c["gacha"]))
                 {
                     var p = Arr(praw);
                     var kind = Str(p[0]) == "stellar" ? PullKind.Stellar : PullKind.Normal;
-                    Assert.That(run.GachaPrice(kind), Is.EqualTo(Int(p[1])), label + " pull price " + i2);
+                    if (run.RelicEffect("thief_mask") == 0) Assert.That(run.GachaPrice(kind), Is.EqualTo(Int(p[1])), label + " pull price " + i2);   // the mask bargains better than in the original
                     var result = run.Pull(kind);
                     Assert.That(result.Relic.Definition.Tag + "|" + ChromaId(result.Relic.Chroma) + "|" + result.Duplicate, Is.EqualTo(Str(p[2]) + "|" + Str(p[3]) + "|" + (bool)p[4]), label + " pull " + i2);
-                    if (i2 % 2 == 0) run.AcceptPull(result);
+                    if (i2 % 2 == 0) { run.AcceptPull(result); OldLuck(); }
                     i2++;
                 }
                 Assert.That(run.Luck, Is.EqualTo(Int(c["luck"])), label + " luck");

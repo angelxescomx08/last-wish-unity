@@ -11,7 +11,7 @@ namespace LastWish.Presentation
     public sealed class PackOpeningScene : Scene
     {
         private static readonly Rgba Bg = new Rgba(8, 12, 20);
-        private const int Gap = 20, CardY = 120, ScreenW = 1280, ScreenH = 720, PackH = 380, PackCx = 640, PackCy = 360;
+        private const int Gap = 20, CardY = 120, ScreenW = 1280, ScreenH = 720, PackMaxH = 380, PackCx = 640, PackCy = 360;
         public const float IntroT = 0.55f, ChargeT = 0.8f, BurstT = 0.35f, DealEach = 0.45f, DealStagger = 0.09f, FlipT = 0.32f, FlipStagger = 0.28f, AnticipationT = 0.3f, OutroT = 0.55f, TearFraction = 0.13f;
         private static readonly Rgba[] Silver = { new Rgba(255, 255, 255), new Rgba(220, 225, 235), new Rgba(150, 155, 170) };
         private static readonly Rgba[] GoldPal = { new Rgba(255, 245, 190), new Rgba(255, 210, 80), new Rgba(215, 140, 25), new Rgba(140, 70, 10) };
@@ -62,8 +62,8 @@ namespace LastWish.Presentation
         private Func<List<OfferedCard>> reroll;
         private readonly string theme; private readonly Rgba glowColor; private readonly Rgba[] palette, accent;
         private readonly PackTheme packTheme;
-        private readonly int packW, tearY; private readonly int[] tearEdge;
-        private readonly BurstParticles fx; private readonly ParticleSystem motes;
+        private readonly int packW, packH, tearY; private readonly int[] tearEdge;
+        private readonly BurstParticles fx; private readonly ParticleSystem motes; private readonly DungeonBackdrop backdrop;
         private float shake, flash, time; private (int x, int y) shakeOff;
         private string phaseName = "intro"; private float t, tOpen, tOut; private bool packHover;
         private bool[] landed, flipped; private float[] dealAngle, flipStart, sparkleAcc; private float pickAt;
@@ -85,10 +85,10 @@ namespace LastWish.Presentation
             packTheme = theme; this.theme = PackArt.ThemeKey(theme);
             if (!Themes.ContainsKey(this.theme)) this.theme = "acero";
             (glowColor, palette, accent) = Themes[this.theme];
-            packW = PackArt.Size(Art, theme, PackH).w;
-            tearY = Math.Max(10, (int)(PackH * TearFraction));
+            (packW, packH) = PackArt.Fit(Art, theme, PackMaxH); if (packW == 0) (packW, packH) = (210, PackMaxH);
+            tearY = Math.Max(10, (int)(packH * TearFraction) & ~1);
             tearEdge = TearEdge(packW, tearY);
-            fx = new BurstParticles(900, seed);
+            fx = new BurstParticles(900, seed); backdrop = new DungeonBackdrop(Art, seed % 997 + 5, 0.6f);
             var dark = Glows.Scaled(glowColor, 0.35);
             motes = new ParticleSystem(new EmitterConfig
             {
@@ -114,7 +114,7 @@ namespace LastWish.Presentation
                 while (j + 1 < pts.Count - 1 && pts[j + 1].x <= cx) j++;
                 var (x0, y0) = pts[j]; var (x1, y1) = pts[j + 1];
                 var u = x1 != x0 ? (cx - x0) / (double)(x1 - x0) : 0.0;
-                ys[cx] = (int)(y0 + (y1 - y0) * u);
+                ys[cx] = cx % 2 == 1 ? ys[cx - 1] : (int)(y0 + (y1 - y0) * u) & ~1;   // torn along the pixels of the art (2 px)
             }
             return ys;
         }
@@ -132,7 +132,7 @@ namespace LastWish.Presentation
             var n = cards.Count; var totalW = n * CardWidget.CardW + Math.Max(0, n - 1) * Gap; var startX = ScreenW / 2 - totalW / 2;
             return (startX + i * (CardWidget.CardW + Gap) + CardWidget.CardW / 2f, CardY + CardWidget.CardH / 2f);
         }
-        private IRect PackRect => IRect.AtCenter(PackCx, PackCy, packW, PackH);
+        private IRect PackRect => IRect.AtCenter(PackCx, PackCy, packW, packH);
 
         public string Phase
         {
@@ -182,7 +182,7 @@ namespace LastWish.Presentation
         public override void Update(float dt)
         {
             dt = Math.Min(0.1f, Math.Max(0f, dt));
-            time += dt; motes.Update(dt); fx.Update(dt);
+            time += dt; motes.Update(dt); fx.Update(dt); backdrop.Update(dt);
             flash = Math.Max(0f, flash - dt * 2.8f);
             shake *= (float)Math.Exp(-7.0 * dt);
             if (shake > 0.3f) { var a = shake; shakeOff = ((int)rng.Uniform(-a, a), (int)rng.Uniform(-a, a)); } else shakeOff = (0, 0);
@@ -293,6 +293,7 @@ namespace LastWish.Presentation
         public override void Draw(Canvas canvas)
         {
             canvas.Fill(new RectF(0, 0, ScreenW, ScreenH), Bg);
+            backdrop.Draw(canvas); canvas.Fill(new RectF(0, 0, ScreenW, ScreenH), Bg.WithAlpha(170));   // the room it is opened in, in the dark
             var (ox, oy) = shakeOff; var phase = Phase;
             motes.Draw(canvas);
             DrawBackgroundGlow(canvas, phase, ox, oy);
@@ -325,42 +326,36 @@ namespace LastWish.Presentation
             Glows.DrawAt(canvas, Art, cx - radius + ox, cy - radius + oy, radius, Glows.Scaled(glowColor, k));
         }
 
-        /// <summary>The (gilded) pack art, or its white silhouette, into <paramref name="dst"/> (sub-rect in pack px).</summary>
+        /// <summary>The pack art, or its white silhouette, into <paramref name="dst"/> (sub-rect in pack px).</summary>
         private void PackSprite(Canvas canvas, int sx, int sy, int sw, int sh, RectF dst, Rgba? silhouette = null)
         {
-            var art = Art.PackArt(PackArt.ThemeKey(packTheme)); if (!art.Valid) return;
-            float ku = art.W / (float)packW, kv = art.H / (float)PackH;
+            var art = Art.PackArt(PackArt.ThemeKey(packTheme), packChroma); if (!art.Valid) return;
+            float ku = art.W / (float)packW, kv = art.H / (float)packH;
             var sub = art.Sub((int)(sx * ku), (int)(sy * kv), Math.Max(1, (int)Math.Round(sw * ku)), Math.Max(1, (int)Math.Round(sh * kv)));
             if (silhouette.HasValue) { canvas.BlitRect(sub, dst, silhouette.Value, Blend.Silhouette); return; }
-            if (packChroma != ChromaKind.None)
-            {
-                var st = ChromaFx.Style(packChroma);
-                canvas.BlitRect(sub, dst, st.FrameMult);
-                canvas.BlitRect(sub, dst, Glows.Scaled(st.FrameAdd, canvas.Alpha), Blend.AddMask);
-            }
-            else canvas.BlitRect(sub, dst, Rgba.White);
+            canvas.BlitRect(sub, dst, Rgba.White);
         }
 
         private void DrawClosedPack(Canvas canvas, string phase, int ox, int oy)
         {
             int cx = PackCx, cy = PackCy; double angle = 0, scale = 1;
-            if (phase == "intro") { var e = EaseOutBack(t / IntroT); cy = (int)(-PackH + (cy + PackH) * e); }
+            if (phase == "intro") { var e = EaseOutBack(t / IntroT); cy = (int)(-packH + (cy + packH) * e); }
             else if (phase == "idle") { cy += (int)(Math.Sin(time * 2.0) * 6); angle = Math.Sin(time * 1.3) * 2.0; scale = packHover ? 1.04 : 1.0; }
             else { var u = t / ChargeT; angle = Math.Sin(time * 55.0) * (1.5 + 4.0 * u); scale = 1.0 + 0.08 * u; }
-            var dst = RectF.CenteredInt(cx + ox, cy + oy, packW, PackH);
+            var dst = RectF.CenteredInt(cx + ox, cy + oy, packW, packH);
             canvas.PushRotateScale(cx + ox, cy + oy, (float)angle, (float)scale);
-            PackSprite(canvas, 0, 0, packW, PackH, dst);
+            PackSprite(canvas, 0, 0, packW, packH, dst);
             if (packChroma != ChromaKind.None)
             {
-                var art = Art.PackArt(PackArt.ThemeKey(packTheme));
+                var art = Art.PackArt(PackArt.ThemeKey(packTheme), packChroma);
                 ChromaFx.Sheen(canvas, dst, packChroma, time, art);
                 ChromaFx.DrawTwinkles(canvas, dst, packChroma, time, Math.Max(0.5f, packW / 90f));
             }
-            if (phase == "charge") { var u = t / ChargeT; PackSprite(canvas, 0, 0, packW, PackH, dst, new Rgba(255, 255, 255, (int)(230 * u * u))); }
+            if (phase == "charge") { var u = t / ChargeT; PackSprite(canvas, 0, 0, packW, packH, dst, new Rgba(255, 255, 255, (int)(230 * u * u))); }
             canvas.PopTransform();
             if (packChroma != ChromaKind.None)
             {
-                var w = (int)(packW * Math.Abs(scale)); var h = (int)(PackH * scale);
+                var w = (int)(packW * Math.Abs(scale)); var h = (int)(packH * scale);
                 ChromaFx.DrawMotes(canvas, Art, RectF.CenteredInt(cx + ox, cy + oy, w, h), packChroma, time, 18, 1.8f);
             }
         }
@@ -413,7 +408,7 @@ namespace LastWish.Presentation
                 var dy = tOpen > 0.1f ? body[0] : 0f;
                 var y0 = rect.Y + top + (int)Math.Max(0f, dy) + oy;
                 canvas.PushAlpha(1f - fade);
-                DrawColumns(canvas, rect.X + ox, y0, top, PackH, true, seam);
+                DrawColumns(canvas, rect.X + ox, y0, top, packH, true, seam);
                 canvas.PopAlpha();
             }
             if (tOpen < 1.1f)
@@ -440,13 +435,13 @@ namespace LastWish.Presentation
                 {
                     var from = Math.Max(srcTop, ey);
                     if (srcBottom > from) PackSprite(canvas, x, from, run, srcBottom - from, new RectF(x0 + x, y0 + (from - srcTop), run, srcBottom - from));
-                    if (ey - srcTop >= 0 && ey < srcBottom) canvas.Fill(new RectF(x0 + x, y0 + ey - srcTop, run, 1), seam);
+                    if (ey - srcTop >= 0 && ey < srcBottom) canvas.Fill(new RectF(x0 + x, y0 + ey - srcTop, run, 2), seam);
                 }
                 else
                 {
                     var to = Math.Min(srcBottom, ey);
                     if (to > 0) PackSprite(canvas, x, 0, run, to, new RectF(x0 + x, y0, run, to));
-                    if (ey - 1 >= 0 && ey - 1 < srcBottom) canvas.Fill(new RectF(x0 + x, y0 + ey - 1, run, 1), seam);
+                    if (ey - 2 >= 0 && ey - 2 < srcBottom) canvas.Fill(new RectF(x0 + x, y0 + ey - 2, run, 2), seam);
                 }
                 x = end;
             }
@@ -560,7 +555,7 @@ namespace LastWish.Presentation
                 if (phase == "idle")
                 {
                     var a = (int)(150 + 105 * (0.5 + 0.5 * Math.Sin(time * 3.2)));
-                    Fonts.Get(15).DrawCentered(canvas, "Haz clic en el sobre para abrirlo", cx, PackCy + PackH / 2 + 40, Colors.TextPrimary.WithAlpha(a));
+                    Fonts.Get(15).DrawCentered(canvas, "Haz clic en el sobre para abrirlo", cx, PackCy + packH / 2 + 40, Colors.TextPrimary.WithAlpha(a));
                 }
                 return;
             }

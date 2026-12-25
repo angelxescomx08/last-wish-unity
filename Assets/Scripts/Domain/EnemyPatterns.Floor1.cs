@@ -13,7 +13,7 @@ namespace LastWish.Domain
     public static partial class EnemyPatterns
     {
         private static readonly StatusAmount[] NoStatuses = Array.Empty<StatusAmount>();
-        private static StatusAmount[] St(params (StatusKind kind, int amount)[] list)
+        private static StatusAmount[] St(params (StatusKind kind, Big amount)[] list)
         {
             var a = new StatusAmount[list.Length];
             for (var i = 0; i < list.Length; i++) a[i] = new StatusAmount(list[i].kind, list[i].amount);
@@ -27,14 +27,14 @@ namespace LastWish.Domain
             int allyBlock = 0, int healAllies = 0, IntentExtras extras = null, bool lifesteal = false)
         {
             var x = extras ?? IntentExtras.None;
-            IntentKind kind; var value = 0;
+            IntentKind kind; Big value = 0;
             if (attack > 0) { kind = IntentKind.Attack; value = EnemyCatalog.Scale(attack, floor); }
             else if (x.Summons.Length > 0 || x.ReviveAi != null || x.SplitInto != null) kind = IntentKind.Summon;
-            else if (guard > 0) { kind = IntentKind.Block; value = EnemyCatalog.Scale(guard, floor); }
+            else if (guard > 0) { kind = IntentKind.Block; value = EnemyCatalog.ScaleLife(guard, floor); }
             else if (debuffs != null && debuffs.Length > 0 || cards != null && cards.Length > 0 || x.StealStrength > 0 || x.SiphonBlockPercent > 0 || x.Swallow > 0 || x.ReturnDebuffs) kind = IntentKind.Debuff;
             else kind = IntentKind.Buff;
-            return new EnemyIntent(kind, value, hits, name, id, description, block: EnemyCatalog.Scale(block, floor), buffs: buffs, debuffs: debuffs,
-                allyBuffs: allyBuffs, cards: cards, lifesteal: lifesteal, allyBlock: EnemyCatalog.Scale(allyBlock, floor), healAllies: EnemyCatalog.Scale(healAllies, floor)) { Extras = x };
+            return new EnemyIntent(kind, value, hits, name, id, description, block: EnemyCatalog.ScaleLife(block, floor), buffs: buffs, debuffs: debuffs,
+                allyBuffs: allyBuffs, cards: cards, lifesteal: lifesteal, allyBlock: EnemyCatalog.ScaleLife(allyBlock, floor), healAllies: EnemyCatalog.ScaleLife(healAllies, floor)) { Extras = x };
         }
 
         /// <summary>The intent of an enemy whose Carga was broken: it loses its turn.</summary>
@@ -113,7 +113,7 @@ namespace LastWish.Domain
                 case "sierpe":
                     e.Step = 0;
                     return Make("new_skin", "Piel Nueva", "Estrena piel: se libra de todo, se cura 15 y gana 2 de Fuerza.", f, buffs: St((StatusKind.Strength, 2)),
-                        extras: new IntentExtras { Cleanse = true, HealSelf = EnemyCatalog.Scale(15, f) });
+                        extras: new IntentExtras { Cleanse = true, HealSelf = EnemyCatalog.ScaleLife(15, f) });
             }
             return null;
         }
@@ -147,7 +147,7 @@ namespace LastWish.Domain
                     e.PartnerHandled = true; e.Step = 0;
                     var strength = Partner(e, enemies).Statuses[StatusKind.Strength] + 3;
                     return Make("soul_drain", "Alma en Pena", "Absorbe el alma de su hermano: gana su Fuerza más 3, se cura 20 y se cubre.", f, block: 10,
-                        buffs: St((StatusKind.Strength, strength)), extras: new IntentExtras { HealSelf = EnemyCatalog.Scale(20, f) });
+                        buffs: St((StatusKind.Strength, strength)), extras: new IntentExtras { HealSelf = EnemyCatalog.ScaleLife(20, f) });
             }
             return null;
         }
@@ -319,13 +319,13 @@ namespace LastWish.Domain
 
         private static EnemyIntent Confiscate(int f) =>
             Make("confiscate", "Confiscación", "Confisca toda tu Fuerza y se la queda (si no tienes, gana 2). Te deja Frágil 2 turnos.", f,
-                debuffs: St((StatusKind.Frail, 2)), extras: new IntentExtras { StealStrength = int.MaxValue, StrengthFallback = 2 });
+                debuffs: St((StatusKind.Frail, 2)), extras: new IntentExtras { StealStrength = Big.Infinite, StrengthFallback = 2 });
         private static EnemyIntent Verdict(int f) => Make("verdict", "Veredicto", "Tres golpes de maza; cada Fuerza que tenga suma a cada golpe.", f, attack: 5, hits: 3);
         private static EnemyIntent Judgment(int f, int attack) =>
             Make("judgment", "Juicio", "Te arranca la mitad de tu escudo, se lo queda y golpea.", f, attack: attack, extras: new IntentExtras { SiphonBlockPercent = 50 });
         private static EnemyIntent Molt(int f) =>
             Make("molt", "Muda", "Muda la piel: se libra de sus perjuicios y elementos y gana 2 de escudo por cada acumulación (máx. 30).", f,
-                extras: new IntentExtras { Cleanse = true, CleanseBlockPerStack = 2, CleanseBlockCap = EnemyCatalog.Scale(30, f) });
+                extras: new IntentExtras { Cleanse = true, CleanseBlockPerStack = 2, CleanseBlockCap = EnemyCatalog.ScaleLife(30, f) });
         private static EnemyIntent Hiss(EnemyState e, int f) =>
             Make("hiss", "Siseo", BudgetLeft(e) ? "No caben más crías: da 2 de Fuerza a sus Víboras y se cubre." : "Su nidada se ha agotado: da 2 de Fuerza a sus Víboras y se cubre.", f,
                 block: 6, allyBuffs: St((StatusKind.Strength, 2)));
@@ -339,7 +339,7 @@ namespace LastWish.Domain
 
         private static EnemyIntent Ram(EnemyState e)
         {
-            var kept = Math.Min(e.Block, e.Statuses[StatusKind.Shell]);   // the block it keeps for its turn
+            var kept = Num.Min(e.Block, e.Statuses[StatusKind.Shell]);   // the block it keeps for its turn
             var intent = Make("ram", "Embestida Acorazada", "Te embiste con el caparazón: 4 de daño más la mitad de su escudo.", e.Floor, attack: 4, extras: new IntentExtras { Dynamic = true });
             intent.Value += kept / 2;
             return intent;

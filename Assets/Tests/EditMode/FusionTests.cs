@@ -14,7 +14,7 @@ namespace LastWish.Tests
     /// every floor of the menu run and never on the original roster, saves keep fusions, and the worst stacks stay fast.</summary>
     public sealed class FusionTests
     {
-        [SetUp] public void ResetTuning() => Tuning.Reset();
+        [SetUp] public void ResetTuning() { Tuning.Reset(); Tuning.Current.StartingGold = 2000; }   // enough to buy whatever the test needs
         [TearDown] public void RestoreTuning() => Tuning.Reset();
 
         private static List<CardDefinition> AllCards()
@@ -76,8 +76,8 @@ namespace LastWish.Tests
                         {
                             var mine = AllLayers(f).Where(l => l.Condition == cond).ToList();
                             var parts = CardFusion.LayersOf(x).Concat(CardFusion.LayersOf(y)).Where(l => l.Condition == cond).ToList();
-                            Assert.That(mine.Aggregate(System.Numerics.BigInteger.Zero, (s, l) => s + l.Damage + l.Block + l.Draw + l.Mana + l.Stacks),
-                                Is.EqualTo(parts.Aggregate(System.Numerics.BigInteger.Zero, (s, l) => s + l.Damage + l.Block + l.Draw + l.Mana + l.Stacks)), f.Name + " " + cond);
+                            Assert.That(mine.Aggregate(Big.Zero, (s, l) => s + l.Damage + l.Block + l.Draw + l.Mana + l.Stacks),
+                                Is.EqualTo(parts.Aggregate(Big.Zero, (s, l) => s + l.Damage + l.Block + l.Draw + l.Mana + l.Stacks)), f.Name + " " + cond);
                             Assert.That(mine.Sum(l => l.Commands.Count + l.TurnCommands.Count), Is.EqualTo(parts.Sum(l => l.Commands.Count + l.TurnCommands.Count)), f.Name + " " + cond);
                         }
                         var upgraded = f.Upgrade();
@@ -111,18 +111,18 @@ namespace LastWish.Tests
         [Test] public void AFusedPowerHitsARandomEnemyWhenPlayedAndAtEveryTurnStartAfterTheDraw()
         {
             var f = CardFusion.Fuse(Card("r_reflejos"), Card("ep_golpe_mortal"));
-            Assert.That(f.Kind, Is.EqualTo(CardKind.Power)); Assert.That(f.TurnPart.Effects.Sum(l => (int)l.Damage), Is.EqualTo(22));
+            Assert.That(f.Kind, Is.EqualTo(CardKind.Power)); Assert.That(f.TurnPart.Effects.Sum(l => l.Damage.Count()), Is.EqualTo(40));
             var state = new CombatState(BigHero(HeroKind.Rogue), new[] { f }, 3, -1, new[] { Dummy("a"), Dummy("b") });
-            var hp = state.Enemies.Sum(e => e.Hp);
+            var hp = state.Enemies.Sum(e => e.Hp.Count());
             state.PlayCard(0);
             Assert.That(state.FusionStrikes.Count, Is.EqualTo(1));
-            Assert.That(state.Enemies.Sum(e => e.Hp), Is.LessThan(hp), "it hit when played");
+            Assert.That(state.Enemies.Sum(e => e.Hp.Count()), Is.LessThan(hp), "it hit when played");
             Assert.That(state.DexterityNow, Is.EqualTo(state.Hero.Dexterity + 1), "and the power part works");
             Assert.That(state.CardsPlayedThisTurn, Is.EqualTo(1), "the turn part is not another card played");
-            hp = state.Enemies.Sum(e => e.Hp);
+            hp = state.Enemies.Sum(e => e.Hp.Count());
             state.EndTurn();
             Assert.That(state.FusionStrikes.Count, Is.EqualTo(1), "it hit again at the start of the turn"); Assert.That(state.FusionStrikes[0].Power.Id, Is.EqualTo(f.Id));
-            Assert.That(state.Enemies.Sum(e => e.Hp), Is.LessThan(hp));
+            Assert.That(state.Enemies.Sum(e => e.Hp.Count()), Is.LessThan(hp));
             var golden = new CombatState(BigHero(HeroKind.Rogue), new[] { f.WithChroma(ChromaKind.Golden) }, 3, -1, new[] { Dummy("a"), Dummy("b") });
             golden.PlayCard(0);
             Assert.That(golden.FusionStrikes.Count, Is.EqualTo(2), "a golden fused power acts twice");
@@ -207,7 +207,7 @@ namespace LastWish.Tests
             run.AcquireRelic("member_card");
             Assert.That(run.CardFusionPrice(0, 1, 0), Is.EqualTo((RunState.CardFusionBase + RunState.CardFusionPerRarity * 2) / 2), "Tarjeta de Socio: the first fusion of the room");
             Assert.That(run.CardFusionPrice(0, 1, 1), Is.EqualTo(RunState.CardFusionBase + RunState.CardFusionPerRarity * 2));
-            typeof(RunState).GetProperty("Gold").SetValue(run, 10);
+            typeof(RunState).GetProperty("Gold").SetValue(run, (Big)10);
             Assert.That(run.FuseCards(0, 1, 1), Is.Null); Assert.That(run.CardFusionBlock(0, 1, 1), Is.EqualTo("No tienes suficiente oro."));
         }
 
@@ -273,7 +273,7 @@ namespace LastWish.Tests
                         foreach (var key in g.Data.Card(cards[i]).KeywordText.Keys.Concat(g.Data.Card(cards[j]).KeywordText.Keys)) Assert.That(info.KeywordText.ContainsKey(key), Is.True, f.Name);
                     }
                     if (f.TurnPart != null) Assert.That(CardWidget.TurnPartLine(info, f), Does.StartWith(CardWidget.TurnPartPrefix));
-                    if ((i + j) % 23 == 0) { g.Canvas.BeginFrame(); CardWidget.Draw(g.Canvas, g, f, 100, 100, default); CardWidget.DrawAt(g.Canvas, g, f, 400, 300, default, 1.3f, 6f, null, 1f); Tooltip.Card(g, f, 0, 0); g.Canvas.EndFrame(); }
+                    if ((i + j) % 23 == 0) { g.Canvas.BeginFrame(); CardWidget.Draw(g.Canvas, g, f, 100, 100, default); CardWidget.DrawAt(g.Canvas, g, f, 400, 300, default, 1.3f, 6f, null); Tooltip.Card(g, f, 0, 0); g.Canvas.EndFrame(); }
                 }
             Assert.That(FusionFaces.Merge(new[] { "+5 de daño", "+6 de daño", "+2 de escudo", "roba 1" }), Is.EqualTo("+11 de daño, +2 de escudo y roba 1"));
             Assert.That(RunContent.Relics.All(r => g.Data.Relic(r.Tag) != null), Is.True, "every relic has its face");

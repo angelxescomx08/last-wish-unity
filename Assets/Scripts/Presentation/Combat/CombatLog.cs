@@ -8,9 +8,9 @@ namespace LastWish.Presentation
     public sealed class LogTarget
     {
         public string Name, Portrait, EnemyId = "";
-        public int Hp, Block, Healed;
+        public Big Hp, Block, Healed;
         public bool Died, Aimed, Blocked;
-        public (string name, int stacks)[] Statuses = Array.Empty<(string, int)>();
+        public (string name, Big stacks)[] Statuses = Array.Empty<(string, Big)>();
         public string[] Reactions = Array.Empty<string>();
     }
 
@@ -19,7 +19,7 @@ namespace LastWish.Presentation
     {
         public string Kind, Icon, Title; public int Turn;
         public string[] Lines = Array.Empty<string>();
-        public int Value; public string ValueKind = "";
+        public Big Value; public string ValueKind = "";
         public CardDefinition Card;
         public string Source = "", SourceName = "", Verb = "";
         public LogTarget[] Targets = Array.Empty<LogTarget>();
@@ -49,7 +49,7 @@ namespace LastWish.Presentation
 
         public void Turn(int n) => Add(new LogEntry { Kind = "turn", Turn = n, Icon = "hourglass", Title = "Turno " + n });
 
-        public void Enemy(int turn, string icon, string title, string detail, int hpLost = 0, string source = "", LogTarget[] targets = null)
+        public void Enemy(int turn, string icon, string title, string detail, Big hpLost = default, string source = "", LogTarget[] targets = null)
         {
             var lines = new List<string>();
             foreach (var p in (detail ?? "").Split(new[] { " · " }, StringSplitOptions.None)) if (p.Length > 0) lines.Add(Sentence(p));
@@ -73,7 +73,7 @@ namespace LastWish.Presentation
         private static string Plural(int n, string one, string many) => n + " " + (n == 1 ? one : many);
 
         /// <summary>elements.reaction_summary: what a reaction did, in a few words.</summary>
-        public static string ReactionSummary(ReactionKind reaction, int stacks)
+        public static string ReactionSummary(ReactionKind reaction, Big stacks)
         {
             switch (reaction)
             {
@@ -89,16 +89,16 @@ namespace LastWish.Presentation
         public static string ReactionName(Glossary g, ReactionKind k) => g.ReactionName.TryGetValue(k.ToString().ToUpperInvariant(), out var n) ? n : k.ToString();
 
         /// <summary>Each enemy's statuses before a play (for "statuses gained").</summary>
-        public static int[] Snapshot(EnemyState e)
+        public static Big[] Snapshot(EnemyState e)
         {
-            var kinds = Enum.GetValues(typeof(StatusKind)); var a = new int[kinds.Length];
+            var kinds = Enum.GetValues(typeof(StatusKind)); var a = new Big[kinds.Length];
             foreach (StatusKind k in kinds) a[(int)k] = e.Statuses[k];
             return a;
         }
 
-        private static (string, int)[] StatusGain(Glossary g, int[] before, EnemyState after)
+        private static (string, Big)[] StatusGain(Glossary g, Big[] before, EnemyState after)
         {
-            var list = new List<(string, int)>();
+            var list = new List<(string, Big)>();
             foreach (var k in after.Statuses.Active)
             {
                 var gain = after.Statuses[k] - (before != null ? before[(int)k] : 0);
@@ -109,12 +109,12 @@ namespace LastWish.Presentation
 
         /// <summary>hero_entry: the entry of a card you just played.</summary>
         public static LogEntry HeroEntry(GameContext game, int turn, CardDefinition card, PlayResult result, IReadOnlyList<string> enemyNames, IReadOnlyList<EnemyState> enemiesAfter,
-            int blockGain, IReadOnlyList<ReactionEvent> reactions, IReadOnlyList<int[]> statusesBefore = null, int? target = null, string heroName = "Héroe")
+            Big blockGain, IReadOnlyList<ReactionEvent> reactions, IReadOnlyList<Big[]> statusesBefore = null, int? target = null, string heroName = "Héroe")
         {
             var g = game.Data.Glossary; var info = game.Data.Card(card);
-            var lost = new int[enemyNames.Count];
+            var lost = new Big[enemyNames.Count];
             foreach (var hits in result.CastHits)
-                for (var i = 0; i < Math.Min(hits.Length, lost.Length); i++) lost[i] += Math.Max(0, hits[i]);
+                for (var i = 0; i < Math.Min(hits.Length, lost.Length); i++) lost[i] += Big.Positive(hits[i]);
             var lines = new List<string>();
             for (var i = 0; i < lost.Length; i++)
                 if (lost[i] > 0)
@@ -125,14 +125,14 @@ namespace LastWish.Presentation
             if (blockGain > 0) lines.Add("Ganaste " + blockGain + " de escudo");
             var drawn = 0; foreach (var d in result.CastDrawn) drawn += d;
             if (drawn > 0) lines.Add("Robaste " + Plural(drawn, "carta", "cartas"));
-            foreach (var (element, stacks, all) in info.Chips ?? Array.Empty<(string, int, bool)>())
+            foreach (var (element, stacks, all) in info.Chips ?? Array.Empty<(string, Big, bool)>())
                 lines.Add("Aplicaste " + stacks + " de " + element + " " + (all ? "a todos" : "al enemigo"));
             var namesById = new Dictionary<string, string>();
             foreach (var e in enemiesAfter) namesById[e.Id] = e.Definition.Name;
             foreach (var ev in reactions)
             {
                 var who = namesById.TryGetValue(ev.EnemyId, out var n) ? n : "";
-                lines.Add("¡" + ReactionName(g, ev.Kind) + "! en " + who + ": " + ReactionSummary(ev.Kind, ev.Stacks));
+                lines.Add("¡" + ReactionName(g, ev.Kind) + "! en " + who + ": " + ReactionSummary(ev.Kind, ev.Strong));
             }
             foreach (var (flag, label) in new[] { (result.Combo, result.ComboTimes > 1 ? "¡Combo ×" + result.ComboTimes + "!" : "¡Combo!"), (result.Singular, "¡Singular!"), (result.Void, "¡Vacío!"), (result.Spoil, "¡Despojo!"),
                 (result.Reaction, "¡Reacción!"), (result.Fury, "¡Furia!"), (result.Endure, "¡Aguante!") })
@@ -140,8 +140,8 @@ namespace LastWish.Presentation
             var title = "Jugaste " + card.Name + (result.Casts > 1 ? " x" + result.Casts : "");
             var badges = info.Badges ?? Array.Empty<string>();
             var icon = badges.Length > 0 && ElementIcon.TryGetValue(badges[0], out var ei) ? ei : TypeIcon.TryGetValue(info.Type ?? "", out var ti) ? ti : "cards";
-            var dealt = 0; foreach (var l in lost) dealt += l;
-            int value; string kind;
+            Big dealt = 0; foreach (var l in lost) dealt += l;
+            Big value; string kind;
             if (dealt != 0) { value = dealt; kind = "damage"; } else if (blockGain != 0) { value = blockGain; kind = "block"; } else { value = 0; kind = ""; }
 
             var byEnemy = new Dictionary<string, List<string>>();
@@ -160,7 +160,7 @@ namespace LastWish.Presentation
                 if (lost[i] != 0 || gained.Length > 0 || reacted.Length > 0 || i == target)
                     targets.Add(new LogTarget { Name = enemyNames[i], Portrait = enemyNames[i], Hp = lost[i], Died = !enemy.Alive, Statuses = gained, Reactions = reacted, EnemyId = enemy.Id, Aimed = i == target });
             }
-            if (blockGain > 0 || targets.Count == 0) targets.Add(new LogTarget { Name = heroName, Portrait = Hero, Block = Math.Max(0, blockGain) });
+            if (blockGain > 0 || targets.Count == 0) targets.Add(new LogTarget { Name = heroName, Portrait = Hero, Block = Big.Positive(blockGain) });
             var type = info.Type ?? "";
             var verb = type == "ATTACK" ? "attack_2" : type == "SKILL" ? (blockGain != 0 ? "block" : "buff") : "buff";
             if (type != "ATTACK")

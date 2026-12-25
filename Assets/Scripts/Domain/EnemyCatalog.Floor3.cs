@@ -177,8 +177,8 @@ namespace LastWish.Domain
             var rage = enemy.Statuses[StatusKind.Rage];
             if (rage <= 0) return;
             enemy.Statuses.Add(StatusKind.Strength, rage);
-            enemy.RageStrength = (int)Math.Min(int.MaxValue, (long)enemy.RageStrength + rage);
-            enemy.RageGained = (int)Math.Min(int.MaxValue, (long)enemy.RageGained + rage);
+            enemy.RageStrength += rage;
+            enemy.RageGained += rage;
         }
     }
 }

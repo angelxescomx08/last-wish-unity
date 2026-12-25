@@ -29,14 +29,14 @@ namespace LastWish.Domain
     public sealed partial class CombatState
     {
         private Dictionary<string, List<OwnedRelic>> relicsByTag = new Dictionary<string, List<OwnedRelic>>();
-        private int manaMaximum;
-        public int ManaMaximum => manaMaximum;
-        public int HpLostCombat { get; private set; }
+        private Big manaMaximum;
+        public Big ManaMaximum => manaMaximum;
+        public Big HpLostCombat { get; private set; }
         private int RelicPower(string tag, int amount = 1)
         {
             if (!relicsByTag.TryGetValue(tag, out var items)) return 0;
             long total = 0; foreach (var relic in items) if (relic.Active) total += (long)amount * relic.Multiplier;
-            return Saturate(total);
+            return Few(total);
         }
         private bool HasRelic(string tag) => RelicPower(tag) > 0;
         private void BindRelics(IEnumerable<OwnedRelic> relics)
@@ -57,18 +57,19 @@ namespace LastWish.Domain
             foreach (var tag in new[] { "spectral_shield", "ankh" })
                 if (relicsByTag.TryGetValue(tag, out var relics))
                     foreach (var relic in relics) if (relic.Active)
-                    { relic.SpendCharge(); Hp = tag == "ankh" ? Hero.MaxHp : 1; return true; }
+                    { relic.SpendCharge(); Hp = tag == "ankh" ? Hero.MaxHp : Num.Max(1, Hero.MaxHp / 2); return true; }
             return false;
         }
         private void StartingRelics()
         {
-            GainStrength(RelicPower("scar")); AddBlock(RelicPower("war_bracer", 8));
+            GainStrength(RelicPower("scar", 2)); AddBlock(RelicPower("war_bracer", 14)); AddBlock(RelicPower("anchor", 10));
         }
-        private bool BlocksDebuff(StatusKind kind, int amount, EnemyState from) => DollTakes(from, new StatusAmount(kind, amount)) || BlocksDebuff(kind);
+        private bool BlocksDebuff(StatusKind kind, Big amount, EnemyState from) => DollTakes(from, new StatusAmount(kind, amount)) || BlocksDebuff(kind);
         private bool BlocksDebuff(StatusKind status)
         {
-            if (HasRelic("panacea") || status == StatusKind.Poison && HasRelic("antidote")) return true;
-            if (!debuffIgnored && HasRelic("monk_wraps")) { debuffIgnored=true;return true; }
+            if (HasRelic("panacea")) { GainStrength(RelicPower("panacea", 2)); return true; }
+            if (status == StatusKind.Poison && HasRelic("antidote")) return true;
+            if (debuffsIgnored < RelicPower("monk_wraps", 2)) { debuffsIgnored++;return true; }
             return false;
         }
     }

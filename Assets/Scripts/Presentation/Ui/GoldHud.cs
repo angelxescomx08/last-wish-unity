@@ -1,4 +1,5 @@
 using System;
+using LastWish.Domain;
 using System.Collections.Generic;
 
 namespace LastWish.Presentation
@@ -13,8 +14,8 @@ namespace LastWish.Presentation
         private const int MaxDeltas = 6;
         private sealed class Delta { public string Text; public Rgba Color; public float Age; public int Direction; }
         private readonly Art art;
-        private int target;
-        private double shown, rate;
+        private Big target, gap;
+        private double left, rate;   // the share of the last change still to count, and how much of it goes per second
         private float time, spin, flash;
         private Rgba flashColor = Gold;
         private readonly List<Delta> deltas = new List<Delta>();
@@ -26,11 +27,11 @@ namespace LastWish.Presentation
 
         public GoldHud(Art art, int seed = 9) { this.art = art; fx = new BurstParticles(90, seed); }
 
-        public int Shown => MathX.Round(shown);
-        public int Target => target;
+        public Big Shown => left <= 0 ? target : target - gap.Times(left);
+        public Big Target => target;
         public bool Counting => Shown != target;
 
-        public void Sync(int amount) { target = amount; shown = amount; deltas.Clear(); synced = true; }
+        public void Sync(Big amount) { target = amount; left = 0; deltas.Clear(); synced = true; }
 
         public void Note(string text) => Note(text, new Rgba(200, 160, 255));
         public void Note(string text, Rgba color)
@@ -41,18 +42,18 @@ namespace LastWish.Presentation
 
         private (float x, float y) CoinCenter => (Rect.X + 26, Rect.CenterY);
 
-        public void Update(float dt, int amount)
+        public void Update(float dt, Big amount)
         {
             dt = Math.Min(0.1f, Math.Max(0f, dt));
             time += dt;
             if (!synced) Sync(amount);
             if (amount != target)
             {
-                var diff = (long)amount - target;
-                target = amount;
-                rate = Math.Max(40.0, Math.Abs(target - shown) / CountTime);
+                var diff = amount - target; var from = Shown;
+                target = amount; gap = target - from; left = gap == 0 ? 0 : 1;
+                rate = left == 0 ? 0 : Math.Max(40.0 / (gap < 0 ? -gap : gap).ToDouble(), 1.0 / CountTime);
                 var gain = diff > 0;
-                deltas.Add(new Delta { Text = (gain ? "+" : "−") + Numbers.FormatGold(Math.Abs(diff)), Color = gain ? Gain : Loss, Age = 0, Direction = gain ? -1 : 1 });
+                deltas.Add(new Delta { Text = (gain ? "+" : "−") + Numbers.FormatGold(gain ? diff : -diff), Color = gain ? Gain : Loss, Age = 0, Direction = gain ? -1 : 1 });
                 while (deltas.Count > MaxDeltas) deltas.RemoveAt(0);
                 flash = 1f; flashColor = gain ? Gain : Loss; spin = 0.6f;
                 if (gain && Rect.W > 0)
@@ -62,12 +63,7 @@ namespace LastWish.Presentation
                     fx.Burst(cx, cy, 1, GoldPalette, (0, 5), null, (0.25f, 0.35f), (24, 30), ParticleStyle.Glow, 4f);
                 }
             }
-            if (shown != target)
-            {
-                var step = rate * dt;
-                if (Math.Abs(target - shown) <= step) shown = target;
-                else shown += target > shown ? step : -step;
-            }
+            left = Math.Max(0, left - rate * dt);
             if (time % SpinEvery < dt) spin = Math.Max(spin, 0.5f);
             spin = Math.Max(0f, spin - dt);
             flash = Math.Max(0f, flash - dt * 2.5f);

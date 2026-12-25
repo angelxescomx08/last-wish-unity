@@ -1,0 +1,41 @@
+using System;
+
+namespace LastWish.Domain
+{
+    /// <summary>
+    /// How much stronger the enemies of a floor are. The first <see cref="Gentle"/> floors have their own values. From there every
+    /// floor multiplies the one before, and the zeros it adds grow in proportion on every floor: a deck whose damage multiplies itself
+    /// is caught in the end too, and the climb never ends (user rule 2026-12-24: harder and harder, faster and faster). Life climbs
+    /// faster than the blows: a deep floor asks for a stronger deck, it does not simply kill in one turn. The gold follows the life
+    /// (<see cref="RunState.AfterCombat"/>), so going deeper always pays more. Tuned with the bots: docs/enemies.md.
+    /// </summary>
+    public static class FloorCurve
+    {
+        public const int Gentle = 4;
+        /// <summary>Floors 1 to 4 against what the enemies were designed with. They used to begin at 1 and add 15 % each: too easy (user, 2026-12-24).</summary>
+        public static readonly double[] EarlyLife = { 1.35, 1.6, 1.9, 2.3 }, EarlyBlow = { 1.25, 1.5, 1.75, 2.1 };
+        /// <summary>Extra over the floor before on floor 5, and by how much the step (as a power of ten) is multiplied on each floor after it.</summary>
+        public const double LifeStart = .24, LifeRise = 1.12, BlowStart = .14, BlowRise = 1.12;
+        private const int Known = 512;
+        private static readonly double[] LifePower = Powers(EarlyLife, LifeStart, LifeRise), BlowPower = Powers(EarlyBlow, BlowStart, BlowRise);
+
+        /// <summary>The multiplier of each floor as a power of ten: it soon stops fitting in a double.</summary>
+        private static double[] Powers(double[] early, double start, double rise)
+        {
+            var a = new double[Known + 1]; a[Gentle] = Math.Log10(early[Gentle - 1]);
+            for (var f = Gentle + 1; f <= Known; f++) a[f] = a[f - 1] + Step(f, start, rise);
+            return a;
+        }
+        private static double Step(int floor, double start, double rise) => Math.Log10(1 + start) * Math.Pow(rise, floor - Gentle - 1);
+        private static Big Grow(Big value, int floor, double[] early, double[] powers, double start, double rise)
+        {
+            if (floor <= Gentle) return value.Part(early[Math.Max(1, floor) - 1]);
+            var power = powers[Math.Min(floor, Known)];
+            for (var f = Known + 1; f <= floor; f++) power += Step(f, start, rise);
+            var whole = Math.Floor(power);
+            return power < 200 ? value.Part(Math.Pow(10, power)) : value * Big.Scaled(Math.Pow(10, power - whole), whole);
+        }
+        public static Big Life(Big value, int floor) => Grow(value, floor, EarlyLife, LifePower, LifeStart, LifeRise);
+        public static Big Blow(Big value, int floor) => Grow(value, floor, EarlyBlow, BlowPower, BlowStart, BlowRise);
+    }
+}

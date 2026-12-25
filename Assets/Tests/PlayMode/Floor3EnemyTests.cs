@@ -77,7 +77,7 @@ namespace LastWish.Tests
             Assert.That(scene.State.Enemies.Count(e => e.Alive), Is.GreaterThanOrEqualTo(2));
             yield return Fight(EnemyCatalog.CreateBoss("relojero", 3), true, "f3-summon-clockwork", 2, captureEnd: true);
             Assert.That(scene.State.Enemies.Count(e => e.Alive), Is.EqualTo(3), "El Relojero and two Autómatas");
-            Assert.That(scene.State.Enemies[0].Statuses[StatusKind.Spring], Is.GreaterThan(2), "the Autómatas wound it up");
+            Assert.That(scene.State.Enemies[0].Statuses[StatusKind.Spring].Count(), Is.GreaterThan(2), "the Autómatas wound it up");
             yield return Fight(EnemyCatalog.CreateBoss("liche", 3), true, "f3-boss-lich-and-phylactery", 1);
             Assert.That(scene.State.Enemies[0].Statuses[StatusKind.Undying], Is.EqualTo(1));
         }

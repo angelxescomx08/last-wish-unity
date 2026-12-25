@@ -20,14 +20,14 @@ namespace LastWish.Domain
 
         // ------------------------------------------------------------------ numbers
         /// <summary>Ojo por Ojo: least and most damage it copies from the enemy's announced attack.</summary>
-        public const int EyeMin = 5, EyeMax = 40;
+        public const int EyeMin = 5;
         /// <summary>Armadura Hecha Añicos: block per shard and damage of each shard.</summary>
-        public const int ShardBlock = 5, MaxShards = 100;
+        public const int ShardBlock = 5, ShardsApart = 100;
         public const int BannerHp = 20, BannerStrength = 2, DebtMana = 3, DebtHp = 12;
         public const int CometTurns = 2, CloakFire = 3, CloakDamage = 9, LonelyChain = 8;
-        public const int StealCap = 4, ThirteenCards = 13, SeedWins = 5;
-        /// <summary>Vela al Revés: cards drawn less each turn. Ábaco Quemado: mana for the whole fight. Balanza Rota: gold per HP.</summary>
-        public const int CandleDraw = 2, AbacusMana = 12, GoldPerHp = 5;
+        public const int StealCap = 6, ThirteenCards = 13, SeedWins = 5;
+        /// <summary>Ábaco Quemado: mana for the whole fight. Balanza Rota: gold per HP.</summary>
+        public const int AbacusMana = 20, GoldPerHp = 5;
         /// <summary>Jaula Vacía: the captive hits for this + <see cref="CageDamagePerFloor"/> per floor.</summary>
         public const int CageDamage = 6, CageDamagePerFloor = 3;
 
@@ -51,52 +51,52 @@ namespace LastWish.Domain
         public static readonly IReadOnlyList<CardDefinition> Cards = Array.AsReadOnly(new[] {
             // La Guerrera: she bets with her own body
             Warrior("wr_provocar", "Provocar", 0, 1, "escudo", CardKind.Skill, "el enemigo deja lo que iba a hacer y te ataca", block: 8, c: Do(CommandKind.Taunt)),
-            Warrior("wr_ojo_por_ojo", "Ojo por Ojo", 1, 2, "acero", CardKind.Attack, "inflige el daño que ese enemigo anuncia este turno (de 5 a 40)", c: Do(CommandKind.EyeForEye)),
+            Warrior("wr_ojo_por_ojo", "Ojo por Ojo", 1, 2, "acero", CardKind.Attack, "inflige el daño que ese enemigo anuncia este turno (mínimo 5)", c: Do(CommandKind.EyeForEye)),
             Warrior("wr_armadura_hecha_anicos", "Armadura Hecha Añicos", 1, 2, "acero", CardKind.Attack, "rompe todo tu escudo: por cada 5, golpea por 4 a un enemigo al azar", c: Do(CommandKind.ShatterArmor, 4)),
-            Warrior("wr_duelo_a_muerte", "Duelo a Muerte", 2, 3, "escudo", CardKind.Skill, "hasta tu próximo turno, solo ese enemigo y tú se pueden golpear", block: 6, c: Do(CommandKind.Duel)),
+            Warrior("wr_duelo_a_muerte", "Duelo a Muerte", 2, 3, "escudo", CardKind.Skill, "hasta tu próximo turno, solo ese enemigo y tú se pueden golpear", block: 10, c: Do(CommandKind.Duel)),
             Warrior("wr_deuda_de_sangre", "Deuda de Sangre", 0, 3, "magia", CardKind.Skill, "+3 de maná; si no matas a nadie este turno, luego pierdes 12 de vida", c: Do(CommandKind.BloodDebt, DebtHp)),
-            Warrior("wr_forjar_en_combate", "Forjar en Combate", 0, 3, "acero", CardKind.Skill, "gasta tu maná: por cada uno, tu mejor Ataque en mano hace 5 más todo el combate", c: Do(CommandKind.Forge, 5)),
-            Warrior("wr_verdugo_impaciente", "Verdugo Impaciente", 2, 4, "acero", CardKind.Attack, "si no lo mata, ese enemigo actúa al instante", 28, c: Do(CommandKind.InstantFoe)),
-            Warrior("wr_leccion_de_dolor", "Lección de Dolor", 1, 4, "epico", CardKind.Power, "tu primer Ataque de cada turno hace al menos el daño del último golpe que te hirió", c: Do(CommandKind.PainLesson)),
+            Warrior("wr_forjar_en_combate", "Forjar en Combate", 0, 3, "acero", CardKind.Skill, "gasta tu maná: por cada uno, tu mejor Ataque en mano hace 10 más todo el combate", c: Do(CommandKind.Forge, 10)),
+            Warrior("wr_verdugo_impaciente", "Verdugo Impaciente", 2, 4, "acero", CardKind.Attack, "y le quita el 10 % de su vida máxima; si no lo mata, ese enemigo actúa al instante y pierde su próximo turno", 42, c: new[] { Do(CommandKind.LifeShare, 10), Do(CommandKind.InstantFoe) }),
+            Warrior("wr_leccion_de_dolor", "Lección de Dolor", 1, 4, "epico", CardKind.Power, "tu primer Ataque de cada turno hace al menos el daño del último golpe que te hirió", draw: 1, c: Do(CommandKind.PainLesson)),
             Warrior("wr_estandarte_clavado", "Estandarte Clavado", 2, 4, "escudo", CardKind.Skill, "planta un estandarte de 20 de vida: lo atacan a él y te da 2 de Fuerza", c: Do(CommandKind.PlantBanner)),
-            Warrior("wr_sin_armadura", "Sin Armadura", 3, 5, "epico", CardKind.Power, "ya no ganas escudo: todo el que ganarías es daño a un enemigo al azar", c: Do(CommandKind.BareArmor)),
+            Warrior("wr_sin_armadura", "Sin Armadura", 1, 5, "epico", CardKind.Power, "ya no ganas escudo: el triple del que ganarías es daño a todos los enemigos, y te curas la mitad", c: Do(CommandKind.BareArmor)),
 
             // El Mago: time and space
             Mage("mg_cometa_lejano", "Cometa Lejano", 1, 1, "magia", CardKind.Attack, "dentro de 2 turnos le cae un cometa: 24 de daño", c: Do(CommandKind.Comet, 24)),
             Mage("mg_runa_trampa", "Runa Trampa", 1, 2, "magia", CardKind.Skill, "la próxima vez que ese enemigo ataque, antes recibe 14 de daño", c: Do(CommandKind.RuneTrap, 14)),
             Mage("mg_envolverse_en_llamas", "Envolverse en Llamas", 1, 2, "magia", CardKind.Skill, "ardes: el primero que te golpee recibe 9 de daño; si nadie lo hace, pierdes 3 de vida", c: Do(CommandKind.FlameCloak, CloakFire)),
             Mage("mg_cadena_arcana", "Cadena Arcana", 1, 2, "magia", CardKind.Skill, "lo une a otro: este turno comparten la mitad del daño y los elementos (solo: 8 de daño)", c: Do(CommandKind.ArcaneLink, LonelyChain)),
-            Mage("mg_bolsillo_dimensional", "Bolsillo Dimensional", 1, 3, "magia", CardKind.Skill, "guarda el resto de tu mano: vuelve entera en tu próximo turno", c: Do(CommandKind.Pocket)),
-            Mage("mg_desbordar", "Desbordar", 0, 3, "acero", CardKind.Attack, "gasta tu maná: por cada uno, 5 de daño a todos y 1 de otro elemento", c: Do(CommandKind.Overflow, 5)),
-            Card("mg_familiar_de_ceniza", "Familiar de Ceniza", 2, 3, "mage", "magia", CardKind.Power, "al empezar tu turno, tu familiar aplica 1 de tu último elemento a un enemigo al azar",
-                turn: new[] { Do(CommandKind.FamiliarAct, 1) }),
+            Mage("mg_bolsillo_dimensional", "Bolsillo Dimensional", 0, 3, "magia", CardKind.Skill, "guarda el resto de tu mano: vuelve entera en tu próximo turno", draw: 1, c: Do(CommandKind.Pocket)),
+            Mage("mg_desbordar", "Desbordar", 0, 3, "acero", CardKind.Attack, "gasta tu maná: por cada uno, 7 de daño a todos y 1 de otro elemento", c: Do(CommandKind.Overflow, 7)),
+            Card("mg_familiar_de_ceniza", "Familiar de Ceniza", 1, 3, "mage", "magia", CardKind.Power, "al empezar tu turno, tu familiar aplica 2 de tu último elemento a un enemigo al azar",
+                turn: new[] { Do(CommandKind.FamiliarAct, 2) }),
             Mage("mg_intercambio_astral", "Intercambio Astral", 2, 4, "magia", CardKind.Skill, "ese enemigo y tú se cambian el porcentaje de vida (no con jefes). Agotar", c: Do(CommandKind.SwapLife)),
-            Mage("mg_volver_atras", "Volver Atrás", 2, 5, "epico", CardKind.Skill, "tu vida vuelve a ser la de hace 2 turnos. Agotar", c: Do(CommandKind.TurnBack)),
-            Mage("mg_libro_de_monstruos", "Libro de Monstruos", 2, 5, "epico", CardKind.Skill, "aprende lo que prepara un enemigo: lo ganas como carta de 1 de maná. Agotar", c: Do(CommandKind.LearnMove)),
+            Mage("mg_volver_atras", "Volver Atrás", 1, 5, "epico", CardKind.Skill, "tu vida vuelve a ser la de hace 2 turnos. Agotar", draw: 2, c: Do(CommandKind.TurnBack)),
+            Mage("mg_libro_de_monstruos", "Libro de Monstruos", 1, 5, "epico", CardKind.Skill, "aprende lo que prepara un enemigo: lo ganas como carta de 0 de maná. Agotar", c: Do(CommandKind.LearnMove)),
 
             // La Pícara: she steals, bluffs and cheats
             Rogue("r_mano_izquierda", "Mano Izquierda", 1, 1, "acero", CardKind.Attack, "+3 de daño por cada carta a su izquierda en tu mano", 3, c: Do(CommandKind.LeftHand, 3)),
             Rogue(Trap, "Carta Trampa", 0, 1, "acero", CardKind.Attack, "Injugable. Al descartarla con un efecto, 12 de daño a un enemigo al azar", c: Do(CommandKind.TrapCard, 12)),
             Rogue("r_cambiazo", "Cambiazo", 0, 2, "escudo", CardKind.Skill, "cambia tu escudo por el de ese enemigo", c: Do(CommandKind.SwapBlock)),
             Rogue("r_farol", "Farol", 0, 2, "magia", CardKind.Skill, "revela tu próxima carta: si es un Ataque se juega gratis; si no, la descartas", c: Do(CommandKind.Bluff)),
-            Rogue("r_manos_largas", "Manos Largas", 1, 3, "magia", CardKind.Skill, "roba hasta 4 de Fuerza a ese enemigo", block: 5, c: Do(CommandKind.StealStrength, StealCap)),
-            Rogue("r_hacerse_la_muerta", "Hacerse la Muerta", 2, 3, "escudo", CardKind.Skill, "nadie te ataca este turno; en el siguiente no puedes jugar Ataques", c: Do(CommandKind.PlayDead)),
-            Rogue("r_desvalijar", "Desvalijar", 1, 3, "acero", CardKind.Attack, "si lo mata, tu recompensa trae una carta más y mejor rareza", 8, c: Do(CommandKind.Loot)),
+            Rogue("r_manos_largas", "Manos Largas", 1, 3, "magia", CardKind.Skill, "roba hasta 6 de Fuerza a ese enemigo", block: 7, c: Do(CommandKind.StealStrength, StealCap)),
+            Rogue("r_hacerse_la_muerta", "Hacerse la Muerta", 1, 3, "escudo", CardKind.Skill, "nadie te ataca este turno; en el siguiente no puedes jugar Ataques", draw: 1, c: Do(CommandKind.PlayDead)),
+            Rogue("r_desvalijar", "Desvalijar", 1, 3, "acero", CardKind.Attack, "si lo mata, tu recompensa trae una carta más y mejor rareza", 14, c: Do(CommandKind.Loot)),
             Rogue("r_numero_trece", "Número Trece", 1, 4, "epico", CardKind.Power, "cada 13 cartas que juegues, 40 de daño a todos", c: Do(CommandKind.Thirteen, 40)),
             Rogue("r_huella_fantasma", "Huella Fantasma", 2, 4, "epico", CardKind.Power, "la última carta que juegas cada turno se repite sola al empezar el siguiente", c: Do(CommandKind.GhostStep)),
-            Rogue("r_identidad_falsa", "Identidad Falsa", 1, 5, "epico", CardKind.Skill, "cambia el resto de tu mano por cartas de otra clase; este turno cuestan 1 menos", c: Do(CommandKind.FalseIdentity)),
+            Rogue("r_identidad_falsa", "Identidad Falsa", 0, 5, "epico", CardKind.Skill, "cambia el resto de tu mano por cartas mejoradas de otra clase; este turno cuestan 0", c: Do(CommandKind.FalseIdentity)),
 
             // Neutral: they break the rules
             Any(LastRound, "Último Cartucho", 0, 2, "acero", CardKind.Attack, "solo se puede jugar si es la última carta de tu mano", 16),
             Any(Charm, "Talismán Cosido", 0, 2, "magia", CardKind.Skill, "Injugable. Mientras esté en tu mano, tus Ataques hacen 3 de daño más", c: Do(CommandKind.HandCharm, 3)),
             Any(Seed, "Semilla Dormida", 1, 2, "escudo", CardKind.Skill, "tras ganar 5 combates con ella en tu mazo, florece en una Legendaria", block: 4),
-            Any("a_golpe_justo", "Golpe Justo", 1, 3, "acero", CardKind.Attack, "si lo deja en 0 exacto, sin daño de sobra, recuperas todo tu maná", 9, c: Do(CommandKind.ExactKill)),
+            Any("a_golpe_justo", "Golpe Justo", 1, 3, "acero", CardKind.Attack, "si lo deja en 0 exacto, sin daño de sobra, recuperas todo tu maná", 16, c: Do(CommandKind.ExactKill)),
             Any("m_dado_del_destino", "Dado del Destino", 1, 3, "magia", CardKind.Skill, "tira 1d6: −6 de vida · descarta 1 · 8 de escudo · roba 2 · +2 de maná · los tres últimos", c: Do(CommandKind.DestinyDie)),
             Any("e_tregua", "Tregua", 1, 3, "escudo", CardKind.Skill, "hasta tu próximo turno nadie puede golpear: ni tú ni los enemigos. Agotar", c: Do(CommandKind.Truce)),
             Any(Joker, "Comodín", 0, 3, "magia", CardKind.Skill, "en tu mano es siempre una copia de la última carta que jugaste"),
             Any("m_herencia_maldita", "Herencia Maldita", 0, 4, "magia", CardKind.Skill, "+2 de maná; mete una Herida en tu mazo para el resto de la partida", draw: 3, c: Do(CommandKind.CurseDeck, 2)),
-            Any(FarewellCard, "Carta de Despedida", 1, 4, "epico", CardKind.Skill, "si mueres en este combate, tu próxima partida empieza con tu última carta jugada. Agotar", c: Do(CommandKind.Farewell)),
-            Any("m_turno_robado", "Turno Robado", 3, 5, "epico", CardKind.Skill, "juegas otro turno al acabar este; luego los enemigos actúan dos veces. Agotar", c: Do(CommandKind.StolenTurn)),
+            Any(FarewellCard, "Carta de Despedida", 0, 4, "epico", CardKind.Skill, "si mueres en este combate, tu próxima partida empieza con tu última carta jugada. Agotar", draw: 2, c: Do(CommandKind.Farewell)),
+            Any("m_turno_robado", "Turno Robado", 1, 5, "epico", CardKind.Skill, "juegas otro turno al acabar este. Agotar", c: Do(CommandKind.StolenTurn)),
         });
 
         /// <summary>El Brujo's version of the cards whose number sits in their rule (the generic upgrade would only make them
@@ -105,8 +105,8 @@ namespace LastWish.Domain
             Card("wr_ojo_por_ojo", "Ojo por Ojo", 1, 2, "warrior", "acero", CardKind.Attack, "", plus: true, commands: Do(CommandKind.EyeForEye, 6)),
             Card("mg_cometa_lejano", "Cometa Lejano", 1, 1, "mage", "magia", CardKind.Attack, "", plus: true, commands: Do(CommandKind.Comet, 34)),
             Card("mg_runa_trampa", "Runa Trampa", 1, 2, "mage", "magia", CardKind.Skill, "", plus: true, commands: Do(CommandKind.RuneTrap, 20)),
-            Card("mg_desbordar", "Desbordar", 0, 3, "mage", "acero", CardKind.Attack, "", plus: true, commands: Do(CommandKind.Overflow, 8)),
-            Card("wr_forjar_en_combate", "Forjar en Combate", 0, 3, "warrior", "acero", CardKind.Skill, "", plus: true, commands: Do(CommandKind.Forge, 7)),
+            Card("mg_desbordar", "Desbordar", 0, 3, "mage", "acero", CardKind.Attack, "", plus: true, commands: Do(CommandKind.Overflow, 10)),
+            Card("wr_forjar_en_combate", "Forjar en Combate", 0, 3, "warrior", "acero", CardKind.Skill, "", plus: true, commands: Do(CommandKind.Forge, 14)),
             Card(Trap, "Carta Trampa", 0, 1, "rogue", "acero", CardKind.Attack, "", plus: true, commands: Do(CommandKind.TrapCard, 18)),
             Card(Charm, "Talismán Cosido", 0, 2, "neutral", "magia", CardKind.Skill, "", plus: true, commands: Do(CommandKind.HandCharm, 5)),
             Card(Joker, "Comodín", 0, 3, "neutral", "magia", CardKind.Skill, "", plus: true),
@@ -122,14 +122,14 @@ namespace LastWish.Domain
 
         public static readonly IReadOnlyList<RelicDefinition> Relics = Array.AsReadOnly(new[] {
             Relic("r_torn_map", "Mapa Rasgado", "Una vez por piso puedes saltarte una sala del mapa (nunca la del jefe).", 2, TornMap),
-            Relic("r_rag_doll", "Muñeco de Trapo", "El primer perjuicio que te ponen en cada combate se lo lleva quien te lo puso.", 3, "rag_doll"),
-            Relic("r_foreign_deck", "Baraja de Otro", "Al empezar cada combate, una carta de tu mazo se cambia por otra al azar de tu clase hasta que acabe.", 3, "foreign_deck"),
+            Relic("r_rag_doll", "Muñeco de Trapo", "El primer perjuicio que te ponen cada turno se lo lleva quien te lo puso.", 3, "rag_doll"),
+            Relic("r_foreign_deck", "Baraja de Otro", "Al empezar cada combate, la carta de menor rareza de tu mazo se cambia por una Épica o Legendaria al azar de tu clase hasta que acabe.", 3, "foreign_deck"),
             Relic("r_empty_cage", "Jaula Vacía", "El primer enemigo normal que matas en cada piso pelea a tu lado en el siguiente combate.", 3, EmptyCage),
-            Relic("r_mad_thermometer", "Termómetro Loco", "Cada turno hay un elemento cargado (Fuego, Agua, Tierra, Aire): tus cartas aplican el doble de él.", 3, "mad_thermometer", "mage"),
+            Relic("r_mad_thermometer", "Termómetro Loco", "Cada turno hay un elemento cargado (Fuego, Agua, Tierra, Aire): tus cartas aplican el triple de él.", 3, "mad_thermometer", "mage"),
             Relic("r_fingerless_glove", "Guante sin Dedos", "La carta más a la izquierda de tu mano cuesta 1 menos y la más a la derecha, 1 más.", 3, "fingerless_glove", "rogue"),
             Relic("r_doomed_mail", "Cota del Condenado", "Si tienes escudo, un golpe fatal te deja en 1 de vida y rompe todo tu escudo.", 4, "doomed_mail", "warrior"),
-            Relic("r_upside_candle", "Vela al Revés", "Ya no descartas tu mano al terminar el turno, pero robas 2 cartas menos.", 4, "upside_candle"),
-            Relic("r_burnt_abacus", "Ábaco Quemado", "Empiezas cada combate con 12 de maná, pero ya no se recarga.", 4, "burnt_abacus"),
+            Relic("r_upside_candle", "Vela al Revés", "Ya no descartas tu mano al terminar el turno, y cada turno robas 1 carta más.", 4, "upside_candle"),
+            Relic("r_burnt_abacus", "Ábaco Quemado", "Empiezas cada combate con 20 de maná, pero ya no se recarga: solo ganas 2 cada turno.", 4, "burnt_abacus"),
             Relic("r_broken_scale", "Balanza Rota", "Si algo te mataría, pagas 5 de oro por cada punto de vida que te falte y te quedas en 1.", 5, "broken_scale"),
             Relic("r_monkey_paw", "Pata de Mono", "Al obtenerla, eliges 1 de 3 reliquias Legendarias y pierdes otra de las tuyas al azar.", 5, MonkeyPaw),
             Relic("r_split_mask", "Máscara Partida", "Al obtenerla, eliges otra clase: sus cartas también te salen en sobres y recompensas.", 5, SplitMask),
@@ -167,7 +167,7 @@ namespace LastWish.Domain
         internal static bool Has(CardDefinition card, CommandKind kind) => AmountOf(card, kind) >= 0;
 
         /// <summary>The amount of the first command of that kind (−1: the card has none).</summary>
-        internal static int AmountOf(CardDefinition card, CommandKind kind)
+        internal static Big AmountOf(CardDefinition card, CommandKind kind)
         {
             if (card?.Effects == null) return -1;
             for (var i = 0; i < card.Effects.Count; i++)
@@ -179,16 +179,16 @@ namespace LastWish.Domain
         }
 
         /// <summary>The sum of that command over a card (a fusion can hold several).</summary>
-        internal static int TotalOf(CardDefinition card, CommandKind kind)
+        internal static Big TotalOf(CardDefinition card, CommandKind kind)
         {
             if (card?.Effects == null) return 0;
-            long total = 0;
+            Big total = 0;
             for (var i = 0; i < card.Effects.Count; i++)
             {
                 var commands = card.Effects[i].Commands;
                 for (var j = 0; j < commands.Count; j++) if (commands[j].Kind == kind) total += commands[j].Amount;
             }
-            return (int)Math.Min(int.MaxValue, total);
+            return total;
         }
 
         // ------------------------------------------------------------------ statuses of these rules

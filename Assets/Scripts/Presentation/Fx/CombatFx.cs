@@ -15,7 +15,7 @@ namespace LastWish.Presentation
     public sealed class CombatFx
     {
         public enum ShieldMode { Gain, Hold, Break }
-        private enum Kind { Bolt, Slash, Impact, Shield, Rise, Sigil }
+        private enum Kind { Bolt, Slash, Impact, Shield, Rise, Sigil, Blade }
         private sealed class Fx
         {
             public Kind Kind; public float Age, Life, Flight; public (float x, float y) From, To; public RectF Rect;
@@ -29,6 +29,7 @@ namespace LastWish.Presentation
         public static readonly Rgba[] Blood = { Rgba.White, new Rgba(255, 206, 196), new Rgba(255, 92, 80), new Rgba(170, 28, 40) };
         public static readonly Rgba[] Ward = { Rgba.White, new Rgba(206, 236, 255), new Rgba(104, 178, 255), new Rgba(40, 90, 200) };
         public static readonly Rgba[] Gold = { Rgba.White, new Rgba(255, 242, 186), new Rgba(255, 204, 84), new Rgba(200, 122, 24) };
+        public static readonly Rgba[] Steel = { Rgba.White, new Rgba(226, 238, 255), new Rgba(158, 188, 226), new Rgba(92, 104, 168) };
         public static readonly Rgba[] Ember = { new Rgba(255, 244, 206), new Rgba(255, 206, 96), new Rgba(255, 128, 40), new Rgba(150, 44, 16) };
         public static readonly Rgba[] Curse = { new Rgba(246, 236, 255), new Rgba(210, 170, 255), new Rgba(150, 84, 220), new Rgba(85, 36, 138) };
         public static readonly Rgba[] Toxic = { new Rgba(236, 255, 214), new Rgba(170, 240, 120), new Rgba(90, 196, 70), new Rgba(40, 110, 40) };
@@ -77,6 +78,21 @@ namespace LastWish.Presentation
         /// <summary>The hero is wounded at <paramref name="at"/>: the screen's edges pulse red and it shakes (weight 0–2).</summary>
         public void Hurt(float at, int weight) => wounds.Add((Math.Max(0, at), Math.Max(0, Math.Min(2, weight))));
 
+        private const float StuckT = 0.34f;
+        /// <summary>A dagger thrown from <paramref name="from"/> that sinks into <paramref name="to"/> at <paramref name="arrive"/> and stays there a moment.</summary>
+        public void Blade((float x, float y) from, (float x, float y) to, float arrive, float flight, Rgba[] pal)
+            => list.Add(new Fx { Kind = Kind.Blade, From = from, To = to, Flight = flight, Life = flight + StuckT, Age = -Math.Max(0, arrive - flight), Pal = pal });
+
+        /// <summary>Blades raining on <paramref name="target"/>: the middle one lands at <paramref name="at"/>, the others round it just before and after.</summary>
+        public void BladeRain(RectF target, float at, Rgba[] pal)
+        {
+            for (var k = 0; k < 6; k++)
+            {
+                var x = target.X + target.W * (0.08f + 0.168f * k) + (k % 2 == 0 ? -5 : 4); var y = target.Bottom - 8 - (k * 5 % 4) * 7 - (k % 3 == 1 ? target.H * 0.3f : 0);
+                Blade((x + 74, y - 330), (x, y), at + 0.045f * ((k * 7 + 3) % 6 - 2), 0.26f, pal);
+            }
+        }
+
         public void Clear() { list.Clear(); wounds.Clear(); hurt = shake = 0; }
 
         public void Update(float dt)
@@ -119,6 +135,7 @@ namespace LastWish.Presentation
                     case Kind.Shield: DrawShield(canvas, f); break;
                     case Kind.Rise: DrawRise(canvas, f); break;
                     case Kind.Sigil: DrawSigil(canvas, f); break;
+                    case Kind.Blade: DrawBlade(canvas, f); break;
                 }
             }
         }
@@ -171,6 +188,38 @@ namespace LastWish.Presentation
             Glows.Draw(c, art, hx, hy, 18, Glows.Scaled(f.Pal[2], 0.7));
             Block(c, hx, hy, 6, f.Pal[1]);
             ForgeFx.Star4(c, hx, hy, 3, f.Pal[2]);
+        }
+
+        /// <summary>The dagger of the blades, point up: 7x17 art pixels.</summary>
+        private static readonly string[] Dagger = { "...k...", "..kwk..", "..kwk..", ".kwlsk.", ".kwlsk.", ".kwlsk.", ".kwlsk.", ".kwlsk.", ".kwlsk.", ".kwlsk.", ".kllsk.", "kggggdk", ".kgddk.", "..kvk..", "..kvk..", "..kgk..", "...k..." };
+        private Sprite DaggerSprite() => new Sprite(art.Procedural("fx_dagger", 7, 17, () =>
+        {
+            var px = new Rgba[7 * 17];
+            for (var y = 0; y < 17; y++)
+                for (var x = 0; x < 7; x++)
+                    switch (Dagger[y][x])
+                    {
+                        case 'k': px[y * 7 + x] = new Rgba(10, 8, 20); break; case 'w': px[y * 7 + x] = Rgba.White; break; case 'l': px[y * 7 + x] = new Rgba(196, 214, 240); break; case 's': px[y * 7 + x] = new Rgba(108, 126, 176); break;
+                        case 'g': px[y * 7 + x] = new Rgba(236, 184, 84); break; case 'd': px[y * 7 + x] = new Rgba(158, 98, 34); break; case 'v': px[y * 7 + x] = new Rgba(116, 62, 170); break; default: px[y * 7 + x] = new Rgba(0, 0, 0, 0); break;
+                    }
+            return px;
+        }));
+
+        private void DrawBlade(Canvas c, Fx f)
+        {
+            var dx = f.To.x - f.From.x; var dy = f.To.y - f.From.y; var angle = (float)(Math.Atan2(dx, -dy) * 180 / Math.PI); var length = Math.Max(1f, (float)Math.Sqrt(dx * dx + dy * dy));
+            var u = MathX.Clamp01(f.Age / f.Flight); var flying = f.Age < f.Flight; u *= 0.7f + 0.3f * u;
+            float x = f.From.x + dx * u, y = f.From.y + dy * u; const float scale = 3f;
+            if (flying)
+                for (var j = 1; j <= 12; j++)   // the streak it leaves
+                {
+                    var back = j * 11f; if (back > length * u) break;
+                    Block(c, x - dx / length * back, y - dy / length * back, j < 4 ? 6 : j < 8 ? 4 : 2, Glows.Scaled(Ramp(f.Pal, 0.2f + 0.8f * j / 12f), 0.75 * (1 - j / 13f)));
+                }
+            else { x -= dx / length * 14; y -= dy / length * 14; }   // sunk in what it hit
+            var stuck = f.Age - f.Flight; var alpha = flying ? 1f : MathX.Clamp01((StuckT - stuck) / 0.16f); var shiver = flying || stuck > 0.14f ? 0f : (float)Math.Sin(stuck * 90) * 7 * (1 - stuck / 0.14f);
+            c.PushAlpha(alpha); c.BlitRotated(DaggerSprite(), Snap(x), Snap(y), -angle + shiver, scale, Rgba.White); c.PopAlpha();
+            if (!flying && stuck < 0.12f) ForgeFx.Star4(c, f.To.x, f.To.y, 2 + (int)(4 * (1 - stuck / 0.12f)), f.Pal[1], 1 - stuck / 0.12f);
         }
 
         /// <summary>Point <paramref name="t"/> (0–1) of the crescent across <paramref name="r"/>: an arc that bulges up, turned

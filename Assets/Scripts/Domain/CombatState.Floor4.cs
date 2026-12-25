@@ -13,14 +13,14 @@ namespace LastWish.Domain
         private HashSet<string> playedIds = new HashSet<string>();
 
         /// <summary>Damage the hero's Ascuas dealt at the end of the last turn and the HP lost to it (block absorbs it).</summary>
-        public int EmbersBurned { get; private set; }
-        public int EmbersLost { get; private set; }
+        public Big EmbersBurned { get; private set; }
+        public Big EmbersLost { get; private set; }
 
         /// <summary>Whether playing this card now would be a repetition for Costra.</summary>
         public bool RepeatedThisTurn(CardDefinition card) => card != null && playedIds.Contains(card.Id);
 
         /// <summary>After a card (enemies still alive): weapons worn, rebirths, Costra, Presión and Piel Ardiente.</summary>
-        private void AfterCardFloor4(PlayResult result, CardDefinition card, (int hp, int hits)[] snapshot)
+        private void AfterCardFloor4(PlayResult result, CardDefinition card, (Big hp, int hits)[] snapshot)
         {
             var repeated = !playedIds.Add(card.Id);
             for (var i = 0; i < enemies.Count; i++)
@@ -39,7 +39,7 @@ namespace LastWish.Domain
                 { enemy.Statuses.Tick(StatusKind.Pressure); result.PressureLost.Add(enemy.Id); }
                 var molten = enemy.Statuses[StatusKind.Molten];
                 if (molten <= 0 || Defeat || !bled && enemy.DamagingHits <= snapshot[i].hits) continue;
-                if (!BlocksDebuff(StatusKind.Embers, molten, enemy)) { HeroStatuses.Add(StatusKind.Embers, molten); result.EmbersGained = Saturate((long)result.EmbersGained + molten); }
+                if (!BlocksDebuff(StatusKind.Embers, molten, enemy)) { HeroStatuses.Add(StatusKind.Embers, molten); result.EmbersGained = Saturate(result.EmbersGained + molten); }
             }
         }
 
@@ -72,7 +72,7 @@ namespace LastWish.Domain
         private void AfterEffectsFloor4(EnemyState enemy, IntentExtras x, EnemyAction action)
         {
             var embers = HeroStatuses[StatusKind.Embers];
-            if (x.HealPerEmber > 0 && embers > 0) action.Healed += enemy.Heal(Saturate((long)x.HealPerEmber * embers));
+            if (x.HealPerEmber > 0 && embers > 0) action.Healed += enemy.Heal(Saturate(x.HealPerEmber * embers));
             if (x.DoubleEmbers && embers > 0 && !BlocksDebuff(StatusKind.Embers, embers, enemy))
             { HeroStatuses.Add(StatusKind.Embers, embers); action.Debuffs.Add(new StatusAmount(StatusKind.Embers, embers)); }
         }

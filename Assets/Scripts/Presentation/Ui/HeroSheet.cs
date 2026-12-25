@@ -5,16 +5,16 @@ using LastWish.Domain;
 
 namespace LastWish.Presentation
 {
-    public readonly struct StatSource { public readonly string Label; public readonly int Amount; public StatSource(string l, int a) { Label = l; Amount = a; } }
+    public readonly struct StatSource { public readonly string Label; public readonly Big Amount; public StatSource(string l, Big a) { Label = l; Amount = a; } }
 
     public sealed class HeroStat
     {
-        public string Key, Name, Icon, Effect = ""; public int Value, Base, Reference = 10; public int? Current; public List<StatSource> Sources = new List<StatSource>();
-        public int Bonus => Value - Base;
+        public string Key, Name, Icon, Effect = ""; public Big Value, Base, Reference = 10; public Big? Current; public List<StatSource> Sources = new List<StatSource>();
+        public Big Bonus => Value - Base;
         public string Breakdown()
         {
             var parts = new List<string> { "Base " + Base };
-            foreach (var s in Sources) if (s.Amount != 0) parts.Add(s.Label + " " + (s.Amount > 0 ? "+" : "−") + Math.Abs(s.Amount));
+            foreach (var s in Sources) if (s.Amount != 0) parts.Add(s.Label + " " + (s.Amount > 0 ? "+" : "−") + (s.Amount > 0 ? s.Amount : -s.Amount));
             return string.Join(" · ", parts);
         }
     }
@@ -23,10 +23,10 @@ namespace LastWish.Presentation
     public sealed class HeroSheetData
     {
         public string Name, Title; public List<HeroStat> Stats = new List<HeroStat>();
-        public int Gold, Floor, DeckSize, RelicCount; public int? Turn;
+        public Big Gold; public int Floor, DeckSize, RelicCount; public int? Turn;
         public List<(string kind, int n)> DeckByType = new List<(string, int)>();
         public double GoldenCard, GoldenRelic, EpicRelic;
-        public List<(string name, int stacks, bool buff)> Statuses = new List<(string, int, bool)>();
+        public List<(string name, Big stacks, bool buff)> Statuses = new List<(string, Big, bool)>();
         public HeroStat Stat(string key) => Stats.First(s => s.Key == key);
         public const int BaseDraw = 5;
 
@@ -39,12 +39,14 @@ namespace LastWish.Presentation
         private static int Tag(OwnedRelic r, string tag, int amount) => r.Definition.Tag == tag ? amount * r.Multiplier : 0;
         private static List<StatSource> Pruebas(int amount) => amount != 0 ? new List<StatSource> { new StatSource("Pruebas", amount) } : new List<StatSource>();
 
+        private static Big Sum(List<StatSource> sources) { Big n = 0; foreach (var s in sources) n += s.Amount; return n; }
+
         public static HeroSheetData For(GameContext game, RunState run, CombatState state = null)
         {
             var hero = run.Hero; var t = Tuning.Current; var relics = run.OwnedRelics; var g = game.Data.Glossary;
             var sheet = new HeroSheetData { Name = hero.Name, Title = Characters.Description(run.HeroKind) };
 
-            var hpSources = PerRelic(relics, r => Tag(r, "iron_heart", 15) + Tag(r, "vitality_amulet", 10) + Tag(r, "wild_fruit", 7) + Tag(r, "stone_heart", 30));
+            var hpSources = PerRelic(relics, r => Tag(r, "iron_heart", 35) + Tag(r, "vitality_amulet", 20) + Tag(r, "wild_fruit", 15) + Tag(r, "stone_heart", 120));
             hpSources.AddRange(Pruebas(t.ExtraMaxHp));
             if (run.PermanentMaxHpAdjustment != 0) hpSources.Add(new StatSource("Partida", run.PermanentMaxHpAdjustment));
             var maxHp = run.MaxHp; var current = run.Hp;
@@ -53,26 +55,26 @@ namespace LastWish.Presentation
                 if (state.Hero.MaxHp != maxHp) { hpSources.Add(new StatSource("Este combate", state.Hero.MaxHp - maxHp)); maxHp = state.Hero.MaxHp; }
                 current = state.Hp;
             }
-            sheet.Stats.Add(new HeroStat { Key = "hp", Name = "Vida", Icon = "heal", Value = maxHp, Base = hero.MaxHp, Sources = hpSources, Effect = "Si llega a 0, la partida termina. Se conserva entre salas.", Current = Math.Min(current, maxHp), Reference = maxHp });
+            sheet.Stats.Add(new HeroStat { Key = "hp", Name = "Vida", Icon = "heal", Value = maxHp, Base = hero.MaxHp, Sources = hpSources, Effect = "Si llega a 0, la partida termina. Se conserva entre salas.", Current = Num.Min(current, maxHp), Reference = maxHp });
 
             var manaSources = PerRelic(relics, r => Tag(r, "combat_amulet", 1)); manaSources.AddRange(Pruebas(t.ExtraMana));
-            var manaTotal = hero.MaxMana + manaSources.Sum(s => s.Amount);
+            var manaTotal = hero.MaxMana + Sum(manaSources);
             if (state != null && state.ManaMaximum != manaTotal) { manaSources.Add(new StatSource("Este combate", state.ManaMaximum - manaTotal)); manaTotal = state.ManaMaximum; }
             var growth = run.RelicEffect("eternal_fount", 1);
             sheet.Stats.Add(new HeroStat { Key = "mana", Name = "Maná", Icon = "mana", Value = manaTotal, Base = hero.MaxMana, Sources = manaSources, Reference = 6,
                 Effect = "Cada turno empiezas con " + manaTotal + " de maná para jugar cartas." + (growth != 0 ? " Sube " + growth + " por turno." : "") });
 
-            var atkSources = PerRelic(relics, r => Tag(r, "fire_orb", 2)); atkSources.AddRange(Pruebas(t.ExtraDamage));
-            var atkTotal = hero.AttackBonus + atkSources.Sum(s => s.Amount);
-            if (state != null) { var live = state.AttackBonusNow + run.RelicEffect("fire_orb", 2); if (live != atkTotal) { atkSources.Add(new StatSource("Este combate", live - atkTotal)); atkTotal = live; } }
+            var atkSources = PerRelic(relics, r => Tag(r, "fire_orb", 4)); atkSources.AddRange(Pruebas(t.ExtraDamage));
+            var atkTotal = hero.AttackBonus + Sum(atkSources);
+            if (state != null) { var live = state.AttackBonusNow + run.RelicEffect("fire_orb", 4); if (live != atkTotal) { atkSources.Add(new StatSource("Este combate", live - atkTotal)); atkTotal = live; } }
             sheet.Stats.Add(new HeroStat { Key = "attack", Name = "Ataque", Icon = "damage", Value = atkTotal, Base = hero.AttackBonus, Sources = atkSources, Effect = "Cada carta de ataque inflige +" + atkTotal + " de daño." });
 
-            var dexSources = Pruebas(t.ExtraDexterity); var dexTotal = hero.Dexterity + t.ExtraDexterity;
+            var dexSources = Pruebas(t.ExtraDexterity); Big dexTotal = hero.Dexterity + t.ExtraDexterity;
             if (state != null && state.DexterityNow != dexTotal) { dexSources.Add(new StatSource("Este combate", state.DexterityNow - dexTotal)); dexTotal = state.DexterityNow; }
             sheet.Stats.Add(new HeroStat { Key = "dexterity", Name = "Destreza", Icon = "block", Value = dexTotal, Base = hero.Dexterity, Sources = dexSources, Effect = "Cada carta de escudo da +" + dexTotal + " de escudo." });
 
             var luckSources = Pruebas(Tuning.HeroLuck(hero.Luck) - hero.Luck);
-            luckSources.AddRange(PerRelic(relics, r => Tag(r, "seven_leaf_clover", 100) + Tag(r, "silver_horseshoe", 30) + Tag(r, "rabbit_foot", 15)));
+            luckSources.AddRange(PerRelic(relics, r => Tag(r, "seven_leaf_clover", 100) + Tag(r, "silver_horseshoe", 50) + Tag(r, "rabbit_foot", 25)));
             if (run.BonusLuck != 0) luckSources.Add(new StatSource("Partida", run.BonusLuck));
             var luckTotal = run.Luck;
             var goldCard = LuckReport.GoldenChance("card", luckTotal); var goldRelic = LuckReport.GoldenChance("relic", luckTotal);
@@ -81,7 +83,7 @@ namespace LastWish.Presentation
                 Effect = "En sobres, premios y gachapón: Rara o mejor " + LuckReport.Pct(odds[3] + epic) + " · carta dorada " + LuckReport.Pct(goldCard) + "." });
 
             var drawSources = PerRelic(relics, r => Tag(r, "broken_totem", 1) + Tag(r, "energy_stone", 1)); drawSources.AddRange(Pruebas(t.ExtraDraw));
-            var drawTotal = BaseDraw + drawSources.Sum(s => s.Amount);
+            var drawTotal = BaseDraw + Sum(drawSources);
             sheet.Stats.Add(new HeroStat { Key = "draw", Name = "Robo", Icon = "draw", Value = drawTotal, Base = BaseDraw, Sources = drawSources, Effect = "Robas " + drawTotal + " cartas al empezar cada turno." });
             const int handMax = CombatState.HandMaxSize;
             sheet.Stats.Add(new HeroStat { Key = "hand", Name = "Mano máxima", Icon = "hand_cards", Value = handMax, Base = handMax, Effect = "Puedes tener hasta " + handMax + " cartas; las que no caben se quedan en el mazo." });
@@ -142,7 +144,9 @@ namespace LastWish.Presentation
             var k = Math.Max(0f, Math.Min(1f, (T - start) / FillTime));
             return 1 - (1 - k) * (1 - k) * (1 - k);
         }
-        private static float BarTotal(HeroStat s) { var scale = Math.Max(Math.Max(s.Reference, s.Value), Math.Max(s.Base, 1)); return Math.Min(1f, Math.Max(s.Value, 0) / (float)scale); }
+        private static float BarTotal(HeroStat s) => (float)Big.Share(s.Value, ScaleOf(s));
+        /// <summary>What the full bar stands for.</summary>
+        private static Big ScaleOf(HeroStat s) => Num.Max(Num.Max(s.Reference, s.Value), Num.Max(s.Base, 1));
 
         public void Update(float dt)
         {
@@ -247,7 +251,7 @@ namespace LastWish.Presentation
         {
             var fill = Fill(0); var current = hp.Current ?? hp.Value;
             canvas.Rect(rect, new Rgba(50, 14, 18), 0, 4);
-            var ratio = hp.Value > 0 ? current / (double)hp.Value : 0;
+            var ratio = Big.Share(current, hp.Value);
             var iw = (int)(rect.W * ratio * fill);
             if (iw > 0)
             {
@@ -267,8 +271,9 @@ namespace LastWish.Presentation
             var icon = game.Art.Icon(stat.Icon);
             if (icon.Valid) canvas.BlitRect(icon, RectF.CenteredInt(RowX + 20, y + 18, icon.W * 3, icon.H * 3), Rgba.White);
             Txt.Outlined(canvas, F.Get(18), stat.Name, RowX + 48, y, color);
-            var valueTxt = stat.Current.HasValue ? stat.Current + " / " + stat.Value : stat.Value.ToString();
-            Txt.OutlinedAt(canvas, F.Get(26), valueTxt, Anchor.TopRight, BarX - 14, y - 4, Rgba.White);
+            var valueTxt = stat.Current.HasValue ? Num.Max(stat.Current.Value, stat.Value) < 10000 ? stat.Current + " / " + stat.Value : stat.Current.Value.Short() + " / " + stat.Value.Short() : Numbers.Badge(stat.Value);
+            var valueFont = F.Get(26); if (valueFont.Width(valueTxt) > BarX - 14 - RowX - 48 - F.Get(18).Width(stat.Name) - 10) valueFont = F.Get(18);
+            Txt.OutlinedAt(canvas, valueFont, valueTxt, Anchor.TopRight, BarX - 14, y - 4, Rgba.White);
             var room = BarX + BarW - RowX - 48;
             var effect = RichText.Line(game.Data.Glossary, stat.Effect, F.Get(13), new Rgba(226, 220, 206));
             if (effect.Width > room) effect = RichText.Line(game.Data.Glossary, TextFit.Fit(F.Get(12), stat.Effect, room), F.Get(12), new Rgba(226, 220, 206));
@@ -282,13 +287,14 @@ namespace LastWish.Presentation
             var rect = new IRect(BarX, y, BarW, BarH);
             canvas.Rect(rect.Inflate(4, 4), new Rgba(16, 12, 22), 0, 3);
             canvas.Rect(rect, new Rgba(34, 30, 44), 0, 2);
-            var scale = Math.Max(Math.Max(stat.Reference, stat.Value), Math.Max(stat.Base, 1)); var fill = Fill(i);
-            var baseW = (int)(BarW * Math.Min(stat.Base, stat.Bonus < 0 ? stat.Value : stat.Base) / (double)scale * fill);
-            var totalW = (int)(BarW * Math.Max(0, stat.Value) / (double)scale * fill);
+            var scale = ScaleOf(stat); var fill = Fill(i);
+            int Wide(Big part) => (int)(BarW * Big.Share(part, scale) * fill);
+            var baseW = Wide(Num.Min(stat.Base, stat.Bonus < 0 ? stat.Value : stat.Base));
+            var totalW = Wide(stat.Value);
             if (stat.Key == "hp" && stat.Current.HasValue)
             {
-                baseW = (int)(BarW * Math.Min(stat.Base, stat.Current.Value) / (double)scale * fill);
-                totalW = (int)(BarW * stat.Current.Value / (double)scale * fill);
+                baseW = Wide(Num.Min(stat.Base, stat.Current.Value));
+                totalW = Wide(stat.Current.Value);
             }
             if (baseW > 0)
             {
@@ -302,11 +308,11 @@ namespace LastWish.Presentation
             }
             if (stat.Bonus < 0 && stat.Key != "hp")
             {
-                var lostW = (int)(BarW * (stat.Base - Math.Max(0, stat.Value)) / (double)scale * fill);
+                var lostW = Wide(stat.Base - Big.Positive(stat.Value));
                 canvas.Rect(new RectF(rect.X + totalW, rect.Y, lostW, rect.H), Malus, 1);
             }
             if (scale <= 12)
-                for (var k = 1; k < scale; k++) { var x = rect.X + (int)(BarW * k / (double)scale); canvas.Line(x, rect.Y, x, rect.Bottom - 1, new Rgba(12, 10, 16)); }
+                for (var k = 1; k < scale; k++) { var x = rect.X + (int)(BarW * Big.Share(k, scale)); canvas.Line(x, rect.Y, x, rect.Bottom - 1, new Rgba(12, 10, 16)); }
             canvas.Rect(rect, new Rgba(8, 6, 12), 1, 2);
         }
 

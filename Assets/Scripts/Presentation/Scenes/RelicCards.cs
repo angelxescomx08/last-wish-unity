@@ -180,7 +180,7 @@ namespace LastWish.Presentation
             if (withRelic)
             {
                 var bob = (float)Math.Round(Math.Sin(time * 1.8 + i * 1.7) * 1.4) * 2;
-                RelicViewer.DrawRelicIcon(canvas, art, offer.Definition.Name, IconSize, n.CenterX, n.CenterY - 6 + bob);
+                RelicViewer.DrawRelicIcon(canvas, art, offer.Definition.Name, IconSize, n.CenterX, n.CenterY - 6 + bob, 1f, offer.Chroma);
                 if (offer.Chroma != ChromaKind.None) ChromaFx.Sheen(canvas, n.Inflate(-4, -4), offer.Chroma, game.Time);
                 foreach (var (u, v, ph) in NicheStars)
                 {

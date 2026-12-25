@@ -84,7 +84,7 @@ namespace LastWish.Presentation
             {
                 // Pico de Minero / Ganzúa paid their gold when the room was entered (RunState.EnterRoomRelics): say so here
                 var sources = new List<string>();
-                var miner = run.RelicEffect("miner_pick", 25); var pick = run.RelicEffect("lockpick", 20);
+                var miner = run.RelicEffect("miner_pick", 60); var pick = run.RelicEffect("lockpick", 50);
                 if (miner > 0) sources.Add(RelicName("miner_pick", "Pico de Minero"));
                 if (pick > 0) sources.Add(RelicName("lockpick", "Ganzúa"));
                 bonusGold = miner + pick; bonusSources = string.Join(" · ", sources);
@@ -504,7 +504,7 @@ namespace LastWish.Presentation
                     var size = (int)Math.Round((32 + (IconSize - 32) * EaseOut(u)) / 2) * 2;
                     canvas.PushClip(new RectF(0, 0, Canvas.Width, BodyTopY));
                     Glows.Draw(canvas, Art, x, y, 30 + size / 3f, Glows.Scaled(CardWidget.RarityColor(relics[i].Definition.Rarity), 0.55));
-                    RelicViewer.DrawRelicIcon(canvas, Art, relics[i].Definition.Name, size, x, y);
+                    RelicViewer.DrawRelicIcon(canvas, Art, relics[i].Definition.Name, size, x, y, 1f, relics[i].Chroma);
                     canvas.PopClip();
                 }
                 return;
@@ -521,7 +521,7 @@ namespace LastWish.Presentation
                     var x = x0 + (x1 - x0) * u; var y = y0 + (y1 - y0) * u - 70 * (float)Math.Sin(Math.PI * u);
                     var size = (int)Math.Round((IconSize - 62 * u) / 2) * 2;
                     Glows.Draw(canvas, Art, x, y, 44, Glows.Scaled(CardWidget.RarityColor(relics[i].Definition.Rarity), 0.6));
-                    RelicViewer.DrawRelicIcon(canvas, Art, relics[i].Definition.Name, size, x, y);
+                    RelicViewer.DrawRelicIcon(canvas, Art, relics[i].Definition.Name, size, x, y, 1f, relics[i].Chroma);
                     continue;
                 }
                 // back into the chest
@@ -530,7 +530,7 @@ namespace LastWish.Presentation
                 var sx = sx0 + (sx1 - sx0) * s; var sy = sy0 + (sy1 - sy0) * s - 40 * (float)Math.Sin(Math.PI * s);
                 var ssize = (int)Math.Round((IconSize - (IconSize - 32) * s) / 2) * 2;
                 canvas.PushClip(new RectF(0, 0, Canvas.Width, BodyTopY));
-                RelicViewer.DrawRelicIcon(canvas, Art, relics[i].Definition.Name, ssize, sx, sy, 1f - 0.4f * s);
+                RelicViewer.DrawRelicIcon(canvas, Art, relics[i].Definition.Name, ssize, sx, sy, 1f - 0.4f * s, relics[i].Chroma);
                 canvas.PopClip();
             }
         }

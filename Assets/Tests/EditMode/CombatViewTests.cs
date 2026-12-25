@@ -59,8 +59,8 @@ namespace LastWish.Tests
         [Test] public void HeroFuerzaIsAlsoAStatusBadge()
         {
             var state = Fight(5, "scar");
-            Assert.That(state.Strength, Is.EqualTo(1));
-            Assert.That(state.HeroStatuses[StatusKind.Strength], Is.EqualTo(1));
+            Assert.That(state.Strength, Is.EqualTo(2));
+            Assert.That(state.HeroStatuses[StatusKind.Strength], Is.EqualTo(2));
             Assert.That(state.HeroStatuses.Active, Has.Member(StatusKind.Strength));
         }
 

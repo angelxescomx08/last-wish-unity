@@ -27,7 +27,7 @@ namespace LastWish.Presentation
         private const int ManaCx = 68, ManaCy = 595, ManaR = 42;
         private const int DrawX = 1160, DrawY = 484, DiscardX = 1160, DiscardY = 596;
         private const int EndTurnX = 1074, EndTurnY = 9, EndTurnW = 196, EndTurnH = 48;
-        private const float EnemyPhaseTime = 1.3f, DrawAfterCast = 0.28f, DrawAfterGoldenCast = 0.22f, DrawAfterEnemyTurn = 1.1f;
+        private const float EnemyPhaseTime = 1.3f, DrawAfterCast = 0.28f, DrawAfterGoldenCast = 0.22f;
 
         private static readonly Dictionary<string, string> CardNamesEs = new Dictionary<string, string> { ["status_espora"] = "Espora", ["status_moho"] = "Moho" };
         private static readonly Rgba Toxic = new Rgba(170, 230, 70), HealText = new Rgba(120, 236, 120), VengeanceText = new Rgba(255, 90, 70), DebuffText = new Rgba(220, 120, 240),
@@ -37,11 +37,8 @@ namespace LastWish.Presentation
         private static readonly Rgba TargetingColor = new Rgba(255, 190, 50);
         private const int PlayLineY = HandAreaY;
         private static readonly float HandBaseY = CardY + CardWidget.CardH / 2f - 12;
-        /// <summary>Every card of the hand area (fan, hover, aim, deal, cast stage, leaving) is laid out at this scale and only
-        /// resized: hovering a card grows it without changing its fonts, line breaks or numbers (user, 2026-11-04).</summary>
-        private const float HandFace = 1f;
         private const float HoverScale = 1.3f, AimScale = 1.1f, MaxTilt = 10f, TiltStep = 2.5f, NeighbourPush = 46f, Ease = 16f, EaseHeld = 32f, LeaveSeconds = 0.3f;
-        private static readonly (float x, float y) AimCenter = (640f, 500f), CastStage = (560f, 250f);
+        private static readonly (float x, float y) AimCenter = (640f, 500f), CastStage = (572f, 350f);
         private const float CastIntro = 0.35f, CastGap = 0.65f, CastOutro = 0.8f, KillHold = 0.7f, DeathHold = 0.35f;
         private static readonly Rgba[] Gold = { new Rgba(255, 250, 210), new Rgba(255, 214, 90), new Rgba(230, 150, 30), new Rgba(140, 80, 10) };
         private static readonly Rgba[] Gold2 = { Gold[0], Gold[1] }, Gold3 = { Gold[0], Gold[1], Gold[2] };
@@ -74,23 +71,24 @@ namespace LastWish.Presentation
         private readonly Dictionary<CardDefinition, CardPose> motion = new Dictionary<CardDefinition, CardPose>();
         private readonly Dictionary<CardDefinition, Deal> deals = new Dictionary<CardDefinition, Deal>();
         private readonly List<float> dealPlan = new List<float>();
-        private sealed class Leaving { public CardDefinition Card; public CardPose Pose; public float Age; public BigInteger Dmg; public long Blk; }
+        private sealed class Leaving { public CardDefinition Card; public CardPose Pose; public float Age, Go; public Big Dmg, Blk; public bool Burn, Power; }
         private readonly List<Leaving> leaving = new List<Leaving>();
+        private readonly List<float> castAt = new List<float>();
         private sealed class Sequence
         {
-            public CardDefinition Card; public BigInteger Dmg; public long Blk; public PlayResult Result; public bool Attack; public string Action;
-            public CardPose Start; public float T, Pulse; public int Fired; public int PrevBlock; public int[] PrevHp;
+            public CardDefinition Card; public Big Dmg, Blk; public PlayResult Result; public bool Attack; public string Action;
+            public CardPose Start; public float T, Pulse; public int Fired; public Big PrevBlock; public Big[] PrevHp;
             /// <summary>Statuses shown before the next cast (display order) and the hero's, to announce what each cast adds.</summary>
             public StatusSet[] PrevStatuses; public StatusSet PrevHero;
         }
         private Sequence sequence;
         private float holdTime;
-        private List<(int hp, int block)> shownEnemies;
-        private int? shownPlayerBlock;
+        private List<(Big hp, Big block)> shownEnemies;
+        private Big? shownPlayerBlock;
         /// <summary>Statuses and mana drawn during a golden replay (cast by cast), like <see cref="shownEnemies"/>.</summary>
         private StatusSet[] shownStatuses;
         private StatusSet shownHeroStatuses;
-        private int? shownMana;
+        private Big? shownMana;
         private readonly BurstParticles bursts = new BurstParticles(400, 11);
         private readonly Rng rng = new Rng(97);
         private float fxTime;
@@ -103,8 +101,9 @@ namespace LastWish.Presentation
         private readonly List<(EnemyAnimator anim, int slot)> gone = new List<(EnemyAnimator, int)>();
         private readonly HashSet<string> avenging = new HashSet<string>();
         private readonly Dictionary<int, EnemyAnimator> enemyAnims = new Dictionary<int, EnemyAnimator>();
-        private float? pendingHeroHurt;
-        private string pendingHeroName = "hurt";
+        /// <summary>When the hero reels or falls: one entry per attacker that wounds her.</summary>
+        private readonly List<(float at, string name)> heroHurts = new List<(float, string)>();
+        private void HurtHero(float at, bool dies) => heroHurts.Add((at, dies ? "death" : "hurt"));
         private readonly HeroFx heroFx;
 
         private readonly List<IRect> cardRects = new List<IRect>();
@@ -139,7 +138,7 @@ namespace LastWish.Presentation
         /// <summary>Who does what to whom: bolts, slashes, the hero's shield, buff and curse arrows, the power sigil, the wound pulse.</summary>
         private readonly CombatFx combatFx;
         /// <summary>HP that fused powers take at the start of the hero's turn, held on the enemies' bars until their bolt lands.</summary>
-        private readonly List<(string id, int lost, float at)> heldLoss = new List<(string, int, float)>();
+        private readonly List<(string id, Big lost, float at)> heldLoss = new List<(string, Big, float)>();
         private float heldClock; private bool heldShown;
         private readonly Dictionary<ReactionKind, int> reactionsExplained = new Dictionary<ReactionKind, int>();
         private int previewSig; private bool previewValid; private PlayPreview previewCached;
@@ -153,7 +152,7 @@ namespace LastWish.Presentation
 
         public CombatScene(GameContext game, CombatState state, IReadOnlyList<OwnedRelic> relics, bool isBoss = false, IReadOnlyList<RelicSlot> slots = null) : base(game)
         {
-            this.state = state ?? throw new ArgumentNullException(nameof(state));
+            this.state = state ?? throw new ArgumentNullException(nameof(state)); state.Filming = true;
             this.relics = relics ?? Array.Empty<OwnedRelic>();
             this.slots = slots ?? this.relics.Select(r => new RelicSlot(new[] { r })).ToList();
             backdrop = Backdrops.ForFloor(game.Art, state.Enemies.Count > 0 ? state.Enemies.Max(e => e.Floor) : 1);   // floor 1: La Cripta
@@ -237,7 +236,7 @@ namespace LastWish.Presentation
         private bool Affordable(CardDefinition card) => state.CanPay(card);   // mana, or life with the Moneda de Sangre
         private bool CanPlayNow(CardDefinition card) => !Unplayable(card) && Affordable(card) && state.PlayBlock(card) == "";
         /// <summary>Mana the orb shows: the real value, or the cast being replayed.</summary>
-        private int ShownMana => shownMana ?? state.Mana;
+        private Big ShownMana => shownMana ?? state.Mana;
         private float HeroSeconds(string name) => name != null ? heroSheets.Seconds(name) : 0f;
 
         // ------------------------------------------------------------------ outcome
@@ -248,7 +247,7 @@ namespace LastWish.Presentation
         {
             get
             {
-                if (PresentationBusy || pendingHeroHurt.HasValue) return false;
+                if (PresentationBusy || heroHurts.Count > 0) return false;
                 if (heroAction == "death" && heroActionTime < HeroSeconds("death") + DeathHold) return false;
                 return state.Hp <= 0;
             }
@@ -275,6 +274,7 @@ namespace LastWish.Presentation
         {
             if (overlay != null) { overlay.HandleEvent(e); return; }
             if (logStrip.HandleEvent(e)) { if (e.Type == EventType.MouseMove) mouse = e.Pos; return; }
+            if ((TurnPlaying || enemyPhase > 0 && state.Turn > 1) && (e.Type == EventType.MouseDown && e.Button == 1 || e.Type == EventType.KeyDown && e.Key != Key.Escape)) { hurry = true; return; }
             if (PresentationBusy && (e.Type == EventType.MouseDown || e.Type == EventType.KeyDown)) return;
             switch (e.Type)
             {
@@ -311,20 +311,21 @@ namespace LastWish.Presentation
 
         public override void Update(float dt)
         {
+            if (hurry && (TurnPlaying || enemyPhase > 0)) dt *= 3f;   // the player wants the enemies to be quick
             var pdt = Math.Max(0f, dt);
             AdvanceHeroAnimation(pdt);
             (float, float) hero = (PlayerX + EntityWidget.PlayerW / 2f, PlayerY + EntityWidget.PlayerH / 2f - 8);
             foreach (var pair in enemyAnims)
-                if (pair.Value.Style.Blades && pair.Key < EnemyCount) { pair.Value.Blades = E(pair.Key).Statuses[StatusKind.Blades]; pair.Value.Target = hero; }
+                if (pair.Value.Style.Blades && pair.Key < EnemyCount) { pair.Value.Blades = E(pair.Key).Statuses[StatusKind.Blades].Count(); pair.Value.Target = hero; }
             foreach (var anim in animById.Values) anim.Update(dt);
             UpdateAlly(dt);
             gone.RemoveAll(g => !g.anim.Busy);
             AnnounceVengeance();
             heroFx?.Update(dt);
-            if (pendingHeroHurt.HasValue)
+            for (var i = heroHurts.Count - 1; i >= 0; i--)
             {
-                pendingHeroHurt -= pdt;
-                if (pendingHeroHurt <= 0) { pendingHeroHurt = null; PlayHeroAction(pendingHeroName); }
+                var (at, name) = heroHurts[i]; at -= pdt;
+                if (at > 0) heroHurts[i] = (at, name); else { heroHurts.RemoveAt(i); PlayHeroAction(name); }
             }
             backdrop.Update(pdt);
             if (overlay != null) play.Cancel();
@@ -334,7 +335,8 @@ namespace LastWish.Presentation
             orb.Update(dt, ShownMana, state.ManaMaximum);
             var wasEnemyPhase = enemyPhase > 0;
             enemyPhase = Math.Max(0f, enemyPhase - pdt);
-            if (wasEnemyPhase && enemyPhase <= 0) powerBar.FlashWhere(PowerText.ActsAtTurnStart);
+            if (wasEnemyPhase && enemyPhase <= 0) hurry = false;
+            UpdateSoon(pdt); UpdatePops(pdt); UpdateEntering(pdt);
             powerBar.Update(pdt);
             fx.Update(dt);
             fxTime += pdt;
@@ -345,7 +347,7 @@ namespace LastWish.Presentation
             reactionShow.Update(dt);
             cues.Update(pdt);
             combatFx.Update(pdt);
-            UpdateHeldLoss(pdt);
+            UpdateCuts(pdt); UpdateHeld(pdt); UpdateHeldLoss(pdt); UpdateLag(pdt);
             if (longPress.HasValue && overlay == null)
             {
                 var lp = longPress.Value; lp.held += pdt; longPress = lp;
@@ -432,7 +434,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>combat_card_bonus: Ataque + Orbe de Fuego + Fuerza, Destreza.</summary>
-        private CardBonus CombatBonus() => new CardBonus(state.Hero.AttackBonus + RelicTotal("fire_orb", 2) + state.Strength, state.Hero.Dexterity);
+        private CardBonus CombatBonus() => new CardBonus(state.Hero.AttackBonus + RelicTotal("fire_orb", 4) + state.Strength, state.Hero.Dexterity);
 
         private int RelicTotal(string tag, int amount)
         {
@@ -553,26 +555,26 @@ namespace LastWish.Presentation
 
         /// <summary>Damage every living enemy's ATTACK intent will deal this enemy turn (before block); the standing banner takes
         /// whole blows until it falls, and the enemies that cannot hit her now do not count.</summary>
-        private int IncomingDamage()
+        private Big IncomingDamage()
         {
-            long total = 0, banner = state.BannerHp;
+            Big total = 0, banner = state.BannerHp;
             for (var i = 0; i < EnemyCount; i++)
             {
                 var e = E(i);
                 if (!e.Alive || e.Intent.Kind != IntentKind.Attack || !state.CanHit(e)) continue;
                 var hit = e.HitDamage(state.HeroStatuses);
-                if (banner <= 0) { total += (long)hit * Math.Max(1, e.Intent.Hits); continue; }
+                if (banner <= 0) { total += hit * Math.Max(1, e.Intent.Hits); continue; }
                 for (var h = Math.Max(1, e.Intent.Hits); h > 0; h--) if (banner > 0) banner -= hit; else total += hit;
             }
-            return (int)Math.Min(int.MaxValue, total);
+            return total;
         }
 
         private uint Ready(CardDefinition card, int? target = null) => state.ReadyMask(card, Domain(target));
 
-        private BigInteger ReadyDamage(CardDefinition card) => CardTotals.Damage(card, Ready(card));
+        private Big ReadyDamage(CardDefinition card) => CardTotals.Damage(card, Ready(card));
 
         /// <summary>_bonuses: what the hand adds to a card's printed damage / block (0 when it has none).</summary>
-        private (BigInteger dmg, long blk) Bonuses(CardDefinition card)
+        private (Big dmg, Big blk) Bonuses(CardDefinition card)
         {
             var mask = Ready(card);
             var (dmg, blk) = state.CardBonuses(card);

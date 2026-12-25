@@ -104,7 +104,8 @@ namespace LastWish.Tests
         }
         private static void Check(string id, int turns, int[] expected)
         {
-            var card = NumericCards.All.Single(c => c.Id == id);
+            if (PythonOriginal.Reborn(id)) return;
+            var card = PythonOriginal.Card(NumericCards.All.Single(c => c.Id == id));
             var enemy = new EnemyState("e", new EnemyDefinition("fixture", "Objetivo", "wraith", 10000), 1, 10000);
             var hero = PythonOriginal.Hero(HeroKind.Warrior).WithBonuses(0, 8, 0);
             var state = new CombatState(hero, new[] { card }, 42, 50, new[] { enemy });

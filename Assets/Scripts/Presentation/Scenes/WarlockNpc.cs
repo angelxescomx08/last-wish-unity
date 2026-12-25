@@ -1,3 +1,4 @@
+using LastWish.Domain;
 using System.Collections.Generic;
 
 namespace LastWish.Presentation
@@ -42,8 +43,8 @@ namespace LastWish.Presentation
             [WarlockCue.AllDone] = new[] { "Ya no queda nada que mejorar. Tu mazo brilla.", "Todas tus cartas probaron mi magia. ¡Vete a usarlas!" },
         };
 
-        public static string Fill(string line, string item, int shortBy) =>
-            line.Replace("{item}", item ?? "esa carta").Replace("{short}", shortBy.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " "));
+        public static string Fill(string line, string item, Big shortBy) =>
+            line.Replace("{item}", item ?? "esa carta").Replace("{short}", Numbers.FormatGold(shortBy));
     }
 
     /// <summary>What El Brujo says and when (<see cref="NpcSpeech{TCue}"/>).</summary>

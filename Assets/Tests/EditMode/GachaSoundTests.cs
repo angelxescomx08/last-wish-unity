@@ -23,7 +23,7 @@ namespace LastWish.Tests
         private static readonly string[] Borrowed = { "nav", "card", "open_pack", "reward", "confirm", "purchase", "cancel" };
         private static readonly int[] RisingCrank = { 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5 };
 
-        [SetUp] public void ResetTuning() => Tuning.Reset();
+        [SetUp] public void ResetTuning() { Tuning.Reset(); Tuning.Current.StartingGold = 2000; }   // enough to buy whatever the test needs
         [TearDown] public void RestoreTuning() => Tuning.Reset();
 
         // ------------------------------------------------------------------ clips on disk

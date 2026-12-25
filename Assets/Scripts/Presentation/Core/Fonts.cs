@@ -58,7 +58,9 @@ namespace LastWish.Presentation
         public FontFace(BitmapFont font, int scale) { Font = font; Scale = Math.Max(1, scale); }
 
         /// <summary>font.size(text)[0].</summary>
-        public int Width(string text)
+        public int Width(string text) => Width(text, 0);
+        /// <summary><paramref name="spacing"/>: font pixels added after every letter, twice after a space (−1 packs a long name a little).</summary>
+        public int Width(string text, int spacing)
         {
             if (string.IsNullOrEmpty(text)) return 0;
             var total = 0; var prev = -1;
@@ -66,17 +68,16 @@ namespace LastWish.Presentation
             {
                 int code = text[i];
                 if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length) { code = char.ConvertToUtf32(text[i], text[i + 1]); i++; }
-                if (Font.TryGlyph(code, out var g)) total += g.advance;
+                if (Font.TryGlyph(code, out var g)) total += g.advance + (code == ' ' ? 2 * spacing : spacing);
                 if (prev >= 0) total += Font.Kern(prev, code);
                 prev = code;
             }
             return total * Scale;
         }
-        public int Width(string text, int start, int length) => Width(text.Substring(start, length));
-        public (int w, int h) Size2(string text) => (Width(text), Height);
+                public (int w, int h) Size2(string text) => (Width(text), Height);
 
         /// <summary>Draw text with its top-left at (x, y), like blitting font.render(text).</summary>
-        public void Draw(Canvas canvas, string text, float x, float y, Rgba color)
+        public void Draw(Canvas canvas, string text, float x, float y, Rgba color, int spacing = 0)
         {
             if (string.IsNullOrEmpty(text) || color.A == 0) return;
             if (canvas.Transform.IsAxisAligned) { x = (float)Math.Floor(x); y = (float)Math.Floor(y); }
@@ -90,7 +91,7 @@ namespace LastWish.Presentation
                 if (!Font.TryGlyph(code, out var g)) continue;
                 if (g.w > 0 && code != ' ')
                     canvas.BlitRect(new Sprite(Font.Texture, g.x, g.y, g.w, g.h), new RectF(x + pen * Scale, y, g.w * Scale, g.h * Scale), color);
-                pen += g.advance;
+                pen += g.advance + (code == ' ' ? 2 * spacing : spacing);
             }
         }
 
@@ -109,12 +110,16 @@ namespace LastWish.Presentation
     public sealed class FontRegistry
     {
         private readonly BitmapFont lw8, lw16, lw8b, lw16b, tiny;
+        /// <summary>The letters of the cards (names, rules, numbers of three letters or more), and the smaller ones for what is too long. They are
+        /// drawn at half size: a card is always rendered at twice its size or more (<see cref="CardWidget.MinRes"/>).</summary>
+        public FontFace Card { get; }
+        public FontFace CardSmall { get; }
         private readonly Dictionary<int, FontFace> regular = new Dictionary<int, FontFace>();
         private readonly Dictionary<int, FontFace> bold = new Dictionary<int, FontFace>();
         private readonly Dictionary<int, FontFace> tinyFaces = new Dictionary<int, FontFace>();
 
-        public FontRegistry(BitmapFont lw8, BitmapFont lw16, BitmapFont lw8b, BitmapFont lw16b, BitmapFont tiny)
-        { this.lw8 = lw8; this.lw16 = lw16; this.lw8b = lw8b; this.lw16b = lw16b; this.tiny = tiny; }
+        public FontRegistry(BitmapFont lw8, BitmapFont lw16, BitmapFont lw8b, BitmapFont lw16b, BitmapFont tiny, BitmapFont card = null, BitmapFont cardSmall = null)
+        { this.lw8 = lw8; this.lw16 = lw16; this.lw8b = lw8b; this.lw16b = lw16b; this.tiny = tiny; Card = new FontFace(card ?? lw16b, 1); CardSmall = new FontFace(cardSmall ?? lw16b, 1); }
 
         /// <summary>(16-px grid?, pixel size) for a requested size (fonts.pixel_size).</summary>
         public static (bool grid16, int px) PixelSize(int size)

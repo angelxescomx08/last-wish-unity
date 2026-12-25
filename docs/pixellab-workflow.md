@@ -470,6 +470,18 @@ PixelLab las tomas de esta ronda que se pagaron pero no se guardaron.
 - El coro llena los 3 s pedidos a volumen constante: lleva `decay` por capa para que se apague.
 - Un proceso en segundo plano no sobrevive a la shell del equipo de Cowork: generar por tandas con `--budget`.
 
+## 8 bis. Reverso de las cartas y sobres (24-12-2026)
+
+`create_image_pro`, unas 100 generaciones. Las tomas elegidas están en `Tools/PixelLab/cards/` y `Tools/PixelLab/card_back.py` hace con ellas todo lo que
+usa el juego: `Cards/back.png`, los cuatro sobres con su versión dorada y de diamante, y los iconos de las pilas de robo y descarte (el mismo dibujo).
+
+- **Reverso** (140×194): reverso de una carta de fantasía oscura, cuero violeta casi negro con runas apenas visibles, marco de oro fino con una gema
+  violeta en cada esquina y, en el centro, una estrella cian de ocho puntas dentro de un anillo de oro; simétrico y sin letras. Tres tomas, una elegida.
+- **Sobres** (100×170, 4 tomas de cada uno): sobre cerrado de un juego de cartas de fantasía oscura, de hierro con cantoneras, los bordes de arriba y abajo
+  engarzados, dos cintas cruzadas y su emblema en el centro, sin letras. Acero = dos espadas sobre un escudo redondo, cinta carmesí; Escudo = escudo con flor
+  de lis, cinta verde; Magia = cristales azules en un anillo de runas, cinta azul; Épico = de lujo, de oro con alas, corona y gema violeta.
+- Se dibujan siempre a tamaños enteros (×1 en la tienda, ×2 al abrirlos), con el filtro de punto: a tamaños intermedios se veían borrosos.
+
 ## 9. Historial (30-11-2026)
 
 - Primera prueba: animar al guerrero original con PixelLab manteniendo el diseño → «muy parecido, no igual». El usuario

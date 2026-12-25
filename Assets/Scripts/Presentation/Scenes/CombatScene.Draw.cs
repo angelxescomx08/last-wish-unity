@@ -26,7 +26,7 @@ namespace LastWish.Presentation
             DrawBattlefield(canvas);
             logStrip.Draw(canvas, Art);
             DrawHandArea(canvas);
-            DrawLeaving(canvas);
+            DrawLeaving(canvas); DrawPops(canvas); DrawEntering(canvas);
             DrawCastStage(canvas);
             bursts.Draw(canvas, Art);
             combatFx.Draw(canvas);
@@ -111,12 +111,19 @@ namespace LastWish.Presentation
         {
             canvas.Line(0, HandAreaY, Canvas.Width, HandAreaY, Colors.PanelBorder);
             enemyRects.Clear();
-            var lethal = Tooltip.LossFrom(state, IncomingDamage()) >= state.Hp && state.Hp > 0;   // Perforante ignores the block
+            var lethal = !TurnPlaying && Tooltip.LossFrom(state, IncomingDamage()) >= state.Hp && state.Hp > 0;   // Perforante ignores the block
+            var busy = SomebodyActs;
             var t = idleTime;
             foreach (var (anim, slot) in gone)
             {
                 var place = formation.Places[Math.Max(0, Math.Min(slot, formation.Places.Count - 1))];
                 anim.Draw(canvas, Art, AnchorOf(place, anim.Sheet.IsBoss && place.Large));
+                // it falls during the enemies' turn: until then it still has its bar
+                if (!goneStates.TryGetValue(anim, out var fallen)) continue;
+                var bar = ShownBar(fallen, null, out var had); if (!bar.HasValue && HeldOf(fallen.Id) > 0) bar = (HeldOf(fallen.Id), 0);   // it has not fallen yet on the screen
+                if (!bar.HasValue || bar.Value.hp <= 0) continue;
+                var was = ShownIntent(fallen); var at = anim.Sheet.IsBoss && place.Large ? BossRect(anim, place) : new IRect(place.X, place.Y, EntityWidget.EnemyW, EntityWidget.EnemyH);
+                EntityWidget.DrawEnemy(canvas, Art, Game.Data.Glossary, fallen, at.X, at.Y, false, false, null, false, (at.W, at.H), was.damage, false, t, null, bar, EntityWidget.EnemyHudDrop, had, was.intent, was.alpha, was.acting, LagOf(fallen.Id));
             }
             ReactionTargets();
             var g = Game.Data.Glossary;
@@ -127,29 +134,32 @@ namespace LastWish.Presentation
                 int ex = place.X, ey = place.Y;
                 if (place.Large) { ex = place.X - EntityWidget.EnemyW / 2; ey = EnemyY; }
                 DrawEnemyFloor(canvas, i, enemy, place);
-                (int, int)? shown = shownEnemies != null && i < shownEnemies.Count ? shownEnemies[i] : ((int, int)?)null;
+                (Big, Big)? shown = shownEnemies != null && i < shownEnemies.Count ? shownEnemies[i] : ((Big, Big)?)null;
                 var statuses = shownStatuses != null && i < shownStatuses.Length ? shownStatuses[i] : null;   // golden replay: cast by cast
+                var bar = ShownBar(enemy, statuses, out statuses); if (bar.HasValue) shown = bar;
+                var plan = ShownIntent(enemy); var dim = busy && !plan.acting; if (dim) canvas.PushTint(new Rgba(150, 150, 168));   // the light is on the one that acts
+                if (plan.acting) ElementPreview.DrawElementFloor(canvas, place.Large ? place.X : place.X + EntityWidget.EnemyW / 2, place.Large ? place.Y : place.Y + EntityWidget.EnemyH + 6, ActorLight(plan.intent.Kind), fxTime, place.Large ? 230 : 160);
                 var aliveShown = shown.HasValue ? shown.Value.Item1 > 0 : enemy.Alive;
                 enemyAnims.TryGetValue(i, out var anim);
                 if (anim != null && anim.Hidden) aliveShown = false;   // a summon that has not arrived yet
-                var hit = enemy.HitDamage(state.HeroStatuses);
                 while (enemyHitboxes.Count <= i) enemyHitboxes.Add(new EntityHitboxes());
                 var boxes = enemyHitboxes[i]; boxes.Clear();
-                var attacking = lethal && enemy.Intent.Kind == IntentKind.Attack;
+                var hit = plan.damage; var attacking = lethal && plan.intent != null && plan.intent.Kind == IntentKind.Attack;
                 IRect rect;
                 if (anim != null && anim.Sheet.IsBoss && place.Large)
                 {
                     rect = BossRect(anim, place);
                     anim.Draw(canvas, Art, (place.X, place.Y));
-                    if (aliveShown) rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, rect.X, rect.Y, false, false, null, false, (rect.W, rect.H), hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses);
+                    if (aliveShown) rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, rect.X, rect.Y, false, false, null, false, (rect.W, rect.H), hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses, plan.intent, plan.alpha, plan.acting, LagOf(enemy.Id));
                 }
                 else if (anim != null)
                 {
                     rect = new IRect(ex, ey, EntityWidget.EnemyW, EntityWidget.EnemyH);
                     anim.Draw(canvas, Art, (rect.CenterX, rect.Bottom + 6));
-                    if (aliveShown) rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, ex, ey, false, false, null, false, null, hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses);
+                    if (aliveShown) rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, ex, ey, false, false, null, false, null, hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses, plan.intent, plan.alpha, plan.acting, LagOf(enemy.Id));
                 }
-                else rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, ex, ey, false, false, null, true, null, hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses);
+                else rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, ex, ey, false, false, null, true, null, hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses, plan.intent, plan.alpha, plan.acting, LagOf(enemy.Id));
+                if (dim) canvas.PopTint();
                 enemyRects.Add(rect);
                 if (reactHints.TryGetValue(i, out var hint) && boxes.Element.HasValue && enemy.Alive)
                     ElementPreview.DrawReactHint(canvas, Art, g, boxes.Element.Value, hint, fxTime);
@@ -164,7 +174,7 @@ namespace LastWish.Presentation
         {
             (float, float) center = (PlayerX + EntityWidget.PlayerW / 2f, PlayerY + EntityWidget.PlayerH / 2f);
             if (!hasHeroSprites) heroFx?.DrawShadow(canvas, Art, center);
-            var loss = shownEnemies == null ? Tooltip.LossFrom(state, IncomingDamage()) : 0;
+            var loss = shownEnemies == null && !TurnPlaying ? Tooltip.LossFrom(state, IncomingDamage()) : 0;
             if (hasHeroSprites)
             {
                 var frame = heroSheets.Frame(heroAction ?? "idle", heroAction != null ? heroActionTime : heroIdleTime, 192, out var scale);
@@ -175,9 +185,21 @@ namespace LastWish.Presentation
                 canvas.Blit(frame, r.X, r.Y, scale);
                 heroSheets.DrawHalo(canvas, heroAction ?? "idle", heroAction != null ? heroActionTime : heroIdleTime, new RectF(r.X, r.Y, w, h));
             }
-            playerRect = EntityWidget.DrawPlayer(canvas, Art, Game.Data.Glossary, state, PlayerX, PlayerY, null, !hasHeroSprites, loss, idleTime, playerHitboxes, shownPlayerBlock, shownHeroStatuses);
+            playerRect = EntityWidget.DrawPlayer(canvas, Art, Game.Data.Glossary, state, PlayerX, PlayerY, null, !hasHeroSprites, loss, idleTime, playerHitboxes, HeroBlockShown(), shownFrame != null ? shownFrame.Hero : shownHeroStatuses, shownFrame?.Hp, LagOf(""));
             heroFx?.Draw(canvas, Art, center);
         }
+
+        /// <summary>The hero's block on screen: of this point of the enemies' turn, of the cast being replayed, or without what a reaction has yet to give.</summary>
+        private Big? HeroBlockShown()
+        {
+            if (shownFrame != null) return shownFrame.Block;
+            if (shownPlayerBlock.HasValue || heldBlock.Count == 0) return shownPlayerBlock;
+            var b = state.Block; foreach (var (held, _) in heldBlock) b -= held;
+            return Big.Positive(b);
+        }
+
+        /// <summary>The light under the enemy that acts: red when it strikes, blue when it guards, violet when it curses, gold when it grows.</summary>
+        private static Rgba ActorLight(IntentKind kind) => kind == IntentKind.Attack ? new Rgba(150, 34, 26) : kind == IntentKind.Block ? new Rgba(24, 60, 130) : kind == IntentKind.Debuff ? new Rgba(96, 34, 130) : new Rgba(130, 92, 20);
 
         /// <summary>Power badges under the hero's statuses, like Slay the Spire's buffs (hover → what each does now).</summary>
         private void DrawPowers(Canvas canvas)
@@ -199,7 +221,7 @@ namespace LastWish.Presentation
             var (w, h) = CardWidget.CardSize(1f);
             var x = tip.Right + 8 + w <= Canvas.Width - 4 ? tip.Right + 8 : tip.X - 8 - w;
             var y = Math.Max(TopBarH + 4, Math.Min(Canvas.Height - h - 4, tip.Y));
-            canvas.Blit(CardWidget.Face(Game, powerBar.Badges[i.Value].Card, default, w, h), (int)x, (int)y);
+            canvas.BlitRect(CardWidget.Face(Game, powerBar.Badges[i.Value].Card, default), new RectF((int)x, (int)y, w, h), Rgba.White);
         }
 
         // ------------------------------------------------------------------ hand area
@@ -239,7 +261,7 @@ namespace LastWish.Presentation
                 var card = hand[i];
                 var pose = motion.TryGetValue(card, out var p) ? p : SpawnPose();
                 CardWidget.DrawAt(canvas, Game, card, pose.X, pose.Y, HandShow(card), pose.Scale, pose.Angle,
-                    i == hovered ? CardWidget.RarityColor(card.Rarity) : (Rgba?)null, HandFace);
+                    i == hovered ? CardWidget.RarityColor(card.Rarity) : (Rgba?)null);
             }
             DrawDealt(canvas, dealing);
             var waiting = WaitingIndices().Count;
@@ -264,7 +286,7 @@ namespace LastWish.Presentation
                 if (u < CardDeal.FlipEnd)
                     CardDeal.Draw(canvas, Art, CardWidget.Face(Game, card, show), (pose.X, pose.Y, pose.Scale, pose.Angle), u);
                 else
-                    CardWidget.DrawAt(canvas, Game, card, pose.X, pose.Y, show, pose.Scale, pose.Angle, null, HandFace);
+                    CardWidget.DrawAt(canvas, Game, card, pose.X, pose.Y, show, pose.Scale, pose.Angle, null);
             }
         }
 
@@ -283,7 +305,12 @@ namespace LastWish.Presentation
         private void DrawLeaving(Canvas canvas)
         {
             foreach (var l in leaving)
-                CardWidget.DrawAt(canvas, Game, l.Card, l.Pose.X, l.Pose.Y, CardShow.With(l.Dmg, l.Blk), l.Pose.Scale, l.Pose.Angle, null, HandFace);
+            {
+                var ash = l.Burn && l.Age > l.Go ? Math.Max(0f, 1 - (l.Age - l.Go) / LeaveSeconds) : 1f;
+                if (ash < 1f) canvas.PushAlpha(ash);
+                CardWidget.DrawAt(canvas, Game, l.Card, l.Pose.X, l.Pose.Y, CardShow.With(l.Dmg, l.Blk), l.Pose.Scale, l.Pose.Angle, null);
+                if (ash < 1f) canvas.PopAlpha();
+            }
         }
 
         private void DrawHeldCard(Canvas canvas)
@@ -293,7 +320,7 @@ namespace LastWish.Presentation
             var card = state.Hand[held.Value];
             var ready = play.Armed || play.Aiming && play.Target.HasValue;
             var show = HandShow(card, play.Target); show.Unaffordable = false;
-            var rect = CardWidget.DrawAt(canvas, Game, card, pose.X, pose.Y, show, pose.Scale, 0f, ready ? Playable : Held, HandFace);
+            var rect = CardWidget.DrawAt(canvas, Game, card, pose.X, pose.Y, show, pose.Scale, 0f, ready ? Playable : Held);
             if (play.Aiming) Targeting.DrawArrow(canvas, Art, ((int)rect.X + (int)rect.W / 2, rect.Y + 6), ArrowEnd(), play.Target.HasValue, fxTime);
         }
 
@@ -330,7 +357,7 @@ namespace LastWish.Presentation
             var start = seq.Start;
             var x = start.X + (CastStage.x - start.X) * u; var y = start.Y + (CastStage.y - start.Y) * u;
             var scale = start.Scale + (0.95f - start.Scale) * u + 0.14f * seq.Pulse;
-            CardWidget.DrawAt(canvas, Game, seq.Card, x, y, CardShow.With(seq.Dmg, seq.Blk), scale, start.Angle * (1f - u), null, HandFace);
+            CardWidget.DrawAt(canvas, Game, seq.Card, x, y, CardShow.With(seq.Dmg, seq.Blk), scale, start.Angle * (1f - u), null);
         }
 
         // ------------------------------------------------------------------ tooltips
@@ -342,7 +369,8 @@ namespace LastWish.Presentation
             {
                 var card = state.Hand[hoveredCard.Value];
                 var (dmg, blk) = Bonuses(card);
-                var shown = Tooltip.Card(Game, card, dmg, blk, Ready(card)); Tooltip.HandNotes(shown, state, card);
+                var shown = Tooltip.Card(Game, card, dmg, blk, Ready(card),
+                    new[] { ("tu Ataque", state.AttackBonusNow + RelicTotal("fire_orb", 4)), ("tu Fuerza", state.Strength) }, new[] { ("tu Destreza", state.DexterityNow) }); Tooltip.HandNotes(shown, state, card);
                 return shown;
             }
             if (hoveredEnemy.HasValue && hoveredEnemy.Value < EnemyCount)
@@ -393,7 +421,7 @@ namespace LastWish.Presentation
         private void DrawLogCard(Canvas canvas, CardDefinition card, int x, int y)
         {
             var (w, h) = CardWidget.CardSize(0.7f);
-            canvas.Blit(CardWidget.Face(Game, card, default, w, h), x, y);
+            canvas.BlitRect(CardWidget.Face(Game, card, default), new RectF(x, y, w, h), Rgba.White);
         }
 
         private bool DrawLogDetail(Canvas canvas)
@@ -442,14 +470,17 @@ namespace LastWish.Presentation
         {
             var held = enemy.Alive ? ElementPreview.Held(enemy) : null;
             var hasHint = reactHints.TryGetValue(i, out var hint);
-            if (!held.HasValue && !hasHint) return;
+            if (!held.HasValue && !hasHint || TurnPlaying) return;   // in their turn the only light is under the one that acts
             enemyAnims.TryGetValue(i, out var anim);
             int fx0, fy0, width;
             if (anim != null && anim.Sheet.IsBoss && place.Large) { fx0 = place.X; fy0 = place.Y; width = Math.Min(220, place.W - 10); }
             else { fx0 = place.X + EntityWidget.EnemyW / 2; fy0 = place.Y + EntityWidget.EnemyH + (anim != null ? 6 : 0); width = 150; }
             var g = Game.Data.Glossary;
             var color = hasHint ? ElementPreview.ReactionColor(g, hint) : ElementPreview.Ink(g, held.Value.Item1);
-            ElementPreview.DrawElementFloor(canvas, fx0, fy0, color, fxTime, width, hasHint);
+            // the element it carries tints the floor; an enemy about to react is lit, and beats
+            var k = hasHint ? 0.5 + 0.14 * Math.Sin(fxTime * 6.0) : 0.26;
+            ElementPreview.DrawElementFloor(canvas, fx0, fy0, new Rgba((int)(color.R * k), (int)(color.G * k), (int)(color.B * k)), fxTime, width, hasHint);
+            if (hasHint) ElementPreview.DrawElementFloor(canvas, fx0, fy0, new Rgba((int)(color.R * .25), (int)(color.G * .25), (int)(color.B * .25)), fxTime, width * 2 / 3, true);
         }
 
         private PlayPreview ElementPreviewFor(int index, int? targetView)
@@ -459,11 +490,11 @@ namespace LastWish.Presentation
                 var h = 17;
                 void Mix(int v) => h = h * 31 + v;
                 Mix(index); Mix(targetView ?? -1); Mix(System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(state.Hand[index]));
-                Mix(state.Mana); Mix(state.CardsPlayedThisTurn); Mix(state.Turn); Mix(state.EffectVersion);
+                Mix(state.Mana.GetHashCode()); Mix(state.CardsPlayedThisTurn); Mix(state.Turn); Mix(state.EffectVersion);
                 for (var i = 0; i < EnemyCount; i++)
                 {
-                    var e = E(i); Mix(e.Hp); Mix(e.Block);
-                    foreach (var k in e.Statuses.Active) { Mix((int)k); Mix(e.Statuses[k]); }
+                    var e = E(i); Mix(e.Hp.GetHashCode()); Mix(e.Block.GetHashCode());
+                    foreach (var k in e.Statuses.Active) { Mix((int)k); Mix(e.Statuses[k].GetHashCode()); }
                 }
                 if (!previewValid || previewSig != h) { previewSig = h; previewValid = true; previewCached = ElementPreview.Preview(state, index, Domain(targetView)); }
             }

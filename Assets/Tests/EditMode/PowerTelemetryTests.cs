@@ -33,7 +33,7 @@ namespace LastWish.Tests
                     var result = state.Play(index);
                     Assert.That(result.Success, Is.True);
                     tracker.CardPlayed(card, cost, result, state.Block - block);
-                    plays++; mana += cost; damage += result.CastHits.Sum(h => h.Sum(x => (long)x));
+                    plays++; mana += cost.Count(); damage += result.CastHits.Sum(h => h.Sum(x => x.CountLong()));
                 }
                 if (!state.Finished) state.EndTurn();
             }
@@ -66,7 +66,7 @@ namespace LastWish.Tests
             Assert.That(combat.Cards.Sum(c => c.Damage), Is.EqualTo(damage));
             Assert.That(combat.Cards.Select(c => c.Id), Is.Unique);
             Assert.That(damage, Is.GreaterThan(0));
-            Assert.That((combat.Turns, combat.HpEnd, combat.HpLost), Is.EqualTo((state.Turn, Math.Max(0, state.Hp), state.HpLostCombat)));
+            Assert.That((combat.Turns, combat.HpEnd, combat.HpLost), Is.EqualTo((state.Turn, Math.Max(0, state.Hp.Count()), state.HpLostCombat)));
         }
 
         [Test] public void ChoicesKeepWhatWasOfferedAndWhatWasTaken()

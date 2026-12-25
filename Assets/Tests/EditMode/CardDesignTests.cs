@@ -75,9 +75,9 @@ namespace LastWish.Tests
             state = Fight(deck);
             while (state.Hand.Any(c => c.Id == "r_sombra_gemela")) Play(state, "r_sombra_gemela");
             Play(state, "opener");
-            var hp = (long)state.EnemyHp;
+            var hp = state.EnemyHp;
             Play(state, "combo");
-            return (state.LastPlay.ComboTimes, hp - state.EnemyHp);
+            return (state.LastPlay.ComboTimes.Count(), (hp - state.EnemyHp).Count());
         }
 
         [Test] public void EachCopyOfSombraGemelaDoublesTheCombo()
@@ -110,13 +110,13 @@ namespace LastWish.Tests
             Assert.That(state.ComboDoublingUsed, Is.False, "ready again next turn");
         }
 
-        [Test] public void TheMultiplierStopsAtItsCapWithoutOverflow()
+        [Test] public void TheMultiplierHasNoCeiling()
         {
             var state = Fight(Opener());
-            typeof(CombatState).GetField("doubleCombo", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(state, int.MaxValue);
-            Assert.That(state.ComboMultiplier, Is.EqualTo(1 << CombatState.MaxComboDoublings));
-            typeof(CombatState).GetField("doubleCombo", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(state, CombatState.MaxComboDoublings + 1);
+            typeof(CombatState).GetField("doubleCombo", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(state, 10);
             Assert.That(state.ComboMultiplier, Is.EqualTo(1024));
+            typeof(CombatState).GetField("doubleCombo", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(state, 40);
+            Assert.That(state.ComboMultiplier, Is.EqualTo(1L << 40));
         }
 
         [Test] public void APlayWithoutComboReportsOneTime()

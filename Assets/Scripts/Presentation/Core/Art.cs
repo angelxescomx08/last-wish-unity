@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using LastWish.Domain;
 
 namespace LastWish.Presentation
 {
@@ -335,7 +336,7 @@ namespace LastWish.Presentation
         public void LoadCore()
         {
             BitmapFont F(string key) => new BitmapFont(key, Texture("Fonts/" + key), source.ReadText("Fonts/" + key));
-            Fonts = new FontRegistry(F("lw8"), F("lw16"), F("lw8b"), F("lw16b"), F("tiny5"));
+            Fonts = new FontRegistry(F("lw8"), F("lw16"), F("lw8b"), F("lw16b"), F("tiny5"), F("jersey15"), F("jersey10"));
             KitTexture = Texture("Ui/kit");
             var kitMeta = Json.Obj(Json.Parse(source.ReadText("Ui/kit")));
             KitScale = Json.Int(kitMeta.Get("scale"), 2);
@@ -401,10 +402,13 @@ namespace LastWish.Presentation
             if (name == null || !icons.TryGetValue(name, out var r)) return default;
             return new Sprite(IconTexture, r.x, r.y, r.w, r.h);
         }
-        public Sprite Relic(string name)
+        public Sprite Relic(string name) => Relic(name, ChromaKind.None);
+        /// <summary>The icon of a relic; a golden or diamond one is made of gold or of diamond (Tools/GildRelics.py).</summary>
+        public Sprite Relic(string name, ChromaKind chroma)
         {
             if (name == null || !relics.TryGetValue(name, out var r)) return default;
-            return new Sprite(RelicTexture, r.x, r.y, r.w, r.h);
+            var sheet = chroma == ChromaKind.Golden ? Texture("Relics/relics_golden") : chroma == ChromaKind.Diamond ? Texture("Relics/relics_diamond") : RelicTexture;
+            return new Sprite(sheet, r.x, r.y, r.w, r.h);
         }
 
         // ---------------------------------------------------------------- cards
@@ -423,10 +427,11 @@ namespace LastWish.Presentation
             return (Json.Num(art.Get("x0")), Json.Num(art.Get("y0")), Json.Num(art.Get("x1")), Json.Num(art.Get("y1")));
         }
         public Dictionary<string, object> CardZone(string name) => Json.Obj(Json.Obj(CardLayout.Get("zones")).Get(name));
-        public Sprite PackArt(string theme)
+        /// <summary>A closed pack; golden and diamond ones have their metal and leather made of it (Tools/PixelLab/card_back.py).</summary>
+        public Sprite PackArt(string theme, ChromaKind chroma = ChromaKind.None)
         {
             var rel = Json.Str(Json.Obj(CardLayout.Get("packs")).Get(theme));
-            return rel == null ? default : new Sprite(Texture(rel));
+            return rel == null ? default : new Sprite(Texture(chroma == ChromaKind.None ? rel : rel + "_" + ChromaFx.Suffix(chroma)));
         }
         public Sprite CardBack => new Sprite(Texture("Cards/back"));
         public bool HasCardArt(string cardId) => cardId != null && cardArt.Contains(cardId);

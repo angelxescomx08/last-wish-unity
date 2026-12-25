@@ -82,20 +82,20 @@ namespace LastWish.Domain
     {
         public static readonly IntentExtras None = new IntentExtras();
         public SummonSpec[] Summons { get; internal set; } = Array.Empty<SummonSpec>();
-        /// <summary>Hero Strength it takes (int.MaxValue = all of it).</summary>
-        public int StealStrength { get; internal set; }
+        /// <summary>Hero Strength it takes (<see cref="Big.Infinite"/> = all of it).</summary>
+        public Big StealStrength { get; internal set; }
         /// <summary>Strength it gains when the hero had none to steal.</summary>
-        public int StrengthFallback { get; internal set; }
+        public Big StrengthFallback { get; internal set; }
         /// <summary>Percent of the hero's block it takes before hitting.</summary>
         public int SiphonBlockPercent { get; internal set; }
         public bool Cleanse { get; internal set; }
-        public int CleanseBlockPerStack { get; internal set; }
-        public int CleanseBlockCap { get; internal set; }
+        public Big CleanseBlockPerStack { get; internal set; }
+        public Big CleanseBlockCap { get; internal set; }
         /// <summary>Cards it swallows from the discard pile.</summary>
         public int Swallow { get; internal set; }
         /// <summary>Own statuses set to an exact value.</summary>
         public StatusAmount[] SetSelf { get; internal set; } = Array.Empty<StatusAmount>();
-        public int HealSelf { get; internal set; }
+        public Big HealSelf { get; internal set; }
         /// <summary>The prepared blow: losing all the Carga before it acts stuns the enemy.</summary>
         public bool ConsumesFocus { get; internal set; }
         public string SplitInto { get; internal set; }
@@ -105,8 +105,8 @@ namespace LastWish.Domain
         public bool Dynamic { get; internal set; }
         /// <summary>Ofrenda Oscura: it kills its strongest minion, takes its Strength (+ <see cref="DevourStrength"/>) and heals.</summary>
         public bool Devour { get; internal set; }
-        public int DevourHeal { get; internal set; }
-        public int DevourStrength { get; internal set; }
+        public Big DevourHeal { get; internal set; }
+        public Big DevourStrength { get; internal set; }
         /// <summary>Espejo Maldito: its Veneno, Débil and Vulnerable go to the hero (Marcado is just removed).</summary>
         public bool ReturnDebuffs { get; internal set; }
         /// <summary>Perforante: the hits of this attack ignore the hero's block.</summary>
@@ -118,7 +118,7 @@ namespace LastWish.Domain
         /// <summary>Detonar: every hit adds the Ascuas the hero has left.</summary>
         public bool EmberBonus { get; internal set; }
         /// <summary>Festín de Fuego: HP it heals for each Ascua on the hero (besides <see cref="HealSelf"/>).</summary>
-        public int HealPerEmber { get; internal set; }
+        public Big HealPerEmber { get; internal set; }
         /// <summary>Infierno: it doubles the hero's Ascuas.</summary>
         public bool DoubleEmbers { get; internal set; }
         public bool Any => this != None;
@@ -150,13 +150,13 @@ namespace LastWish.Domain
     {
         public string EnemyId { get; internal set; }
         /// <summary>Rencor: the damage it dealt to the hero when it died and the HP the hero lost (block absorbs it).</summary>
-        public int GrudgeDamage { get; internal set; }
-        public int GrudgeLost { get; internal set; }
+        public Big GrudgeDamage { get; internal set; }
+        public Big GrudgeLost { get; internal set; }
         /// <summary>An Ilusión that vanished because its summoner died.</summary>
         public bool Dispelled { get; internal set; }
         /// <summary>Ascuas an Ascuilla left on the hero when it broke.</summary>
-        public int EmbersLeft { get; internal set; }
+        public Big EmbersLeft { get; internal set; }
         public List<string> ReturnedCards { get; } = new List<string>();
-        public List<(string feederId, int strength, int healed)> Carrion { get; } = new List<(string, int, int)>();
+        public List<(string feederId, Big strength, Big healed)> Carrion { get; } = new List<(string, Big, Big)>();
     }
 }

@@ -6,7 +6,7 @@ namespace LastWish.Presentation
 {
     public sealed class ChromaStyle
     {
-        public Rgba Bright, Main, Dark, Sheen, Glow, FrameMult, FrameAdd;
+        public Rgba Bright, Main, Dark, Sheen, Glow;
         public string Name, NameMasc, CardNote, RelicNote, ShortNote, PackNote;
     }
 
@@ -20,13 +20,13 @@ namespace LastWish.Presentation
 
         public static readonly ChromaStyle Golden = new ChromaStyle
         {
-            Bright = new Rgba(255, 246, 196), Main = new Rgba(255, 204, 72), Dark = new Rgba(120, 74, 10), Sheen = new Rgba(255, 232, 160), Glow = new Rgba(255, 168, 36), FrameMult = new Rgba(255, 214, 122), FrameAdd = new Rgba(52, 32, 0),
+            Bright = new Rgba(255, 246, 196), Main = new Rgba(255, 204, 72), Dark = new Rgba(120, 74, 10), Sheen = new Rgba(255, 232, 160), Glow = new Rgba(255, 168, 36),
             Name = "Dorada", NameMasc = "Dorado", CardNote = "Dorada: al jugarla se lanza 2 veces (su efecto completo x2).",
             RelicNote = "Dorada: por ser dorada, sus efectos son x2.", ShortNote = "Dorada: efectos x2", PackNote = "Dorado: eliges 2 cartas (x2).",
         };
         public static readonly ChromaStyle Diamond = new ChromaStyle
         {
-            Bright = new Rgba(240, 254, 255), Main = new Rgba(140, 230, 255), Dark = new Rgba(30, 80, 120), Sheen = new Rgba(225, 250, 255), Glow = new Rgba(90, 210, 255), FrameMult = new Rgba(190, 240, 255), FrameAdd = new Rgba(10, 30, 50),
+            Bright = new Rgba(240, 254, 255), Main = new Rgba(140, 230, 255), Dark = new Rgba(30, 80, 120), Sheen = new Rgba(225, 250, 255), Glow = new Rgba(90, 210, 255),
             Name = "Diamante", NameMasc = "Diamante", CardNote = "Diamante: al jugarla se lanza 3 veces (su efecto completo x3).",
             RelicNote = "Diamante: sus efectos son x3.", ShortNote = "Diamante: efectos x3", PackNote = "Diamante: eliges 3 cartas (x3).",
         };
@@ -113,17 +113,6 @@ namespace LastWish.Presentation
                     canvas.BlitRect(MoteGlow(art), new RectF((int)x - gr, (int)y - gr, gr * 2, gr * 2), Glows.Scaled(st.Glow, 0.7), Blend.Add);
                 }
             }
-        }
-
-        /// <summary>gild_frame + animate_card_face for any sprite (golden packs): recoloured, then the sheen and twinkles.</summary>
-        public static void DrawGilded(Canvas canvas, Sprite sprite, RectF dst, ChromaKind chroma, float t, float baseW, float alpha = 1f)
-        {
-            var st = Style(chroma);
-            canvas.BlitRect(sprite, dst, st.FrameMult.WithAlpha((int)(255 * alpha)));
-            canvas.BlitRect(sprite, dst, Glows.Scaled(st.FrameAdd, alpha), Blend.AddMask);
-            if (alpha < 1f) return;
-            Sheen(canvas, dst, chroma, t, sprite);
-            DrawTwinkles(canvas, dst, chroma, t, Math.Max(0.5f, dst.W / baseW));
         }
 
         /// <summary>Silhouette aura of a card (precomputed white aura per rarity, tinted).</summary>

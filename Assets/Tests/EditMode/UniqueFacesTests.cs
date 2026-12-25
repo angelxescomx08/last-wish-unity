@@ -21,19 +21,23 @@ namespace LastWish.Tests
         }
         private static CardDefinition Card(string id) => RunContent.Cards.Single(c => c.Id == id);
 
+        /// <summary>In the usual letters, or in the narrow ones the card falls back to when it has more to say.</summary>
         [Test] public void EveryFaceFitsItsWords()
         {
             var g = Game(); var zone = Json.Obj(Json.Obj(g.Art.CardLayout.Get("zones")).Get("text"));
             double N(string key) => Json.Num(zone[key]);
             int w = MathX.Round((N("x1") - N("x0")) * CardWidget.CardW), h = MathX.Round((N("y1") - N("y0")) * CardWidget.CardH);
-            var font = g.Fonts.Bold(Math.Max(8, MathX.Round(CardWidget.CardH * 0.052)));
-            foreach (var plain in UniqueContent.Cards)
+            var font = g.Fonts.Bold(Math.Max(8, MathX.Round(CardWidget.CardH * 0.052))); var small = g.Fonts.Tiny(Math.Max(8, MathX.Round(CardWidget.CardH * 0.052)));
+            var over = new System.Collections.Generic.List<string>();
+            foreach (var plain in RunContent.Cards.Concat(UniqueContent.Cards).GroupBy(c => c.Id).Select(c => c.First()))
                 foreach (var card in new[] { plain, plain.Upgrade() })
                 {
-                    var lines = CardWidget.AbilityLines(g, card, CardTotals.Damage(card), CardTotals.Block(card), 0)
-                        .Sum(line => RichText.Lines(g.Data.Glossary, line, font, w, Rgba.White).Count());
-                    Assert.That(lines * font.LineSize, Is.InRange(1, h), card.Name);
+                    var words = CardWidget.AbilityLines(g, card, CardTotals.Damage(card), CardTotals.Block(card), 0);
+                    var usual = words.Sum(line => RichText.Lines(g.Data.Glossary, line, font, w, Rgba.White).Count()); var narrow = words.Sum(line => RichText.Lines(g.Data.Glossary, line, small, w, Rgba.White).Count());
+                    if (usual < 1 || usual * font.LineSize > h && narrow * small.LineSize > h) over.Add(card.Id + " " + card.Name + ": " + string.Join(" | ", words));
                 }
+            System.IO.File.WriteAllLines("/tmp/over.txt", over);
+            Assert.That(over, Is.Empty);
         }
 
         [Test] public void EveryPieceHasItsPicture()
@@ -56,9 +60,9 @@ namespace LastWish.Tests
             {
                 var foes = new[] { Foe("a"), Foe("b") };
                 var state = new CombatState(HeroDefinition.OriginalFor(HeroKind.Mage), played.Select(id => Card(id).WithInnate()).Concat(Enumerable.Range(0, 10).Select(i => new CardDefinition("filler", "Carta", 0, 0, 0))), 42, -1, foes, relics: new OwnedRelic[0]);
-                typeof(CombatState).GetProperty("Mana").SetValue(state, 9);
+                typeof(CombatState).GetProperty("Mana").SetValue(state, (Big)9);
                 foreach (var id in played) Assert.That(state.Play(state.Hand.ToList().FindIndex(c => c.Id == id), 0).Success, Is.True, id);
-                return (int)typeof(CombatScene).GetMethod("IncomingDamage", F).Invoke(new CombatScene(Game(), state, new OwnedRelic[0]), null);
+                return ((Big)typeof(CombatScene).GetMethod("IncomingDamage", F).Invoke(new CombatScene(Game(), state, new OwnedRelic[0]), null)).Count();
             }
             Assert.That(Shown(), Is.EqualTo(32), "two enemies, two blows of 8 each");
             Assert.That(Shown("wr_duelo_a_muerte"), Is.EqualTo(16), "only the rival");

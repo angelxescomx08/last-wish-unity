@@ -28,16 +28,16 @@ namespace LastWish.Tests
         [Test] public void GoldenAndDiamondPoisonStormPoisonEveryEnemyOncePerCast()
         {
             var storm = RunContent.Cards.Single(c => c.Id == "ep_tormenta_veneno");
-            foreach (var (chroma, stacks) in new[] { (ChromaKind.None, 5), (ChromaKind.Golden, 10), (ChromaKind.Diamond, 15) })
+            foreach (var (chroma, stacks) in new[] { (ChromaKind.None, 16), (ChromaKind.Golden, 48), (ChromaKind.Diamond, 112) })
             {
                 var state = Fight(storm.WithChroma(chroma));
                 var result = state.Play(0, 0);
                 Assert.That(result.Success, Is.True, chroma.ToString());
                 Assert.That(state.Enemies.Select(e => e.Statuses[StatusKind.Poison]), Is.All.EqualTo(stacks), chroma.ToString());
-                // what the golden replay shows: every cast adds its 5
+                // what the golden replay shows: every cast adds its 8 and doubles what there is
                 Assert.That(result.CastEnemyStatuses.Count, Is.EqualTo(result.Casts), chroma.ToString());
                 for (var k = 0; k < result.Casts; k++)
-                    Assert.That(result.CastEnemyStatuses[k].Select(s => s[StatusKind.Poison]), Is.All.EqualTo(5 * (k + 1)), chroma + " cast " + (k + 1));
+                    Assert.That(result.CastEnemyStatuses[k].Select(s => s[StatusKind.Poison]), Is.All.EqualTo(16 * ((1 << k + 1) - 1)), chroma + " cast " + (k + 1));
             }
         }
 
@@ -45,7 +45,7 @@ namespace LastWish.Tests
         {
             var mana = new CardDefinition("m", "Maná", 1, 0, 0, manaGain: 1).WithChroma(ChromaKind.Golden);
             var state = new CombatState(HeroDefinition.For(HeroKind.Rogue), Enumerable.Repeat(mana, 10), 7, enemyHp: 1000);
-            typeof(CombatState).GetProperty("Mana").SetValue(state, 2);
+            typeof(CombatState).GetProperty("Mana").SetValue(state, (Big)2);
             var result = state.Play(0);
             Assert.That(result.CastMana, Is.EqualTo(new[] { 2, 3 }));
             var fury = new CardDefinition("s", "Fuerza", 0, 0, 0, effects: new[] { new EffectLayer(EffectCondition.Always, 0, commands: new[] { new CardCommand(CommandKind.Strength, 2) }) }).WithChroma(ChromaKind.Diamond);
@@ -79,8 +79,8 @@ namespace LastWish.Tests
                     var sums = new long[StatusSet.KindCount * 2];
                     for (var k = 0; k < StatusSet.KindCount; k++)
                     {
-                        foreach (var e in state.Enemies) sums[k] += e.Statuses[(StatusKind)k];
-                        sums[StatusSet.KindCount + k] = state.HeroStatuses[(StatusKind)k];
+                        foreach (var e in state.Enemies) sums[k] += e.Statuses[(StatusKind)k].Count();
+                        sums[StatusSet.KindCount + k] = state.HeroStatuses[(StatusKind)k].Count();
                     }
                     totals.Add(sums);
                     var last = result.CastEnemyStatuses.Count - 1;
@@ -119,8 +119,14 @@ namespace LastWish.Tests
         {
             // Vaivén swings: Fuego, then Agua that reacts with it and clears it, then Fuego again
             [("mg_vaiven", StatusKind.Fire)] = (1, 0, 1),
-            // Contagio copies what the target already has: 3+3, then 6+(3+6), then 9+(3+6+9)
-            [("r_contagio", StatusKind.Poison)] = (6, 15, 27),
+            // Contagio copies what the target already has: 8+8, then 16+(8+16), then 24+(8+16+24)
+            [("r_contagio", StatusKind.Poison)] = (16, 40, 72),
+            // Gran Conjunción makes its own two reactions once
+            [("mg_gran_conjuncion", StatusKind.Conjunction)] = (2, 2, 2),
+            // Golpe del Juicio doubles the Carga with its 10 on every cast
+            [("wr_golpe_del_juicio", StatusKind.Charge)] = (20, 60, 140),
+            // Tormenta de Veneno doubles what there is on every cast: 16, 48 and 112 on each of the three
+            [("ep_tormenta_veneno", StatusKind.Poison)] = (48, 144, 336),
             // marks that are there or not: a duel, a chain of two, hidden, the truce; and the comet's countdown (two comets fall)
             [("wr_duelo_a_muerte", StatusKind.Duel)] = (1, 1, 1),
             [("mg_cadena_arcana", StatusKind.Linked)] = (2, 2, 2),
@@ -134,7 +140,7 @@ namespace LastWish.Tests
             // Acaparar: the reward is all hers or it is not
             [("m_acaparar", StatusKind.Hoarding)] = (1, 1, 1),
             // Romper el Límite doubles what the cast before left
-            [("wr_romper_el_limite", StatusKind.Strength)] = (2, 4, 8),
+            [("wr_romper_el_limite", StatusKind.Strength)] = (5, 10, 20),
             // Rosa de los Vientos: Fuego, then Agua that reacts with it, then Tierra
             [("mg_rosa_de_los_vientos", StatusKind.Fire)] = (1, 0, 0),
             [("mg_rosa_de_los_vientos", StatusKind.Earth)] = (0, 0, 1),
@@ -166,7 +172,7 @@ namespace LastWish.Tests
             var enemy=new EnemyState("e",new EnemyDefinition("fixture","Objetivo","wraith",100),1,100);
             typeof(EnemyState).GetProperty("Intent").SetValue(enemy,new EnemyIntent(IntentKind.Attack,500,2));
             var state=new CombatState(HeroDefinition.OriginalFor(HeroKind.Warrior),new[]{new CardDefinition("a","Carta",0,0,0)},42,100,new[]{enemy},relics:new[]{relic});
-            state.EndTurn();Assert.That(state.Hp,Is.EqualTo(1));Assert.That(relic.TimesTriggered,Is.EqualTo(2));Assert.That(relic.Active,Is.False);
+            state.EndTurn();Assert.That(state.Hp,Is.EqualTo(state.Hero.MaxHp/2));Assert.That(relic.TimesTriggered,Is.EqualTo(2));Assert.That(relic.Active,Is.False);
         }
     }
 }

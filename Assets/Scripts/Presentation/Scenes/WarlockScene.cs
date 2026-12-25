@@ -109,9 +109,9 @@ namespace LastWish.Presentation
         }
 
         /// <summary>"75 oro" in the chunky face with the coin before it, shrinking so it never leaves the button.</summary>
-        public (string label, int size, int width) PriceLine(int price, float room)
+        public (string label, int size, int width) PriceLine(Big price, float room)
         {
-            string Num(int n) => n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ");
+            string Num(Big n) => Numbers.FormatGold(n);
             foreach (var (label, size) in new[] { (Num(price) + " oro", 20), (Num(price), 20), (Num(price) + " oro", 16), (Num(price), 16) })
             {
                 var w = 32 + PixelUi.InkTextWidth(Art, label, size);
@@ -157,7 +157,7 @@ namespace LastWish.Presentation
             var (label, size, width) = PriceLine(v.Price, ConfirmButton.W - 28 - fixedW);
             v.ButtonLabel = label; v.ButtonSize = size; v.ButtonWidth = fixedW + width;
             if (phase == Phase.Upgrading) { v.Note = impacted ? "Clic para continuar" : ""; v.NoteColor = Dim; }
-            else if (v.Affordable) { v.Note = "Tienes " + run.Gold.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ") + " de oro · no se puede deshacer"; v.NoteColor = Dim; }
+            else if (v.Affordable) { v.Note = "Tienes " + Numbers.FormatGold(run.Gold) + " de oro · no se puede deshacer"; v.NoteColor = Dim; }
             else { v.Note = "Te faltan " + (v.Price - run.Gold) + " de oro"; v.NoteColor = Short; }
             return v;
         }
@@ -341,7 +341,7 @@ namespace LastWish.Presentation
             if (!RunState.CanUpgrade(card)) { speech.Hover("card" + i, WarlockCue.HoverUpgraded, card.Name); return; }
             var price = run.UpgradePrice(card);
             var cue = run.Gold < price ? WarlockCue.HoverPoor : card.Rarity >= 3 ? WarlockCue.HoverRare : WarlockCue.HoverCard;
-            speech.Hover("card" + i, cue, card.Name, Math.Max(0, price - run.Gold));
+            speech.Hover("card" + i, cue, card.Name, Big.Positive(price - run.Gold));
         }
 
         // ------------------------------------------------------------------ simulation
@@ -646,7 +646,7 @@ namespace LastWish.Presentation
             CardWidget.DrawAt(canvas, Game, oldCard, o.CenterX + tremble, o.CenterY - lift, bonus.For(oldCard), CardScale);
             if (impacted) canvas.Fill(o, new Rgba(8, 10, 12, (int)(140 * MathX.Clamp01(since / 0.35f))));
             // the new card: veiled until the bolt lands, then it pops on a spring
-            var nr = CardWidget.DrawAt(canvas, Game, newCard, n.CenterX + jx, n.CenterY + jy, bonus.For(newCard), CardScale * ForgeFx.Pop(since), 0f, null, CardScale);
+            var nr = CardWidget.DrawAt(canvas, Game, newCard, n.CenterX + jx, n.CenterY + jy, bonus.For(newCard), CardScale * ForgeFx.Pop(since));
             if (phase == Phase.Upgrading && !impacted)
             {
                 canvas.Fill(n, new Rgba(6, 16, 8, (int)(120 * (1 - 0.6f * gather))));

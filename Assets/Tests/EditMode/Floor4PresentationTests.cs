@@ -103,7 +103,7 @@ namespace LastWish.Tests
                 for (var i = 0; i < 12; i++)
                 {
                     if (e.Intent.Kind == IntentKind.Attack) Assert.That(sheet.StrikeSeconds(sheet.AnimationForMove(e.Intent.Id, "idle")).Length, Is.GreaterThan(0), d.Ai + " " + e.Intent.Id);
-                    if (i == 6) e.LoseHp(System.Math.Max(0, e.Hp - e.MaxHp / 2));
+                    if (i == 6) e.LoseHp(Big.Positive(e.Hp - e.MaxHp / 2));
                     e.Plan(new StatusSet(), field);
                 }
                 if (EnemyField.IsLarge(d)) Assert.That(EnemyCatalog.Profile(d.Ai).Moves.Select(m => sheet.Moves[m]).Distinct().Count(), Is.GreaterThanOrEqualTo(3), d.Ai + " has several attacks to look at");

@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Numerics;
 
 namespace LastWish.Domain
 {
@@ -12,23 +11,25 @@ namespace LastWish.Domain
         public bool Combo, Singular, Void, Spoil, Reaction, Fury, Endure;
         public int Casts = 1;
         /// <summary>Times the Combo layer resolved on each cast (Sombra Gemela: 2, 4, 8…).</summary>
-        public int ComboTimes = 1;
+        public Big ComboTimes = 1;
         /// <summary>Cards each cast put in the hand.</summary>
         public readonly List<int> CastDrawn = new List<int>();
         /// <summary>HP each enemy lost during each cast.</summary>
-        public readonly List<int[]> CastHits = new List<int[]>();
-        public readonly List<int[]> CastEnemyHp = new List<int[]>();
-        public readonly List<int[]> CastEnemyBlock = new List<int[]>();
-        public readonly List<int> CastPlayerBlock = new List<int>();
+        public readonly List<Big[]> CastHits = new List<Big[]>();
+        public readonly List<Big[]> CastEnemyHp = new List<Big[]>();
+        public readonly List<Big[]> CastEnemyBlock = new List<Big[]>();
+        public readonly List<Big> CastPlayerBlock = new List<Big>();
         /// <summary>Each enemy's statuses after each cast (Veneno, Marcado, elements…), so a golden replay shows every cast
         /// adding its stacks instead of the final value at once.</summary>
         public readonly List<StatusSet[]> CastEnemyStatuses = new List<StatusSet[]>();
         /// <summary>The hero's statuses (Fuerza…) and mana after each cast.</summary>
         public readonly List<StatusSet> CastHeroStatuses = new List<StatusSet>();
-        public readonly List<int> CastMana = new List<int>();
+        public readonly List<Big> CastMana = new List<Big>();
+        /// <summary>How many of <see cref="CombatState.Reactions"/> had happened when each cast ended.</summary>
+        public readonly List<int> CastReactions = new List<int>();
         /// <summary>Hits the hero took after the card, HP lost each: Pinchos ("thorns"), Réplica ("riposte"), Reflejo ("reflect")
         /// and Sangrado ("bleed", no enemy id).</summary>
-        public readonly List<(string enemyId, int amount, string kind)> HeroHits = new List<(string, int, string)>();
+        public readonly List<(string enemyId, Big amount, string kind)> HeroHits = new List<(string, Big, string)>();
         /// <summary>Hits each enemy parried during the card (Desvío).</summary>
         public readonly Dictionary<string, int> Parried = new Dictionary<string, int>();
         /// <summary>Enemies that gained 1 Strength from Vigilancia with this card.</summary>
@@ -36,14 +37,14 @@ namespace LastWish.Domain
         /// <summary>Heads each enemy lost to big hits during the card (La Hidra).</summary>
         public readonly Dictionary<string, int> HeadsCut = new Dictionary<string, int>();
         /// <summary>Strength each enemy gained from Cólera during the card.</summary>
-        public readonly Dictionary<string, int> RageGains = new Dictionary<string, int>();
+        public readonly Dictionary<string, Big> RageGains = new Dictionary<string, Big>();
         /// <summary>Floor 4: Arma each enemy lost during the card, block each one gained from Costra (a repeated card), the enemies whose
         /// Presión dropped, those that rose with Rescoldo and the Ascuas the hero got from Piel Ardiente.</summary>
-        public readonly Dictionary<string, int> WeaponWorn = new Dictionary<string, int>();
-        public readonly Dictionary<string, int> CrustGains = new Dictionary<string, int>();
+        public readonly Dictionary<string, Big> WeaponWorn = new Dictionary<string, Big>();
+        public readonly Dictionary<string, Big> CrustGains = new Dictionary<string, Big>();
         public readonly List<string> PressureLost = new List<string>();
         public readonly List<string> Reborn = new List<string>();
-        public int EmbersGained;
+        public Big EmbersGained;
         /// <summary>What an enemy did in the middle of the play (Verdugo Impaciente: it acts at once if it survives).</summary>
         public readonly List<EnemyAction> Instant = new List<EnemyAction>();
     }
@@ -53,24 +54,24 @@ namespace LastWish.Domain
     {
         public int Index; public string MoveId = "";
         /// <summary>HP the hero lost on each hit (0 when the block took it).</summary>
-        public readonly List<int> Hits = new List<int>();
+        public readonly List<Big> Hits = new List<Big>();
         public readonly List<StatusAmount> Debuffs = new List<StatusAmount>();
         public readonly List<StatusCardSpawn> Cards = new List<StatusCardSpawn>();
-        public int Healed; public bool Exploded;
+        public Big Healed; public bool Exploded;
         /// <summary>Ids of the minions or fragments it added (they arrive at the end of the enemy turn).</summary>
         public readonly List<string> Summoned = new List<string>();
         public bool SummonBlocked, Split, Stunned;
-        public int StrengthStolen, StrengthGained, BlockStolen, Cleansed;
+        public Big StrengthStolen, StrengthGained, BlockStolen, Cleansed;
         public readonly List<string> Swallowed = new List<string>();
         /// <summary>Id of the partner it brought back.</summary>
         public string Revived;
         /// <summary>Floor 2: Strength from its Rito, HP from Cicatrización, debuffs it sent back to the hero (Espejo Maldito).</summary>
-        public int RitualStrength, Regenerated, DebuffsReturned;
+        public Big RitualStrength, Regenerated, DebuffsReturned;
         /// <summary>Floor 2: the minion it sacrificed (Ofrenda Oscura) and the Strength it took.</summary>
-        public string Devoured; public int DevouredStrength;
+        public string Devoured; public Big DevouredStrength;
         /// <summary>Floor 3: damage its Perforante hits put through the hero's block, HP it took back (Rebobinar), the Cólera
         /// Strength it spent in this action and the Relojero it wound up (Cuerda).</summary>
-        public int Pierced, Rewound, RageSpent; public string WoundUp;
+        public Big Pierced, Rewound, RageSpent; public string WoundUp;
         /// <summary>Floor 4: the Herrero whose weapon this Aprendiz strengthened.</summary>
         public string Armed;
     }
@@ -87,16 +88,14 @@ namespace LastWish.Domain
         public IReadOnlyList<EnemyAction> EnemyLog => enemyLog;
 
         /// <summary>The hero's Ataque now: character + Pruebas + what cards and relics added this combat.</summary>
-        public int AttackBonusNow => Saturate((long)Hero.AttackBonus + bonusAttack);
+        public Big AttackBonusNow => Saturate(Hero.AttackBonus + bonusAttack);
         /// <summary>The hero's Destreza now (cards such as Reflejos raise it for the combat).</summary>
-        public int DexterityNow => Saturate((long)Hero.Dexterity + bonusDexterity);
+        public Big DexterityNow => Saturate(Hero.Dexterity + bonusDexterity);
         public int CardsPlayedThisTurn => cardsPlayed;
         /// <summary>Copies of Sombra Gemela in play (a golden one counts twice); each doubles the Combo again.</summary>
         public int ComboDoublings => doubleCombo;
-        /// <summary>Sombra Gemela never doubles more than this many times (×1024).</summary>
-        public const int MaxComboDoublings = 10;
         /// <summary>How many times the first Combo card of a turn resolves its Combo: 2^copies (1 without Sombra Gemela).</summary>
-        public int ComboMultiplier => doubleCombo <= 0 ? 1 : 1 << Math.Min(doubleCombo, MaxComboDoublings);
+        public Big ComboMultiplier => Big.PowerOfTwo(doubleCombo);
         /// <summary>Sombra Gemela already doubled a Combo this turn.</summary>
         public bool ComboDoublingUsed => doubleComboUsed;
         /// <summary>The fight started with no repeated cards (Singular; Tormenta de Acero hits harder).</summary>
@@ -117,15 +116,15 @@ namespace LastWish.Domain
         public uint ReadyMask(CardDefinition card, int? target = null) => ActiveConditions(card, target);
 
         /// <summary>The bonus damage / block a card in hand shows (hero stats, Fuerza, Afilar, relics that do not depend on the target).</summary>
-        public (BigInteger damage, long block) CardBonuses(CardDefinition card)
+        public (Big damage, Big block) CardBonuses(CardDefinition card)
         {
             var savedCard = resolvingCard; var savedMask = resolvingMask;
             resolvingCard = card; resolvingMask = ActiveConditions(card);
             try
             {
-                BigInteger damage = (BigInteger)Hero.AttackBonus + Strength + nextDamage + MainRelicDamage(-1) + GoldDamage(card) + PositionDamage(card, hand.IndexOf(card));
+                Big damage = Hero.AttackBonus + Strength + nextDamage + MainRelicDamage(-1) + GoldDamage(card) + PositionDamage(card, hand.IndexOf(card));
                 damage = PainfulBonus(card, damage);
-                long block = (long)Hero.Dexterity + bonusDexterity + MainRelicBlock();
+                Big block = Hero.Dexterity + bonusDexterity + MainRelicBlock();
                 return (damage, block);
             }
             finally { resolvingCard = savedCard; resolvingMask = savedMask; }
@@ -143,29 +142,29 @@ namespace LastWish.Domain
             return lastPlay;
         }
 
-        private void RecordCast(PlayResult result, int[] hpBefore, int drawnBefore)
+        private void RecordCast(PlayResult result, Big[] hpBefore, int drawnBefore)
         {
             var hp = enemies.Select(e => e.Hp).ToArray();
-            var hits = new int[hp.Length];
-            for (var i = 0; i < hp.Length; i++) hits[i] = enemies[i].Fresh ? 0 : Math.Max(0, (i < hpBefore.Length ? hpBefore[i] : hp[i]) - hp[i]);
+            var hits = new Big[hp.Length];
+            for (var i = 0; i < hp.Length; i++) hits[i] = enemies[i].Fresh ? 0 : Num.Max(0, (i < hpBefore.Length ? hpBefore[i] : hp[i]) - hp[i]);
             result.CastHits.Add(hits); result.CastEnemyHp.Add(hp); result.CastEnemyBlock.Add(enemies.Select(e => e.Block).ToArray());
             result.CastPlayerBlock.Add(Block); result.CastDrawn.Add(drawnToHand - drawnBefore);
             result.CastEnemyStatuses.Add(enemies.Select(e => CopyOf(e.Statuses)).ToArray());
-            result.CastHeroStatuses.Add(CopyOf(HeroStatuses)); result.CastMana.Add(Mana);
+            result.CastHeroStatuses.Add(CopyOf(HeroStatuses)); result.CastMana.Add(Mana); result.CastReactions.Add(reactions.Count);
         }
 
         private static StatusSet CopyOf(StatusSet set) { var copy = new StatusSet(); copy.CopyFrom(set); return copy; }
 
         /// <summary>Relics that trigger after the play (Combo relics, Garfio…) belong to the last cast.</summary>
-        private void MergeTail(PlayResult result, int[] hpBefore, int drawnBefore)
+        private void MergeTail(PlayResult result, Big[] hpBefore, int drawnBefore)
         {
             var last = result.CastHits.Count - 1; if (last < 0) return;
             var hp = enemies.Select(e => e.Hp).ToArray();
-            for (var i = 0; i < hp.Length && i < result.CastHits[last].Length; i++) result.CastHits[last][i] += Math.Max(0, hpBefore[i] - hp[i]);
+            for (var i = 0; i < hp.Length && i < result.CastHits[last].Length; i++) result.CastHits[last][i] += Num.Max(0, hpBefore[i] - hp[i]);
             result.CastEnemyHp[last] = hp; result.CastEnemyBlock[last] = enemies.Select(e => e.Block).ToArray();
             result.CastPlayerBlock[last] = Block; result.CastDrawn[last] += drawnToHand - drawnBefore;
             result.CastEnemyStatuses[last] = enemies.Select(e => CopyOf(e.Statuses)).ToArray();
-            result.CastHeroStatuses[last] = CopyOf(HeroStatuses); result.CastMana[last] = Mana;
+            result.CastHeroStatuses[last] = CopyOf(HeroStatuses); result.CastMana[last] = Mana; result.CastReactions[last] = reactions.Count;
         }
 
         /// <summary>An independent copy for previews: playing a card on it never touches this combat (same random stream, copied).</summary>
@@ -185,10 +184,10 @@ namespace LastWish.Domain
             copy.lastRandomTarget = lastRandomTarget != null && map.TryGetValue(lastRandomTarget, out var t) ? t : null;
             copy.random = random.Clone();
             copy.Hand = copy.hand.AsReadOnly(); copy.Enemies = copy.enemies.AsReadOnly(); copy.Reactions = copy.reactions.AsReadOnly();
-            copy.lastPlay = null;
+            copy.lastPlay = null; copy.Filming = false; copy.film = new List<TurnFrame>(); copy.sideBlows = new List<SideBlow>(); copy.powerActs = new List<PowerAct>(); copy.madeCards = new List<MadeCard>();
             copy.deathsHandled = new HashSet<string>(deathsHandled); copy.arrivals = new List<QueuedArrival>();
             copy.deathEvents = new List<EnemyDeathEvent>(deathEvents);
-            copy.thirstFeeds = new List<(string, int)>(thirstFeeds); copy.dispelled = new HashSet<string>(dispelled);
+            copy.thirstFeeds = new List<(string, Big)>(thirstFeeds); copy.dispelled = new HashSet<string>(dispelled);
             copy.gilded = new List<(CardDefinition, CardDefinition)>(gilded);
             copy.strikes = new List<FusionStrike>(strikes);
             copy.playedIds = new HashSet<string>(playedIds);
