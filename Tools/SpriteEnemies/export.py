@@ -36,14 +36,16 @@ def build(name, spec):
     if sum(clips.values()) != len(F): raise SystemExit(f'{name}: {len(F)} frames, the clips add up to {sum(clips.values())}')
     sheet = np.zeros((h * len(clips), w * COLUMNS, 4), np.uint8); light = np.zeros_like(sheet); k = 0; anim = {}
     for row, (clip, n) in enumerate(clips.items()):
-        ms = [round((i + 1) * 1000 / 12) - round(i * 1000 / 12) for i in range(n)]; anim[clip] = dict(row=row, frames=n, durations_ms=ms, loop=clip == 'idle')
+        ms = [round((i + 1) * 1000 / 12) - round(i * 1000 / 12) for i in range(n)]; anim[clip] = dict(row=row, frames=n, durations_ms=ms, loop=clip in ('idle', 'under'))
         for i in range(n):
             a, b = F[k]; k += 1; cell = a.copy(); m = b[..., 3] > 0; cell[m] = b[m]; sheet[row * h:(row + 1) * h, i * w:(i + 1) * w] = cell; light[row * h:(row + 1) * h, i * w:(i + 1) * w] = halo(b)
-    idle = sheet[:h, :w, 3] > 0; ys, xs = np.where(idle); box = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]; tops = np.where((sheet[:h, :, 3] > 0).any(1))[0]
+    solid = lambda rows: np.where(rows >= 5)[0]                                             # a snowflake, a spark or the thread of a puppet is not its head
+    idle = sheet[:h, :w, 3] > 0; ys, xs = solid(idle.sum(1)), solid(idle.sum(0)); box = [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1]
+    tops = [solid((sheet[:h, i * w:(i + 1) * w, 3] > 0).sum(1)).min() for i in range(clips['idle'])]
     d = dict(cell_w=w, cell_h=h, columns=COLUMNS, anchor=spec['anchor'], scale=SCALE, sheet=f'{name}_sheet.png', halo=dict(sheet=f'{name}_halo.png', gain=HALO_GAIN), animations=anim,
              events={c: dict(strikes=s) for c, s in spec['strikes'].items()}, moves=spec['moves'])
-    if 'terminal' in spec: d['terminal'] = spec['terminal']
-    d.update(top_native=int(tops.min()), idle_bbox_native=box, style='docs/art-style.md', generator=f'Tools/SpriteEnemies/export.py ({name}.sprite)')
+    d.update({k: spec[k] for k in ('terminal', 'boss', 'elite') if k in spec})
+    d.update(top_native=int(min(tops)), idle_bbox_native=box, style='docs/art-style.md', generator=f'Tools/SpriteEnemies/export.py ({name}.sprite)')
     def png(a): o = io.BytesIO(); Image.fromarray(a).save(o, 'PNG'); return o.getvalue()
     return {f'{name}_sheet.png': png(sheet), f'{name}_halo.png': png(light), f'{name}_sheet.json': (json.dumps(d, indent=1, ensure_ascii=False) + '\n').encode('utf-8')}
 

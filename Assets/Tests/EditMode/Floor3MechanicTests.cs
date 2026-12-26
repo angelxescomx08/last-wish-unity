@@ -263,7 +263,7 @@ namespace LastWish.Tests
             }
             Assert.That(seen.Count(EnemyCatalog.IsFloor3), Is.GreaterThanOrEqualTo(8), string.Join(",", seen));
             Assert.That(seen.Contains("abanderado"), Is.True, "the Abanderado comes in groups and trios");
-            Assert.That(bosses.Count, Is.EqualTo(3));
+            Assert.That(bosses.Count, Is.EqualTo(4));
             Assert.That(trios, Is.GreaterThan(10), "a quarter of the pair fights get a third enemy");
             Assert.That(groupTrios, Is.GreaterThan(0));
         }
@@ -284,11 +284,11 @@ namespace LastWish.Tests
                         seen.Add(e.Definition.Ai); Assert.That(e.Floor, Is.EqualTo(floor));
                         Assert.That(!EnemyCatalog.IsExpansion(e.Definition.Ai) || EnemyCatalog.Profile(e.Definition.Ai).MinFloor == hall || Floor1Kit.Guest(e), Is.True, e.Definition.Ai + " on floor " + floor);
                     }
-                    var elite = run.GenerateElite("e" + seed).Single(); seen.Add(elite.Definition.Ai); Assert.That(EnemyCatalog.FloorElites(hall), Does.Contain(elite.Definition.Ai));
+                    var elite = run.GenerateElite("e" + seed).Single(); seen.Add(elite.Definition.Ai); Assert.That(EnemyCatalog.EliteRoll(floor), Does.Contain(elite.Definition.Ai));
                     var key = run.FloorBossKey(); bosses.Add(key);
-                    Assert.That(EnemyCatalog.FloorBossKeys(hall), Does.Contain(key));
-                    if (last.TryGetValue(hall, out var before)) Assert.That(key, Is.Not.EqualTo(before), "never the last boss of those halls");
-                    last[hall] = key;
+                    Assert.That(EnemyCatalog.BossRoll(floor), Does.Contain(key));
+                    foreach (var back in new[] { floor - 1, floor - 2 }) if (last.TryGetValue(back, out var before)) Assert.That(key, Is.Not.EqualTo(before), "never one of the last two bosses");
+                    last[floor] = key;
                     var boss = run.GenerateBoss(); Assert.That(boss.Select(b => b.Definition.Ai), Is.EqualTo(EnemyCatalog.CreateBoss(key, 3).Select(b => b.Definition.Ai)));
                     Assert.That(boss[0].MaxHp, Is.GreaterThan(EnemyCatalog.CreateBoss(key, floor - 1)[0].MaxHp), "each floor makes it tougher");
                     Assert.That(run.FloorBossKey(), Is.EqualTo(key), "the seed decides");
@@ -296,7 +296,7 @@ namespace LastWish.Tests
             }
             Assert.That(seen.Count(EnemyCatalog.IsFloor3), Is.GreaterThanOrEqualTo(8), string.Join(",", seen));
             Assert.That(seen.Count(EnemyCatalog.IsFloor4), Is.EqualTo(9), "the 6 normals and 3 elites of the forge: " + string.Join(",", seen));
-            Assert.That(bosses.Count, Is.EqualTo(6));
+            Assert.That(bosses.Count, Is.EqualTo(11), "the 4 of each hall and the 3 of the depths");
             var original = new RunState(HeroKind.Mage, 5); for (var i = 0; i < 3; i++) original.AdvanceFloor();
             Assert.That(original.GenerateBoss().Single().Definition.Ai, Is.EqualTo("crypt"), "the original roster never changes");
         }

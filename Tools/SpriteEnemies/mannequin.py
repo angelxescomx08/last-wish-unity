@@ -1,0 +1,59 @@
+"""Maniquí Sin Rostro: it has no strength of its own. It will do very well with yours."""
+import kit; CANVAS = (224, 140, 134, 124); kit.canvas(*CANVAS)
+from kit import *
+WOOD = ramp('2a1a26', '5a3a3c', '94685a', 'c99a78', 'edcba0', 'fff0cc'); JOINT = ramp('1a1220', '3a2a40', '665064', '9a8090'); VOID = ramp('1a0c3a', '4a1f8a', '9a4ae0', 'e0a0ff', 'ffffff'); CLOTH = ramp('140f22', '2a2145', '4a3a72', '7a64a8'); GOLD = ramp('3a2014', '8a5a28', 'd39a3a', 'f8d66e')
+PALETTE = WOOD + JOINT + CLOTH + GOLD
+#  every limb: shoulder/hip, elbow/knee, hand/foot; the balls between them are part of the figure
+BASE = dict(x=0, y=0, pel=(0, -42), ch=(-1, -64), head=(-3, -86, 0.), aF=[(-13, -70), (-22, -56), (-28, -42)], aB=[(11, -70), (21, -58), (24, -43)], lF=[(-5, -40), (-9, -21), (-10, -3)], lB=[(6, -40), (10, -21), (11, -3)], crack=.35, blade=0., strings=1., hand=(.0, .0), cape=0., t=0., mirror=0.)
+def seg(f, a, b, w0, w1, lo):
+    f.limb([a, ((a[0] + b[0]) / 2 , (a[1] + b[1]) / 2), b], (w0, (w0 + w1) / 2 + .7, w1), WOOD, lo, lambda q, d: .07 * np.sin(X * .9 + Y * .25), n=20)
+def figure(q=None, **kw):
+    p = {**BASE, **(q or {}), **kw}; f = Fig(); ox, oy = CX + p['x'], GROUND - p['y']; at = lambda q: (ox + q[0], min(GROUND, oy + q[1])); g = p['crack']
+    if p['strings'] > 0:                                       # threads that go up to nobody
+        for a in (p['aF'][2], p['aB'][2], p['head'][:2], p['aF'][1]): z = at(a); f.glow(np.where((np.abs(X - z[0] - (z[1] - Y) * .06) < .55) & (Y < z[1]) & (Y > z[1] - 46 * p['strings']) & (((Y + X * 0) % 3) < 2), .55 * p['strings'] * np.clip((Y - z[1] + 46 * p['strings']) / 34, 0, 1), 0), VOID)
+    def arm(P, lo, h, front):
+        A, B, C = [at(q) for q in P]; seg(f, A, B, 4.4, 3.4, lo); seg(f, B, C, 3.7, 2.7, lo + .02); f.orb(*A, 5., 5., JOINT, lo + .08); f.orb(*B, 3.7, 3.7, JOINT, lo + .1); f.orb(*C, 2.8, 2.8, JOINT, lo + .1); a = math.atan2(C[1] - B[1], C[0] - B[0]) + h; e = (C[0] + math.cos(a) * 5, C[1] + math.sin(a) * 5); f.orb(*e, 4.2, 3.4, WOOD, lo + .04, a)
+        for k in range(4): b = a + (k - 1.5) * .26; f.limb([e, (e[0] + math.cos(b) * 6, e[1] + math.sin(b) * 6), (e[0] + math.cos(b + .2) * 10.5, e[1] + math.sin(b + .2) * 10.5)], (1.4, 1.3, .8), WOOD, lo + .06, n=12)
+        if front and p['blade'] > 0:                           # what it copies is a sword of light
+            u = (math.cos(a), math.sin(a)); L = 46 * p['blade']; i, j = (X - e[0]) * u[0] + (Y - e[1]) * u[1], -(X - e[0]) * u[1] + (Y - e[1]) * u[0]; w = np.where(i < L * .82, 2.6, 2.6 * (1 - (i - L * .82) / (L * .18))); f.glow(np.where((i > 4) & (i < L) & (np.abs(j) < w), 1.05 - np.abs(j) * .22, 0) + np.where((np.abs(i - 6) < 1.4) & (np.abs(j) < 7), .7, 0), VOID)
+    def leg(P, lo):
+        A, B, C = [at(q) for q in P]; seg(f, A, B, 5.4, 4., lo); seg(f, B, C, 4.4, 3., lo + .02); f.orb(*A, 5., 5., JOINT, lo + .05); f.orb(*B, 4., 4., JOINT, lo + .1); f.form([(C[0] - 10, C[1] + 3), (C[0] - 5, C[1] - 2.6), (C[0] + 3, C[1] - 3), (C[0] + 4.6, C[1] + 3)], WOOD, 4, lo + .04)
+    arm(p['aB'], -.16, p['hand'][1], False); leg(p['lB'], -.15)
+    ch, pe = at(p['ch']), at(p['pel']); hx_, hy_ = at(p['head'][:2]); r = p['head'][2]
+    # a torn cape: somebody dressed it once
+    cp = p['cape']; f.form([(ch[0] - 8, ch[1] - 13), (ch[0] + 9, ch[1] - 13), (ch[0] + 18 + cp * 4, ch[1] + 8), (ch[0] + 21 + cp * 9, ch[1] + 32), (ch[0] + 15 + cp * 10, ch[1] + 45) + (1,), (ch[0] + 9 + cp * 7, ch[1] + 34), (ch[0] + 4 + cp * 5, ch[1] + 42) + (1,), (ch[0] - 1 + cp * 2, ch[1] + 24)], CLOTH, 6, -.04, add=.12 * np.sin((X - ch[0] - cp * (Y - ch[1]) * .2) * .7))
+    f.orb((ch[0] + pe[0]) / 2, (ch[1] + pe[1]) / 2 + 1, 5.4, 6., JOINT, .06); f.form([(pe[0] - 10, pe[1] - 5), (pe[0], pe[1] - 8), (pe[0] + 10, pe[1] - 5), (pe[0] + 9, pe[1] + 3), (pe[0], pe[1] + 8), (pe[0] - 9, pe[1] + 3)], WOOD, 7, .0); leg(p['lF'], .03)
+    m = f.form([(ch[0] - 13, ch[1] - 9), (ch[0] - 6, ch[1] - 13), (ch[0] + 6, ch[1] - 13), (ch[0] + 12, ch[1] - 9), (ch[0] + 10, ch[1] + 4), (ch[0] + 5, ch[1] + 13), (ch[0] - 5, ch[1] + 13), (ch[0] - 11, ch[1] + 4)], WOOD, 10, .04, add=.06 * np.sin(X * .8 + .4 * np.sin(Y * .2)))
+    f.stroke([(ch[0] - 1, ch[1] - 11), (ch[0] - .5, ch[1] + 12)], WOOD[1], .6, m); f.stroke([(ch[0] - 10, ch[1] + 3), (ch[0], ch[1] + 6), (ch[0] + 9, ch[1] + 3)], WOOD[1], .6, m); f.limb([(ch[0] - 10, ch[1] - 10), (ch[0], ch[1] - 7), (ch[0] + 9, ch[1] - 11)], (2., 2.4, 2.), CLOTH, .1, n=20); f.orb(ch[0] - 6, ch[1] - 7, 2.4, 2.4, GOLD, .12)
+    # head: an egg, a seam, and the crack where something looks out
+    f.limb([(ch[0] - .5, ch[1] - 13), (hx_ + 1, hy_ + 10)], (3.4, 3.), JOINT, .06, n=10); c, s = math.cos(r), math.sin(r); Q = lambda a, b: (hx_ + a * c - b * s, hy_ + a * s + b * c); m = f.form([Q(-9, -3), Q(-6, -11), Q(1, -14), Q(8, -10), Q(10, -1), Q(6, 8), Q(-1, 12), Q(-7, 7)], WOOD, 10, .07); f.stroke([Q(2, -14), Q(3, -3), Q(1, 11)], WOOD[2], .6, m); f.stroke([Q(-9, -1), Q(0, 1.4), Q(10, -1)], WOOD[2], .5, m)
+    if g > 0:
+        K = [Q(-5, -10), Q(-2.6, -5), Q(-5.4, -1), Q(-2.4, 3), Q(-4, 8)]; w = .7 + 1.3 * g; tm, _, tq, td = tube(K, (.5, w, w * 1.3, w, .4), 40); f.flat(tm & m, WOOD[0]); f.glow(np.where(tm & m & (td < .8), np.minimum(.84, .45 + g * .45) * (1.1 - td * .35), 0), VOID)
+        if g > .7: tm = tube([Q(-3, -4), Q(3, -7), Q(7, -5)], (w * .6, w * .4, .4), 20)[0]; f.glow(np.where(tm & m, g * .8, 0), VOID)
+    arm(p['aF'], .05, p['hand'][0], True)
+    f.p = p; return f
+def idle(i):
+    t, b, l, l2, l3 = sway(i); tick = 1 if i in (9, 10, 11) else 0                                               # it moves like a clock: a slow sway and a sudden turn of the head
+    return figure(t=t, pel=(0 + .6 * l, -42 - .4 * b), ch=(-1 + 1. * l, -64 - .8 * b), head=(-3 + 1.2 * l2, -86 - .9 * b, .05 * l + (.34 if tick else 0)), aF=[(-13 + 1. * l, -70 - .8 * b), (-22 + .8 * l, -56 - .6 * b), (-28 + 1.4 * l2, -42 - 1.2 * l2)], aB=[(11 + 1. * l, -70 - .8 * b), (21 + .8 * l, -58), (24 + 1.4 * l2, -43 - 1.2 * l2)], crack=.32 + .12 * l3 + .3 * tick, cape=.12 * l3, strings=.9 + .1 * l)
+AT = steps(BASE, None, dict(x=3, ch=(2, -64), head=(2, -86, .1), aF=[(-11, -70), (-20, -80), (-12, -92)], hand=(.3, 0), blade=.4, crack=.6), dict(x=6, pel=(1, -40), ch=(6, -61), head=(8, -83, .2), aF=[(-6, -68), (-9, -84), (6, -94)], aB=[(16, -66), (28, -62), (36, -52)], blade=.8, lF=[(-5, -38), (-13, -21), (-12, -3)], crack=.9, cape=-.3), dict(x=7, ch=(8, -60), head=(11, -82, .24), aF=[(-4, -67), (-2, -84), (14, -90)], blade=1.), dict(x=-14, pel=(-2, -36), ch=(-14, -53), head=(-24, -72, -.24), aF=[(-25, -57), (-40, -51), (-53, -42)], aB=[(-2, -60), (8, -72), (20, -80)], lF=[(-7, -34), (-23, -24), (-24, -3)], lB=[(4, -34), (16, -21), (26, -3)], blade=1., hand=(-.2, 0), crack=1.1, cape=1.2), dict(x=-15, ch=(-15, -51), head=(-25, -69, -.28), aF=[(-26, -54), (-38, -42), (-44, -28)], hand=(-.35, 0), cape=.8), dict(x=-11, pel=(-1, -39), ch=(-8, -59), head=(-15, -79, -.12), aF=[(-20, -64), (-30, -50), (-32, -35)], aB=[(4, -65), (14, -58), (22, -48)], lF=[(-6, -37), (-15, -21), (-15, -3)], lB=[(5, -37), (12, -21), (17, -3)], blade=.6, hand=(0, 0), crack=.7, cape=.2), dict(x=-6, pel=BASE['pel'], ch=(-3, -63), head=(-7, -85, -.04), aF=[(-15, -69), (-25, -55), (-30, -41)], blade=.25, lF=BASE['lF'], lB=BASE['lB'], aB=BASE['aB'], crack=.5, cape=-.2), dict(x=-2, ch=BASE['ch'], head=BASE['head'], aF=BASE['aF'], blade=0., crack=.4, cape=0), None)
+def attack(i):
+    if i in (0, 9): return idle(0)
+    f = figure(AT[i], t=i / 12)
+    if i in (4, 5): sweep(f, CX - 26, GROUND - 56, 74, (4.8, 3.5)[i - 4], (2.9, 2.4)[i - 4], 13, (1., .55)[i - 4], VOID)
+    return f
+CT = steps(BASE, None, dict(head=(-3, -85, .2), crack=.5, aF=[(-13, -70), (-22, -58), (-20, -44)], aB=[(11, -70), (21, -60), (18, -46)]), dict(head=(-3, -84, .5), crack=.7, strings=1.2, ch=(-1, -62)), dict(y=3, head=(-2, -86, -.3), crack=1., aF=[(-13, -71), (-27, -72), (-38, -62)], aB=[(11, -71), (25, -72), (36, -62)], strings=1.5, mirror=.3), dict(y=8, head=(-1, -88, .15), crack=1.4, aF=[(-13, -73), (-28, -80), (-37, -94)], aB=[(11, -73), (26, -80), (35, -94)], lF=[(-5, -40), (-12, -22), (-8, -4)], lB=[(6, -40), (11, -20), (14, -2)], mirror=1., strings=1.7, cape=.5), dict(y=9, head=(-1, -88, -.1), mirror=1.2), dict(y=9, head=(-1, -88, .1), mirror=1.1), dict(y=7, mirror=.9, crack=1.2, head=(-1, -87, 0.)), dict(y=4, mirror=.5, aF=[(-13, -72), (-27, -70), (-38, -66)], aB=[(11, -72), (25, -70), (36, -66)], crack=.9, strings=1.4, cape=.1), dict(y=1, mirror=.15, aF=[(-13, -70), (-24, -60), (-32, -49)], aB=[(11, -70), (22, -61), (29, -50)], lF=BASE['lF'], lB=BASE['lB'], crack=.6, ch=BASE['ch'], head=(-3, -86, 0)), dict(y=0, mirror=0., aF=BASE['aF'], aB=BASE['aB'], crack=.4, strings=1., cape=0), None)
+def cast(i):
+    if i in (0, 11): return idle(0)
+    f = figure(CT[i], t=i / 12); k = CT[i]['mirror']
+    if k > 0:                                                   # an outline of somebody else over its own
+        o = grow(grow(f.solid)) & ~grow(f.solid); f.glow(np.where(o & ((X + Y + i) % 3 < 2), k * .8, 0), VOID); d = np.hypot((X - CX) * 1.1, Y - GROUND + 64 + CT[i]['y']); f.glow(np.where((np.abs(d - 50) < .9) & CHECK & ~f.solid, k * .6, 0), VOID)
+    return f
+HT = steps(BASE, dict(x=5, ch=(6, -63), head=(11, -83, .5), aF=[(-6, -70), (-20, -72), (-33, -66)], aB=[(18, -68), (29, -74), (36, -86)], crack=.9, cape=-.6, lF=[(-5, -40), (-12, -23), (-16, -5)]), dict(x=10, ch=(10, -60), head=(18, -79, .95), aF=[(-2, -68), (-17, -75), (-32, -74)], aB=[(22, -65), (31, -76), (30, -90)], crack=1.2, cape=-1., strings=.4), dict(x=9, ch=(6, -62), head=(12, -83, .5), aF=[(-6, -69), (-19, -66), (-31, -58)], aB=[(18, -67), (30, -68), (40, -74)], crack=.8, strings=.7, lF=BASE['lF']), dict(x=5, ch=(-2, -64), head=(-6, -85, -.2), aF=[(-14, -70), (-24, -57), (-27, -42)], aB=[(10, -70), (21, -60), (28, -47)], crack=.6, cape=.5, strings=.9), dict(x=2, ch=(-2, -64), head=(-5, -86, -.1), aB=BASE['aB'], aF=BASE['aF'], crack=.45, cape=.2), dict(x=1, ch=BASE['ch'], head=(-3, -86, .05), crack=.35, cape=0., strings=1.), None)
+def hurt(i): return idle(0) if i == 6 else figure(HT[i], t=i / 12)
+DT = steps(BASE, dict(HT[0]), dict(HT[1]), dict(x=8, y=8, ch=(2, -66), head=(2, -88, -.3), aF=[(-11, -73), (-24, -84), (-27, -100)], aB=[(13, -73), (26, -84), (28, -100)], crack=1.7, strings=1.4), dict(y=5, strings=.0, crack=1.3, aF=[(-11, -71), (-24, -74), (-32, -86)], aB=[(13, -71), (25, -74), (32, -86)], head=(0, -86, .1)), dict(y=0, pel=(0, -30), ch=(-3, -51), head=(-8, -72, -.4), aF=[(-15, -56), (-27, -48), (-34, -36)], aB=[(9, -56), (21, -48), (28, -37)], lF=[(-5, -28), (-20, -18), (-10, -3)], lB=[(6, -28), (21, -17), (14, -3)], crack=.9), dict(pel=(0, -16), ch=(-9, -34), head=(-20, -51, -.8), aF=[(-20, -36), (-31, -24), (-34, -9)], aB=[(2, -40), (14, -28), (16, -12)], lF=[(-5, -14), (-24, -14), (-16, -2)], lB=[(6, -14), (25, -12), (18, -2)], crack=.6), dict(pel=(1, -9), ch=(-17, -15), head=(-40, -14, -1.6), aF=[(-27, -14), (-38, -8), (-50, -3)], aB=[(-9, -22), (3, -20), (12, -8)], lF=[(-4, -8), (-20, -10), (-30, -2)], lB=[(8, -8), (24, -7), (38, -3)], crack=.4), dict(ch=(-18, -11), head=(-47, -10, -2.4), aF=[(-28, -9), (-40, -6), (-52, -3)], aB=[(-10, -17), (4, -13), (14, -4)], crack=.25), dict(head=(-49, -10, -2.7), crack=.12), dict(crack=0.))
+def death(i):
+    f = figure(DT[min(i, 9)], t=i / 12); f.gone = {11: .10, 12: .27, 13: .47, 14: .68, 15: .90, 16: 9}.get(i, 0)
+    if 3 <= i <= 6:
+        for k in range(3): x = CX + (-26, 0, 28)[k]; y0 = GROUND - 110 + (i - 3) * 20; f.glow(np.where((np.abs(X - x - 3 * np.sin(Y * .15 + k + i)) < .55) & (Y > y0) & (Y < y0 + 26 - (i - 3) * 5), .5, 0) * ~f.solid, VOID)
+    return f
+CLIPS = dict(idle=(idle, 24), attack=(attack, 10), cast=(cast, 12), hurt=(hurt, 7), death=(death, 17)); STRIKES = dict(attack=[4])

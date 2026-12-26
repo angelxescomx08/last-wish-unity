@@ -18,6 +18,21 @@ CHECK = (X.astype(int) + Y.astype(int)) % 2 == 0
 LX, LY, LZ = -.48, -.66, .58                                  # the lamp of every sprite: up, to the left, a little in front
 
 
+def canvas(w=160, h=112, cx=106, ground=104):
+    """The sheet of paper: elites and bosses need a bigger one. A module that wants it calls this before `from kit import *`."""
+    global W, H, CX, GROUND, X, Y, BAYER, CHECK
+    W, H, CX, GROUND = w, h, cx, ground; Y, X = np.mgrid[0:H, 0:W].astype(float); X += .5; Y += .5
+    BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[np.ix_(np.arange(H) % 4, np.arange(W) % 4)] + .5) / 16; CHECK = (X.astype(int) + Y.astype(int)) % 2 == 0
+
+
+SMALL, BIG = (224, 134, 134, 118), (288, 164, 176, 146)          # normals; elites and bosses. pack.py trims what is left over
+
+
+def load(name):
+    import importlib
+    canvas(); return importlib.import_module(name)
+
+
 def hx(s): return tuple(int(s[i:i + 2], 16) for i in (0, 2, 4))
 def ramp(*c): return [hx(x) for x in c]
 
@@ -79,6 +94,53 @@ def grow(m):
     g = m.copy(); g[1:] |= m[:-1]; g[:-1] |= m[1:]; g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]; return g
 
 
+def ring(pts, n=7):
+    """A closed outline through the points, drawn with one soft stroke. A point with a third value (1) is a sharp corner."""
+    P = [tuple(p) for p in pts]; k = len(P); out = []
+    for i in range(k):
+        a, b, c, d = P[i - 1], P[i], P[(i + 1) % k], P[(i + 2) % k]; m0 = (0, 0) if len(b) > 2 else ((c[0] - a[0]) / 2, (c[1] - a[1]) / 2); m1 = (0, 0) if len(c) > 2 else ((d[0] - b[0]) / 2, (d[1] - b[1]) / 2)
+        for j in range(n):
+            t = j / n; h00, h10, h01, h11 = 2 * t ** 3 - 3 * t * t + 1, t ** 3 - 2 * t * t + t, -2 * t ** 3 + 3 * t * t, t ** 3 - t * t
+            out.append((h00 * b[0] + h10 * m0[0] + h01 * c[0] + h11 * m1[0], h00 * b[1] + h10 * m0[1] + h01 * c[1] + h11 * m1[1]))
+    return poly(out)
+
+
+def relief(m, R=8.):
+    """Light 0..1 on any silhouette, as if it were swollen from its edge inwards (R: how far the round of the edge goes)."""
+    e = m.copy(); d = np.zeros((H, W)); R = max(1, int(round(R)))
+    for k in range(R):
+        d += e; q = e.copy(); q[1:] &= e[:-1]; q[:-1] &= e[1:]; q[:, 1:] &= e[:, :-1]; q[:, :-1] &= e[:, 1:]
+        if k % 2: z = q.copy(); q[1:, 1:] &= z[:-1, :-1]; q[:-1, :-1] &= z[1:, 1:]; q[1:, :-1] &= z[:-1, 1:]; q[:-1, 1:] &= z[1:, :-1]
+        q[0] = q[-1] = False; q[:, 0] = q[:, -1] = False; e = q
+    z = np.sqrt(np.clip(1 - (1 - d / R) ** 2, 0, 1)) * R
+    for _ in range(2): z = (z * 2 + np.roll(z, 1, 0) + np.roll(z, -1, 0) + np.roll(z, 1, 1) + np.roll(z, -1, 1)) / 6
+    gy, gx = np.gradient(z); n = np.sqrt(gx * gx + gy * gy + 1); return np.clip(.30 + .62 * (-gx * LX - gy * LY + LZ) / n, 0, 1)
+
+
+def mix(a, b, k):
+    """The pose between two written ones (numbers, points, lists of points); what is not a number stays with the nearest."""
+    if isinstance(a, dict): return {q: mix(a[q], b.get(q, a[q]), k) for q in a}
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)) and not isinstance(a, bool): return a + (b - a) * k
+    if isinstance(a, (list, tuple)) and isinstance(b, (list, tuple)) and len(a) == len(b): return type(a)(mix(x, y, k) for x, y in zip(a, b))
+    return a if k < .5 else b
+
+
+def steps(base, *ds):
+    """A clip written frame by frame: each one says what changes from the one before. A number is a passing frame that far on the way to the next written one."""
+    out = []; cur = dict(base)
+    for d in ds:
+        if d is None: cur = dict(base); out.append(cur)
+        elif isinstance(d, dict): cur = {**(dict(base) if d.get('new') else cur), **{k: v for k, v in d.items() if k != 'new'}}; out.append(cur)
+        else: out.append(d)
+    for i, d in enumerate(out):
+        if isinstance(d, dict): continue
+        a = next(out[j] for j in range(i - 1, -1, -1) if isinstance(out[j], dict)); j = next((j for j in range(i + 1, len(out)) if isinstance(out[j], dict)), None); out[i] = (a, out[j] if j is not None else dict(base), d)
+    return [mix(d[0], d[1], d[2]) if isinstance(d, tuple) else d for d in out]
+
+
+def sway(i, n=24): t = i / n; return (t,) + tuple(math.sin(tau * (t - k)) for k in (0, .14, .28, .42))
+
+
 class Fig:
     def __init__(s):
         s.rgb = np.zeros((H, W, 3), np.uint8); s.solid = np.zeros((H, W), bool)
@@ -92,6 +154,46 @@ class Fig:
     def part(s, m, r, v, dith=.5, line=None):
         """A piece of the same label map laid over the rest: a dark line where it passes in front."""
         e = grow(m) & ~m & s.solid; s.rgb[e] = r[0] if line is None else line; s.lit &= ~e; s.ink(m, r, v, dith)
+
+    def limb(s, pts, wid, r, lo=0., tex=None, line=None, n=40):
+        m, v, q, d = tube(pts, wid, n); s.part(m, r, v + lo + (tex(q, d) if tex else 0), line=line); return m, q, d
+
+    def orb(s, x, y, rx, ry, r, lo=0., rot=0., tex=0., seed=0, line=None):
+        m, v, nx, ny = ball(x, y, rx, ry, rot); s.part(m, r, v + lo + (tex * (noise(X * .3 + seed * 7, Y * .3, 8) - .5) if tex else 0), line=line); return m, nx, ny
+
+    def form(s, pts, r, R=8., lo=0., tex=0., seed=0, line=None, soft=True, cut=None, add=0.):
+        """A mass by its silhouette. tex: grain. cut: a mask it stays inside. add: light added over it (an array)."""
+        m = ring(pts) if soft else poly(pts)
+        if cut is not None: m &= cut
+        s.part(m, r, relief(m, R) + lo + (tex * (noise(X * .3 + seed * 7, Y * .3, 8) - .5) if tex else 0) + add, line=line); return m
+
+    def slab(s, pts, r, v=.6, gx=0., gy=0., line=None):
+        """A flat face; gx, gy: how much light it loses across and down."""
+        m = poly(pts); xs, ys = [p[0] for p in pts], [p[1] for p in pts]; s.part(m, r, v - gx * ((X - min(xs)) / max(1, max(xs) - min(xs)) - .5) - gy * ((Y - min(ys)) / max(1, max(ys) - min(ys)) - .5), line=line); return m
+
+    def stroke(s, pts, c, w=.75, inside=None, n=40):
+        """A thin line of one colour over what is already there (a seam, a wrinkle, a crack)."""
+        m = tube(pts, (w, w), n)[0] & (s.solid if inside is None else inside); s.flat(m, c); return m
+
+    def eye(s, x, y, rx, ry, r, o=1., slant=0., dark=(14, 8, 20), look=(0, 0), cut=None, k=1.):
+        """A lit pit: slant > 0 the inner corner falls (it frowns), o how open it is."""
+        dx, dy = X - x, Y - y; e = (dx / rx) ** 2 + (dy / (ry * max(.18, min(1.2, o)))) ** 2 < 1; e &= dy > -ry * .75 * o + slant * dx
+        if cut is not None: e &= cut
+        s.flat(e, dark); s.glow(np.where(e, (.25 + .8 * min(1.2, o)) * (1.15 - np.hypot(dx - look[0], dy - look[1]) / (max(rx, ry) * 1.05)) * k, 0), r)
+
+    def teeth(s, a, b, n, h, r, v=.85, w=.9, bend=0.):
+        """A row of n teeth from a to b; h: how long (the sign says to which side)."""
+        L = math.hypot(b[0] - a[0], b[1] - a[1]) or 1; ux, uy = (b[0] - a[0]) / L, (b[1] - a[1]) / L; nx, ny = -uy, ux
+        for i in range(n):
+            q = (i + .5) / n; z = bend * math.sin(math.pi * q); cx, cy = a[0] + ux * L * q + nx * z, a[1] + uy * L * q + ny * z; q2 = L / n * w / 2; k = h * (1.25 if i in (0, n - 1) else .8 + .3 * (i % 2)); m = poly([(cx - ux * q2, cy - uy * q2), (cx + ux * q2, cy + uy * q2), (cx + nx * k, cy + ny * k)]); s.ink(m, r, np.full((H, W), v - .1 * (i % 2)), 0)
+
+    def robe(s, top, hem, r, folds=5, lo=0., torn=0., seed=0, line=None, R=7.):
+        """Hanging cloth between two edges (left to right each): folds that open towards the hem, and a torn hem."""
+        n = len(hem); up = [curve(top, k / 11.) for k in range(12)]; dn = [curve(hem, k / 23.) for k in range(24)]
+        if torn: dn = [(x, y - torn * (.5 + .5 * math.sin(k * 2.6 + seed)) * (1 if k % 2 else .25)) for k, (x, y) in enumerate(dn)]
+        P = [tuple(p) for p in up] + [tuple(p) for p in dn[::-1]]; m = poly(P); y0, y1 = min(p[1] for p in P), max(p[1] for p in P); x0, x1 = min(p[0] for p in P), max(p[0] for p in P); q = np.clip((Y - y0) / max(1, y1 - y0), 0, 1)
+        l = np.interp(q[:, 0], [0, 1], [top[0][0], hem[0][0]])[:, None]; g = np.interp(q[:, 0], [0, 1], [top[-1][0], hem[-1][0]])[:, None]; u = np.clip((X - l) / np.maximum(4, g - l), 0, 1)
+        s.part(m, r, relief(m, R) + lo + .17 * q ** .6 * np.sin(u * tau * folds / 2 + seed + 1.3 * np.sin(q * 3 + seed)) - .05 * q, line=line); return m
 
     def flat(s, m, c): s.rgb[m] = c; s.solid |= m; s.lit &= ~m
 
@@ -156,6 +258,19 @@ def blast(cx, cy, R, h, seed, ry=1.):                          # fire that opens
     return np.where(d < 1, h * (1 - d ** 2.2) * (.7 + .6 * noise(X * .17, Y * .17 + seed * 1.5, 7)), 0)
 
 
+STEELARC = ramp('4a3a52', '8d7f92', 'cfc6c8', 'fff6dc', 'ffffff')
+
+
+def sweep(f, cx, cy, r, a0, a1, w=9., k=1., ramp_=None, sq=1.):
+    """What a blow leaves in the air: a band from angle a0 (its tail) to a1 (its head), in streaks."""
+    d = np.hypot(X - cx, (Y - cy) / sq); an = (np.arctan2((Y - cy) / sq, X - cx) - min(a0, a1)) % tau; L = abs(a1 - a0); q = np.clip(an / L, 0, 1); q = q if a1 > a0 else 1 - q; wd = w * np.sin(np.clip(q, 0, 1) ** 1.6 * math.pi) ** .8 + .4
+    g = (an < L) & (d < r) & (d > r - wd); st = noise(d * .9, q * 3, 17); f.glow(np.where(g & ((st > .34) | (q > .72)), k * (.22 + .78 * q ** 1.3) * (.8 + .3 * st), 0), ramp_ or STEELARC)
+
+
+def dust(f, x, y, n, R, k, seed=0, r=None, up=.5):              # what a heavy thing raises from the floor
+    f.smoke([(x + math.cos(j * 2.4 + seed) * R * (.4 + .6 * ((j * 7 + seed) % 5) / 4), y - abs(math.sin(j * 1.9 + seed)) * R * up, max(0, (2.2 + R * .22) * k * (.7 + .5 * ((j * 3 + seed) % 4) / 3)), .9) for j in range(n)], r or SMOKE, seed=seed + 1)
+
+
 def fade(fig, light, k, up=True, wave=3., top=None):           # it goes out with a wavy dithered border
     ys = np.where((fig[..., 3] > 0).any(1))[0]
     if not len(ys): return
@@ -164,6 +279,7 @@ def fade(fig, light, k, up=True, wave=3., top=None):           # it goes out wit
 
 
 def finish(f, rim=RIM, rimtop=0., palette=(), flash=0.):
+    if W != 160: low = Y > GROUND + 4; f.solid &= ~low; f.lit &= ~low; f.air &= ~low   # nothing goes under the floor
     s = f.solid.copy(); o = grow(s) & ~s
     right = s & ~np.roll(s, -1, 1) & (Y > rimtop) & ~f.norim; right[:, -1] = False
     rgb = f.rgb.copy(); rgb[right & (BAYER < .8)] = rim
@@ -181,7 +297,7 @@ def lay(fig, light): out = fig.copy(); m = light[..., 3] > 0; out[m] = light[m];
 
 def preview(frames, name, scale=2, cols=6, crop=None, bg=(38, 34, 58)):
     from PIL import Image
-    x0, y0, x1, y1 = crop or (0, 0, W, H); n = len(frames); rows = -(-n // cols); S = Image.new('RGBA', ((x1 - x0) * min(cols, n), (y1 - y0) * rows), (*bg, 255))
+    x0, y0, x1, y1 = crop or (0, 0, frames[0][0].shape[1], frames[0][0].shape[0]); n = len(frames); rows = -(-n // cols); S = Image.new('RGBA', ((x1 - x0) * min(cols, n), (y1 - y0) * rows), (*bg, 255))
     for i, (a, b) in enumerate(frames): S.alpha_composite(Image.fromarray(lay(a, b)[y0:y1, x0:x1]), (i % cols * (x1 - x0), i // cols * (y1 - y0)))
     S.resize((S.width * scale, S.height * scale), 0).save(name)
 
@@ -191,7 +307,7 @@ def ease(k): k = min(1., max(0., k)); return k * k * (3 - 2 * k)
 
 def frames(mod, only=None):
     """Every frame of every clip: {clip: [(figure, light)]}. The first two of `hurt` and `death` are the blow: the figure lights up."""
-    out = {}
+    canvas(*getattr(mod, 'CANVAS', ())); out = {}
     for name, (fn, n) in mod.CLIPS.items():
         if only and name not in only: continue
         row = []

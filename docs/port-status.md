@@ -1498,6 +1498,19 @@ User: "meterlo ahí y que tape la animación de la carta queda un poco extraño"
   batches). The textures of a room go when its screen closes (`Scene.Closed`, `ITextureStreaming.Unload`).
 * To add a place: a value of `Place`, its method in `PlacePainter`, and its list in `Places` (cold or hot). A weather, a landmark or a twist: its value and its case in `PlacePainter.Marks` (`Blow`, `Stand`) or in `Transform`; `Combinations` counts it alone.
 
+## The horde: 30 more enemies (beyond the original, 2026-12-25)
+
+User: «sí agrega unos 30 enemigos más y repártelos», bosses, normals and elites. 89 → 119 enemies: 16 normals, 7 elites and 7 bosses, five for each of floors 1 to 4 and ten
+that only come out from floor 5 on. Tables, statuses and measures: docs/enemies.md, «La horda».
+
+* **Rules**: `EnemyCatalog.Horde.cs` (data, 12 groups, where they live: `Lives`, `EliteRoll`, `BossRoll`), `EnemyPatterns.Horde.cs`, `CombatState.Horde.cs`; what a blow does to them is in
+  `HordeRules` (called by `EnemyState.Damage`). 20 new `StatusKind`s, at the end of the enum. A blow that depends on the fight declares `IntentExtras.Aim` and `AimHorde` keeps its intent up to date.
+* **Shown**: every status that moves with a card is in `PlayResult.Ticks` (`HordeRules.Ticking`) and `CombatScene.ShowHordePlay` writes it beside its owner; what they do in their own turn is in
+  `EnemyAction` and `AnnounceHorde`. `EnemyAnimator.Resting` is the loop an enemy goes back to (El Ciempiés, Bajo Tierra).
+* **Tall enemies** stand nearer to the front (`CombatScene.Settled`) so that the head does not cover the name and the intent; it moves a few of the older ones some pixels too.
+* **Bosses from floor 5**: those of the hall plus the three of the depths, never one of the last two (`RunState.FloorBossKey`). The boss of a given seed changes on every floor.
+* Verified outside Unity: 1369 EditMode tests in .NET, the netstandard2.1 build and the software renderer. **Not done**: opened in the editor, whole runs measured.
+
 ## More enemies, strangers together and abilities that pile up (beyond the original, 2026-12-25)
 
 * User: «necesito más variedad de enemigos» for the different floors, later mixed with others «que tal vez no tengan tanta sinergia», and «habilidades un poco más rotas» as the floors go down.

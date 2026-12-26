@@ -43,8 +43,9 @@ namespace LastWish.Domain
         /// <summary>What a blow of the hero that does <paramref name="damage"/> by itself would do to it now, before its block.</summary>
         internal Big BlowOf(Big damage)
         {
-            if (damage <= 0 || Sheltered || Statuses[StatusKind.Parry] > 0) return 0;
-            if (Statuses[StatusKind.Vulnerable] > 0) damage = damage * 3 / 2; return Big.Positive(Touch(damage, false) - Statuses[StatusKind.Ward]);
+            if (damage <= 0 || Sheltered || Statuses[StatusKind.Parry] > 0 || Statuses[StatusKind.Buried] > 0) return 0;
+            if (Statuses[StatusKind.Vulnerable] > 0) damage = damage * 3 / 2;
+            return Num.Min(HordeRules.Soften(this, Big.Positive(Touch(damage, false) - Statuses[StatusKind.Ward])), Block + HordeRules.OneLife(this, MaxHp));
         }
 
         /// <summary>What makes every blow hurt it more now; <paramref name="shown"/>: the statuses on the screen, when they are not the ones it has yet.</summary>

@@ -17,7 +17,9 @@ namespace LastWish.Domain
         // StrategyContent cards: states of the hero
         Dates, ManaDebt, HeldArm, Charge, Soldiers, Beast, Hoarding,
         // the variety enemies (EnemyCatalog.Variety): enemy buffs, then the hero debuff
-        Wick, Loot, Voodoo, Avalanche, BanAttacks, BanSkills, Tempered, Static }
+        Wick, Loot, Voodoo, Avalanche, BanAttacks, BanSkills, Tempered, Static,
+        // the horde (EnemyCatalog.Horde): enemy buffs
+        Crows, Faces, Lives, Sap, Lantern, Spite, Scales, Flight, Sand, Inertia, Drift, Buried, Countdown, Boil, Mimicry, Swarm, Gel, Tax, Reaping, Hollow }
     public enum ElementKind { Fire, Water, Earth, Air }
     public enum IntentKind { Unknown, Attack, Block, Buff, Debuff, Summon, Stun }
 
@@ -109,6 +111,7 @@ namespace LastWish.Domain
         }
         /// <summary>The same intent with another blow (intents are shared with the previews: they never change once planned).</summary>
         internal EnemyIntent WithValue(Big value) => new EnemyIntent(Kind, value, Hits, Name, Id, Description, Block, Buffs, Debuffs, AllyBuffs, Cards, Lifesteal, SelfDestruct, AllyBlock, HealAllies) { Extras = Extras };
+        internal EnemyIntent With(Big value, int hits) { var i = WithValue(value); i.Hits = hits; return i; }
     }
     public sealed class EnemyDefinition
     {
@@ -177,6 +180,11 @@ namespace LastWish.Domain
         // ---- variety state
         /// <summary>It left the fight alive, with whatever it had stolen (La Mano Ladrona).</summary>
         public bool Fled { get; internal set; }
+        // ---- horde state
+        /// <summary>El Búho has just run out of Vuelo; its Cuenta Atrás was already pushed back this turn.</summary>
+        internal bool Grounded, Pushed;
+        /// <summary>Blows that found it Bajo Tierra during the card.</summary>
+        internal int UnderHits;
         /// <summary>It falls by its own rules (it explodes, splits, is sacrificed, vanishes or leaves): Vidrio Templado does not hold it.</summary>
         internal void Fall() { Statuses.Remove(StatusKind.Tempered); LoseHp(Hp); }
         // ---- UniqueContent state
@@ -227,7 +235,7 @@ namespace LastWish.Domain
             copy.ParriedHits = ParriedHits; copy.DamagingHits = DamagingHits;
             copy.Stage = Stage; copy.MinionsLost = MinionsLost; copy.ReflectPending = ReflectPending; copy.HeadsCut = HeadsCut; copy.Bound = Bound;
             copy.RageStrength = RageStrength; copy.RageGained = RageGained; copy.HpAtTurnStart = HpAtTurnStart;
-            copy.Fled = Fled; copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
+            copy.Fled = Fled; copy.Grounded = Grounded; copy.Pushed = Pushed; copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
             copy.Sheltered = Sheltered; copy.Overkill = Overkill; copy.IceAge = IceAge; copy.Brittle = Brittle; copy.Struck = Struck; copy.Fresh = Fresh;
             copy.Stomach = new List<CardDefinition>(Stomach);
             return copy;
@@ -264,16 +272,18 @@ namespace LastWish.Domain
             var extra = exposed; exposed = 0; if (!Alive || amount <= 0) return 0;
             if (Holding) { Held += amount; return 0; }   // Contener el Brazo
             if (Sheltered) return 0;
+            if (Statuses[StatusKind.Buried] > 0) { UnderHits++; return 0; }
             if (Statuses[StatusKind.Parry] > 0) { Statuses.Set(StatusKind.Parry, Statuses[StatusKind.Parry] - 1); ParriedHits++; return 0; }
             Note(WeakPoint.Vulnerable, extra); amount = Touch(amount, true);
             var iced = IceAge && Statuses[StatusKind.Frozen] > 0 && !Definition.Boss && !Definition.Elite;   // Era Glacial: a blow wakes a normal enemy
             if (Statuses[StatusKind.Ward] > 0) { amount -= Statuses[StatusKind.Ward]; if (amount <= 0) return 0; }   // Amparo
+            amount = HordeRules.Soften(this, amount);   // Escamas, Vuelo
             var shared = LinkedTo != null && !sharing ? amount / 2 : 0;
-            var absorbed = Open ? 0 : Num.Min(amount, Block); Block -= absorbed; amount -= absorbed;
+            var absorbed = Open ? 0 : Num.Min(amount, Block); Block -= absorbed; amount = HordeRules.OneLife(this, amount - absorbed);
             var over = amount - Hp;
             var lost = LoseHp(Num.Min(amount, Hp));
             if (!Alive) Overkill = over;
-            if (absorbed > 0 || lost > 0) { DamagingHits++; Struck = true; if (iced) Statuses.Remove(StatusKind.Frozen); Floor4Rules.AfterTouch(this); }
+            if (absorbed > 0 || lost > 0) { DamagingHits++; Struck = true; if (iced) Statuses.Remove(StatusKind.Frozen); Floor4Rules.AfterTouch(this); HordeRules.AfterTouch(this); }
             if (lost > 0) { Floor2Rules.AfterHit(this, lost); Floor3Rules.AfterHit(this); }
             if (shared > 0) { LinkedTo.sharing = true; LinkedTo.Damage(shared); LinkedTo.sharing = false; }
             return lost;
@@ -281,7 +291,7 @@ namespace LastWish.Domain
         public void Plan(StatusSet hero, IReadOnlyList<EnemyState> enemies) => Intent = EnemyPatterns.Next(this, hero, enemies);
         public Big HitDamage(StatusSet hero)
         {
-            var amount = Num.Max(0, Intent.Value + Statuses[StatusKind.Strength] + Statuses[StatusKind.Inspired] - Statuses[StatusKind.Water]
+            var amount = Num.Max(0, Intent.Value + Statuses[StatusKind.Strength] + Statuses[StatusKind.Inspired] + Statuses[StatusKind.Inertia] - Statuses[StatusKind.Water]
                 + (Intent.Extras.EmberBonus ? Floor4Rules.EmbersWhenEnemiesAct(hero) : 0));
             if (Statuses[StatusKind.Weak] > 0) amount = amount * 3 / 4;
             if (Statuses[StatusKind.Frozen] > 0) amount = Definition.Boss || Definition.Elite ? amount / 2 : 0;

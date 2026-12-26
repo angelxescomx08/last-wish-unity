@@ -57,7 +57,7 @@ namespace LastWish.Domain
             HeroStatuses.EmbersSettled = true;   // from here until the next turn the enemies see the halved Ascuas
         }
 
-        private void StartTurnFloor4() { playedIds.Clear(); HeroStatuses.EmbersSettled = false; }
+        private void StartTurnFloor4() { enemiesAct = false; playedIds.Clear(); HeroStatuses.EmbersSettled = false; }
 
         /// <summary>End of an enemy's turn: an Aprendiz that acted strengthens the weapon its Herrero is forging.</summary>
         private void AfterActFloor4(EnemyState enemy, EnemyAction action)

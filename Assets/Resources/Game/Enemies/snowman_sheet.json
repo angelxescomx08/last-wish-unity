@@ -130,12 +130,12 @@
   "roll_ball": "cast",
   "throw_ball": "attack"
  },
- "top_native": 28,
+ "top_native": 29,
  "idle_bbox_native": [
-  63,
-  29,
-  143,
-  107
+  64,
+  30,
+  140,
+  106
  ],
  "style": "docs/art-style.md",
  "generator": "Tools/SpriteEnemies/export.py (snowman.sprite)"

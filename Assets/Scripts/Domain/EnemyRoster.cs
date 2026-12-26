@@ -130,6 +130,23 @@ namespace LastWish.Domain
         public int LifePercent { get; internal set; }
         /// <summary>El Grimorio Prohibido: after acting it forbids the type of card the hero played most; each one of them gives it this much Strength.</summary>
         public Big Forbid { get; internal set; }
+        /// <summary>The horde: what its blow looks at (<see cref="HordeAim"/>), how much each one counts, and the blow it was planned with.</summary>
+        public HordeAim Aim { get; internal set; }
+        public Big AimPer { get; internal set; }
+        internal Big AimBase; internal int AimHits = 1;
+        /// <summary>El Barquero: gold he takes to strike half as hard.</summary>
+        public Big Toll { get; internal set; }
+        /// <summary>El Genio: what he gives the hero.</summary>
+        public Big GiveStrength { get; internal set; }
+        public Big GiveGold { get; internal set; }
+        public Big HealHero { get; internal set; }
+        /// <summary>El Doctor de la Peste: he doubles the hero's Veneno, or heals this much for each one.</summary>
+        public bool DoublePoison { get; internal set; }
+        public Big HealPerPoison { get; internal set; }
+        /// <summary>El Maniquí: it gains as much block as the hero has.</summary>
+        public bool CopyBlock { get; internal set; }
+        /// <summary>El Cubo: after the blow it spits out every card it held.</summary>
+        public bool Spit { get; internal set; }
         public bool Any => this != None;
     }
 

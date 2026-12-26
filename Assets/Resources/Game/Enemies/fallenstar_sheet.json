@@ -1,0 +1,175 @@
+{
+ "cell_w": 186,
+ "cell_h": 136,
+ "columns": 24,
+ "anchor": [
+  96,
+  130
+ ],
+ "scale": 2,
+ "sheet": "fallenstar_sheet.png",
+ "halo": {
+  "sheet": "fallenstar_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "nova": {
+   "row": 1,
+   "frames": 16,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "attack": {
+   "row": 2,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 4,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 5,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    5
+   ]
+  },
+  "nova": {
+   "strikes": [
+    6
+   ]
+  }
+ },
+ "moves": {
+  "meteor_dive": "attack",
+  "swell": "cast",
+  "solar_flare": "attack",
+  "supernova": "nova"
+ },
+ "terminal": [
+  "nova"
+ ],
+ "top_native": 44,
+ "idle_bbox_native": [
+  64,
+  47,
+  145,
+  113
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/SpriteEnemies/export.py (fallenstar.sprite)"
+}

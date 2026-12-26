@@ -131,10 +131,10 @@
   "hot_wax": "attack",
   "flare_up": "cast"
  },
- "top_native": 20,
+ "top_native": 25,
  "idle_bbox_native": [
-  72,
-  20,
+  73,
+  26,
   135,
   95
  ],

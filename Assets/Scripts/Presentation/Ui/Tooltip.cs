@@ -297,6 +297,8 @@ namespace LastWish.Presentation
             if (strength != 0) parts.Add("+" + strength + " Fuerza" + (enemy.RageStrength > 0 ? " (" + Num.Min(strength, enemy.RageStrength) + (enemy.Statuses[StatusKind.Rage] > 0 ? " de Cólera)" : " del Veto)") : ""));
             var inspired = enemy.Statuses[StatusKind.Inspired];
             if (inspired != 0) parts.Add("+" + inspired + " Inspiración");
+            var run = enemy.Statuses[StatusKind.Inertia];
+            if (run != 0) parts.Add("+" + run + " Inercia");
             if (enemy.Intent.Extras.EmberBonus && hero != null && Floor4Rules.EmbersWhenEnemiesAct(hero) > 0) parts.Add("+" + Floor4Rules.EmbersWhenEnemiesAct(hero) + " Ascuas");
             if (enemy.Statuses[StatusKind.Weak] > 0) parts.Add("Débil −25 %");
             var water = enemy.Statuses[StatusKind.Water];
@@ -326,13 +328,13 @@ namespace LastWish.Presentation
                 }
             }
             else if (it.Kind == IntentKind.Block) lines.Add("[[defend]]Ganará " + it.Value + " de escudo.");
-            else if (it.Kind == IntentKind.Buff && (it.Buffs == null || it.Buffs.Length == 0) && !it.Extras.Flee && it.Extras.Forbid <= 0) lines.Add("[[buff]]Va a fortalecerse.");
-            else if (it.Kind == IntentKind.Debuff && (it.Debuffs == null || it.Debuffs.Length == 0)) lines.Add("[[debuff]]Va a debilitarte.");
+            else if (it.Kind == IntentKind.Buff && (it.Buffs == null || it.Buffs.Length == 0) && !it.Extras.Flee && it.Extras.Forbid <= 0 && it.Extras.SetSelf.Length == 0 && !it.Extras.CopyBlock && it.Extras.HealPerPoison <= 0) lines.Add("[[buff]]Va a fortalecerse.");
+            else if (it.Kind == IntentKind.Debuff && (it.Debuffs == null || it.Debuffs.Length == 0) && it.Extras.Swallow <= 0) lines.Add("[[debuff]]Va a debilitarte.");
             else if (it.Kind == IntentKind.Unknown) lines.Add("[[unknown]]No se sabe qué hará.");
             else if (it.Kind == IntentKind.Stun) lines.Add("[[unplayable]]Está Aturdido: pierde su turno.");
             ExpansionIntentLines(game, enemy, player, lines);
             if (it.Block > 0) lines.Add("[[defend]]Ganará " + it.Block + " de escudo.");
-            if (it.Buffs != null) foreach (var b in it.Buffs) lines.Add("[[buff]]Ganará " + b.Amount + " de " + StatusNameOf(g, b.Kind) + ".");
+            if (it.Buffs != null) foreach (var b in it.Buffs) lines.Add(b.Kind == StatusKind.Buried ? "[[mud]]Se meterá bajo el suelo: hasta su próximo turno no le llegará ningún golpe." : "[[buff]]Ganará " + b.Amount + " de " + StatusNameOf(g, b.Kind) + ".");
             if (it.Debuffs != null) foreach (var d in it.Debuffs) lines.Add("[[debuff]]Te aplicará " + d.Amount + " de " + StatusNameOf(g, d.Kind) + ".");
             if (it.Cards != null)
                 foreach (var c in it.Cards)
@@ -392,6 +394,7 @@ namespace LastWish.Presentation
             if (x.SelfHarm > 0) lines.Add("[[shared_pain]]Él perderá " + x.SelfHarm + " de vida.");
             if (x.LifePercent > 0) lines.Add("[[lethal]]Te hará tanto daño como la mitad de la vida que tengas" + (player != null ? " (ahora " + player.Hp + ")." : "."));
             if (x.Forbid > 0) lines.Add("[[seal]]Después prohibirá lo que más juegues este turno" + (player != null ? " (ahora mismo, " + (player.MostPlayed == StatusKind.BanSkills ? "las Habilidades" : "los Ataques") + ")" : "") + ": +" + x.Forbid + " de Fuerza por cada carta de ese tipo.");
+            HordeIntentLines(enemy, player, x, lines);
             if (x.EmberBonus) lines.Add("[[fire]]Suma a su golpe las Ascuas que te queden cuando actúe.");
             if (x.DoubleEmbers) lines.Add("[[fire]]Doblará las Ascuas que te queden.");
             if (x.NeedsWeapon)
@@ -415,6 +418,9 @@ namespace LastWish.Presentation
             foreach (var s in x.SetSelf)
                 if (x.NeedsWeapon && s.Kind == StatusKind.Weapon) continue;   // said above
                 else if (s.Kind == StatusKind.Focus) lines.Add("[[hourglass]]Preparará un golpe con Carga " + s.Amount + ".");
+                else if (s.Kind == StatusKind.Buried) lines.Add("[[mud]]Saldrá del suelo: volverás a poder golpearlo.");
+                else if (s.Kind == StatusKind.Countdown) lines.Add("[[calendar]]Su " + StatusNameOf(game.Data.Glossary, s.Kind) + " pasará a " + (s.Amount - 1) + ".");
+                else if (s.Amount <= 0 && enemy.Statuses[s.Kind] <= 0) continue;
                 else if (s.Amount <= 0) lines.Add("[[buff]]Perderá su " + StatusNameOf(game.Data.Glossary, s.Kind) + ".");
                 else lines.Add("[[buff]]Pasará a tener " + s.Amount + " de " + StatusNameOf(game.Data.Glossary, s.Kind) + ".");
             if (x.ConsumesFocus)
@@ -422,6 +428,33 @@ namespace LastWish.Presentation
                 var focus = enemy.Statuses[StatusKind.Focus];
                 lines.Add(focus > 0 ? "[[hourglass]]Quítale " + focus + " de vida antes de que actúe para aturdirlo." : "[[hourglass]]Golpe preparado.");
             }
+        }
+
+        /// <summary>Lines of the horde: what its blow looks at (and what that is now), the toll, the wishes.</summary>
+        private static void HordeIntentLines(EnemyState enemy, CombatState player, IntentExtras x, List<string> lines)
+        {
+            string Now(Big amount) => player != null ? " (ahora " + amount + ")." : ".";
+            var s = enemy.Statuses;
+            switch (x.Aim)
+            {
+                case HordeAim.Block: lines.Add("[[block]]Suma a su golpe la mitad del escudo que tengas" + Now((player?.Block ?? 0) * x.AimPer / 100)); break;
+                case HordeAim.Reap: lines.Add("[[lethal]]Con un " + s[StatusKind.Reaping] + " % de vida o menos, te hará el triple."); break;
+                case HordeAim.Drift: lines.Add("[[frozen]]Suma " + x.AimPer + " por cada Nevada" + Now(s[StatusKind.Drift] * x.AimPer)); break;
+                case HordeAim.Boil: lines.Add("[[steam]]Suma " + x.AimPer + " por cada Hervor" + Now(s[StatusKind.Boil] * x.AimPer)); break;
+                case HordeAim.Held: lines.Add("[[cards]]Suma " + x.AimPer + " por cada carta tuya que tenga dentro" + Now(enemy.Stomach.Count * x.AimPer)); break;
+                case HordeAim.HeroPoison: lines.Add("[[poison]]Suma a su golpe el Veneno que tengas" + Now((player?.HeroStatuses[StatusKind.Poison] ?? 0) * x.AimPer)); break;
+                case HordeAim.HeldHits: lines.Add("[[cards]]Un golpe más por cada carta tuya que tenga agarrada."); break;
+                case HordeAim.Parts: lines.Add("[[sandstorm]]Cuanta más vida le quites, menos veces golpeará."); break;
+                case HordeAim.Attacks: lines.Add("[[wild]]Un golpe por cada Ataque que juegues este turno."); break;
+            }
+            if (x.Toll > 0) lines.Add("[[coin]]Se quedará " + x.Toll + " de oro y te pegará la mitad" + (player == null ? "." : player.Gold >= x.Toll ? " (llevas " + player.Gold + ")." : ". Llevas " + player.Gold + ": te pegará entero."));
+            if (x.DoublePoison) lines.Add("[[poison]]Doblará el Veneno que tengas" + Now(player?.HeroStatuses[StatusKind.Poison] ?? 0));
+            if (x.HealPerPoison > 0) lines.Add("[[heal]]Se curará " + x.HealPerPoison + " por cada Veneno que tengas" + Now((player?.HeroStatuses[StatusKind.Poison] ?? 0) * x.HealPerPoison));
+            if (x.Spit && enemy.Stomach.Count > 0) lines.Add("[[cards]]Después escupirá tus cartas en tu descarte.");
+            if (x.CopyBlock) lines.Add("[[block]]Ganará tanto escudo como tengas tú" + Now(player?.Block ?? 0));
+            if (x.GiveStrength > 0) lines.Add("[[strength]]Te dará " + x.GiveStrength + " de Fuerza para todo el combate.");
+            if (x.HealHero > 0) lines.Add("[[heal]]Te curará " + x.HealHero + " de vida.");
+            if (x.GiveGold > 0) lines.Add("[[coin]]Te dará " + x.GiveGold + " de oro.");
         }
 
         private static List<TooltipPanel> IntentPanels(GameContext game, EnemyState enemy)

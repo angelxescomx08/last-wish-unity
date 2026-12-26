@@ -97,6 +97,9 @@ namespace LastWish.Presentation
             return new IRect(place.X - place.W / 2, top, place.W, place.Y - 6 - top);
         }
 
+        /// <summary>A small enemy, from where its name goes down to its feet.</summary>
+        private static IRect SmallRect(EnemyFormation.Place place) => new IRect(place.X, EnemyFormation.SmallY, EntityWidget.EnemyW, place.Y + EntityWidget.EnemyH - EnemyFormation.SmallY);
+
         /// <summary>The ground point an animator stands on in that place.</summary>
         private static (float x, float y) AnchorOf(EnemyFormation.Place place, bool large) =>
             large ? (place.X, place.Y) : (place.X + EntityWidget.EnemyW / 2, place.Y + EntityWidget.EnemyH + 6);
@@ -104,7 +107,14 @@ namespace LastWish.Presentation
         private EnemyFormation.Place PlaceOf(string id, int fallback)
         {
             var slot = slotOf.TryGetValue(id, out var s) ? s : fallback;
-            return formation.Places[Math.Max(0, Math.Min(slot, formation.Places.Count - 1))];
+            animById.TryGetValue(id, out var anim); return Settled(formation.Places[Math.Max(0, Math.Min(slot, formation.Places.Count - 1))], anim);
+        }
+
+        /// <summary>A tall enemy stands nearer to the front of the floor, so that its head does not cover its own name and what it is about to do.</summary>
+        private static EnemyFormation.Place Settled(EnemyFormation.Place place, EnemyAnimator anim)
+        {
+            if (anim == null) return place; var large = place.Large && anim.Sheet.IsBoss; var tall = anim.Sheet.Anchor.y - anim.Sheet.Top;
+            var nearer = Math.Max(0, Math.Min(large ? 88 : 70, tall - (large ? 200 : 160))); return nearer == 0 ? place : new EnemyFormation.Place(place.Large, place.X, place.Y + nearer, place.W);
         }
 
         private void DrawBattlefield(Canvas canvas)
@@ -116,13 +126,13 @@ namespace LastWish.Presentation
             var t = idleTime;
             foreach (var (anim, slot) in gone)
             {
-                var place = formation.Places[Math.Max(0, Math.Min(slot, formation.Places.Count - 1))];
+                var place = Settled(formation.Places[Math.Max(0, Math.Min(slot, formation.Places.Count - 1))], anim);
                 anim.Draw(canvas, Art, AnchorOf(place, anim.Sheet.IsBoss && place.Large));
                 // it falls during the enemies' turn: until then it still has its bar
                 if (!goneStates.TryGetValue(anim, out var fallen)) continue;
                 var bar = ShownBar(fallen, null, out var had); if (!bar.HasValue && HeldOf(fallen.Id) > 0) bar = (HeldOf(fallen.Id), 0);   // it has not fallen yet on the screen
                 if (!bar.HasValue || bar.Value.hp <= 0) continue;
-                var was = ShownIntent(fallen); var at = anim.Sheet.IsBoss && place.Large ? BossRect(anim, place) : new IRect(place.X, place.Y, EntityWidget.EnemyW, EntityWidget.EnemyH);
+                var was = ShownIntent(fallen); var at = anim.Sheet.IsBoss && place.Large ? BossRect(anim, place) : SmallRect(place);
                 EntityWidget.DrawEnemy(canvas, Art, Game.Data.Glossary, fallen, at.X, at.Y, false, false, null, false, (at.W, at.H), was.damage, false, t, null, bar, EntityWidget.EnemyHudDrop, had, was.intent, was.alpha, was.acting, LagOf(fallen.Id));
             }
             ReactionTargets();
@@ -155,9 +165,9 @@ namespace LastWish.Presentation
                 }
                 else if (anim != null)
                 {
-                    rect = new IRect(ex, ey, EntityWidget.EnemyW, EntityWidget.EnemyH);
+                    rect = place.Large ? new IRect(ex, ey, EntityWidget.EnemyW, EntityWidget.EnemyH) : SmallRect(place);
                     anim.Draw(canvas, Art, (rect.CenterX, rect.Bottom + 6));
-                    if (aliveShown) rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, ex, ey, false, false, null, false, null, hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses, plan.intent, plan.alpha, plan.acting, LagOf(enemy.Id), loss);
+                    if (aliveShown) rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, rect.X, rect.Y, false, false, null, false, (rect.W, rect.H), hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses, plan.intent, plan.alpha, plan.acting, LagOf(enemy.Id), loss);
                 }
                 else rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, ex, ey, false, false, null, true, null, hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses, plan.intent, plan.alpha, plan.acting, LagOf(enemy.Id), loss);
                 if (dim) canvas.PopTint();

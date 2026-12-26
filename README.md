@@ -641,6 +641,9 @@ Ocho enemigos normales más (25-12-2026), repartidos por los cuatro pisos y dibu
 Cloaca, Muñeco Vudú, Hombre de Nieve, Grimorio Prohibido, Gólem de Vidrio y Bombarda Viviente. Desde el piso 3 hay combates de enemigos de sitios distintos
 (Malas Compañías) y desde el 5 cada enemigo trae habilidades de más. En Pruebas son los combates 67-82. Detalle en `docs/enemies.md`.
 
+Y otros treinta el mismo día (`docs/enemies.md`, «La horda»): 16 normales, 7 élites y 7 jefes. Cinco en cada piso del 1 al 4 y diez que solo salen del piso 5 en adelante, entre
+ellos tres jefes: La Parca, La Luna Caída y El Dios Olvidado. Cada uno trae una regla que nadie más tiene. Con ellos hay 119 enemigos.
+
 ```powershell
 python Tools/SpriteEnemies/export.py --check   # las hojas instaladas coinciden con los .sprite
 ```

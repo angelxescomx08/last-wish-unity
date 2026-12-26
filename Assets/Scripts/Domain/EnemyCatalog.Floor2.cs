@@ -114,7 +114,7 @@ namespace LastWish.Domain
                 Moves = L("shatter", "prism_glow", "prism_cut", "cursed_mirror", "mirror_ray", "thousand_reflections") },
         };
 
-        public static bool IsFloor2(string ai) => ai != null && Profiles.TryGetValue(ai, out var p) && p.MinFloor == 2 && !IsVariety(ai);
+        public static bool IsFloor2(string ai) => ai != null && Profiles.TryGetValue(ai, out var p) && p.MinFloor == 2 && !IsGuest(ai);
 
         /// <summary>The floor-2 groups (vida ×0,8, no vengeance link).</summary>
         public static IReadOnlyList<EncounterGroup> Floor2Groups => floor2Groups ??= Array.AsReadOnly(new[] {
@@ -140,22 +140,22 @@ namespace LastWish.Domain
         });
 
         /// <summary>Every expansion group (floors 1 to 4 in order).</summary>
-        public static IEnumerable<EncounterGroup> AllGroups => Groups.Concat(Floor2Groups).Concat(Floor3Groups).Concat(Floor4Groups).Concat(VarietyGroups);
+        public static IEnumerable<EncounterGroup> AllGroups => Groups.Concat(Floor2Groups).Concat(Floor3Groups).Concat(Floor4Groups).Concat(VarietyGroups).Concat(HordeGroups);
         /// <summary>Every expansion boss fight (floors 1 to 4 in order).</summary>
-        public static IEnumerable<BossEncounter> AllBossEncounters => BossEncounters.Concat(Floor2BossEncounters).Concat(Floor3BossEncounters).Concat(Floor4BossEncounters);
+        public static IEnumerable<BossEncounter> AllBossEncounters => BossEncounters.Concat(Floor2BossEncounters).Concat(Floor3BossEncounters).Concat(Floor4BossEncounters).Concat(HordeBossEncounters);
 
         private static readonly string[] Floor2SoloOrder = { "centinela", "fanatico", "sombra", "sanguijuela", "trol", "ilusionista" };
         private static readonly string[] Floor2Elites = { "paladin", "condesa", "sacerdote" };
 
         /// <summary>The boss fights one floor of the expanded roster picks from by seed (empty above <see cref="LastExpandedFloor"/>).</summary>
         public static IReadOnlyList<string> FloorBossKeys(int floor) =>
-            floor == 1 ? BossEncounters.Select(b => b.Key).ToList() : floor == 2 ? Floor2BossEncounters.Select(b => b.Key).ToList()
-            : floor == 3 ? Floor3BossEncounters.Select(b => b.Key).ToList() : floor == 4 ? Floor4BossEncounters.Select(b => b.Key).ToList() : (IReadOnlyList<string>)Array.Empty<string>();
+            floor < 1 || floor > LastExpandedFloor ? (IReadOnlyList<string>)Array.Empty<string>()
+            : (floor == 1 ? BossEncounters : floor == 2 ? Floor2BossEncounters : floor == 3 ? Floor3BossEncounters : Floor4BossEncounters).Select(b => b.Key).Concat(HordeBosses(floor)).ToList();
 
         /// <summary>The elites one floor of the expanded roster picks from: the 5 originals and that floor's new ones.</summary>
         public static IReadOnlyList<string> FloorElites(int floor) =>
-            floor == 1 ? EliteOrder.Concat(NewElites).ToList() : floor == 2 ? EliteOrder.Concat(Floor2Elites).ToList()
-            : floor == 3 ? EliteOrder.Concat(Floor3Elites).ToList() : floor == 4 ? EliteOrder.Concat(Floor4Elites).ToList() : (IReadOnlyList<string>)EliteOrder;
+            floor < 1 || floor > LastExpandedFloor ? (IReadOnlyList<string>)EliteOrder
+            : EliteOrder.Concat(floor == 1 ? NewElites : floor == 2 ? Floor2Elites : floor == 3 ? Floor3Elites : Floor4Elites).Concat(HordeElitesOf(floor)).ToList();
     }
 
     /// <summary>Per-hit rules and numbers of the floor-2 statuses.</summary>

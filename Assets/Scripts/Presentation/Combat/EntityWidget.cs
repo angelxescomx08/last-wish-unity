@@ -170,6 +170,11 @@ namespace LastWish.Presentation
             if (x.DoubleEmbers || x.EmberBonus) extras.Add("fire");
             if (x.StealGold > 0 || x.Flee) extras.Add("coin");
             if (x.Forbid > 0) extras.Add("seal");
+            if (x.Toll > 0 || x.GiveGold > 0) extras.Add("coin");
+            if (x.GiveStrength > 0) extras.Add("strength");
+            if ((x.HealHero > 0 || x.HealPerPoison > 0) && !extras.Contains("heal")) extras.Add("heal");
+            if (x.DoublePoison) extras.Add("poison");
+            if (x.CopyBlock && !extras.Contains("block")) extras.Add("block");
             return extras;
         }
 

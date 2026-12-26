@@ -351,6 +351,7 @@ namespace LastWish.Presentation
             (float, float) hero = (PlayerX + EntityWidget.PlayerW / 2f, PlayerY + EntityWidget.PlayerH / 2f - 8);
             foreach (var pair in enemyAnims)
                 if (pair.Value.Style.Blades && pair.Key < EnemyCount) { pair.Value.Blades = E(pair.Key).Statuses[StatusKind.Blades].Count(); pair.Value.Target = hero; }
+            foreach (var pair in enemyAnims) if (pair.Key < EnemyCount) { ShownBar(E(pair.Key), E(pair.Key).Statuses, out var now); pair.Value.Resting = now != null && now[StatusKind.Buried] > 0 ? "under" : "idle"; }   // El Ciempiés, Bajo Tierra
             foreach (var anim in animById.Values) anim.Update(dt);
             UpdateAlly(dt);
             gone.RemoveAll(g => !g.anim.Busy);

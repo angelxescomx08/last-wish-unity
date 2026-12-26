@@ -43,7 +43,7 @@ namespace LastWish.Domain
         /// <summary>Estática: at the end of the hero's turn it deals its stacks for each mana left (block absorbs it, not an attack) and goes.</summary>
         private void DischargeStatic()
         {
-            StaticDealt = StaticLost = StaticMana = 0; attacksCounted = attacksThisTurn; skillsCounted = skillsThisTurn; attacksThisTurn = skillsThisTurn = 0;
+            enemiesAct = true; StaticDealt = StaticLost = StaticMana = 0; attacksCounted = attacksThisTurn; skillsCounted = skillsThisTurn; attacksThisTurn = skillsThisTurn = 0;
             var charge = HeroStatuses[StatusKind.Static]; if (charge <= 0) return;
             HeroStatuses.Remove(StatusKind.Static);
             StaticMana = Num.Max(0, Mana); if (StaticMana <= 0 || Defeat) return;
@@ -80,8 +80,9 @@ namespace LastWish.Domain
         private bool AfterActVariety(EnemyState enemy, IntentExtras x, EnemyAction action)
         {
             if (!enemy.Alive) return false;
+            var moved = AfterActHorde(enemy, action);
             if (x.SelfHarm > 0 && !action.Stunned) action.SelfHarm = enemy.LoseHp(Num.Min(x.SelfHarm, enemy.Hp - 1));
-            var wick = enemy.Statuses[StatusKind.Wick]; if (wick <= 0) return action.SelfHarm > 0;
+            var wick = enemy.Statuses[StatusKind.Wick]; if (wick <= 0) return moved || action.SelfHarm > 0;
             action.WickBurned = enemy.LoseHp(Num.Max(1, enemy.MaxHp * VarietyRules.WickPercent / 100));
             if (enemy.Alive) { enemy.Statuses.Add(StatusKind.Strength, wick); action.WickStrength = wick; }
             return true;
@@ -104,6 +105,7 @@ namespace LastWish.Domain
                 var value = Num.Max(EnemyCatalog.Scale(9, enemy.Floor), Hp * intent.Extras.LifePercent / 100);
                 if (value != intent.Value) enemy.Intent = intent.WithValue(value);
             }
+            AimHorde();
         }
     }
 }

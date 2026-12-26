@@ -1,0 +1,224 @@
+{
+ "cell_w": 272,
+ "cell_h": 196,
+ "columns": 24,
+ "anchor": [
+  161,
+  190
+ ],
+ "scale": 2,
+ "sheet": "oldgod_sheet.png",
+ "halo": {
+  "sheet": "oldgod_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "heavy": {
+   "row": 2,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "shield": {
+   "row": 4,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "foot": {
+   "row": 5,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 6,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 7,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    4
+   ]
+  },
+  "heavy": {
+   "strikes": [
+    5
+   ]
+  },
+  "cast": {
+   "strikes": [
+    4
+   ]
+  },
+  "shield": {
+   "strikes": [
+    4
+   ]
+  },
+  "foot": {
+   "strikes": [
+    4
+   ]
+  }
+ },
+ "moves": {
+  "no_killing": "cast",
+  "heavy_hand": "attack",
+  "no_hiding": "shield",
+  "divine_clap": "heavy",
+  "no_running": "foot",
+  "last_commandment": "cast"
+ },
+ "boss": true,
+ "top_native": 44,
+ "idle_bbox_native": [
+  96,
+  50,
+  223,
+  193
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/SpriteEnemies/export.py (oldgod.sprite)"
+}

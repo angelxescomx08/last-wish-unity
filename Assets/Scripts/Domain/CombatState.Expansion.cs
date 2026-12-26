@@ -28,7 +28,7 @@ namespace LastWish.Domain
         {
             var snapshot = new (Big, int)[enemies.Count];
             for (var i = 0; i < enemies.Count; i++) { enemies[i].ParriedHits = 0; enemies[i].ReflectPending = 0; enemies[i].HeadsCut = 0; enemies[i].RageGained = 0; enemies[i].Rebirths = 0; enemies[i].WeaponWorn = 0; snapshot[i] = (enemies[i].Hp, enemies[i].DamagingHits); }
-            deathEvents.Clear(); thirstFeeds.Clear(); blockGained = 0;
+            deathEvents.Clear(); thirstFeeds.Clear(); blockGained = 0; SnapshotHorde();
             return snapshot;
         }
 
@@ -60,6 +60,7 @@ namespace LastWish.Domain
             AfterCardFloor3(result);
             AfterCardFloor4(result, card, snapshot);
             AfterCardVariety(result, card);
+            AfterCardHorde(result, card, snapshot);
             if (pendingDraws > 0) { var draws = pendingDraws; pendingDraws = 0; DrawCards(draws); }   // Venda Empapada after a Pinchos hit
         }
 
@@ -78,6 +79,7 @@ namespace LastWish.Domain
         /// <summary>Effects that happen before the hits of the same intent (Muda, Confiscación, Juicio).</summary>
         private void BeforeHitsExpansion(EnemyState enemy, IntentExtras x, EnemyAction action)
         {
+            PayToll(enemy, x, action);
             if (x.ReturnDebuffs) ReturnDebuffs(enemy, action);
             if (x.Cleanse)
             {
@@ -115,6 +117,7 @@ namespace LastWish.Domain
             if (x.Rewind) Rewind(enemy, action);
             AfterEffectsFloor4(enemy, x, action);
             AfterEffectsVariety(enemy, x, action);
+            AfterEffectsHorde(enemy, x, action);
             if (x.ConsumesFocus) enemy.Statuses.Remove(StatusKind.Focus);
         }
 

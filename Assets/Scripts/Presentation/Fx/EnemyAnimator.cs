@@ -174,6 +174,37 @@ namespace LastWish.Presentation
             ["grimoire"] = new EnemyFxStyle { Wisp = VoidPal, Ecto = VoidPal, Spark = VioletGlow, Shreds = Bone, Glow = C(130, 70, 220), Chest = (-22, -72), Eyes = (-14, -112), Body = (-6, -78), Claw = (-134, -70), ShadowW = 104, AmbientRise = 0.8f },
             ["glassgolem"] = new EnemyFxStyle { Wisp = EmberPal, Ecto = GlassPal, Spark = GlassPal, Shreds = GlassPal, Glow = C(190, 90, 30), Chest = (0, -74), Eyes = (-14, -130), Body = (0, -64), Claw = (-124, -18), ShadowW = 104, AmbientRise = 0.6f },
             ["bombard"] = new EnemyFxStyle { Wisp = SteamPal, Ecto = EmberPal, Spark = EmberPal, Shreds = BrassPal, Glow = C(190, 90, 30), Chest = (-4, -66), Eyes = (-46, -94), Body = (0, -52), Claw = (-150, -58), ShadowW = 116, AmbientRise = 0.6f },
+            // the horde, drawn in the user's sprite editor too (points measured on the exported sheets)
+            ["scarecrow"] = new EnemyFxStyle { Wisp = Feathers, Ecto = Wood, Spark = Feathers, Shreds = Wood, Glow = C(170, 100, 30), Chest = (-6, -110), Eyes = (-8, -140), Body = (-2, -96), Claw = (-144, -22), ShadowW = 97, AmbientRise = 0.5f, AmbientHeavy = true },
+            ["totem"] = new EnemyFxStyle { Wisp = Tears, Ecto = Wood, Spark = EmberPal, Shreds = Wood, Glow = C(180, 90, 30), Chest = (0, -102), Eyes = (4, -128), Body = (-2, -92), Claw = (-138, -82), ShadowW = 60, AmbientRise = 0.5f, AmbientHeavy = true },
+            ["cat"] = new EnemyFxStyle { Wisp = WispPal, Ecto = Fur, Spark = WispPal, Shreds = Fur, Glow = C(40, 150, 140), Chest = (-26, -62), Eyes = (-56, -70), Body = (4, -68), Claw = (-148, -96), ShadowW = 80, AmbientRise = 0.7f },
+            ["plaguedoctor"] = new EnemyFxStyle { Wisp = SwampMist, Ecto = Venom, Spark = Venom, Shreds = Hood, Glow = C(60, 150, 50), Chest = (0, -126), Eyes = (10, -168), Body = (-10, -100), Claw = (-266, -108), ShadowW = 83, AmbientRise = 0.6f },
+            ["oak"] = new EnemyFxStyle { Wisp = MossBits, Ecto = Wood, Spark = Amber, Shreds = Wood, Glow = C(170, 110, 30), Chest = (-10, -106), Eyes = (-12, -106), Body = (-8, -122), Claw = (-206, -14), ShadowW = 163, AmbientRise = 0.5f, AmbientHeavy = true },
+            ["ferryman"] = new EnemyFxStyle { Wisp = WispPal, Ecto = Rags, Spark = WispPal, Shreds = Wood, Glow = C(40, 150, 150), Chest = (-16, -102), Eyes = (-22, -152), Body = (-8, -68), Claw = (-244, -58), ShadowW = 161, AmbientRise = 0.6f, AmbientHeavy = true },
+            ["anglerfish"] = new EnemyFxStyle { Wisp = Tears, Ecto = Blood, Spark = Amber, Shreds = Tears, Glow = C(190, 130, 40), Chest = (-6, -90), Eyes = (-14, -104), Body = (4, -90), Claw = (-138, -84), ShadowW = 86, AmbientRise = 0.7f },
+            ["siren"] = new EnemyFxStyle { Wisp = Tears, Ecto = Blood, Spark = Tears, Shreds = Moss, Glow = C(60, 140, 190), Chest = (0, -106), Eyes = (-10, -146), Body = (10, -80), Claw = (-150, -60), ShadowW = 129, AmbientRise = 0.7f },
+            ["tombturtle"] = new EnemyFxStyle { Wisp = SwampMist, Ecto = Moss, Spark = WispPal, Shreds = Stone, Glow = C(60, 150, 120), Chest = (-68, -58), Eyes = (-132, -74), Body = (-2, -56), Claw = (-226, -56), ShadowW = 190, AmbientRise = 0.4f, AmbientHeavy = true },
+            ["kraken"] = new EnemyFxStyle { Wisp = Tears, Ecto = Ink, Spark = Tears, Shreds = Ink, Glow = C(60, 120, 190), Chest = (8, -60), Eyes = (8, -54), Body = (10, -82), Claw = (-308, -34), ShadowW = 190, AmbientRise = 0.5f, AmbientHeavy = true },
+            ["walrus"] = new EnemyFxStyle { Wisp = Snow, Ecto = Blood, Spark = IceFx, Shreds = Fur, Glow = C(80, 150, 210), Chest = (-34, -58), Eyes = (-64, -76), Body = (-4, -56), Claw = (-184, -44), ShadowW = 161, AmbientRise = 0.5f, AmbientHeavy = true },
+            ["hourglass"] = new EnemyFxStyle { Wisp = SandPal, Ecto = SandPal, Spark = Amber, Shreds = BrassPal, Glow = C(190, 140, 50), Chest = (-2, -88), Eyes = (0, -104), Body = (-2, -86), Claw = (-134, -86), ShadowW = 75, AmbientRise = 0.6f },
+            ["frostowl"] = new EnemyFxStyle { Wisp = Snow, Ecto = IceFx, Spark = IceFx, Shreds = Snow, Glow = C(80, 150, 210), Chest = (-4, -120), Eyes = (-8, -148), Body = (2, -108), Claw = (-170, -160), ShadowW = 190, AmbientRise = 0.7f },
+            ["bonemammoth"] = new EnemyFxStyle { Wisp = Snow, Ecto = Bone, Spark = IceFx, Shreds = Bone, Glow = C(80, 150, 210), Chest = (-58, -100), Eyes = (-98, -120), Body = (-18, -94), Claw = (-230, -134), ShadowW = 190, AmbientRise = 0.5f, AmbientHeavy = true },
+            ["oldwinter"] = new EnemyFxStyle { Wisp = Snow, Ecto = IceFx, Spark = IceFx, Shreds = Snow, Glow = C(80, 160, 230), Chest = (-4, -118), Eyes = (-6, -164), Body = (-2, -88), Claw = (-250, -24), ShadowW = 190, AmbientRise = 0.6f, AmbientHeavy = true },
+            ["demondie"] = new EnemyFxStyle { Wisp = EmberPal, Ecto = Bone, Spark = EmberPal, Shreds = Bone, Glow = C(190, 90, 30), Chest = (6, -82), Eyes = (10, -100), Body = (4, -78), Claw = (-192, -16), ShadowW = 86, AmbientRise = 0.8f },
+            ["djinn"] = new EnemyFxStyle { Wisp = VioletGlow, Ecto = VioletGlow, Spark = GoldPal, Shreds = GoldPal, Glow = C(130, 70, 220), Chest = (-6, -142), Eyes = (-12, -186), Body = (2, -112), Claw = (-156, -116), ShadowW = 78, AmbientRise = 0.8f },
+            ["ironcentipede"] = new EnemyFxStyle { Wisp = EmberPal, Ecto = EmberPal, Spark = EmberPal, Shreds = Steel, Glow = C(190, 90, 30), Chest = (-56, -94), Eyes = (-76, -126), Body = (-34, -76), Claw = (-274, -58), ShadowW = 148, AmbientRise = 0.6f },
+            ["hellengine"] = new EnemyFxStyle { Wisp = SteamPal, Ecto = Steel, Spark = EmberPal, Shreds = Steel, Glow = C(190, 90, 30), Chest = (-30, -82), Eyes = (-74, -96), Body = (16, -84), Claw = (-220, -14), ShadowW = 190, AmbientRise = 0.7f, AmbientHeavy = true },
+            ["bronzebull"] = new EnemyFxStyle { Wisp = SteamPal, Ecto = BrassPal, Spark = EmberPal, Shreds = BrassPal, Glow = C(190, 100, 30), Chest = (-64, -112), Eyes = (-116, -136), Body = (-12, -104), Claw = (-246, -190), ShadowW = 163, AmbientRise = 0.6f, AmbientHeavy = true },
+            ["mannequin"] = new EnemyFxStyle { Wisp = VioletPal, Ecto = Bone, Spark = VioletGlow, Shreds = Wood, Glow = C(130, 70, 200), Chest = (-10, -124), Eyes = (-18, -168), Body = (-2, -96), Claw = (-194, -108), ShadowW = 60, AmbientRise = 0.5f },
+            ["abyssswarm"] = new EnemyFxStyle { Wisp = Abyss, Ecto = Ichor, Spark = Ichor, Shreds = Abyss, Glow = C(170, 40, 140), Chest = (0, -116), Eyes = (6, -126), Body = (-4, -120), Claw = (-218, -32), ShadowW = 60, AmbientRise = 0.8f },
+            ["gelcube"] = new EnemyFxStyle { Wisp = Moss, Ecto = Acid, Spark = Acid, Shreds = Bone, Glow = C(40, 160, 110), Chest = (-10, -66), Eyes = (-22, -80), Body = (4, -66), Claw = (-204, -74), ShadowW = 124, AmbientRise = 0.6f },
+            ["fallenstar"] = new EnemyFxStyle { Wisp = EmberPal, Ecto = EmberPal, Spark = EmberPal, Shreds = Grit, Glow = C(200, 80, 30), Chest = (-2, -92), Eyes = (-2, -106), Body = (-2, -94), Claw = (-182, -54), ShadowW = 75, AmbientRise = 0.9f },
+            ["taxdemon"] = new EnemyFxStyle { Wisp = Coins, Ecto = RedBlood, Spark = Coins, Shreds = Coins, Glow = C(190, 90, 30), Chest = (-8, -112), Eyes = (-6, -156), Body = (-8, -84), Claw = (-200, -88), ShadowW = 190, AmbientRise = 0.6f, AmbientHeavy = true },
+            ["gorgon"] = new EnemyFxStyle { Wisp = Venom, Ecto = Venom, Spark = Amber, Shreds = MossBits, Glow = C(70, 150, 50), Chest = (-8, -136), Eyes = (-12, -182), Body = (-2, -104), Claw = (-190, -50), ShadowW = 160, AmbientRise = 0.6f },
+            ["obelisk"] = new EnemyFxStyle { Wisp = Abyss, Ecto = VoidPal, Spark = VoidPal, Shreds = Chips, Glow = C(130, 60, 220), Chest = (-4, -124), Eyes = (-6, -144), Body = (-2, -118), Claw = (-298, -60), ShadowW = 60, AmbientRise = 0.7f, AmbientHeavy = true },
+            ["reaper"] = new EnemyFxStyle { Wisp = WispPal, Ecto = VioletPal, Spark = WispPal, Shreds = Chips, Glow = C(40, 150, 150), Chest = (-18, -160), Eyes = (-14, -204), Body = (-20, -130), Claw = (-302, -112), ShadowW = 116, AmbientRise = 0.7f, AmbientHeavy = true },
+            ["moon"] = new EnemyFxStyle { Wisp = VioletGlow, Ecto = Grit, Spark = VioletGlow, Shreds = Flakes, Glow = C(110, 80, 230), Chest = (0, -132), Eyes = (2, -148), Body = (-2, -132), Claw = (-244, -100), ShadowW = 110, AmbientRise = 0.7f, AmbientHeavy = true },
+            ["oldgod"] = new EnemyFxStyle { Wisp = VoidPal, Ecto = Amber, Spark = GoldPal, Shreds = Stone, Glow = C(190, 120, 40), Chest = (-2, -156), Eyes = (-2, -190), Body = (-2, -138), Claw = (-254, -10), ShadowW = 153, AmbientRise = 0.7f, AmbientHeavy = true },
             // floor-4 expansion, La Forja en Llamas (points measured on the base poses of Tools/PixelLab/enemy_bases)
             ["smelter"] = new EnemyFxStyle { Wisp = EmberPal, Ecto = EmberPal, Spark = EmberPal, Shreds = Steel, Glow = C(170, 80, 30), Chest = (10, -82), Eyes = (-4, -140), Body = (8, -70), Claw = (-130, -92), ShadowW = 128, AmbientRise = 0.7f },
             ["emberhound"] = new EnemyFxStyle { Wisp = EmberPal, Ecto = EmberPal, Spark = EmberPal, Shreds = Ash, Glow = C(180, 70, 20), Chest = (-38, -64), Eyes = (-72, -94), Body = (-14, -56), Claw = (-170, -104), ShadowW = 112, AmbientRise = 0.8f },
@@ -210,6 +241,9 @@ namespace LastWish.Presentation
         private int hits = 1;
         public int Blades;
         public (float x, float y)? Target;
+        /// <summary>The loop it goes back to: its own <c>idle</c>, or the moving earth while the Ciempiés is Bajo Tierra.</summary>
+        public string Resting = "idle";
+        private string Rest => Sheet.Animations.ContainsKey(Resting) ? Resting : "idle";
         private float bladeAngle;
         private readonly List<BladeState> bladeState = new List<BladeState>();
         public string Action { get; private set; }
@@ -270,6 +304,7 @@ namespace LastWish.Presentation
             {
                 Dead = true; final = name; queue.Clear(); DropBlades();
             }
+            if (name == "hurt" && Rest != "idle") return;   // under the floor nothing shows on it
             Action = name; actionTime = 0f; fired.Clear(); hits = Math.Max(1, hitCount);
         }
 
@@ -297,7 +332,7 @@ namespace LastWish.Presentation
                 Cues();
                 if (!Dead && actionTime >= Sheet.Seconds(Action)) { Action = null; actionTime = 0f; idleTime = 0f; }
             }
-            else idleTime = (float)MathX.PyMod(idleTime + dt, Math.Max(1e-6, Sheet.Seconds("idle")));
+            else idleTime = (float)MathX.PyMod(idleTime + dt, Math.Max(1e-6, Sheet.Seconds(Rest)));
             Ambient(dt);
             if (Style.Blades) UpdateBlades(dt);
             Particles.Update(dt);
@@ -502,8 +537,8 @@ namespace LastWish.Presentation
         }
 
         // ------------------------------------------------------------------ drawing
-        public Sprite CurrentFrame() => Action != null ? Sheet.Frame(Action, actionTime) : Sheet.Frame("idle", idleTime);
-        public Sprite CurrentHalo() => Action != null ? Sheet.Halo(Action, actionTime) : Sheet.Halo("idle", idleTime);
+        public Sprite CurrentFrame() => Action != null ? Sheet.Frame(Action, actionTime) : Sheet.Frame(Rest, idleTime);
+        public Sprite CurrentHalo() => Action != null ? Sheet.Halo(Action, actionTime) : Sheet.Halo(Rest, idleTime);
 
         /// <summary>The sheet's light (eyes, magic, its glowing parts) added over the frame drawn at (x, y); additive light
         /// ignores the canvas alpha, so it is scaled by hand (and by the arrival fade).</summary>

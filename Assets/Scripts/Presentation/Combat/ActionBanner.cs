@@ -51,7 +51,7 @@ namespace LastWish.Presentation
             }
             else if (intent.Kind == IntentKind.Block && intent.Value > 0) parts.Add("gana " + intent.Value + " de escudo");
             if (intent.Block > 0) parts.Add("gana " + intent.Block + " de escudo");
-            if (intent.Buffs != null) foreach (var b in intent.Buffs) parts.Add("gana " + b.Amount + " de " + NameOf(g, b.Kind));
+            if (intent.Buffs != null) foreach (var b in intent.Buffs) parts.Add(b.Kind == StatusKind.Buried ? "se mete bajo el suelo" : "gana " + b.Amount + " de " + NameOf(g, b.Kind));
             foreach (var d in action.Debuffs) parts.Add("te aplica " + d.Amount + " de " + NameOf(g, d.Kind));
             foreach (var c in action.Cards)
             {
@@ -83,6 +83,16 @@ namespace LastWish.Presentation
             if (action.Forbidden.HasValue) parts.Add(action.Forbidden == StatusKind.BanSkills ? "prohíbe tus Habilidades" : "prohíbe tus Ataques");
             if (action.SelfHarm > 0) parts.Add("él pierde " + action.SelfHarm + " de vida");
             if (action.WickBurned > 0) parts.Add("su llama le quema " + action.WickBurned + " de vida" + (action.WickStrength > 0 ? " y le da " + action.WickStrength + " de Fuerza" : ""));
+            if (action.SpiteStrength > 0) parts.Add("nadie la ha tocado: gana " + action.SpiteStrength + " de Fuerza");
+            if (action.Eaten > 0) parts.Add("se come " + action.Eaten + (action.Eaten == 1 ? " estado" : " estados") + " y gana " + action.EatenStrength + " de Fuerza");
+            if (action.TollPaid > 0) parts.Add("cobra " + action.TollPaid + " de oro y pega la mitad");
+            if (action.GiftStrength > 0) parts.Add("te da " + action.GiftStrength + " de Fuerza");
+            if (action.GiftHeal > 0) parts.Add("te cura " + action.GiftHeal + " de vida");
+            if (action.GiftGold > 0) parts.Add("te da " + action.GiftGold + " de oro");
+            if (action.Spat > 0) parts.Add("escupe " + action.Spat + (action.Spat == 1 ? " carta" : " cartas") + " a tu descarte");
+            if (action.Dazzled) parts.Add("su Linterna te deja con 1 de maná menos");
+            if (action.InertiaGained > 0) parts.Add("te alcanza: gana " + action.InertiaGained + " de Inercia");
+            if (action.InertiaLost) parts.Add("lo paras en seco: pierde su Inercia");
             if (action.WoundUp != null) parts.Add("da cuerda al Relojero");
             if (action.Armed != null) parts.Add("refuerza el arma del Herrero");
             return (Tooltip.IntentIcon(intent), title, string.Join(" · ", parts));

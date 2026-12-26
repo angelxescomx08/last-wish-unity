@@ -132,12 +132,12 @@
   "recoil_kick": "attack",
   "stunned": "hurt"
  },
- "top_native": 38,
+ "top_native": 39,
  "idle_bbox_native": [
-  66,
-  41,
+  67,
+  42,
   136,
-  109
+  108
  ],
  "style": "docs/art-style.md",
  "generator": "Tools/SpriteEnemies/export.py (bombard.sprite)"

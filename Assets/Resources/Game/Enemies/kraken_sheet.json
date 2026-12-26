@@ -1,0 +1,170 @@
+{
+ "cell_w": 276,
+ "cell_h": 146,
+ "columns": 24,
+ "anchor": [
+  164,
+  139
+ ],
+ "scale": 2,
+ "sheet": "kraken_sheet.png",
+ "halo": {
+  "sheet": "kraken_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "heavy": {
+   "row": 2,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 3,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 4,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 5,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    4
+   ]
+  },
+  "heavy": {
+   "strikes": [
+    5
+   ]
+  }
+ },
+ "moves": {
+  "grab": "attack",
+  "squeeze": "heavy",
+  "ink_cloud": "cast",
+  "maelstrom": "heavy",
+  "abyss": "cast"
+ },
+ "boss": true,
+ "top_native": 29,
+ "idle_bbox_native": [
+  65,
+  34,
+  266,
+  144
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/SpriteEnemies/export.py (kraken.sprite)"
+}

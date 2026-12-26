@@ -469,6 +469,7 @@ namespace LastWish.Presentation
                 case "thorns": return ("Pinchos", "Pinchos de ", "damage");
                 case "reflect": return ("¡Reflejo!", "Reflejo de ", "void");
                 case "bleed": return ("Sangrado", "Sangrado", "fury");
+                case "tax": return ("Impuestos sin pagar", "Impuestos de ", "debt");
                 default: return ("¡Réplica!", "Réplica de ", "damage");
             }
         }
@@ -523,6 +524,7 @@ namespace LastWish.Presentation
             }
             ShowForgePlay(result, delay);
             ShowVarietyPlay(result, delay);
+            ShowHordePlay(result, delay);
             ShowDeathEvents(delay + 0.4f);
         }
 
@@ -577,6 +579,67 @@ namespace LastWish.Presentation
                 if (rect.HasValue) { fx.AddText(rect.Value.CenterX, rect.Value.Y + 14, "¡Bola deshecha!", ParryText, 1.6f, delay + 0.1f); combatFx.Impact(Mid(rect.Value), delay + 0.1f, CombatFx.Ward); }
                 log.Effect(state.Turn, "frozen", "Le deshaces la bola a " + NameOfEnemy(id), new[] { "Le has quitado un cuarto de su vida en un turno: tiene que empezar otra." }, null);
             }
+        }
+
+        /// <summary>The horde after a card: every status that moved, the life the sap gave back, the hourglass that turned over, the cards let go or
+        /// kept, the gold it charged and the blows that found nobody.</summary>
+        private void ShowHordePlay(PlayResult result, float delay)
+        {
+            var g = Game.Data.Glossary;
+            foreach (var (id, kind, change) in result.Ticks)
+            {
+                var name = g.StatusName.TryGetValue(kind, out var n) ? n : kind.ToString(); var good = kind == StatusKind.Countdown || kind == StatusKind.Boil ? change > 0 == (kind == StatusKind.Countdown) : change < 0 && kind != StatusKind.Sand;
+                EnemyRow(id, (change > 0 ? "+" : "−") + (change > 0 ? change : -change) + " " + name, good ? ParryText : StrengthText, delay + 0.15f, g.StatusIconOf(name, true));
+            }
+            foreach (var pair in result.SapHeals)
+            {
+                EnemyRow(pair.Key, "+" + pair.Value + " de vida (Savia)", HealText, delay + 0.2f, "clover");
+                log.Effect(state.Turn, "clover", NameOfEnemy(pair.Key) + " se cura " + pair.Value, new[] { "Savia: has jugado una Habilidad." }, null);
+            }
+            foreach (var id in result.Turned)
+            {
+                var rect = RectOfEnemy(id);
+                if (rect.HasValue) { fx.AddText(rect.Value.CenterX, rect.Value.Y + 14, "¡Se da la vuelta!", StrengthText, 1.6f, delay + 0.15f); combatFx.Rise(rect.Value, delay + 0.15f, CombatFx.Gold); }
+                log.Effect(state.Turn, "hourglass", NameOfEnemy(id) + " se da la vuelta", new[] { "Se le han acabado los Granos: gana Fuerza, se cura y vuelve a empezar." }, null);
+            }
+            foreach (var pair in result.Released)
+            {
+                var rect = RectOfEnemy(pair.Key);
+                if (rect.HasValue) { fx.AddText(rect.Value.CenterX, rect.Value.Y + 14, "¡Suelta tus cartas!", ParryText, 1.8f, delay + 0.15f); combatFx.Impact(Mid(rect.Value), delay + 0.15f, CombatFx.Ward); }
+                HeroRow("+" + pair.Value + (pair.Value == 1 ? " carta" : " cartas") + " a tu descarte", ParryText, delay + 0.25f, "cards");
+                log.Effect(state.Turn, "cards", NameOfEnemy(pair.Key) + " suelta tus cartas", new[] { "Le has hecho mucho daño en un turno. Están en tu descarte." }, null);
+            }
+            foreach (var pair in result.Gulped)
+            {
+                EnemyRow(pair.Key, "Se queda " + pair.Value, HeldInk, delay + 0.2f, "hoard");
+                log.Effect(state.Turn, "hoard", NameOfEnemy(pair.Key) + " se queda " + pair.Value, new[] { "Gelatina: es la primera carta de tu turno. La recuperas al matarlo." }, null);
+            }
+            foreach (var pair in result.Taxed)
+            {
+                HeroRow("−" + pair.Value + " de oro (Impuestos)", GoldText, delay + 0.2f, "debt");
+                log.Effect(state.Turn, "debt", "Pagas " + pair.Value + " de oro", new[] { "Impuestos de " + NameOfEnemy(pair.Key) + ". Si lo matas, los recuperas." }, null);
+            }
+            foreach (var id in result.Underground)
+            {
+                var rect = RectOfEnemy(id);
+                if (rect.HasValue) fx.AddText(rect.Value.CenterX, rect.Value.Y + 14, "¡Está Bajo Tierra!", ParryText, 1.4f, delay);
+            }
+        }
+
+        /// <summary>The horde in its own turn: the toll, the wishes, the light that dazzles and the run it gathers or loses.</summary>
+        private void AnnounceHorde(EnemyAction action, float at, (float x, float y)? from)
+        {
+            var id = action.Index >= 0 && action.Index < state.Enemies.Count ? state.Enemies[action.Index].Id : null;
+            if (action.TollPaid > 0) { HeroRow("−" + action.TollPaid + " de oro (Peaje)", GoldText, at, "coin"); if (from.HasValue) combatFx.Bolt(HeroChest, from.Value, at, 0.26f, CombatFx.Gold); }
+            if (action.GiftStrength > 0) HeroRow("+" + action.GiftStrength + " de Fuerza", StrengthText, at + 0.1f, "strength");
+            if (action.GiftHeal > 0 && playerRect.HasValue) { fx.AddGain(playerRect.Value, action.GiftHeal, HealText, "heal", null, at + 0.1f); combatFx.Rise(HeroArea, at + 0.1f, CombatFx.Toxic); }
+            if (action.GiftGold > 0) HeroRow("+" + action.GiftGold + " de oro", GoldText, at + 0.1f, "coin");
+            if (action.Spat > 0) HeroRow("+" + action.Spat + (action.Spat == 1 ? " carta" : " cartas") + " a tu descarte", ParryText, at + 0.1f, "cards");
+            if (action.Dazzled) HeroRow("¡Deslumbrado!", DebuffText, at + 0.2f, "dawn");
+            if (id == null) return;
+            if (action.SpiteStrength > 0) EnemyRow(id, "¡Despecho!", StrengthText, at, "fury");
+            if (action.Eaten > 0) EnemyRow(id, "Se come " + action.Eaten + (action.Eaten == 1 ? " estado" : " estados"), StrengthText, at, "void");
+            if (action.InertiaLost) EnemyRow(id, "¡Lo has frenado!", ParryText, at + 0.2f, "combo");
         }
 
         private void ShowEmbersGained(Big amount, float at, string why)
@@ -880,6 +943,7 @@ namespace LastWish.Presentation
             }
             if (action.Cards.Count > 0) end = TellMade(state.MadeCards.Where(m => m.Actor == action.Index), at + 0.1f, from ?? HeroChest, false);
             if (action.GoldStolen > 0) { HeroRow("−" + action.GoldStolen + " de oro", GoldText, at + 0.1f, "coin"); if (from.HasValue) combatFx.Bolt(HeroChest, from.Value, at + 0.1f, 0.26f, CombatFx.Gold); }
+            AnnounceHorde(action, at + 0.1f, from);
             if (action.WoundUp != null)
             {
                 var maker = RectOfEnemy(action.WoundUp);
@@ -1328,7 +1392,7 @@ namespace LastWish.Presentation
             dealPlan.Clear(); for (var j = 0; j < state.Hand.Count - motion.Count; j++) dealPlan.Add(dealAt + j * CardDeal.DealStagger);
             var loose = state.SideBlows.Where(b => b.Phase == BlowPhase.TurnStart && !told.Contains(b.Volley)).ToList();
             var looseEnd = TellBlows(loose, (acted ? actsEnd : dealAt) + 0.15f, BeforeOf);
-            var mended = state.Mended - state.PowerActs.Aggregate(Big.Zero, (sum, a) => sum + a.Healed);   // what a relic or a status gave back
+            var mended = state.Mended - state.PowerActs.Aggregate(Big.Zero, (sum, a) => sum + a.Healed) - state.EnemyLog.Aggregate(Big.Zero, (sum, a) => sum + a.GiftHeal);   // what a relic or a status gave back
             if (mended > 0 && playerRect.HasValue) { fx.AddGain(playerRect.Value, mended, HealText, "heal", null, turnStartAt + 0.1f); combatFx.Rise(HeroArea, turnStartAt + 0.1f, CombatFx.Toxic); }
             TellMade(state.MadeCards.Where(m => m.Actor < 0 && m.Phase != BlowPhase.Play), loose.Count > 0 ? looseEnd : dealAt + 0.1f, (DrawX + 34, DrawY - 34));
             if (acted) enemyPhase = Math.Max(enemyPhase, actsEnd); if (loose.Count > 0) enemyPhase = Math.Max(enemyPhase, looseEnd + 0.1f);

@@ -37,7 +37,7 @@ namespace LastWish.Domain
         });
 
         /// <summary>The 19 original definitions first, then the floor-1 expansion, then floors 2, 3 and 4.</summary>
-        public static IEnumerable<EnemyDefinition> AllDefinitions => Definitions.Concat(ExpansionDefinitions).Concat(Floor2Definitions).Concat(Floor3Definitions).Concat(Floor4Definitions).Concat(VarietyDefinitions);
+        public static IEnumerable<EnemyDefinition> AllDefinitions => Definitions.Concat(ExpansionDefinitions).Concat(Floor2Definitions).Concat(Floor3Definitions).Concat(Floor4Definitions).Concat(VarietyDefinitions).Concat(HordeDefinitions);
 
         /// <summary>Spanish names of the expansion statuses (no collisions with cards, relics, identities or intents).</summary>
         public static readonly IReadOnlyDictionary<StatusKind, string> ExpansionStatusNames = new Dictionary<StatusKind, string> {
@@ -105,6 +105,7 @@ namespace LastWish.Domain
             foreach (var p in BuildFloor3Profiles()) all.Add(p.Ai, p);
             foreach (var p in BuildFloor4Profiles()) all.Add(p.Ai, p);
             foreach (var p in BuildVarietyProfiles()) all.Add(p.Ai, p);
+            foreach (var p in BuildHordeProfiles()) all.Add(p.Ai, p);
             return all;
         }
 
@@ -143,10 +144,10 @@ namespace LastWish.Domain
         private static readonly string[] NewSoloOrder = { "madre_larva", "erizo", "sapo", "cuervo", "rata", "escarabajo", "cieno" };
         private static readonly string[] NewElites = { "rey_rata", "coloso", "duelista" };
 
-        /// <summary>Pruebas elite list: 1-5 originals, 6-8 floor 1, 9-11 floor 2, 12-14 floor 3, 15-17 floor 4.</summary>
+        /// <summary>Pruebas elite list: 1-5 originals, 6-8 floor 1, 9-11 floor 2, 12-14 floor 3, 15-17 floor 4, 18-24 the horde (floors 1 to 4 and the three of the depths).</summary>
         public static IReadOnlyList<string> EliteList(EnemyRoster roster) => Check(roster) == EnemyRoster.Original ? EliteOrder
-            : EliteOrder.Concat(NewElites).Concat(Floor2Elites).Concat(Floor3Elites).Concat(Floor4Elites).ToList();
-        /// <summary>Pruebas boss list: 1-6 the floor-1 fights (3 originals, 3 new), 7-9 the floor-2 fights, 10-12 the floor-3 fights, 13-15 the floor-4 fights.</summary>
+            : EliteOrder.Concat(NewElites).Concat(Floor2Elites).Concat(Floor3Elites).Concat(Floor4Elites).Concat(HordeElites).ToList();
+        /// <summary>Pruebas boss list: 1-6 the floor-1 fights (3 originals, 3 new), 7-9 the floor-2 fights, 10-12 the floor-3 fights, 13-15 the floor-4 fights, 16-22 the horde's (floors 1 to 4 and the three of the depths).</summary>
         public static IReadOnlyList<string> BossKeys(EnemyRoster roster) => Check(roster) == EnemyRoster.Original ? Floor1Bosses : AllBossEncounters.Select(b => b.Key).ToList();
 
         private static EnemyRoster Check(EnemyRoster roster) =>
@@ -154,11 +155,11 @@ namespace LastWish.Domain
 
         /// <summary>
         /// Pruebas encounter list: 1-11 original regulars, 12-17 original pairs, 18-24 floor-1 regulars, 25-30 floor-1 groups,
-        /// 31-36 floor-2 regulars, 37-42 floor-2 groups, 43-48 floor-3 regulars, 49-54 floor-3 groups, 55-60 floor-4 regulars, 61-66 floor-4 groups, and then the variety enemies and their groups (floors 1 to 4 in order).
+        /// 31-36 floor-2 regulars, 37-42 floor-2 groups, 43-48 floor-3 regulars, 49-54 floor-3 groups, 55-60 floor-4 regulars, 61-66 floor-4 groups, and then the variety enemies and their groups, and the horde's normals and groups (floors in order).
         /// </summary>
         public static int EncounterTotal(EnemyRoster roster) => Check(roster) == EnemyRoster.Original ? EncounterCount
             : EncounterCount + NewSoloOrder.Length + Groups.Count + Floor2SoloOrder.Length + Floor2Groups.Count + Floor3SoloOrder.Length + Floor3Groups.Count
-                + Floor4SoloOrder.Length + Floor4Groups.Count + VarietySoloOrder.Length + VarietyGroups.Count;
+                + Floor4SoloOrder.Length + Floor4Groups.Count + VarietySoloOrder.Length + VarietyGroups.Count + HordeSoloOrder.Length + HordeGroups.Count;
 
         /// <summary>What an expanded Pruebas index after the originals names: a solo ai or a group key, and its floor.</summary>
         private static (string solo, EncounterGroup group, int floor) ExpandedEntry(int index)
@@ -176,10 +177,14 @@ namespace LastWish.Domain
             if (k < VarietySoloOrder.Length) return (VarietySoloOrder[k], null, Profile(VarietySoloOrder[k]).MinFloor);
             k -= VarietySoloOrder.Length;
             if (k < VarietyGroups.Count) return (null, VarietyGroups[k], VarietyGroups[k].MinFloor);
+            k -= VarietyGroups.Count;
+            if (k < HordeSoloOrder.Length) return (HordeSoloOrder[k], null, Profile(HordeSoloOrder[k]).MinFloor);
+            k -= HordeSoloOrder.Length;
+            if (k < HordeGroups.Count) return (null, HordeGroups[k], HordeGroups[k].MinFloor);
             throw new ArgumentOutOfRangeException(nameof(index));
         }
 
-        private static string FloorSuffix(int floor) => floor >= 2 ? " (piso " + floor + ")" : "";
+        private static string FloorSuffix(int floor) => floor >= DeepFloor ? " (piso " + floor + " o más)" : floor >= 2 ? " (piso " + floor + ")" : "";
 
         public static string EncounterLabel(int index, EnemyRoster roster)
         {
@@ -221,7 +226,7 @@ namespace LastWish.Domain
             if (MixChance(floor) > 0 && rng.Random() < MixChance(floor)) return EnemyTraits.Give(rng, CreateMix(rng, floor, roomId), floor);   // Malas Compañías
             if (rng.Random() < PairChance(floor))
             {
-                var keys = Pairs.Where(p => p.MinFloor <= floor).Select(p => p.Key).Concat(AllGroups.Where(g => g.MinFloor <= pool && pool <= g.MaxFloor).Select(g => g.Key))
+                var keys = Pairs.Where(p => p.MinFloor <= floor).Select(p => p.Key).Concat(AllGroups.Where(g => Lives(g.MinFloor, g.MaxFloor, floor)).Select(g => g.Key))
                     .OrderBy(k => k, StringComparer.Ordinal).ToList();
                 var key = rng.Choice(keys);
                 var pair = Pairs.FirstOrDefault(p => p.Key == key);
@@ -229,12 +234,12 @@ namespace LastWish.Domain
                 if (rng.Random() < TrioChance(floor))   // the trio roll of the original (it only succeeds from floor 3)
                 {
                     var members = pair != null ? new[] { pair.FirstAi, pair.SecondAi } : Group(key).Members.ToArray();
-                    enemies.Add(Create(rng.Choice(TrioPool(pool, members)), floor, roomId + "_e2", PairHpFactor));
+                    enemies.Add(Create(rng.Choice(TrioPool(floor, members)), floor, roomId + "_e2", PairHpFactor));
                 }
                 return EnemyTraits.Give(rng, enemies, floor);
             }
             // from floor 2 on the floor's own enemies weigh twice: the 11 of the first floor were most of what one met (user, 2026-12-25)
-            var own = Profiles.Values.Where(p => p.SoloPool && p.Tier == EnemyTier.Normal && p.MinFloor <= pool && pool <= p.MaxFloor).Select(p => p.Ai).ToList();
+            var own = Profiles.Values.Where(p => p.SoloPool && p.Tier == EnemyTier.Normal && Lives(p.MinFloor, p.MaxFloor, floor)).Select(p => p.Ai).ToList();
             var ais = Regulars.Select(d => d.Ai).Concat(own).Concat(pool > 1 ? own : new List<string>()).OrderBy(a => a, StringComparer.Ordinal).ToList();
             var ai = rng.Choice(ais);
             return EnemyTraits.Give(rng, new List<EnemyState> { Create(ai, floor, roomId + "_e0") }, floor);
@@ -244,7 +249,7 @@ namespace LastWish.Domain
         {
             if (Check(roster) == EnemyRoster.Original || floor < 1) return RollElite(rng, floor, roomId, forced);
             var list = EliteList(roster);
-            var ai = forced >= 1 && forced <= list.Count ? list[forced - 1] : rng.Choice(FloorElites(RosterFloor(floor)).ToList());
+            var ai = forced >= 1 && forced <= list.Count ? list[forced - 1] : rng.Choice(EliteRoll(floor).ToList());
             var elite = new List<EnemyState> { Create(ai, floor, roomId + "_elite") };
             return forced >= 1 && forced <= list.Count ? elite : EnemyTraits.Give(rng, elite, floor);
         }
@@ -261,7 +266,7 @@ namespace LastWish.Domain
             var profile = Profile(ai);
             if (profile != null)
             {
-                foreach (var s in profile.StartStatuses) enemy.Statuses.Add(s.Kind, s.Kind == StatusKind.Wick ? Grow(s.Amount, floor) : s.Amount);
+                foreach (var s in profile.StartStatuses) enemy.Statuses.Add(s.Kind, StartAmount(ai, s, floor));
                 enemy.Riposte = Scale(profile.Riposte, floor);
             }
             return enemy;

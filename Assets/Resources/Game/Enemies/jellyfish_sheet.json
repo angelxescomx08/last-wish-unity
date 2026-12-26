@@ -131,12 +131,12 @@
   "tentacle_lash": "attack",
   "discharge": "cast"
  },
- "top_native": 35,
+ "top_native": 36,
  "idle_bbox_native": [
-  83,
-  41,
+  84,
+  42,
   128,
-  107
+  106
  ],
  "style": "docs/art-style.md",
  "generator": "Tools/SpriteEnemies/export.py (jellyfish.sprite)"

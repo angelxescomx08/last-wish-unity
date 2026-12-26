@@ -138,28 +138,28 @@ namespace LastWish.Tests
             Assert.That(keys.Distinct().Count(), Is.EqualTo(keys.Count), "every group key is unique");
             foreach (var ai in EnemyCatalog.Floor4Definitions.Where(d => EnemyCatalog.Profile(d.Ai).Tier == EnemyTier.Normal).Select(d => d.Ai))
                 Assert.That(EnemyCatalog.Floor4Groups.Any(g => g.Members.Contains(ai)), Is.True, ai + " is in some group");
-            Assert.That(EnemyCatalog.FloorBossKeys(4), Is.EqualTo(new[] { "herrero", "reina_ceniza", "coloso_escoria" }));
+            Assert.That(EnemyCatalog.FloorBossKeys(4), Is.EqualTo(new[] { "herrero", "reina_ceniza", "coloso_escoria", "toro" }));
             foreach (var key in EnemyCatalog.FloorBossKeys(4)) Assert.That(EnemyCatalog.CreateBoss(key, 4).Single().Id, Is.EqualTo("boss_f4"));
-            Assert.That(EnemyCatalog.FloorElites(4), Is.EqualTo(new[] { "verdugo", "bruja", "gargola", "minotauro", "escorpion", "capataz", "piromante", "horno" }));
+            Assert.That(EnemyCatalog.FloorElites(4), Is.EqualTo(new[] { "verdugo", "bruja", "gargola", "minotauro", "escorpion", "capataz", "piromante", "horno", "locomotora" }));
         }
 
         [Test] public void PruebasListsAddFloorFourAtTheEnd()
         {
             const EnemyRoster x = EnemyRoster.Expanded;
-            Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(82));
+            Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(110));
             Assert.That(EnemyCatalog.EncounterLabel(54, x), Is.EqualTo("Grupo: Vanguardia Infernal (piso 3)"));
             Assert.That(EnemyCatalog.EncounterLabel(55, x), Is.EqualTo("Fundidor (piso 4)"));
             Assert.That(EnemyCatalog.EncounterLabel(60, x), Is.EqualTo("Salamandra de Lava (piso 4)"));
             Assert.That(EnemyCatalog.EncounterLabel(61, x), Is.EqualTo("Grupo: Boca del Horno (piso 4)"));
             Assert.That(EnemyCatalog.EncounterLabel(66, x), Is.EqualTo("Grupo: Vigías de Hierro (piso 4)"));
             Assert.That(EnemyCatalog.EncounterLabel(67, x), Is.EqualTo("Vela Maldita"), "then the variety enemies");
-            Assert.That(EnemyCatalog.EliteList(x).Count, Is.EqualTo(17));
+            Assert.That(EnemyCatalog.EliteList(x).Count, Is.EqualTo(24));
             Assert.That(EnemyCatalog.EliteLabel(15, x), Is.EqualTo("Capataz de la Forja (piso 4)"));
-            Assert.That(EnemyCatalog.EliteLabel(18, x), Is.EqualTo("Al azar"));
-            Assert.That(EnemyCatalog.BossKeys(x).Count, Is.EqualTo(15));
+            Assert.That(EnemyCatalog.EliteLabel(25, x), Is.EqualTo("Al azar"));
+            Assert.That(EnemyCatalog.BossKeys(x).Count, Is.EqualTo(22));
             Assert.That(EnemyCatalog.BossLabel(13, x), Is.EqualTo("El Herrero de Almas (piso 4)"));
             Assert.That(EnemyCatalog.BossLabel(15, x), Is.EqualTo("El Coloso de Escoria (piso 4)"));
-            Assert.That(EnemyCatalog.BossLabel(16, x), Is.EqualTo("Por semilla"));
+            Assert.That(EnemyCatalog.BossLabel(23, x), Is.EqualTo("Por semilla"));
             Assert.That(EnemyCatalog.BossFightFloor("reina_ceniza"), Is.EqualTo(4));
         }
 

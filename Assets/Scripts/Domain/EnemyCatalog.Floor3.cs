@@ -122,7 +122,7 @@ namespace LastWish.Domain
                 Moves = L("frost_breath", "piercing_claw", "fold_wings", "glacier_tail", "glacial_fury") },
         };
 
-        public static bool IsFloor3(string ai) => ai != null && Profiles.TryGetValue(ai, out var p) && p.MinFloor == 3 && !IsVariety(ai);
+        public static bool IsFloor3(string ai) => ai != null && Profiles.TryGetValue(ai, out var p) && p.MinFloor == 3 && !IsGuest(ai);
 
         /// <summary>The floor-3 groups (vida ×0,8, no vengeance link). Like the original pairs of floor 3, a quarter of them get a third enemy.</summary>
         public static IReadOnlyList<EncounterGroup> Floor3Groups => floor3Groups ??= Array.AsReadOnly(new[] {
@@ -154,16 +154,16 @@ namespace LastWish.Domain
         /// <summary>The floor each expansion boss fight belongs to (1-4).</summary>
         public static int BossFightFloor(string key) =>
             BossEncounters.Any(b => b.Key == key) ? 1 : Floor2BossEncounters.Any(b => b.Key == key) ? 2 : Floor3BossEncounters.Any(b => b.Key == key) ? 3
-            : Floor4BossEncounters.Any(b => b.Key == key) ? 4 : 0;
+            : Floor4BossEncounters.Any(b => b.Key == key) ? 4 : HordeBossEncounters.Any(b => b.Key == key) ? Profile(key).MinFloor : 0;
 
         /// <summary>The floor an expansion elite belongs to (0 for the original elites).</summary>
-        public static int EliteFloor(string ai) => NewElites.Contains(ai) ? 1 : Floor2Elites.Contains(ai) ? 2 : Floor3Elites.Contains(ai) ? 3 : Floor4Elites.Contains(ai) ? 4 : 0;
+        public static int EliteFloor(string ai) => NewElites.Contains(ai) ? 1 : Floor2Elites.Contains(ai) ? 2 : Floor3Elites.Contains(ai) ? 3 : Floor4Elites.Contains(ai) ? 4 : HordeElites.Contains(ai) ? Profile(ai).MinFloor : 0;
 
         /// <summary>Trio roll of floors 3 and 4: the third enemy comes from the original regulars and the floor's normals (not a member).</summary>
         private static List<string> TrioPool(int floor, IEnumerable<string> members)
         {
             var taken = new HashSet<string>(members);
-            return Regulars.Select(d => d.Ai).Concat(Profiles.Values.Where(p => p.Tier == EnemyTier.Normal && p.MinFloor <= floor && floor <= p.MaxFloor).Select(p => p.Ai))
+            return Regulars.Select(d => d.Ai).Concat(Profiles.Values.Where(p => p.Tier == EnemyTier.Normal && Lives(p.MinFloor, p.MaxFloor, floor)).Select(p => p.Ai))
                 .Where(a => !taken.Contains(a)).Distinct().OrderBy(a => a, StringComparer.Ordinal).ToList();
         }
     }

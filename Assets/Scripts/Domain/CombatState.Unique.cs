@@ -260,7 +260,8 @@ namespace LastWish.Domain
             var intent = enemy.Intent; Big lost = 0;
             var action = new EnemyAction { Index = enemies.IndexOf(enemy), MoveId = intent.Id };
             var ritual = enemy.Statuses[StatusKind.Ritual];
-            if (intent.Kind == IntentKind.Stun) action.Stunned = true; else ActOut(enemy, intent, intent.Extras, action, ref lost);
+            if (intent.Kind == IntentKind.Stun) action.Stunned = true; else BeforeActHorde(enemy, action);
+            if (!action.Stunned) ActOut(enemy, intent, intent.Extras, action, ref lost);
             if (!action.Stunned) AfterActFloor2(enemy, action, ritual);
             AfterActFloor3(enemy, action); AfterActFloor4(enemy, action); AfterActVariety(enemy, intent.Extras, action);
             lastPlay?.Instant.Add(action);

@@ -107,6 +107,50 @@ namespace LastWish.Presentation
                 Rule = "Al terminar tu turno te hace tantos puntos de daño como acumulaciones por cada maná que no hayas gastado (tu escudo lo para). Después se va." },
         };
 
+        /// <summary>The horde (EnemyCatalog.Horde).</summary>
+        private static readonly StatusEntry[] HordeStatuses = {
+            new StatusEntry { Kind = StatusKind.Crows, Icon = "beast", Short = "un picotazo por cada uno: {n}",
+                Rule = "Picotazos golpea una vez por cada acumulación. Cada carta de Ataque que le haga daño espanta a uno." },
+            new StatusEntry { Kind = StatusKind.Faces, Icon = "tower", Short = "golpea y se cubre {n} veces",
+                Rule = "Hace cada cosa una vez por cara. Pierde una por cada tercio de vida que le quites, y ya no la recupera." },
+            new StatusEntry { Kind = StatusKind.Lives, Icon = "heal", Short = "un golpe le quita como mucho 1/{n} de su vida",
+                Rule = "Por fuerte que sea, un solo golpe no le quita más que esa parte de su vida máxima. El Veneno y el Fuego no cuentan como golpes." },
+            new StatusEntry { Kind = StatusKind.Sap, Icon = "clover", Short = "se cura {n} con cada Habilidad que juegues",
+                Rule = "Cada vez que juegas una Habilidad recupera tanta vida como acumulaciones." },
+            new StatusEntry { Kind = StatusKind.Lantern, Icon = "dawn", Short = "{n} golpes para apagarla",
+                Rule = "Cada golpe que lo toque le quita 1. Si le queda alguna cuando actúa, el turno siguiente tienes 1 de maná menos. Después la vuelve a encender." },
+            new StatusEntry { Kind = StatusKind.Spite, Icon = "fury", Short = "+{n} de Fuerza si no la golpeas",
+                Rule = "Si en tu turno ningún golpe la toca, gana tanta Fuerza como acumulaciones." },
+            new StatusEntry { Kind = StatusKind.Scales, Icon = "helmet", Short = "los golpes le hacen la mitad ({n} por romper)",
+                Rule = "Mientras le quede alguna, los golpes le hacen la mitad de daño. Cada golpe que la toque rompe una." },
+            new StatusEntry { Kind = StatusKind.Flight, Icon = "air", Short = "los golpes le hacen la mitad ({n} para tirarlo)",
+                Rule = "Mientras le quede algo, los golpes le hacen la mitad de daño. Cada golpe que lo toque le quita 1; al quedarse sin nada cae Aturdido y pierde su turno." },
+            new StatusEntry { Kind = StatusKind.Sand, Icon = "hourglass", Short = "{n} cartas para darse la vuelta",
+                Rule = "Baja 1 con cada carta que juegues. Al llegar a 0 gana Fuerza, se cura y vuelve a empezar." },
+            new StatusEntry { Kind = StatusKind.Inertia, Icon = "combo", Short = "+{n} de daño en cada golpe",
+                Rule = "Se suma a cada uno de sus golpes. Crece cuando un ataque suyo te quita vida; si paras uno entero, la pierde toda." },
+            new StatusEntry { Kind = StatusKind.Drift, Icon = "frozen", Short = "{n} de nieve para su Ventisca",
+                Rule = "Ventisca Eterna suma a su golpe por cada acumulación y las gasta. Cada carta que juegues derrite 1." },
+            new StatusEntry { Kind = StatusKind.Buried, Icon = "mud", Short = "no le llega ningún golpe",
+                Rule = "Está bajo el suelo: tus golpes no le hacen nada. En su próximo turno sale. El Veneno y el Fuego sí le hacen daño." },
+            new StatusEntry { Kind = StatusKind.Countdown, Icon = "calendar", Short = "faltan {n} turnos",
+                Rule = "Baja 1 cada vez que actúa, y con 1 da su golpe más fuerte. Si en un turno le quitas un 15 % de su vida máxima o más, sube 1 (una vez por turno)." },
+            new StatusEntry { Kind = StatusKind.Boil, Icon = "steam", Short = "{n} de calor para su Aliento",
+                Rule = "Gana 1 por cada golpe que lo toque. Aliento de Horno suma a su golpe por cada acumulación y lo gasta." },
+            new StatusEntry { Kind = StatusKind.Mimicry, Icon = "wild", Short = "copia tus Ataques",
+                Rule = "Copiar el Paso golpea una vez por cada Ataque que hayas jugado ese turno, como mucho 6." },
+            new StatusEntry { Kind = StatusKind.Swarm, Icon = "sandstorm", Short = "un golpe por cada 1/{n} de vida que le quede",
+                Rule = "Sus ataques dan tantos golpes como partes de su vida le queden." },
+            new StatusEntry { Kind = StatusKind.Gel, Icon = "hoard", Short = "se queda tu primera carta de cada turno",
+                Rule = "La primera carta que juegas cada turno se le queda dentro. Las recuperas en tu descarte cuando hace la digestión o cuando muere." },
+            new StatusEntry { Kind = StatusKind.Tax, Icon = "debt", Short = "{n} de oro por cada carta que juegues",
+                Rule = "Cada carta que juegues te quita ese oro. Lo que no puedas pagar es daño (tu escudo lo para). Si lo matas, recuperas lo pagado." },
+            new StatusEntry { Kind = StatusKind.Reaping, Icon = "lethal", Short = "triple daño si te queda un {n} % de vida",
+                Rule = "Si te queda ese tanto por ciento de tu vida máxima o menos, sus golpes hacen el triple." },
+            new StatusEntry { Kind = StatusKind.Hollow, Icon = "void", Short = "+{n} de Fuerza por cada estado que se coma",
+                Rule = "Al actuar se quita todos sus perjuicios y elementos, y gana tanta Fuerza como acumulaciones por cada uno distinto." },
+        };
+
         /// <summary>What the cards of Domain UniqueContent leave on an enemy (Duelo, Runa, Cometa, Encadenado: shown as marks) and
         /// on the hero.</summary>
         private static readonly StatusEntry[] UniqueStatuses = {
@@ -204,6 +248,7 @@ namespace LastWish.Presentation
                 var term = Register(g, s, EnemyCatalog.VarietyStatusNames[s.Kind]);
                 if (s.Debuff) g.AllTerms.Add(term);
             }
+            foreach (var s in HordeStatuses) Register(g, s, EnemyCatalog.HordeStatusNames[s.Kind]);
             foreach (var s in UniqueStatuses) Register(g, s, UniqueContent.StatusNames[s.Kind]);
             foreach (var s in ComboStatuses) Register(g, s, ComboContent.StatusNames[s.Kind]);
             foreach (var s in StrategyStatuses) Register(g, s, StrategyContent.StatusNames[s.Kind]);

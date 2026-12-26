@@ -136,10 +136,10 @@
   "needle_heart": "cast",
   "restitch": "cast"
  },
- "top_native": 30,
+ "top_native": 32,
  "idle_bbox_native": [
-  77,
-  32,
+  78,
+  33,
   129,
   110
  ],

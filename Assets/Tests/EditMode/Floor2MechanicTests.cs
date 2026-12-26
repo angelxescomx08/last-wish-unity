@@ -350,7 +350,7 @@ namespace LastWish.Tests
                 Assert.That(floor1.GenerateEnemies("r1").All(e => !EnemyCatalog.IsFloor2(e.Definition.Ai)), Is.True, "no floor-2 enemy on floor 1");
             }
             Assert.That(seen.Count(EnemyCatalog.IsFloor2), Is.GreaterThanOrEqualTo(5), string.Join(",", seen));
-            Assert.That(bosses.Count, Is.EqualTo(3));
+            Assert.That(bosses.Count, Is.EqualTo(4));
         }
 
         [Test] public void PruebasForcesFloorTwoContentOnFloorsOneAndTwo()

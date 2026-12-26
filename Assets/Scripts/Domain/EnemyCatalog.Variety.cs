@@ -132,9 +132,10 @@ namespace LastWish.Domain
             (StatusKind.Regen, f => EnemyCatalog.ScaleLife(2, f)), (StatusKind.Crust, f => EnemyCatalog.ScaleLife(3, f)), (StatusKind.Rage, f => EnemyCatalog.Grow(1, f)),
             (StatusKind.Thirst, f => EnemyCatalog.Grow(1, f)), (StatusKind.Ritual, f => EnemyCatalog.Grow(1, f)), (StatusKind.Molten, f => EnemyCatalog.Grow(1, f)),
             (StatusKind.Parry, f => 1), (StatusKind.Voodoo, f => 50), (StatusKind.Wick, f => EnemyCatalog.Grow(2, f)),
+            (StatusKind.Lives, f => 7), (StatusKind.Scales, f => 4), (StatusKind.Sap, f => EnemyCatalog.ScaleLife(1, f)),   // of the horde
         };
         /// <summary>What only the deepest ones know.</summary>
-        private static readonly (StatusKind kind, Func<int, Big> amount)[] Broken = { (StatusKind.Tempered, f => 50), (StatusKind.Cinder, f => 1) };
+        private static readonly (StatusKind kind, Func<int, Big> amount)[] Broken = { (StatusKind.Tempered, f => 50), (StatusKind.Cinder, f => 1), (StatusKind.Gel, f => 1), (StatusKind.Tax, f => EnemyCatalog.ScaleLife(1, f)) };
 
         public static List<EnemyState> Give(PyRandom rng, List<EnemyState> enemies, int floor)
         {

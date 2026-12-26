@@ -111,7 +111,7 @@ namespace LastWish.Domain
                 Moves = L("slag_fists", "cool_crust", "lava_stomp", "crush", "molten_heart") },
         };
 
-        public static bool IsFloor4(string ai) => ai != null && Profiles.TryGetValue(ai, out var p) && p.MinFloor == 4 && !IsVariety(ai);
+        public static bool IsFloor4(string ai) => ai != null && Profiles.TryGetValue(ai, out var p) && p.MinFloor == 4 && !IsGuest(ai);
 
         /// <summary>The floor-4 groups (vida ×0,8, no vengeance link). Like on floor 3, a quarter of them get a third enemy.</summary>
         public static IReadOnlyList<EncounterGroup> Floor4Groups => floor4Groups ??= Array.AsReadOnly(new[] {

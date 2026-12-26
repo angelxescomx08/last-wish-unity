@@ -187,7 +187,7 @@ namespace LastWish.Tests
         [Test] public void PruebasListsTheFloorFourContent()
         {
             var labels = Enumerable.Range(0, EnemyCatalog.BossKeys(EnemyRoster.Expanded).Count + 1).Select(i => EnemyCatalog.BossLabel(i, EnemyRoster.Expanded)).ToList();
-            Assert.That(labels.Last(), Is.EqualTo("El Coloso de Escoria (piso 4)"));
+            Assert.That(labels[15], Is.EqualTo("El Coloso de Escoria (piso 4)"));
             DevSettings.Apply(new Dictionary<string, object> { { "forced_boss", 15L }, { "forced_elite", 17L }, { "forced_encounter", 66L } });
             Assert.That((Tuning.Current.ForcedBoss, Tuning.Current.ForcedElite, Tuning.Current.ForcedEncounter), Is.EqualTo((15, 17, 66)), "saved values are not clamped away");
         }

@@ -131,12 +131,12 @@
   "ink_bite": "attack",
   "razor_pages": "attack"
  },
- "top_native": 23,
+ "top_native": 24,
  "idle_bbox_native": [
-  67,
-  31,
+  68,
+  32,
   139,
-  92
+  91
  ],
  "style": "docs/art-style.md",
  "generator": "Tools/SpriteEnemies/export.py (grimoire.sprite)"

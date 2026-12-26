@@ -198,7 +198,7 @@ namespace LastWish.Tests
                     var fight = EnemyCatalog.RollEncounter(new PyRandom((uint)(seed * 7 + floor)), floor, "r", 0, EnemyRoster.Expanded);
                     if (fight.Count > 1) continue; alone++; if (!EnemyCatalog.IsExpansion(fight[0].Definition.Ai)) old++;
                 }
-                Assert.That(old * 100 / alone, Is.InRange(25, 45), "floor " + floor);
+                Assert.That(old * 100 / alone, Is.InRange(12, 35), "floor " + floor);
             }
         }
 
@@ -249,8 +249,8 @@ namespace LastWish.Tests
 
         [Test] public void PruebasListsThemAtTheEnd()
         {
-            const EnemyRoster x = EnemyRoster.Expanded; Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(82));
-            Assert.That(new[] { 67, 69, 74, 75, 82, 83 }.Select(i => EnemyCatalog.EncounterLabel(i, x)), Is.EqualTo(new[] { "Vela Maldita", "Medusa de Cloaca (piso 2)", "Bombarda Viviente (piso 4)", "Grupo: Velatorio", "Grupo: Batería de Asedio (piso 4)", "Al azar" }));
+            const EnemyRoster x = EnemyRoster.Expanded; Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(110));
+            Assert.That(new[] { 67, 69, 74, 75, 82, 111 }.Select(i => EnemyCatalog.EncounterLabel(i, x)), Is.EqualTo(new[] { "Vela Maldita", "Medusa de Cloaca (piso 2)", "Bombarda Viviente (piso 4)", "Grupo: Velatorio", "Grupo: Batería de Asedio (piso 4)", "Al azar" }));
             Assert.That(EnemyCatalog.CreateEncounter(76, 1, "r", x).Select(e => e.Definition.Ai), Is.EqualTo(new[] { "mano", "rata", "rata" }));
         }
 

@@ -1,7 +1,7 @@
 # Bestiario
 
-Todos los enemigos del juego: los 19 originales del juego Python, los 17 nuevos del piso 1, los 15 nuevos del piso 2, los 15 nuevos del piso 3, los 15 nuevos del piso 4 y los 8 de «más variedad»
-(25-12-2026), que se reparten por los cuatro pisos: 89 en total.
+Todos los enemigos del juego: los 19 originales del juego Python, los 17 nuevos del piso 1, los 15 nuevos del piso 2, los 15 nuevos del piso 3, los 15 nuevos del piso 4, los 8 de «más variedad»
+(25-12-2026), que se reparten por los cuatro pisos, y los 30 de «la horda» (25-12-2026), con los primeros propios del piso 5 en adelante: 119 en total.
 Abreviaturas de los patrones: **A x** = ataque de x, **A x×n** = n golpes de x, **B x** = gana x de escudo.
 Los números son los de diseño: en cada piso la vida y los golpes se multiplican como dice «Cuánto crecen por piso».
 Los estados no escalan.
@@ -548,7 +548,7 @@ el piso 9 también Vidrio Templado y renacer una vez (Rescoldo). Los jefes se qu
 
 Desde el piso 2, en un combate de un solo enemigo los propios del piso pesan el doble que los 11 originales. `EnemyRoster.Original` no cambia en nada.
 
-**Pruebas:** combates 67-74 los normales y 75-82 los grupos, en el orden de las tablas; 83 es «Al azar».
+**Pruebas:** combates 67-74 los normales y 75-82 los grupos, en el orden de las tablas (detrás van los de la horda).
 
 ### Medido
 
@@ -575,6 +575,120 @@ python Tools/SpriteEnemies/export.py --check    # lo instalado coincide con los 
 python Tools/SpriteEnemies/pack.py candle       # vuelve a dibujar el .sprite desde su .py (pisa los retoques hechos a mano)
 python Tools/SpriteEnemies/sounds.py            # sus voces, mezcladas con sonidos que ya tenía el juego
 ```
+
+## La horda: 30 más (25-12-2026)
+
+Pedido del usuario: «sí agrega unos 30 enemigos más y repártelos», «entre [jefes], enemigos normales […] élites». Son **16 normales, 7 élites y 7 jefes**: cinco en cada piso
+del 1 al 4 (3 normales, un élite y un jefe) y diez que solo salen **del piso 5 en adelante** (4 normales, 3 élites y 3 jefes), que hasta ese día no tenía ninguno propio.
+
+Datos en `EnemyCatalog.Horde.cs`, patrones en `EnemyPatterns.Horde.cs`, reglas en `CombatState.Horde.cs` y `HordeRules`, pruebas en `HordeEnemyTests`. Las cantidades son
+las de diseño y crecen con el piso. Élites y jefes cambian una vez al bajar a la mitad de vida (**fase**).
+
+### Normales
+
+| Enemigo | Clave | Hoja | Pisos | Vida | Regla y patrón |
+|---|---|---|---|---:|---|
+| Espantapájaros | `espantajo` | `scarecrow` | 1-2 | 60 | Cuervos 4: A 3 por cuervo (sin cuervos, A 4) → A 10 → +2 Cuervos y B 7. |
+| Tótem de Tres Caras | `totem` | `totem` | 1-2 | 56 | Caras 3: A 4 por cara → B 4 por cara, Débil 1 (con 2) y Frágil 1 (con 3), +1 Fuerza. |
+| Gato de Siete Vidas | `gato` | `cat` | 1-3 | 49 | Vidas 7. A 5×2 → A 11 → B 5 y +1 Fuerza. |
+| Barquero de los Muertos | `barquero` | `ferryman` | 2-3 | 50 | A 16, o la mitad si puedes pagar 8 de oro → A 4×2 → B 8 y Débil 1. |
+| Pez Linterna | `rape` | `anglerfish` | 2-3 | 48 | Linterna 2. A 10 → A 3×3 → B 8 y Frágil 1. |
+| Sirena de la Cisterna | `sirena` | `siren` | 2 | 48 | Despecho 3. A 5×2 → B 7 y Vulnerable 1 → A 9, se cura lo que quite. |
+| Morsa Rompehielos | `morsa` | `walrus` | 3 | 52 | A 9 + la mitad de tu escudo → B 8 y +2 Fuerza → A 7 y Frágil 1. |
+| Reloj de Arena | `reloj_arena` | `hourglass` | 3-4 | 42 | Granos 14. A 9 → A 3×3 → B 9 y Débil 1. |
+| Búho de Escarcha | `buho` | `frostowl` | 3 | 40 | Vuelo 4. A 5×2 → A 12 → B 5, Congelación 1 y +1 Vuelo. |
+| Dado del Diablo | `dado` | `demondie` | 4 | 48 | Sale *n* (1-6): A 4+2*n* → A 3×*n* → par: B 8 y +3 Fuerza; impar: B 5 y Vulnerable 2. |
+| Genio de la Lámpara | `genio` | `djinn` | 4 | 48 | Te da 2 de Fuerza (él, 4) y B 6 → A 5×2 → te cura 7, Vulnerable 2 y B 8 → te da 10 de oro y A 11. |
+| Ciempiés de Hierro | `ciempies` | `ironcentipede` | 4 | 46 | A 11 → Bajo Tierra → A 14 al salir → B 8 y +2 Fuerza. |
+| Maniquí Sin Rostro | `maniqui` | `mannequin` | 5+ | 50 | A 7 por cada Ataque que juegues ese turno (1-6) → B 8 y copia tu escudo → A 13. |
+| Enjambre Abisal | `enjambre` | `abyssswarm` | 5+ | 46 | Bandada 6: A 2 por parte → B 7 y Desvío 1 → A 1 por parte, se cura lo que quite. |
+| Cubo Gelatinoso | `cubo` | `gelcube` | 5+ | 54 | Gelatina. A 11 → A 7 + 3 por carta dentro, y las escupe → B 11 y Débil 1. |
+| Estrella Caída | `estrella` | `fallenstar` | 5+ | 44 | Rencor 6, que crece: A 9 (+4) → B 8 (+8) → A 3×3 (+4) → A 9 (+4) → estalla: A 16 y suelta todo el Rencor. |
+
+### Élites
+
+| Enemigo | Clave | Hoja | Pisos | Vida | Regla y patrón | Fase |
+|---|---|---|---|---:|---|---|
+| Doctor de la Peste | `peste` | `plaguedoctor` | 1 | 82 | Veneno 3 y B 6 → A 11 → A 7 + tu Veneno → se cura 2 por Veneno, Veneno 1 y B 9. | Dobla tu Veneno, +2 Fuerza. |
+| Tortuga Sepulcro | `tortuga` | `tombturtle` | 2 | 86 | Escamas 6. A 14 → A 11 y Frágil 1 → B 13 y +3 Escamas. | Levanta 2 Esqueletos, +2 Fuerza. |
+| Mamut Esquelético | `mamut` | `bonemammoth` | 3 | 94 | Inercia. A 12 → A 14 → B 12 y +2 Inercia. | +3 Inercia, +2 Fuerza. |
+| Locomotora Infernal | `locomotora` | `hellengine` | 4 | 98 | Cuenta Atrás 3. A 10 ↔ B 13 y Débil 1; con 1, A 26. | +3 Fuerza y cuenta a 2. |
+| Recaudador Infernal | `recaudador` | `taxdemon` | 5+ | 92 | Impuestos 2. A 13 (roba 6 de oro) → B 14 y +1 Impuestos → A 18. | +2 Impuestos, +3 Fuerza. |
+| Gorgona | `gorgona` | `gorgon` | 5+ | 86 | Se queda 2 cartas, 2 Heridas y B 8 → A 7×2 → Veneno 4 y B 10 → A 15 y Frágil 1. | Se queda 3 cartas, +3 Fuerza. |
+| Obelisco del Vacío | `obelisco` | `obelisk` | 5+ | 88 | Hambruna 2. A 14 → B 13 y Enredado 1 → A 12 y Vulnerable 1. | Desvío 2, +3 Fuerza. |
+
+### Jefes
+
+| Jefe | Clave | Hoja | Pisos | Vida | Regla y patrón | Fase |
+|---|---|---|---|---:|---|---|
+| El Roble Devorador | `roble` | `oak` | 1 | 140 | Savia 2. A 12 → A 5×2 y Enredado 1 → B 12 y +1 Savia. | Cura 14, +2 Savia, +2 Fuerza. |
+| El Kraken | `kraken` | `kraken` | 2 | 150 | A 10 y agarra 1 carta → A 6, y otro golpe por carta (máx. 6) → B 12, Débil 1 y agarra 1 → A 4×4. | Agarra 2, +3 Fuerza. |
+| El Viejo Invierno | `invierno` | `oldwinter` | 3 | 150 | Nevada 4. A 13 (+3) → B 13 (+6) → A 8 + 3 por Nevada, y la gasta; Congelación 1. | 8 de Nevada, +3 Fuerza. |
+| El Toro de Bronce | `toro` | `bronzebull` | 4 | 170 | Hervor 2. A 14 → B 14 (+3) → A 9 + 2 por Hervor, y lo gasta; Ascuas 3. | +3 Fuerza, Piel Ardiente 1. |
+| La Parca | `parca` | `reaper` | 5+ | 165 | Siega 30. A 14 → B 13, cura 8 y +5 Siega → A 8×2. | Siega 50, +3 Fuerza. |
+| La Luna Caída | `luna` | `moon` | 5+ | 170 | Cuenta Atrás 5. A 13 → B 13 y Débil 1 → A 4×4; con 1, A 40. | +3 Fuerza y cuenta a 3. |
+| El Dios Olvidado | `dios` | `oldgod` | 5+ | 170 | Un mandamiento (A 9, B 8) y un golpe (A 16 o A 8×2), por turnos: veto a los Ataques, a las Habilidades o Vigilancia 4. | Los tres a la vez, +3 Fuerza. |
+
+### Sus estados
+
+| Estado | Regla |
+|---|---|
+| **Cuervos** | Un picotazo por cada uno. Cada carta de Ataque que le haga daño espanta a uno. |
+| **Caras** | Hace cada cosa una vez por cara. Pierde una por cada tercio de vida; no la recupera. |
+| **Vidas** | Un solo golpe le quita como mucho 1/7 de su vida máxima. El Veneno y el Fuego no son golpes. |
+| **Savia** | Se cura eso con cada Habilidad que juegues. |
+| **Linterna** | Cada golpe le quita 1. Si le queda alguna al actuar, el turno siguiente tienes 1 de maná menos (Agotamiento). Después la enciende otra vez. |
+| **Despecho** | Si en tu turno ningún golpe la toca, gana esa Fuerza. |
+| **Escamas** / **Vuelo** | Mientras le queden, los golpes le hacen la mitad; cada golpe que lo toque quita 1. Sin Vuelo cae Aturdido y al turno siguiente vuelve a subir. |
+| **Granos** | Baja 1 con cada carta tuya. A 0: +1 Fuerza, se cura y vuelve a 14. |
+| **Inercia** | Se suma a cada golpe. Crece si un ataque suyo te quita vida; si lo paras entero, la pierde. |
+| **Nevada** / **Hervor** | Se suman a su golpe grande y se gastan. La Nevada baja 1 con cada carta tuya; el Hervor sube 1 con cada golpe que lo toque. |
+| **Bajo Tierra** | Ningún golpe le hace nada hasta que sale. El Veneno y el Fuego, sí. |
+| **Cuenta Atrás** | Baja 1 cada vez que actúa; con 1 da su golpe más fuerte. Si en un turno pierde el 15 % de su vida, sube 1 (una vez por turno). |
+| **Imitación**, **Bandada** | Los golpes de su ataque dependen de tus Ataques de ese turno o de la vida que le quede. |
+| **Gelatina** | Se queda la primera carta de cada turno, hasta que hace la digestión o muere. |
+| **Impuestos** | Cada carta cuesta ese oro; lo que no pagues es daño (el escudo lo para). Vuelve todo al matarlo (Botín), como el Peaje del Barquero. |
+| **Siega** | Con ese tanto por ciento de vida o menos, sus golpes hacen el triple. |
+| **Hambruna** | Al actuar se quita sus perjuicios y elementos, y gana esa Fuerza por cada uno distinto. |
+
+Los golpes que dependen del combate (`IntentExtras.Aim`, `HordeAim`) se recalculan después de cada carta y justo antes de caer (`CombatState.AimHorde`): el número que se ve es el que pega.
+
+### Sus grupos
+
+Maizal Maldito `maizal` (Espantapájaros + Cuervo, 1-2), Templo Olvidado `templo_hundido` (Tótem + Escarabajo, 1), Noche de Brujas `noche_de_brujas` (Gato + Acólito, 1-2),
+Embarcadero de las Ánimas `embarcadero` (Barquero + Mano, 2-3), Arrecife Hundido `arrecife` (Pez + Sirena, 2), Banquisa Rota `banquisa` (Morsa + Búho, 3), Campanario Parado
+`campanario` (Reloj + Ánima, 3), Casino Infernal `casino` (Dado + Diablillo, 4), Bazar en Llamas `bazar` (Genio + Salamandra, 4), Galería Hundida `galeria` (Ciempiés + Fundidor, 4),
+Museo de Cera `museo` (Maniquí + Cubo, 5+) y Fin del Mundo `fin_del_mundo` (Estrella + Enjambre, 5+).
+
+### Tiradas
+
+- Los 5 de cada piso entran en las tiradas de su piso (`FloorElites`, `FloorBossKeys`: 9 élites en cada piso y un jefe más en cada uno).
+- **Del piso 5 en adelante** se añaden a los de la Ciudadela y la Forja (`EnemyCatalog.Lives`, `EliteRoll`, `BossRoll`): los élites hondos pesan el doble y el jefe nunca es uno de los dos últimos.
+- Entran en las Malas Compañías, y `EnemyTraits` aprende de ellos Vidas, Escamas y Savia, y desde el piso 9 Gelatina e Impuestos.
+- **Pruebas:** combates 83-98 los normales, 99-110 los grupos y 111 «Al azar»; élites 18-24; jefes 16-22.
+- `EnemyRoster.Original` no cambia en nada.
+
+### Medido
+
+El mismo bot sencillo, 10 combates por héroe con vida de sobra (para que el combate acabe); media de vida perdida de los tres héroes. No juega alrededor de las reglas: una
+persona que las lea pierde menos.
+
+| Piso | Normales nuevos | Los de siempre | Élite nuevo | Los de siempre | Jefe nuevo | Los de siempre |
+|---:|---|---|---|---|---|---|
+| 1 | 9-16 | 4-24 | 50 | 39-89 | 122 | 54-394 |
+| 2 | 15-23 | 13-28 | 110 | 65-187 | 233 | 190-243 |
+| 3 | 17-36 | 14-56 | 163 | 73-184 | 182 | 139-347 |
+| 4 | 51-72 | 20-197 | 207 | 134-227 | 331 | 391-400 |
+| 5 | 30-131 | 14-189 | 230-257 | 141-228 | 303-405 | 264-390 |
+
+**Sin medir:** partidas enteras, y las mezclas con habilidades de más de los pisos hondos.
+
+### Dibujo
+
+Del editor de sprites, como los 8 de arriba. `kit.py` tiene ahora lienzos grandes (`BIG`), trazos y formas para figuras enteras, y `steps` para escribir cada postura a partir de la
+anterior. `pack.py` recorta cada figura a lo que ocupa; en `enemies.json` van `boss`, `elite`, `terminal` y `moves`. Un enemigo alto se pone más adelante en el suelo
+(`CombatScene.Settled`), para que la cabeza no tape su nombre ni su intención. Gestos propios: el Ciempiés tiene `dig`, `under` (la tierra que se mueve mientras está Bajo Tierra) y `rise`;
+la Estrella, `nova`; el Dios, `cast`, `shield` y `foot`, uno por mandamiento.
 
 ## Enemigos originales
 
@@ -623,7 +737,7 @@ Parejas originales:
   no regeneran ninguna hoja.
 - Las 15 del piso 4 nacieron en PixelLab (23-12-2026): no tienen generador ni página HTML. Se montan con
   `Tools/PixelLab/pixellab_enemy.py build <id>` desde `Tools/PixelLab/enemies/<id>.json` (`docs/pixellab-workflow.md` §5).
-- Las 8 de «Más variedad» (25-12-2026) salen del editor de sprites del usuario: `Tools/SpriteEnemies` (ver esa sección).
+- Las 8 de «Más variedad» y las 30 de «La horda» (25-12-2026) salen del editor de sprites del usuario: `Tools/SpriteEnemies` (ver esa sección).
 - Usan el mismo formato JSON que las 19 originales.
 - El generador valida cada hoja: claves y filas, alfa del idle, destello de `hurt` 72/53/23 %, contorno oscuro, y que toda acción salvo `death` y las terminales acabe en el frame 0 del idle.
 

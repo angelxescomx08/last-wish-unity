@@ -93,7 +93,7 @@ namespace LastWish.Domain
             if (HasRelic("burnt_abacus")) Mana = manaMaximum = Saturate(RelicPower("burnt_abacus", UniqueContent.AbacusMana) + RelicPower("combat_amulet"));
             SwapForeignCards();
             Shuffle(); CombatStartRelics(); OfferPowers(); OpenStrategy(); DrawCards(handSize + RelicPower("silent_boots", 3) + RelicPower("spyglass")); GainManaOver(RelicPower("silent_boots", 2) + RelicPower("counted_sand")); OpeningHandRelics(); OpenHandStrategy(); AfterHandDrawn(); SettleTurnStrategy();
-            hpAtTurn.Add(Hp);
+            hpAtTurn.Add(Hp); AimAtLife();
         }
         public bool SelectEnemy(int index)
         {
@@ -254,8 +254,8 @@ namespace LastWish.Domain
             var action = new EnemyAction { Index = enemies.IndexOf(enemy), MoveId = intent.Id };
             enemyLog.Add(action);
             var ritual = enemy.Statuses[StatusKind.Ritual];   // Rito it had before acting (not the turn it gains it)
-            if (intent.Kind == IntentKind.Stun) action.Stunned = true;
-            else ActOut(enemy, intent, x, action, ref lost);
+            if (intent.Kind == IntentKind.Stun) action.Stunned = true; else BeforeActHorde(enemy, action);
+            if (!action.Stunned) ActOut(enemy, intent, x, action, ref lost);
             enemy.Statuses.Tick(StatusKind.Weak); enemy.Statuses.Tick(StatusKind.Vulnerable); enemy.Statuses.Tick(StatusKind.Frozen);
             if (enemy.Definition.Ai == "seta" && enemy.Statuses[StatusKind.Fuse] > 1) enemy.Statuses.Tick(StatusKind.Fuse);
             var burns = enemy.Alive && enemy.Statuses[StatusKind.Fire] > 0; if (burns) Shoot(TurnMoment.Acted, enemy); BurnEnemy(enemy);

@@ -24,7 +24,7 @@ namespace LastWish.Domain
         /// <summary>Builds an intent of the expansion; values (attack, block, ally block, heals) are given at floor 1 and scaled here.</summary>
         private static EnemyIntent Make(string id, string name, string description, int floor, int attack = 0, int hits = 1, int guard = 0, int block = 0,
             StatusAmount[] buffs = null, StatusAmount[] debuffs = null, StatusAmount[] allyBuffs = null, StatusCardSpawn[] cards = null,
-            int allyBlock = 0, int healAllies = 0, IntentExtras extras = null, bool lifesteal = false)
+            int allyBlock = 0, int healAllies = 0, IntentExtras extras = null, bool lifesteal = false, bool selfDestruct = false)
         {
             var x = extras ?? IntentExtras.None;
             IntentKind kind; Big value = 0;
@@ -34,7 +34,7 @@ namespace LastWish.Domain
             else if (debuffs != null && debuffs.Length > 0 || cards != null && cards.Length > 0 || x.StealStrength > 0 || x.SiphonBlockPercent > 0 || x.Swallow > 0 || x.ReturnDebuffs) kind = IntentKind.Debuff;
             else kind = IntentKind.Buff;
             return new EnemyIntent(kind, value, hits, name, id, description, block: EnemyCatalog.ScaleLife(block, floor), buffs: buffs, debuffs: debuffs,
-                allyBuffs: allyBuffs, cards: cards, lifesteal: lifesteal, allyBlock: EnemyCatalog.ScaleLife(allyBlock, floor), healAllies: EnemyCatalog.ScaleLife(healAllies, floor)) { Extras = x };
+                allyBuffs: allyBuffs, cards: cards, lifesteal: lifesteal, selfDestruct: selfDestruct, allyBlock: EnemyCatalog.ScaleLife(allyBlock, floor), healAllies: EnemyCatalog.ScaleLife(healAllies, floor)) { Extras = x };
         }
 
         /// <summary>The intent of an enemy whose Carga was broken: it loses its turn.</summary>
@@ -80,6 +80,7 @@ namespace LastWish.Domain
         private static EnemyIntent ExpansionNext(EnemyState enemy, StatusSet hero, IReadOnlyList<EnemyState> enemies)
         {
             if (EnemyCatalog.IsVariety(enemy.Definition.Ai)) return VarietyNext(enemy, enemies);
+            if (EnemyCatalog.IsHorde(enemy.Definition.Ai)) return HordeNext(enemy, enemies);
             if (EnemyCatalog.IsFloor2(enemy.Definition.Ai)) return Floor2Next(enemy, hero, enemies);
             if (EnemyCatalog.IsFloor3(enemy.Definition.Ai)) return Floor3Next(enemy, hero, enemies);
             if (EnemyCatalog.IsFloor4(enemy.Definition.Ai)) return Floor4Next(enemy, hero, enemies);
@@ -369,6 +370,7 @@ namespace LastWish.Domain
                 Floor3Refresh(e, enemies);
                 Floor4Refresh(e);
                 VarietyRefresh(e);
+                HordeRefresh(e);
             }
         }
 
@@ -383,6 +385,7 @@ namespace LastWish.Domain
             Floor3Refresh(enemy, enemies);
             Floor4Refresh(enemy);
             VarietyRefresh(enemy);
+            HordeRefresh(enemy);
         }
 
         private static void Interrupt(EnemyState e)
