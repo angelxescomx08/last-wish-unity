@@ -1162,8 +1162,17 @@ namespace LastWish.Presentation
             for (var i = 0; i < EnemyCount; i++)
             {
                 var profile = EnemyCatalog.Profile(E(i).Definition.Ai);
-                if (profile != null && profile.Tier == EnemyTier.Elite) banners.Add("buff", "¡Élite! " + E(i).Definition.Name, profile.Identity + ": " + profile.Title, 0.4f);
+                if (profile != null && profile.Tier == EnemyTier.Elite) banners.Add("buff", "¡Élite! " + E(i).Definition.Name, profile.Identity + ": " + profile.Title, 0.4f, 4.5f);
+                // a boss always says its rule, and a normal enemy the first two times it is met (user, 2026-12-25: «no entendieron […] el tema de las habilidades»)
+                else if (E(i).Definition.Boss && RuleOf(E(i).Definition.Ai) is string rule) banners.Add("lethal", E(i).Definition.Name, rule, 0.4f, 5f);
+                else if (!E(i).Definition.Elite && RuleOf(E(i).Definition.Ai) is string own && Guide.FirstTime(Game, "enemigo:" + E(i).Definition.Ai, 2)) banners.Add("status_buff", E(i).Definition.Name, own, 0.4f, 5f);
             }
+        }
+
+        /// <summary>The rule of an enemy in one or two sentences.</summary>
+        private string RuleOf(string ai)
+        {
+            var title = EnemyCatalog.Profile(ai)?.Title ?? (Game.Data.Enemies.TryGetValue(ai, out var d) ? d.Title : null); return string.IsNullOrEmpty(title) ? null : title;
         }
 
         // ------------------------------------------------------------------ history of the enemy turn

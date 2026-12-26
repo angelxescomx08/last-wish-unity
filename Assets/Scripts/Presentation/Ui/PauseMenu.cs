@@ -2,7 +2,7 @@ using System;
 
 namespace LastWish.Presentation
 {
-    public enum PauseAction { None, Resume, Abandon }
+    public enum PauseAction { None, Resume, Guide, Abandon }
 
     /// <summary>ui/pause_menu.py: pause overlay and the run buttons.</summary>
     public sealed class PauseMenu
@@ -14,7 +14,9 @@ namespace LastWish.Presentation
         public int Selected { get; private set; }
         public PauseAction Action { get; private set; }
         private float t;
-        private readonly RectF[] buttons = { new RectF(425, 348, 430, 52), new RectF(425, 420, 430, 52) };
+        private readonly RectF[] buttons = { new RectF(425, 330, 430, 50), new RectF(425, 392, 430, 50), new RectF(425, 454, 430, 50) };
+        /// <summary>What can be chosen now: the three of the menu, or the first and the last when it asks if she is sure.</summary>
+        private int[] Choices => Confirming ? new[] { 0, 2 } : new[] { 0, 1, 2 };
 
         public PauseMenu(Art art) { this.art = art; }
 
@@ -24,12 +26,13 @@ namespace LastWish.Presentation
             if (e.Type == EventType.KeyDown)
             {
                 if (e.Key == Key.Escape) { if (Confirming) { Confirming = false; Selected = 0; } else Action = PauseAction.Resume; }
-                else if (e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Tab) Selected = 1 - Selected;
+                else if (e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Tab)
+                { var all = Choices; var i = Array.IndexOf(all, Selected); Selected = all[((i < 0 ? 0 : i + (e.Key == Key.Up ? -1 : 1)) % all.Length + all.Length) % all.Length]; }
                 else if (e.IsConfirmKey && !e.Repeat) Activate();
             }
-            else if (e.Type == EventType.MouseMove) { for (var i = 0; i < buttons.Length; i++) if (buttons[i].Contains(e.Pos)) Selected = i; }
+            else if (e.Type == EventType.MouseMove) { foreach (var i in Choices) if (buttons[i].Contains(e.Pos)) Selected = i; }
             else if (e.IsLeftDown)
-                for (var i = 0; i < buttons.Length; i++) if (buttons[i].Contains(e.Pos)) { Selected = i; Activate(); break; }
+                foreach (var i in Choices) if (buttons[i].Contains(e.Pos)) { Selected = i; Activate(); break; }
         }
 
         public void Update(float dt) => t += Math.Max(0f, Math.Min(dt, 0.1f));
@@ -37,6 +40,7 @@ namespace LastWish.Presentation
         private void Activate()
         {
             if (Selected == 0) { if (Confirming) Confirming = false; else Action = PauseAction.Resume; }
+            else if (Selected == 1) Action = PauseAction.Guide;
             else if (Confirming) Action = PauseAction.Abandon;
             else { Confirming = true; Selected = 0; }
         }
@@ -44,16 +48,16 @@ namespace LastWish.Presentation
         public void Draw(Canvas canvas)
         {
             canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(5, 8, 16, 205));
-            var panel = new RectF(350, 190, 580, 350);
+            var panel = new RectF(350, 180, 580, 382);
             PixelUi.Panel(canvas, art, panel);
             PixelUi.Ribbon(canvas, art, panel.CenterX, panel.Y + 6, "PAUSA", 17);
             Text(canvas, Confirming ? "¿Abandonar la partida?" : "Partida en pausa", 34, 640, 248, new Rgba(237, 227, 207));
             Text(canvas, Confirming ? "Perderás el progreso de esta partida." : "La partida se detiene hasta que vuelvas.", 19, 640, 298, new Rgba(200, 190, 170));
-            var labels = Confirming ? new[] { "Cancelar", "Abandonar y volver al menú" } : new[] { "Reanudar", "Abandonar partida…" };
-            var icons = Confirming ? new string[] { null, null } : new[] { "hourglass", "unplayable" };
-            for (var i = 0; i < 2; i++)
+            var labels = Confirming ? new[] { "Cancelar", null, "Abandonar y volver al menú" } : new[] { "Reanudar", "Cómo se juega", "Abandonar partida…" };
+            var icons = Confirming ? new string[] { null, null, null } : new[] { "hourglass", "spoil", "unplayable" };
+            foreach (var i in Choices)
             {
-                var danger = i == 1;
+                var danger = i > 0;
                 PixelUi.Button(canvas, art, buttons[i], labels[i], danger ? "bronze" : "gold", i == Selected ? ButtonState.Hover : ButtonState.Idle, icons[i], null, t,
                     i == Selected && !danger ? (float)(0.4 + 0.3 * Math.Sin(t * 4)) : 0f, 22);
             }
@@ -61,8 +65,8 @@ namespace LastWish.Presentation
             float x = 640 - 150;
             foreach (var (key, text) in new[] { ("↑↓", "seleccionar"), ("Enter", "aceptar"), ("Esc", "volver") })
             {
-                var cap = PixelUi.Keycap(canvas, art, x, 512, key);
-                var label = Txt.OutlinedAt(canvas, art.Fonts.Get(14), text, Anchor.MidLeft, cap.Right + 5, 512, new Rgba(200, 190, 170));
+                var cap = PixelUi.Keycap(canvas, art, x, 534, key);
+                var label = Txt.OutlinedAt(canvas, art.Fonts.Get(14), text, Anchor.MidLeft, cap.Right + 5, 534, new Rgba(200, 190, 170));
                 x = cap.Right + 5 + label.W + 26;
             }
         }

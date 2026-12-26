@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using LastWish.Domain;
+using GuidePages = LastWish.Presentation.Guide;
 
 namespace LastWish.Presentation
 {
@@ -23,6 +24,8 @@ namespace LastWish.Presentation
         public HeroSheetOverlay HeroSheet { get; private set; }
         /// <summary>The map of the floor, looked at from a fight.</summary>
         public MapPeek MapPeek { get; private set; }
+        /// <summary>The pages that explain the game, over whatever is open.</summary>
+        public GuideOverlay Guide { get; private set; }
         public GoldHud GoldHud { get; }
         private (float x, float y) mouse = (-1, -1);
         private bool mouseDown;
@@ -74,10 +77,39 @@ namespace LastWish.Presentation
             combat.CancelSelection(); MapPeek = new MapPeek(game, Run, combat.State); Sound.PlayConfirm();
         }
 
+        // ------------------------------------------------------------------ the guide
+        /// <summary>The whole guide, open on a page.</summary>
+        public void OpenGuide(string page = null)
+        {
+            if (Top is CombatScene combat) combat.CancelSelection();
+            Guide = new GuideOverlay(game, null, Run != null ? Run.HeroKind : lastHero, Run?.Deck, page); Sound.PlayConfirm();
+        }
+
+        /// <summary>The page that has to do with the screen she is on.</summary>
+        private string PageHere => Top is FusionScene ? GuidePages.Fusion : Top is CombatScene ? GuidePages.Fight : null;
+
+        /// <summary>The first time something comes out, its page opens by itself: how to fight in the first fight, La Alquimista the first time she is visited, the Página en
+        /// Blanco when the first one (or the first Tinta) is in the deck, and the elements when two can meet.</summary>
+        private void Explain()
+        {
+            if (Run == null || !game.Prefs.Teach || Covered || Top.HasOverlay) return;
+            var pages = new List<string>(); void Ask(string page, bool now) { if (now && GuidePages.Pending(game, page)) pages.Add(page); }
+            if (Top is CombatScene) { Ask(GuidePages.Fight, true); Ask(GuidePages.Cards, true); }
+            if (Top is FusionScene) Ask(GuidePages.Fusion, true);
+            if (Top is MapScene || Top is CombatScene && pages.Count == 0)
+            {
+                Ask(GuidePages.Page, Run.Deck.Any(c => CardFusion.Leaves(c).Any(l => StrategyContent.IsPageOrInk(l.Id))));
+                Ask(GuidePages.Elements, Run.Deck.SelectMany(c => c.Effects ?? (IEnumerable<EffectLayer>)Array.Empty<EffectLayer>()).Where(l => l.Element.HasValue).Select(l => l.Element.Value).Distinct().Count() > 1);
+            }
+            if (pages.Count == 0) return;
+            foreach (var page in pages) GuidePages.FirstTime(game, page);
+            Guide = new GuideOverlay(game, pages, Run.HeroKind, Run.Deck);
+        }
+
         // ------------------------------------------------------------------ fingers
         /// <summary>Frames drawn so far.</summary>
         public int Frames { get; private set; }
-        private bool Covered => HeroSheet != null || MapPeek != null || Pause != null;
+        private bool Covered => HeroSheet != null || MapPeek != null || Pause != null || Guide != null;
         /// <summary>A finger for the screen on top; false: it is turned into the mouse (<see cref="FingerInput"/>).</summary>
         public bool OnFinger(FingerPhase phase, float x, float y) => !Covered && Top.OnFinger(phase, x, y);
         public string TapKey(float x, float y) => MapPeek != null ? MapPeek.Map.TapKey(x, y) : Covered ? null : Top.TapKey(x, y);
@@ -92,6 +124,12 @@ namespace LastWish.Presentation
             if (e.Type == EventType.MouseMove) mouse = e.Pos;
             else if (e.Type == EventType.MouseDown && e.Button == 1) mouseDown = true;
             else if (e.Type == EventType.MouseUp && e.Button == 1) mouseDown = false;
+            if (Guide != null)
+            {
+                Guide.HandleEvent(e);
+                if (Guide.Dismissed) { Guide = null; Sound.PlayConfirm(); }
+                return;
+            }
             if (HeroSheet != null)
             {
                 HeroSheet.HandleEvent(e);
@@ -110,6 +148,7 @@ namespace LastWish.Presentation
                 var action = Pause.Action;
                 if (action == PauseAction.Abandon) { EndTracking(RunEnd.Abandon); Run = null; foreach (var gone in stack) gone.Closed(); stack.Clear(); stack.Add(new MainMenuScene(game)); }
                 if (action != PauseAction.None) { Pause = null; Sound.PlayConfirm(); }
+                if (action == PauseAction.Guide) OpenGuide(PageHere);
                 return;
             }
             var top = Top;
@@ -139,6 +178,7 @@ namespace LastWish.Presentation
         {
             Sound.Update();
             uiTime += dt;
+            if (Guide != null) { Guide.Update(dt); return; }
             if (HeroSheet != null) { HeroSheet.Update(dt); return; }
             if (MapPeek != null) { MapPeek.Update(dt); return; }
             if (Pause != null) { Pause.Update(dt); return; }
@@ -146,6 +186,7 @@ namespace LastWish.Presentation
             top.Update(dt);
             HandleTransitions(top);
             OpenDeckChoice();
+            Explain();
             UpdateGold(dt);
             CheckpointRun();
             Sound.SetMusic(MusicTracks.For(stack, Run));
@@ -192,6 +233,7 @@ namespace LastWish.Presentation
             }
             if (Covered) { Touchables.Clear(); Tooltip.Shown = null; }   // what is under it is not for the finger
             Pause?.Draw(canvas);
+            Guide?.Draw(canvas);
             HeroSheet?.Draw(canvas);
             if (MapPeek != null) { MapPeek.Draw(canvas); if (!MapPeek.Map.HasOverlay) GoldHud.Draw(canvas, MapPeek.Map.GoldHudPos); }
         }
@@ -212,7 +254,7 @@ namespace LastWish.Presentation
                 case EventScene s: TEvent(s); break;
                 case BossRewardScene s: TBossReward(s); break;
                 case WarlockScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
-                case FusionScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
+                case FusionScene s: if (s.HelpAsked) { s.HelpAsked = false; OpenGuide(GuidePages.Fusion); } if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case GachaScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case PurgeScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case DeckChoiceScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
@@ -233,6 +275,7 @@ namespace LastWish.Presentation
             {
                 case MenuAction.Play: Push(new CharacterSelectScene(game)); break;
                 case MenuAction.Collection: Push(new CollectionScene(game)); break;
+                case MenuAction.Guide: OpenGuide(); break;
                 case MenuAction.Settings: Push(new SettingsScene(game)); break;
                 case MenuAction.Dev: Push(new DevSettingsScene(game)); break;
                 case MenuAction.Exit: QuitRequested = true; break;

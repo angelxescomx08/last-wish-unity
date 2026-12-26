@@ -238,6 +238,7 @@ namespace LastWish.Tests
             Assert.That(played.CardsPlayed, Is.EqualTo(1), "the combat screen reports the play");
 
             Press(manager, Key.Escape);            // pause
+            Press(manager, Key.Down);              // "Cómo se juega"
             Press(manager, Key.Down);              // "Abandonar partida…"
             Press(manager, Key.Return);            // confirm screen
             Press(manager, Key.Down);

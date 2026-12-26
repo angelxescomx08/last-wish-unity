@@ -129,7 +129,7 @@ namespace LastWish.Domain
         public string Id { get; }
         public EnemyDefinition Definition { get; }
         public int Floor { get; }
-        public Big MaxHp { get; }
+        public Big MaxHp { get; private set; }
         public Big Hp { get; private set; }
         public Big Block { get; private set; }
         public bool Alive => Hp > 0;
@@ -224,11 +224,17 @@ namespace LastWish.Domain
         public IReadOnlyList<CardDefinition> SwallowedCards => Stomach;
         public EnemyState(string id, EnemyDefinition definition, int floor, Big hp)
         { Id = id; Definition = definition; Floor = floor; MaxHp = Hp = HpAtTurnStart = hp; }
+        /// <summary>How much harder its blows land than those of the same enemy elsewhere: the plain fights of the first floors (<see cref="FloorCurve.FightBlow"/>).</summary>
+        public double Edge { get; private set; } = 1;
+        /// <summary>One announced blow before Strength and the statuses.</summary>
+        public Big Blow => Edge == 1 ? Intent.Value : Intent.Value.Part(Edge);
+        /// <summary>A new enemy with more life and heavier blows. Only before its fight begins.</summary>
+        internal void Toughen(double life, double blow) { MaxHp = Hp = HpAtTurnStart = MaxHp.Part(life); Edge = blow; }
         /// <summary>An independent copy (play previews); the intent object is shared because intents are never mutated after planning.</summary>
         internal EnemyState Clone()
         {
             var copy = new EnemyState(Id, Definition, Floor, MaxHp) { Hp = Hp, Block = Block, Intent = Intent, PartnerId = PartnerId, PairName = PairName, Step = Step, Charges = Charges, Enraged = Enraged, VengeanceUsed = VengeanceUsed };
-            copy.Statuses.CopyFrom(Statuses);
+            copy.Statuses.CopyFrom(Statuses); copy.Edge = Edge;
             copy.Summoned = Summoned; copy.PaysGold = PaysGold; copy.SummonerId = SummonerId; copy.Riposte = Riposte; copy.SummonsMade = SummonsMade;
             copy.PhaseTwo = PhaseTwo; copy.PartnerHandled = PartnerHandled; copy.ReviveUsed = ReviveUsed; copy.AwaitingExhume = AwaitingExhume;
             copy.GriefUsed = GriefUsed; copy.SplitDone = SplitDone; copy.FocusBroken = FocusBroken;
@@ -291,7 +297,7 @@ namespace LastWish.Domain
         public void Plan(StatusSet hero, IReadOnlyList<EnemyState> enemies) => Intent = EnemyPatterns.Next(this, hero, enemies);
         public Big HitDamage(StatusSet hero)
         {
-            var amount = Num.Max(0, Intent.Value + Statuses[StatusKind.Strength] + Statuses[StatusKind.Inspired] + Statuses[StatusKind.Inertia] - Statuses[StatusKind.Water]
+            var amount = Num.Max(0, Blow + Statuses[StatusKind.Strength] + Statuses[StatusKind.Inspired] + Statuses[StatusKind.Inertia] - Statuses[StatusKind.Water]
                 + (Intent.Extras.EmberBonus ? Floor4Rules.EmbersWhenEnemiesAct(hero) : 0));
             if (Statuses[StatusKind.Weak] > 0) amount = amount * 3 / 4;
             if (Statuses[StatusKind.Frozen] > 0) amount = Definition.Boss || Definition.Elite ? amount / 2 : 0;

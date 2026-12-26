@@ -18,11 +18,15 @@ namespace LastWish.Presentation
         /// <summary>The explanation of a card says where each number comes from («siento que sobra […] tal vez poner una opción en la configuración y dejarla desactivada por defecto»).</summary>
         public bool ShowSums;
         public float SfxVolume = .7f, MusicVolume = .35f;
+        /// <summary>The game explains each thing the first time it comes out (<see cref="Guide"/>). A new player's file has it on; the tests and tools that make their own do not.</summary>
+        public bool Teach;
+        /// <summary>What it has already explained, and how many times.</summary>
+        public readonly System.Collections.Generic.Dictionary<string, int> Seen = new System.Collections.Generic.Dictionary<string, int>();
         public const string File = "preferences.json";
 
         public static Preferences Load(IStorage storage)
         {
-            var prefs = new Preferences();
+            var prefs = new Preferences { Teach = true };
             try
             {
                 var data = Json.Obj(Json.Parse(storage?.Read(File) ?? ""));
@@ -31,6 +35,8 @@ namespace LastWish.Presentation
                 prefs.ShowSums = data.Get("show_sums") is bool sums && sums;
                 prefs.SfxVolume = Valid(data.Get("sfx_volume"), .7f);
                 prefs.MusicVolume = Valid(data.Get("music_volume"), .35f);
+                prefs.Teach = !(data.Get("teach") is bool teach) || teach;
+                if (Json.Obj(data.Get("seen")) is System.Collections.Generic.Dictionary<string, object> seen) foreach (var p in seen) if (p.Value is long n) prefs.Seen[p.Key] = (int)Math.Max(0, Math.Min(99, n));
             }
             catch (Exception) { }
             return prefs;
@@ -44,7 +50,8 @@ namespace LastWish.Presentation
         public void Save(IStorage storage)
         {
             storage?.Write(File, Json.Write(new System.Collections.Generic.Dictionary<string, object> {
-                { "show_fps", ShowFps }, { "show_sums", ShowSums }, { "sfx_volume", (double)SfxVolume }, { "music_volume", (double)MusicVolume } }));
+                { "show_fps", ShowFps }, { "show_sums", ShowSums }, { "sfx_volume", (double)SfxVolume }, { "music_volume", (double)MusicVolume },
+                { "teach", Teach }, { "seen", System.Linq.Enumerable.ToDictionary(Seen, p => p.Key, p => (object)(long)p.Value) } }));
         }
     }
 

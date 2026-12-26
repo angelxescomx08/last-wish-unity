@@ -14,6 +14,14 @@ namespace LastWish.Domain
         public const int Gentle = 4;
         /// <summary>Floors 1 to 4 against what the enemies were designed with. They used to begin at 1 and add 15 % each: too easy (user, 2026-12-24).</summary>
         public static readonly double[] EarlyLife = { 1.35, 1.6, 1.8, 2.05 }, EarlyBlow = { 1.25, 1.5, 1.65, 1.85 };
+        /// <summary>What the plain fights of the first floors have on top (not the elites nor the bosses): half of them ended without a scratch (user, 2026-12-25).</summary>
+        public static readonly double[] FightLife = { 1.1, 1.05, 1.05, 1.1, 1.05, 1.02 }, FightBlow = { 1.3, 1.15, 1.15, 1.2, 1.15, 1.1 };
+        /// <summary>The enemies of a plain fight of that floor, toughened.</summary>
+        public static System.Collections.Generic.List<EnemyState> Toughen(System.Collections.Generic.List<EnemyState> enemies, int floor)
+        {
+            if (floor >= 1 && floor <= FightLife.Length) foreach (var enemy in enemies) enemy.Toughen(FightLife[floor - 1], FightBlow[floor - 1]);
+            return enemies;
+        }
         /// <summary>Extra over the floor before on floor 5, and by how much the step (as a power of ten) is multiplied on each floor after it.</summary>
         public const double LifeStart = .20, LifeRise = 1.12, BlowStart = .12, BlowRise = 1.12;
         private const int Known = 512;

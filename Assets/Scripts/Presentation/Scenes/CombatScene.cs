@@ -301,6 +301,7 @@ namespace LastWish.Presentation
         public override void HandleEvent(in InputEvent e)
         {
             if (overlay != null) { overlay.HandleEvent(e); return; }
+            if (e.IsLeftDown && !play.Active && TouchNote(e.X, e.Y)) return;
             if (logStrip.HandleEvent(e)) { if (e.Type == EventType.MouseMove) mouse = e.Pos; return; }
             // the enemies' turn is only hurried; as her own begins she can already pick a card while her powers act
             if ((TurnPlaying || enemyPhase > 0 && state.Turn > 1 && !Picks(e)) && (e.Type == EventType.MouseDown && e.Button == 1 || e.Type == EventType.KeyDown && e.Key != Key.Escape)) { hurry = true; return; }
@@ -367,7 +368,7 @@ namespace LastWish.Presentation
             if (overlay != null && overlay.Dismissed) { if (!(overlay is PickViewer)) Sound.PlayCancel(); overlay = null; }
             feedbackTime = Math.Max(0f, feedbackTime - dt);
             askTarget = Math.Max(0f, askTarget - pdt);
-            banners.Update(dt);
+            banners.Update(dt); UpdateNotes(pdt);
             orb.Update(dt, ShownMana, state.ManaMaximum);
             var wasEnemyPhase = enemyPhase > 0;
             enemyPhase = Math.Max(0f, enemyPhase - pdt);

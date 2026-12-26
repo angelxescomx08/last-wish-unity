@@ -22,7 +22,7 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ layout
         public static readonly IRect Counter = new IRect(24, 16, 236, 36), Info = new IRect(20, 132, 268, 178);
         public static readonly IRect DeckPanel = new IRect(312, 100, 952, 552), Viewport = new IRect(336, 172, 888, 468), Track = new IRect(1238, 172, 10, 468);
-        public static readonly IRect TabCards = new IRect(336, 114, 176, 36), TabRelics = new IRect(522, 114, 196, 36), ExitButton = new IRect(1102, 664, 150, 36);
+        public static readonly IRect TabCards = new IRect(336, 114, 176, 36), TabRelics = new IRect(522, 114, 196, 36), ExitButton = new IRect(1102, 664, 150, 36), HelpButton = new IRect(20, 318, 268, 36);
         public static readonly IRect ConfirmPanel = new IRect(356, 112, 864, 532);
         public const int TileW = 148, TileH = 236, Columns = 6, RelicW = 290, RelicH = 112, RelicColumns = 3, RelicGapX = 9, RelicGapY = 8;
         public const int NpcX = 140, NpcGround = 642, BubbleMaxW = 210, PropX = 246;
@@ -44,7 +44,7 @@ namespace LastWish.Presentation
         private Phase phase = Phase.Browse;
         private Tab tab;
         private int? first, second, hovered, glowIndex, shakeTile;
-        private bool exitHovered, confirmHovered, cancelHovered, mouseDown, shakeConfirm, impacted;
+        private bool exitHovered, helpHovered, confirmHovered, cancelHovered, mouseDown, shakeConfirm, impacted;
         private (float x, float y) mouse = (-1, -1);
         private float scroll, scrollShown, time, feedbackTime, showT, glowT, bubbleTimer, confirmT, shakeT, siphonTimer;
         private int? dragOffset;
@@ -53,6 +53,8 @@ namespace LastWish.Presentation
         private CardDefinition cardA, cardB, cardResult;
         private RelicSlot slotA, slotB, slotResult;
         public bool Cleared { get; set; }
+        /// <summary>"¿Cómo funciona?": the page of the guide about fusions.</summary>
+        public bool HelpAsked { get; set; }
 
         public FusionScene(GameContext game, RunState run) : base(game)
         {
@@ -120,10 +122,12 @@ namespace LastWish.Presentation
             {
                 var r = phase == Phase.Fusing ? cardResult : Preview();
                 if (r == null) return notes;
-                notes.Add(("Coste " + r.Cost + " · " + KindName(r.Kind) + " · " + RunContent.RarityLabel(r.Rarity) + (r.Chroma != ChromaKind.None ? " · " + ChromaFx.Style(r.Chroma).Name : ""), Cream));
+                var one = phase == Phase.Fusing ? cardA : run.Deck[first.Value]; var two = phase == Phase.Fusing ? cardB : run.Deck[second.Value]; var apart = one.Cost + two.Cost;
+                notes.Add(("Hace lo de las dos y cuesta " + r.Cost + " de maná" + (apart > r.Cost ? ", como la más cara. Por separado costarían " + apart + "." : "."), Cream));
+                foreach (var sum in Sums(one, two, r)) notes.Add((sum, Dim));
                 if (r.TurnPart != null) notes.Add(("Poder: sus ataques y habilidades actúan sobre un enemigo al azar al jugarla y al empezar cada turno.", Pink));
                 var size = run.Deck.Count + (phase == Phase.Fusing ? 1 : 0);
-                notes.Add(("Tu mazo pasa de " + size + " a " + (size - 1) + " cartas.", Dim));
+                notes.Add((KindName(r.Kind) + " · " + RunContent.RarityLabel(r.Rarity) + (r.Chroma != ChromaKind.None ? " · " + ChromaFx.Style(r.Chroma).Name : "") + " · Estas dos salen de tu mazo: pasa de " + size + " a " + (size - 1) + " cartas.", Dim));
             }
             else
             {
@@ -134,6 +138,16 @@ namespace LastWish.Presentation
                 notes.Add((string.Join(" · ", gains), Pink));
             }
             return notes;
+        }
+
+        /// <summary>Two attacks of 14 and 12 make one of 18, not of 26: her Ataque (and her Destreza) is added once to each card.</summary>
+        private IEnumerable<string> Sums(CardDefinition a, CardDefinition b, CardDefinition made)
+        {
+            if (made.TurnPart != null) yield break; var bonus = CardBonus.ForRun(run).For(made);
+            string Line(string what, Big x, Big y, Big extra, string from) => what + " " + Numbers.FormatInt(x + y + extra) + " = " + Numbers.FormatInt(x) + " + " + Numbers.FormatInt(y) + " de las cartas + " + Numbers.FormatInt(extra) + " de tu " + from + ", que se suma una sola vez.";
+            Big da = CardTotals.Damage(a, 0), db = CardTotals.Damage(b, 0), ba = CardTotals.Block(a, 0), bb = CardTotals.Block(b, 0);
+            if (da > 0 && db > 0 && bonus.BonusDamage > 0 && CardTotals.Damage(made, 0) == da + db) yield return Line("Daño", da, db, bonus.BonusDamage, "Ataque");
+            if (ba > 0 && bb > 0 && bonus.BonusBlock > 0 && CardTotals.Block(made, 0) == ba + bb) yield return Line("Escudo", ba, bb, bonus.BonusBlock, "Destreza");
         }
 
         private static string KindName(CardKind kind) => kind == CardKind.Attack ? "Ataque" : kind == CardKind.Power ? "Poder" : "Habilidad";
@@ -278,6 +292,7 @@ namespace LastWish.Presentation
                     mouseDown = true;
                     if (TabCards.Contains(e.X, e.Y)) { SwitchTab(Tab.Cards); break; }
                     if (TabRelics.Contains(e.X, e.Y)) { SwitchTab(Tab.Relics); break; }
+                    if (HelpButton.Contains(e.X, e.Y)) { HelpAsked = true; break; }
                     if (ExitButton.Contains(e.X, e.Y)) { Cleared = true; Sound.PlayCancel(); break; }
                     if (MaxScroll > 0 && Track.Inflate(8, 0).Contains(e.X, e.Y))
                     {
@@ -314,15 +329,15 @@ namespace LastWish.Presentation
         private void UpdateHover()
         {
             var (x, y) = mouse;
-            var wasExit = exitHovered; var wasOk = confirmHovered; var wasNo = cancelHovered; var previous = hovered;
-            exitHovered = phase == Phase.Browse && ExitButton.Contains(x, y);
+            var wasExit = exitHovered; var wasHelp = helpHovered; var wasOk = confirmHovered; var wasNo = cancelHovered; var previous = hovered;
+            exitHovered = phase == Phase.Browse && ExitButton.Contains(x, y); helpHovered = phase == Phase.Browse && HelpButton.Contains(x, y);
             confirmHovered = phase == Phase.Confirm && ConfirmButton.Contains(x, y);
             cancelHovered = phase == Phase.Confirm && CancelButton.Contains(x, y);
             hovered = null;
             if (phase == Phase.Browse && ((RectF)Viewport).Contains(x, y))
                 for (var i = 0; i < Count; i++)
                     if (Visible(i) && HitRect(i).Contains(x, y)) { hovered = i; break; }
-            if (hovered.HasValue && hovered != previous || exitHovered && !wasExit || confirmHovered && !wasOk || cancelHovered && !wasNo) Sound.PlayNav();
+            if (hovered.HasValue && hovered != previous || exitHovered && !wasExit || helpHovered && !wasHelp || confirmHovered && !wasOk || cancelHovered && !wasNo) Sound.PlayNav();
             if (hovered.HasValue && hovered != previous) Comment(hovered.Value);
         }
 
@@ -512,6 +527,7 @@ namespace LastWish.Presentation
                 y += 24;
             }
             PixelUi.InkText(canvas, Art, "El precio sube con la rareza", 13, Anchor.Center, box.CenterX, box.Bottom - 26, Dim);
+            PixelUi.Button(canvas, Art, HelpButton, "¿Cómo funciona?", "bronze", phase != Phase.Browse ? ButtonState.Off : helpHovered ? (mouseDown ? ButtonState.Press : ButtonState.Hover) : ButtonState.Idle, "conjunction", null, time, 0f, 15);
         }
 
         private void DrawPanel(Canvas canvas)

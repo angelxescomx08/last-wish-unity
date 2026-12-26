@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace LastWish.Presentation
 {
-    public enum MenuAction { None, Play, Collection, Settings, Dev, Exit }
+    public enum MenuAction { None, Play, Collection, Guide, Settings, Dev, Exit }
 
     /// <summary>Shared look helpers of the run screens (vignette, hero sprites).</summary>
     public static class Looks
@@ -46,10 +46,10 @@ namespace LastWish.Presentation
     public sealed class MainMenuScene : Scene
     {
         private sealed class Option { public string Label; public MenuAction Action; public bool Enabled = true; }
-        private const int TitleY = 150, SubtitleY = 222, OptionsY = 326, OptionGap = 60, NavHintY = 694, ButtonW = 330, ButtonH = 48;
+        private const int TitleY = 150, SubtitleY = 222, OptionsY = 312, OptionGap = 54, NavHintY = 694, ButtonW = 330, ButtonH = 46;
         private const float FadeIn = 0.6f;
         private static readonly Dictionary<MenuAction, string> Icons = new Dictionary<MenuAction, string> {
-            { MenuAction.Play, "attack_2" }, { MenuAction.Collection, "cards" }, { MenuAction.Settings, "gear" }, { MenuAction.Dev, "ritual" }, { MenuAction.Exit, "unplayable" } };
+            { MenuAction.Play, "attack_2" }, { MenuAction.Collection, "cards" }, { MenuAction.Guide, "spoil" }, { MenuAction.Settings, "gear" }, { MenuAction.Dev, "ritual" }, { MenuAction.Exit, "unplayable" } };
         private static readonly (string name, int x, int feet, int size)[] Heroes = { ("La Pícara", 150, 640, 192), ("La Guerrera", 300, 650, 192), ("El Mago", 1080, 650, 192) };
         private const string Title = "Último Deseo", Subtitle = "Un juego de cartas";
 
@@ -67,6 +67,7 @@ namespace LastWish.Presentation
             options = new List<Option> {
                 new Option { Label = hasActiveGame ? "Continuar" : "Jugar", Action = MenuAction.Play },
                 new Option { Label = "Colección", Action = MenuAction.Collection },
+                new Option { Label = "Cómo se juega", Action = MenuAction.Guide },
                 new Option { Label = "Ajustes", Action = MenuAction.Settings },
                 new Option { Label = "Pruebas", Action = MenuAction.Dev },
                 new Option { Label = "Salir", Action = MenuAction.Exit },

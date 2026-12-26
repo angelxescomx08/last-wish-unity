@@ -61,7 +61,8 @@ namespace LastWish.Presentation
 
         private static CardInfo Page(CardDefinition card, CardInfo info)
         {
-            var lines = StrategyContent.Lines(card); var text = "después: " + Written(card); var copy = info.WithTexts(new[] { text }, new[] { Written(card).Replace(" de ", " ").Replace("cuesta 1 menos", "−1 coste") });
+            var lines = StrategyContent.Lines(card); var text = "escrito: " + Written(card); var brief = Written(card).Replace(" de ", " ").Replace("cuesta 1 menos", "−1 coste");
+            var copy = info.WithTexts(new[] { text }, new[] { brief.Split(',').Length <= 3 ? "escrito: " + brief : brief });   // with more lines the word no longer fits on the card
             var readings = StrategyContent.Readings(lines);
             copy.Notes = new[] { "Líneas escritas: " + lines.Count + " de " + StrategyContent.PageLines + "." }
                 .Concat(readings > 1 ? new[] { "Cada Eco repite todo lo que tiene encima: su primera línea se lee " + ReadingsOfFirst(lines) + " veces." } : Array.Empty<string>())

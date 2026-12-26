@@ -1498,6 +1498,25 @@ User: "meterlo ahí y que tape la animación de la carta queda un poco extraño"
   batches). The textures of a room go when its screen closes (`Scene.Closed`, `ITextureStreaming.Unload`).
 * To add a place: a value of `Place`, its method in `PlacePainter`, and its list in `Places` (cold or hot). A weather, a landmark or a twist: its value and its case in `PlacePainter.Marks` (`Blow`, `Stand`) or in `Transform`; `Combinations` counts it alone.
 
+## The game explains itself, and harder first floors (beyond the original, 2026-12-25)
+
+User: «no entendieron bien del todo el tema de la fusión de cartas […] lo de la carta en blanco […] el tema de las habilidades también» and «los primeros pisos […] como que
+son pues fácil, inclusive con el mago».
+
+* **The guide** (`Ui/Guide.cs`): seven pages (`Guide.Lessons`: how to fight, the three kinds of card, the words of the cards, the rules of each enemy, elements, fusion, the Página
+  en Blanco), each with a picture made of the real cards and sprites and at most five lines. `SceneManager.Explain` opens a page the first time its subject comes out: the first
+  fight (two pages), the first visit to La Alquimista, the first Página or Tinta in the deck, two elements in the deck. Any usual way out closes it at once. The whole book opens from
+  the main menu, the pause (**Cómo se juega**) and La Alquimista (**¿Cómo funciona?**). A new page only needs its `Lesson`, its picture in `GuideOverlay` and its line in `Explain`.
+* **Notes in the fight** (`CombatScene.Notes.cs`): the first time a card with Combo, Vacío, Furia…, Agotar, Etérea or a Poder is in the hand, a note on the floor says it with that card
+  («Si ya jugaste otra carta este turno, Finta hace también esto: +4 de escudo»). One at a time, two per fight; a touch takes it away and it blocks nothing.
+* **The rule of an enemy** is announced as the fight begins: the bosses always, the normal ones the first two times they are met (elites, pairs and groups already were).
+* What was explained is kept in `preferences.json` (`Preferences.Seen`, `Guide.FirstTime`); **Ajustes → «Explicar cada cosa la primera vez»** turns it off, and on again from zero. A
+  `new Preferences()` (tests, tools) explains nothing; the file of a player does.
+* **Texts**: La Alquimista says what she will do before she is paid, with the sum («Daño 18 = 6 + 4 de las cartas + 8 de tu Ataque, que se suma una sola vez»); the empty Página says
+  that the Tintas write on it and the written one begins with «escrito:»; the Tintas name the Página en Blanco.
+* **First floors**: only the plain fights are harder (`FloorCurve.FightLife`, `FightBlow`, `EnemyState.Edge`; numbers in `docs/enemies.md`).
+* Tests: `GuideTests`, `FloorCurveTests`, `StrategyFacesTests`.
+
 ## The horde: 30 more enemies (beyond the original, 2026-12-25)
 
 User: «sí agrega unos 30 enemigos más y repártelos», bosses, normals and elites. 89 → 119 enemies: 16 normals, 7 elites and 7 bosses, five for each of floors 1 to 4 and ten

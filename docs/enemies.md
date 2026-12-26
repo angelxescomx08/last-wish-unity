@@ -22,6 +22,9 @@ Regla del usuario: cada piso tiene que costar más que el anterior, cada vez má
 
 - **Pisos 1-4** (`EarlyLife`, `EarlyBlow`): vida ×1,35, ×1,6, ×1,8 y ×2,05; golpes ×1,25, ×1,5, ×1,65 y ×1,85. Hasta el 24-12-2026 eran ×1, ×1,15, ×1,3 y
   ×1,45: con 2.000 de oro inicial, casi un tercio de los combates del primer piso acababa en un turno («los primeros pisos» se sentían «muy fáciles»).
+- **Los combates normales de los primeros pisos** (`FightLife`, `FightBlow`, desde el 25-12-2026) llevan un extra sobre lo anterior: vida +10, +5, +5, +10, +5 y +2 % en
+  los pisos 1 a 6; golpes +30, +15, +15, +20, +15 y +10 %. Ni las élites ni los jefes lo llevan. Lo pone `FloorCurve.Toughen` al sortear el combate; el golpe anunciado ya lo
+  incluye (`EnemyState.Blow`). Ver «Primeros pisos», más abajo.
 - **Desde el piso 5** cada piso multiplica al anterior y los ceros que añade crecen en proporción: la **vida** (con el escudo y las curas,
   `EnemyCatalog.ScaleLife`) sube un 20 % en el piso 5 y el paso siguiente es siempre un 12 % mayor (en potencias de diez); los **golpes**
   (`EnemyCatalog.Scale`), un 12 % y un 12 %. Así, hasta un mazo cuyo daño se multiplica solo acaba alcanzado. La vida va por delante a propósito:
@@ -41,6 +44,23 @@ Regla del usuario: cada piso tiene que costar más que el anterior, cada vez má
 | 30 | ×1,6e12 | ×4,6e7 |
 | 40 | ×4,7e38 | ×1,3e24 |
 | 50 | ×7,0e120 | ×1,5e75 |
+
+### Primeros pisos (2026-12-25)
+
+El usuario: «los primeros pisos, según las estadísticas de una persona, como que son pues fácil, inclusive con el mago». En las partidas guardadas en Supabase, los 72 combates
+normales de los pisos 1 a 3 desde finales de noviembre no mataron a nadie, y seis de cada diez del piso 1 acabaron sin perder nada de vida; quien mata son los jefes. Por eso
+solo suben los combates normales. Medido con un bot que juega partidas enteras (prueba varias formas de jugar cada turno y termina el combate cuatro veces con cada una; sin sucesos ni
+fusiones), las mismas semillas antes y después, 100 partidas con el Mago y 50 con las otras dos (±5 y ±7 puntos):
+
+| | Guerrera | Mago | Pícara |
+|---|---:|---:|---:|
+| Combates normales del piso 1 sin un rasguño | 57 → 51 % | 54 → 39 % | 73 → 66 % |
+| Vida que queda al acabar el piso 1 | 71 → 68 % | 59 → 44 % | 69 → 64 % |
+| Supera el piso 1 | 82 → 78 % | 68 → 61 % | 90 → 88 % |
+| Supera el piso 3 | 68 → 62 % | 33 → 20 % | 64 → 48 % |
+
+Con un jugador torpe (mira una carta por delante, 400 partidas por héroe), el piso 1 lo superan el 47, 30 y 65 % (antes 55, 45 y 74 %). Al bot lo mata sobre todo la Reina Micélida,
+porque no entiende las Esporas. Un golpe del +35 % en el piso 1 dejaba al Mago en el 58 %: por eso se quedó en el 30 %.
 
 Es la cuarta versión de la curva, todas del mismo día. Con la primera (×94 de vida en el piso 20), al subir las cartas épicas y legendarias y las
 reliquias, el 42 % de las partidas del bot normal llegaba al piso 21; la segunda empezaba en ×1 en el piso 1. La tercera (pisos 3 y 4 a ×1,9 y ×2,3 de vida, y un 24 % más en el piso 5) se midió con cartas raras y doradas mucho

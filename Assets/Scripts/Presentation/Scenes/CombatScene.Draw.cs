@@ -27,6 +27,7 @@ namespace LastWish.Presentation
             logStrip.Draw(canvas, Art);
             DrawHandArea(canvas);
             DrawLeaving(canvas); DrawPops(canvas); DrawEntering(canvas);
+            DrawNote(canvas);
             DrawCastStage(canvas);
             bursts.Draw(canvas, Art);
             combatFx.Draw(canvas);

@@ -218,9 +218,11 @@ namespace LastWish.Domain
         /// enemy_roster.roll_encounter with the roster: each of floors 1-4 has its own expanded pool and the floors above alternate
         /// those of floors 3 and 4 (<see cref="RosterFloor"/>; same rng calls, trio roll included). Any expanded Pruebas index works on every floor.
         /// </summary>
-        public static List<EnemyState> RollEncounter(PyRandom rng, int floor, string roomId, int forced, EnemyRoster roster)
+        public static List<EnemyState> RollEncounter(PyRandom rng, int floor, string roomId, int forced, EnemyRoster roster) =>
+            Check(roster) == EnemyRoster.Original || floor < 1 ? RollEncounter(rng, floor, roomId, forced) : FloorCurve.Toughen(RollExpanded(rng, floor, roomId, forced, roster), floor);
+
+        private static List<EnemyState> RollExpanded(PyRandom rng, int floor, string roomId, int forced, EnemyRoster roster)
         {
-            if (Check(roster) == EnemyRoster.Original || floor < 1) return RollEncounter(rng, floor, roomId, forced);
             var pool = RosterFloor(floor);
             if (forced >= 1 && forced <= EncounterTotal(roster)) return CreateEncounter(forced, floor, roomId, roster);
             if (MixChance(floor) > 0 && rng.Random() < MixChance(floor)) return EnemyTraits.Give(rng, CreateMix(rng, floor, roomId), floor);   // Malas Compañías

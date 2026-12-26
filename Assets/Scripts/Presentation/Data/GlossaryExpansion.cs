@@ -114,7 +114,7 @@ namespace LastWish.Presentation
             new StatusEntry { Kind = StatusKind.Faces, Icon = "tower", Short = "golpea y se cubre {n} veces",
                 Rule = "Hace cada cosa una vez por cara. Pierde una por cada tercio de vida que le quites, y ya no la recupera." },
             new StatusEntry { Kind = StatusKind.Lives, Icon = "heal", Short = "un golpe le quita como mucho 1/{n} de su vida",
-                Rule = "Por fuerte que sea, un solo golpe no le quita más que esa parte de su vida máxima. El Veneno y el Fuego no cuentan como golpes." },
+                Rule = "Por fuerte que sea, un golpe le quita como mucho una de sus 7 vidas: una séptima parte de su vida máxima. El Veneno y el Fuego no cuentan como golpes." },
             new StatusEntry { Kind = StatusKind.Sap, Icon = "clover", Short = "se cura {n} con cada Habilidad que juegues",
                 Rule = "Cada vez que juegas una Habilidad recupera tanta vida como acumulaciones." },
             new StatusEntry { Kind = StatusKind.Lantern, Icon = "dawn", Short = "{n} golpes para apagarla",

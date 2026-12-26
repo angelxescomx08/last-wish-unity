@@ -41,7 +41,7 @@ namespace LastWish.Presentation
             var p = (x, y);
             if (phase == FingerPhase.Down)
             {
-                touching = Touching.None; if (overlay != null || !HandFree || state.Pick != null || PresentationBusy && FightOver) return false;
+                touching = Touching.None; if (!play.Active && TouchNote(x, y)) return true; if (overlay != null || !HandFree || state.Pick != null || PresentationBusy && FightOver) return false;
                 if (y < TopBarH || logStrip.Rect.Contains(x, y) || play.Active) { play.Cancel(); return false; }
                 touchStart = p; touchMoved = touchInspected = false; touchWas = LookedCard; mouse = p;
                 if (enemyPhase > 0 && state.Turn > 1 && !OnHand(p)) return false;   // the enemies are only hurried

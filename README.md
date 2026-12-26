@@ -17,7 +17,7 @@ necesita Python.
 
 ## La partida
 
-Igual que el original: menú (Jugar, Colección, Ajustes, Pruebas, Salir) → elegir personaje y
+Igual que el original: menú (Jugar, Colección, Cómo se juega, Ajustes, Pruebas, Salir) → elegir personaje y
 semilla → mapa por pisos con combate, élite, tesoro, tienda y sobres, suceso, Brujo,
 gachapón, altar de purga y jefe → recompensas → siguiente piso. La vida, el oro, el
 mazo y las reliquias pasan de sala en sala. Como en el original, no hay guardado:
@@ -29,6 +29,10 @@ aparte la forma, lo que le ha pasado, el clima, la pieza grande que hay en ella,
 
 En el combate, el enemigo que recibe más daño (Vulnerable, Marcado, Tierra…) lleva una etiqueta sobre la vida («+50 %»), y al señalar una carta se ve cuánta vida le quitaría a cada uno. Código:
 `Scenes/CombatScene.Openings.cs` y `Domain/WeakPoints.cs`; pruebas: `OpeningsTests`. En **Ajustes** se puede activar la explicación de dónde sale cada número.
+
+El juego se explica solo: la primera vez que sale algo (el primer combate, La Alquimista, la Página en Blanco, los elementos) se abre una página ilustrada, y en el combate salen
+notas cortas con las palabras de las cartas. La guía entera está en el menú y en la pausa (**Cómo se juega**); se apaga en Ajustes. Código: `Ui/Guide.cs`,
+`Scenes/CombatScene.Notes.cs`; pruebas: `GuideTests`.
 
 Para probar cosas: **Colección** enseña todas las cartas y reliquias con filtros (héroe, tipo, rareza, mecánica) y búsqueda al escribir. En **Pruebas** se
 cambian los stats, las probabilidades y los enemigos, con un botón para restablecerlo todo; y desde ahí **Mazo inicial** elige las cartas y las

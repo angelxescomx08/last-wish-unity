@@ -57,12 +57,12 @@ namespace LastWish.Domain
 
         public static readonly IReadOnlyList<CardDefinition> Cards = Array.AsReadOnly(new[] {
             // El Mago · El Grimorio: the inks leave the deck and stay written
-            Card(M, Page, "Página en Blanco", 1, 3, "magia", Attack, "después hace todo lo que tenga escrito, en orden", 8, c: Do(CommandKind.ReadPage)),
-            Card(M, "mg_tinta_roja", "Tinta Roja", 1, 1, "acero", Skill, "escribe en tu Página: 6 de daño", c: Do(CommandKind.Ink, (int)PageLine.Red)),
-            Card(M, "mg_tinta_elemental", "Tinta Elemental", 1, 1, "magia", Skill, "escribe en tu Página: aplica 2 de tu último elemento", c: Do(CommandKind.Ink, (int)PageLine.Fire)),
-            Card(M, "mg_tinta_de_plata", "Tinta de Plata", 1, 2, "magia", Skill, "escribe en tu Página: roba 1 carta", c: Do(CommandKind.Ink, (int)PageLine.Silver)),
-            Card(M, "mg_tinta_invisible", "Tinta Invisible", 0, 3, "magia", Skill, "escribe en tu Página: cuesta 1 menos", c: Do(CommandKind.Ink, (int)PageLine.Invisible)),
-            Card(M, "mg_tinta_de_eco", "Tinta de Eco", 0, 4, "epico", Skill, "escribe en tu Página: repite todo lo que hay encima de esta línea", c: Do(CommandKind.Ink, (int)PageLine.Echo)),
+            Card(M, Page, "Página en Blanco", 1, 3, "magia", Attack, "está vacía: las cartas de Tinta escriben en ella", 8, c: Do(CommandKind.ReadPage)),
+            Card(M, "mg_tinta_roja", "Tinta Roja", 1, 1, "acero", Skill, "escribe en tu Página en Blanco: 6 de daño", c: Do(CommandKind.Ink, (int)PageLine.Red)),
+            Card(M, "mg_tinta_elemental", "Tinta Elemental", 1, 1, "magia", Skill, "escribe en tu Página en Blanco: aplica 2 de tu último elemento", c: Do(CommandKind.Ink, (int)PageLine.Fire)),
+            Card(M, "mg_tinta_de_plata", "Tinta de Plata", 1, 2, "magia", Skill, "escribe en tu Página en Blanco: roba 1 carta", c: Do(CommandKind.Ink, (int)PageLine.Silver)),
+            Card(M, "mg_tinta_invisible", "Tinta Invisible", 0, 3, "magia", Skill, "escribe en tu Página en Blanco: cuesta 1 menos", c: Do(CommandKind.Ink, (int)PageLine.Invisible)),
+            Card(M, "mg_tinta_de_eco", "Tinta de Eco", 0, 4, "epico", Skill, "escribe en tu Página en Blanco: repite todo lo que hay encima de esta línea", c: Do(CommandKind.Ink, (int)PageLine.Echo)),
             Card(M, "mg_grimorio_viviente", "Grimorio Viviente", 2, 5, "epico", Power, "si no tienes Página, te da una; cada vez que juegas otra carta de 1 de maná o más, tu Página se lee sola y gratis", c: Do(CommandKind.LivingGrimoire)),
             // El Mago · Relojería: Citas, effects with a date
             Card(M, "mg_carta_al_futuro", "Carta al Futuro", 1, 1, "magia", Skill, "Cita en 2 turnos: +3 de maná y roba 3", c: Do(CommandKind.DateMana, 3, 2)),
@@ -253,6 +253,9 @@ namespace LastWish.Domain
                 if (Enum.IsDefined(typeof(PageLine), rest % 9)) lines.Add((PageLine)(rest % 9));
             return lines;
         }
+
+        /// <summary>The Página en Blanco, or one of the Tintas that write in it.</summary>
+        public static bool IsPageOrInk(string id) => id == Page || id != null && id.StartsWith("mg_tinta_", StringComparison.Ordinal);
 
         /// <summary>The same Página with one more line at the bottom (full: itself).</summary>
         public static CardDefinition Write(CardDefinition page, PageLine line)

@@ -305,7 +305,7 @@ namespace LastWish.Presentation
             if (water != 0) parts.Add("−" + water + " Agua");
             if (enemy.Statuses[StatusKind.Frozen] > 0) parts.Add(enemy.Definition.Boss || enemy.Definition.Elite ? "Congelado: mitad" : "Congelado: no actúa");
             if (hero != null && hero[StatusKind.Vulnerable] > 0) parts.Add("tu Vulnerable +50 %");
-            return parts.Count > 0 ? "  Base " + enemy.Intent.Value + " por golpe · " + string.Join(" · ", parts) : "";
+            return parts.Count > 0 ? "  Base " + enemy.Blow + " por golpe · " + string.Join(" · ", parts) : "";
         }
 
         public static List<string> IntentLines(GameContext game, EnemyState enemy, Big? hitDamage, CombatState player)

@@ -7,13 +7,14 @@ namespace LastWish.Presentation
     public sealed class SettingsScene : Scene
     {
         private enum Kind { Toggle, Volume, Back }
-        private sealed class Item { public string Label; public Kind Kind; public bool Music, Sums; }
+        private sealed class Item { public string Label; public Kind Kind; public bool Music, Sums, Teach; }
         private static readonly Rgba Bg = new Rgba(14, 20, 14), On = new Rgba(80, 200, 80), Off = new Rgba(160, 100, 100);
-        private const int TitleY = 130, ItemsY = 236, ItemGap = 86, HintY = 676;
+        private const int TitleY = 130, ItemsY = 222, ItemGap = 76, HintY = 676;
         private const float Step = 0.1f;
         private const string NavHint = "↑ ↓ navegar  |  ← → volumen  |  ENTER confirmar  |  ESC volver";
         private readonly Item[] items = {
             new Item { Label = "Mostrar FPS", Kind = Kind.Toggle }, new Item { Label = "Explicar de dónde salen los números", Kind = Kind.Toggle, Sums = true },
+            new Item { Label = "Explicar cada cosa la primera vez", Kind = Kind.Toggle, Teach = true },
             new Item { Label = "Efectos de sonido", Kind = Kind.Volume },
             new Item { Label = "Música", Kind = Kind.Volume, Music = true }, new Item { Label = "Volver", Kind = Kind.Back } };
         private int selected;
@@ -65,7 +66,7 @@ namespace LastWish.Presentation
             else
             {
                 var text = item.Label;
-                if (item.Kind == Kind.Toggle) text += ":  " + ((item.Sums ? Game.Prefs.ShowSums : Game.Prefs.ShowFps) ? "Activado" : "Desactivado");
+                if (item.Kind == Kind.Toggle) text += ":  " + ((item.Teach ? Game.Prefs.Teach : item.Sums ? Game.Prefs.ShowSums : Game.Prefs.ShowFps) ? "Activado" : "Desactivado");
                 Txt.DrawAt(canvas, Fonts.Get(30), text, Anchor.Center, row.CenterX, row.CenterY, color);
             }
             return row;
@@ -84,7 +85,7 @@ namespace LastWish.Presentation
         private void Adjust(float delta)
         {
             var item = items[selected];
-            if (item.Kind == Kind.Toggle) { if (item.Sums) Game.Prefs.ShowSums = !Game.Prefs.ShowSums; else Game.Prefs.ShowFps = !Game.Prefs.ShowFps; Sound.PlayConfirm(); }
+            if (item.Kind == Kind.Toggle) { if (item.Teach) { Game.Prefs.Teach = !Game.Prefs.Teach; if (Game.Prefs.Teach) Game.Prefs.Seen.Clear(); } /* on again: from the beginning */ else if (item.Sums) Game.Prefs.ShowSums = !Game.Prefs.ShowSums; else Game.Prefs.ShowFps = !Game.Prefs.ShowFps; Sound.PlayConfirm(); }
             else if (item.Kind == Kind.Volume)
             {
                 var current = item.Music ? Game.Prefs.MusicVolume : Game.Prefs.SfxVolume;

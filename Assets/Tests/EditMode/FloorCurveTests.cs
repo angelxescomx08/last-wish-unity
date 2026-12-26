@@ -1,3 +1,5 @@
+using System;
+using System.Collections.Generic;
 using System.Linq;
 using LastWish.Domain;
 using NUnit.Framework;
@@ -53,6 +55,30 @@ namespace LastWish.Tests
                 run.ApplyCombatVictory(run.Hp, new[] { foe }.ToList(), 0, 0, 3, false, false); return run.Gold - before;
             }
             Assert.That(Reward(12), Is.GreaterThan(Reward(4) * 3)); Assert.That(Reward(30), Is.GreaterThan(Reward(12) * 100));
+        }
+
+        /// <summary>User, 2026-12-25: «los primeros pisos […] como que son pues fácil, inclusive con el mago». Half of the plain fights ended without a scratch and
+        /// none killed anyone: they are the ones that are harder, not the elites nor the bosses, and each floor still asks for more than the one before.</summary>
+        [Test] public void ThePlainFightsOfTheFirstFloorsAreHarderAndEachFloorMoreThanTheLast()
+        {
+            (double life, double blow) At(int floor)
+            {
+                var foe = new List<EnemyState> { EnemyCatalog.Create("golem", floor, "g") }; var plain = EnemyCatalog.Create("golem", floor, "p"); FloorCurve.Toughen(foe, floor); double Edge(EnemyState e) => e.Edge;
+                Assert.That(foe[0].Hp, Is.EqualTo(foe[0].MaxHp)); Assert.That(foe[0].MaxHp, floor <= FloorCurve.FightLife.Length ? Is.GreaterThan(plain.MaxHp) : (NUnit.Framework.Constraints.IResolveConstraint)Is.EqualTo(plain.MaxHp));
+                Big n = 1000000; return (FloorCurve.Life(n, floor).ToDouble() * (floor <= FloorCurve.FightLife.Length ? FloorCurve.FightLife[floor - 1] : 1), FloorCurve.Blow(n, floor).ToDouble() * Edge(foe[0]));
+            }
+            for (var floor = 2; floor < 12; floor++) { Assert.That(At(floor).life, Is.GreaterThan(At(floor - 1).life), floor.ToString()); Assert.That(At(floor).blow, Is.GreaterThan(At(floor - 1).blow), floor.ToString()); }
+        }
+
+        [Test] public void OnlyThePlainFightsAreToughened()
+        {
+            var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded);
+            Assert.That(run.GenerateEnemies("r").All(e => e.Edge > 1), Is.True); Assert.That(run.GenerateElite("r").Concat(run.GenerateBoss()).All(e => e.Edge == 1), Is.True);
+            Assert.That(new RunState(HeroKind.Mage, 11, EnemyRoster.Original).GenerateEnemies("r").All(e => e.Edge == 1), Is.True, "the original game is left as it was");
+            // what is announced is what lands, in the fight and in its previews
+            var foe = run.GenerateEnemies("r")[0]; foe.Intent = new EnemyIntent(IntentKind.Attack, 20); var state = new CombatState(run.Hero, RunContent.StarterDeck(HeroKind.Mage), 3, -1, new List<EnemyState> { foe });
+            Assert.That(foe.HitDamage(state.HeroStatuses), Is.EqualTo((Big)(int)Math.Round(20 * foe.Edge))); var hp = state.Hp; var said = foe.HitDamage(state.HeroStatuses);
+            Assert.That(state.Clone().Enemies[0].HitDamage(state.HeroStatuses), Is.EqualTo(said)); state.EndTurn(); Assert.That(hp - state.Hp, Is.EqualTo(said));
         }
     }
 }

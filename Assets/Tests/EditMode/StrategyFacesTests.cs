@@ -70,10 +70,22 @@ namespace LastWish.Tests
             }
         }
 
+        /// <summary>«Lo de la carta en blanco creo que no lo entendieron»: a Página with something on it says that it is written, and it always fits.</summary>
+        [Test] public void AWrittenPageSaysSoAndIsWhole()
+        {
+            var g = Game(); var kinds = (PageLine[])Enum.GetValues(typeof(PageLine));
+            void Look(params PageLine[] lines)
+            {
+                var page = Page(lines); var layout = CardWidget.LayoutText(g, page, CardTotals.Damage(page), CardTotals.Block(page), 0); Assert.That(layout.Whole, Is.True, string.Join(", ", lines));
+                if (lines.Distinct().Count() < 3) Assert.That(g.Data.Card(page).Short[0], Does.StartWith("escrito: "), string.Join(", ", lines));
+            }
+            foreach (var a in kinds) { Look(a); foreach (var b in kinds) { Look(a, b); foreach (var c in kinds) { Look(a, b, c); Look(a, a, b, b, c, c); } } }
+        }
+
         [Test] public void TheCardsThatChangeSayWhatTheyAreNow()
         {
             var g = Game(); var page = Page(PageLine.Red, PageLine.Red, PageLine.Fire, PageLine.Echo);
-            Assert.That(g.Data.Card(page).Texts.Single(), Is.EqualTo("después: 6 de daño ×2, 2 de Fuego, Eco")); Assert.That(g.Data.Card(page).Notes[0], Does.Contain("4 de 8")); Assert.That(g.Data.Card(Card(StrategyContent.Page)).Texts.Single(), Does.StartWith("después hace"));
+            Assert.That(g.Data.Card(page).Texts.Single(), Is.EqualTo("escrito: 6 de daño ×2, 2 de Fuego, Eco")); Assert.That(g.Data.Card(page).Notes[0], Does.Contain("4 de 8")); Assert.That(g.Data.Card(Card(StrategyContent.Page)).Texts.Single(), Does.StartWith("está vacía"));
             Assert.That(GameData.VariantOf(page), Is.Not.EqualTo(GameData.VariantOf(Page(PageLine.Red))), "each one is drawn with its own words");
             var scaled = (CardDefinition)typeof(CardDefinition).GetMethod("Scaled", F).Invoke(Card("mg_embargo"), new object[] { (Big)300 }); Assert.That(g.Data.Card(scaled).Texts[0], Does.Contain("48 de daño")); Assert.That(g.Data.Card(scaled).Notes[0], Does.Contain("300 %"));
             var state = StrategyContentTests.Deck(HeroKind.Mage, new[] { Card(StrategyContent.BrokenSpell) }); var spell = state.Hand.Single(); var info = g.Data.Card(spell);
