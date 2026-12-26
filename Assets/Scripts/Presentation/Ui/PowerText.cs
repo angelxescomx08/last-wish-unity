@@ -9,36 +9,37 @@ namespace LastWish.Presentation
     /// (a golden one counts twice), how copies stack, and its state this turn. Used by the power badges and the hero panel.</summary>
     public static class PowerText
     {
+        /// <summary>The power being told is upgraded: its number is the better one (<see cref="CardUpgrades"/>).</summary>
+        private static bool better;
+        private static long V(long plain, long upgraded) => better ? upgraded : plain;
         private static string Times(Big n) => n == 1 ? "1 vez" : n + " veces";
         private static string Cards(Big n) => n == 1 ? "1 carta" : n + " cartas";
 
         private static readonly Dictionary<string, Func<int, CombatState, string>> Effects = new Dictionary<string, Func<int, CombatState, string>>
         {
-            ["mg_piel_granito"] = (n, s) => "Cada reacción que provoques te da " + 4L * n + " de escudo.",
-            ["wr_segunda_piel"] = (n, s) => "Cada vez que pierdes vida, ganas " + 5L * n + " de escudo.",
-            ["r_reflejos"] = (n, s) => "+" + n + " de Destreza durante este combate: tus cartas dan más escudo.",
+            ["mg_piel_granito"] = (n, s) => "Cada reacción que provoques te da " + V(4, 6) * n + " de escudo.",
+            ["wr_segunda_piel"] = (n, s) => "Cada vez que pierdes vida, ganas " + V(5, 7) * n + " de escudo.",
+            ["r_reflejos"] = (n, s) => "+" + V(1, 2) * n + " de Destreza durante este combate: tus cartas dan más escudo.",
             ["r_danza_de_sombras"] = (n, s) => "Tus Combos se activan aunque no hayas jugado otra carta antes.",
             ["mg_ojo_huracan"] = (n, s) => "Cada reacción que provoques te hace robar " + Cards(n) + ".",
-            ["wr_sangre_hirviente"] = (n, s) => n == 1 ? "Al inicio de tu turno pierdes 2 de vida y ganas 1 de Fuerza."
-                : "Al inicio de tu turno, " + n + " veces: pierdes 2 de vida y ganas 1 de Fuerza.",
-            ["wr_fortaleza_interior"] = (n, s) => "Cada vez que te curas, ganas " + 2L * n + " de escudo.",
-            ["wr_regeneracion"] = (n, s) => "Al inicio de tu turno te curas " + 3L * n + ".",
+            ["wr_sangre_hirviente"] = (n, s) => (n == 1 ? "Al inicio de tu turno " : "Al inicio de tu turno, " + n + " veces: ") + "pierdes 2 de vida y ganas " + V(1, 2) + " de Fuerza.",
+            ["wr_fortaleza_interior"] = (n, s) => "Cada vez que te curas, ganas " + V(2, 3) * n + " de escudo.",
+            ["wr_regeneracion"] = (n, s) => "Al inicio de tu turno te curas " + V(3, 5) * n + ".",
             ["r_ritmo_letal"] = (n, s) => n == 1 ? "La primera carta de cada turno cuesta 0." : "Las " + n + " primeras cartas de cada turno cuestan 0.",
-            ["r_tormenta_de_acero"] = (n, s) => "Al inicio de cada turno inflige " + (s != null ? s.SteelStormNow : 7) * n + " de daño a todos los enemigos, y " + 4L * n + " más cada turno.",
-            ["r_rapina"] = (n, s) => "Cada carta que descartes inflige " + 8L * n + " de daño a un enemigo al azar.",
-            ["r_maestra_de_dagas"] = (n, s) => "Cada Daga Oculta que robes mete " + n + " más en tu pila de robo, y las siguientes hacen " + n + " de daño más.",
+            ["r_tormenta_de_acero"] = (n, s) => "Al inicio de cada turno inflige " + (s != null ? s.SteelStormNow(better) : (Big)V(7, 10)) * n + " de daño a todos los enemigos, y " + V(4, 6) * n + " más cada turno.",
+            ["r_rapina"] = (n, s) => "Cada carta que descartes inflige " + V(8, 11) * n + " de daño a un enemigo al azar.",
+            ["r_maestra_de_dagas"] = (n, s) => "Cada Daga Oculta que robes mete " + n + " más en tu pila de robo, y las siguientes hacen " + V(1, 2) * n + " de daño más.",
             ["r_sombra_gemela"] = (n, s) => "La primera carta de cada turno que active su Combo lo activa " + Times(Multiplier(n)) + ".",
-            ["r_fortuna_audaz"] = (n, s) => n == 1 ? "Al inicio de cada turno: 50 % roba 1 carta, 50 % gana 4 de escudo."
-                : "Al inicio de cada turno, " + n + " tiradas: 50 % roba 1 carta, 50 % gana 4 de escudo.",
+            ["r_fortuna_audaz"] = (n, s) => (n == 1 ? "Al inicio de cada turno" : "Al inicio de cada turno, " + n + " tiradas") + ": 50 % roba 1 carta, 50 % gana " + V(4, 7) + " de escudo.",
             ["r_nada_que_perder"] = (n, s) => n == 1 ? "Al inicio de cada turno, tras robar: descarta una carta al azar y roba 2."
                 : "Al inicio de cada turno, tras robar, " + n + " veces: descarta una carta al azar y roba 2.",
-            ["r_cadena_perfecta"] = (n, s) => "Cada quinta carta que juegues en un turno se lanza " + Times(n) + " más.",
-            ["r_asesina"] = (n, s) => "Tus ataques rematan a los enemigos que queden por debajo del 35 % de vida.",
-            ["mg_corazon_igneo"] = (n, s) => "Al inicio de tu turno, +" + 4L * n + " de Fuego a todos los enemigos.",
-            ["mg_archimago"] = (n, s) => "Tus reacciones afectan a todos los enemigos y son el triple de fuertes.",
-            ["wr_piel_acero"] = (n, s) => "Al final de tu turno ganas " + 10L * n + " de escudo.",
-            ["wr_berserker"] = (n, s) => "Cada vez que pierdes vida, +" + 2L * n + " de Fuerza.",
-            ["wr_voluntad_hierro"] = (n, s) => "Al inicio de tu turno pierdes 1 de vida. Tus propios efectos no te quitan más de 1 de vida cada vez, y entonces ganas 2 de Fuerza.",
+            ["r_cadena_perfecta"] = (n, s) => (better ? "Cada cuarta" : "Cada quinta") + " carta que juegues en un turno se lanza " + Times(n) + " más.",
+            ["r_asesina"] = (n, s) => "Tus ataques rematan a los enemigos que queden por debajo del " + V(35, 45) + " % de vida.",
+            ["mg_corazon_igneo"] = (n, s) => "Al inicio de tu turno, +" + V(4, 5) * n + " de Fuego a todos los enemigos.",
+            ["mg_archimago"] = (n, s) => "Tus reacciones afectan a todos los enemigos y son " + (better ? "cuatro veces más" : "el triple de") + " fuertes.",
+            ["wr_piel_acero"] = (n, s) => "Al final de tu turno ganas " + V(10, 14) * n + " de escudo.",
+            ["wr_berserker"] = (n, s) => "Cada vez que pierdes vida, +" + V(2, 3) * n + " de Fuerza.",
+            ["wr_voluntad_hierro"] = (n, s) => "Al inicio de tu turno pierdes 1 de vida. Tus propios efectos no te quitan más de 1 de vida cada vez, y entonces ganas " + V(2, 3) + " de Fuerza.",
             ["wr_leccion_de_dolor"] = (n, s) => "Tu primer Ataque de cada turno hace al menos tanto daño como el último golpe que te quitó vida" + (s != null && s.LastPain > 0 ? " (ahora " + s.LastPain + ")." : "."),
             ["wr_moneda_de_sangre"] = (n, s) => "Si te falta maná para jugar una carta, pagas " + ComboContent.BloodPrice + " de vida por cada uno que falte (nunca el último punto de vida).",
             ["mg_embalse_arcano"] = (n, s) => "El maná que no gastes en tu turno pasa al siguiente" + (s != null && s.Mana > 0 ? " (ahora " + s.Mana + ")." : "."),
@@ -48,25 +49,25 @@ namespace LastWish.Presentation
             ["t_ultimo_deseo"] = (n, s) => "Al final de cada turno, " + (long)ComboContent.WishDamage * n + " de daño a todos los enemigos.",
             ["mg_grimorio_viviente"] = (n, s) => "Cada vez que juegas otra carta de 1 de maná o más, tu Página en Blanco se lee sola " + (n == 1 ? "" : Times(n) + " ") + "y gratis.",
             ["mg_el_dia_senalado"] = (n, s) => "Si " + StrategyContent.MarkedDates + " Citas o más caen el mismo turno, cada una ocurre " + (1 + 2L * n) + " veces.",
-            ["mg_ventisca_eterna"] = (n, s) => "Cada vez que congelas a un enemigo, los demás reciben " + 4L * n + " de Agua.",
+            ["mg_ventisca_eterna"] = (n, s) => "Cada vez que congelas a un enemigo, los demás reciben " + V(4, 5) * n + " de Agua.",
             ["mg_era_glacial"] = (n, s) => "Los enemigos normales Congelados no despiertan hasta que los golpees (el Fuego no los despierta). Los jefes y élites Congelados reciben el doble de daño.",
             ["mg_magia_salvaje"] = (n, s) => "Cada carta que juegas se convierte en otra mejorada al azar de tu clase, de una rareza más y que cuesta 1 menos, hasta que acabe el combate.",
-            ["mg_numeros_rojos"] = (n, s) => "Cada turno puedes gastar hasta " + 4L * n + " de maná que no tienes: lo pagas en el siguiente. Mientras debas, Vacío siempre se activa.",
-            ["mg_bancarrota"] = (n, s) => "Puedes deber todo el maná que quieras. Si terminas un turno debiendo más de " + StrategyContent.BankruptcyLimit + ", mueres" + (s != null && s.ManaOwed > 0 ? " (ahora debes " + s.ManaOwed + ")." : "."),
+            ["mg_numeros_rojos"] = (n, s) => "Cada turno puedes gastar hasta " + V(4, 6) * n + " de maná que no tienes: lo pagas en el siguiente. Mientras debas, Vacío siempre se activa.",
+            ["mg_bancarrota"] = (n, s) => "Puedes deber todo el maná que quieras. Si terminas un turno debiendo más de " + (s != null ? s.BankruptLimit : (Big)V(StrategyContent.BankruptcyLimit, 16)) + ", mueres" + (s != null && s.ManaOwed > 0 ? " (ahora debes " + s.ManaOwed + ")." : "."),
             ["wr_maestra_de_armas"] = (n, s) => "Llevas a la vez todas las Armas que equipes en este combate.",
-            ["wr_orgullo_de_cicatrices"] = (n, s) => "Cada vez que robas una Herida, +" + 2L * n + " de Fuerza.",
-            ["wr_dolor_util"] = (n, s) => "Tus Heridas se pueden jugar: cuestan 0 y hacen " + 14L * n + " de daño a un enemigo al azar.",
+            ["wr_orgullo_de_cicatrices"] = (n, s) => "Cada vez que robas una Herida, +" + V(2, 3) * n + " de Fuerza.",
+            ["wr_dolor_util"] = (n, s) => "Tus Heridas se pueden jugar: cuestan 0 y hacen " + V(14, 18) * n + " de daño a un enemigo al azar.",
             ["wr_aguantar_la_respiracion"] = (n, s) => "Si terminas tu turno sin haber golpeado a nadie, tu Carga se multiplica por " + Big.PowerOfTwo(n) + (s != null && s.ChargeNow > 0 ? " (ahora " + s.ChargeNow + ")." : "."),
             ["wr_la_ultima_reina"] = (n, s) => "Cada enemigo que muere se levanta como " + (n == 1 ? "Soldado tuyo" : n + " Soldados tuyos") + ". Tus Soldados golpean con tu Fuerza, y los que sigan vivos al ganar te acompañan al siguiente combate.",
             ["r_firma_falsa"] = (n, s) => "Tus copias falsas cuestan 0.",
-            ["m_biblioteca_infinita"] = (n, s) => "Cada turno robas " + (s == null ? "1 carta más por cada 10 de tu mazo (máximo 5)." : Cards((long)n * Math.Min(StrategyContent.LibraryMax, s.StartingDeckSize / 10)) + " más: 1 por cada 10 de tu mazo (máximo 5)."),
+            ["m_biblioteca_infinita"] = (n, s) => "Cada turno robas " + (s == null ? "1 carta más por cada " + V(10, 8) + " de tu mazo (máximo 5)." : Cards((long)n * Math.Min(StrategyContent.LibraryMax, s.StartingDeckSize / (int)V(10, 8))) + " más: 1 por cada " + V(10, 8) + " de tu mazo (máximo 5)."),
             [StrategyContent.Spear] = (n, s) => "Tus Ataques a un enemigo le hacen la mitad de su daño a otro" + (n > 1 ? ", " + Times(n) : "") + ".",
-            [StrategyContent.Axe] = (n, s) => "Tus Ataques de 2 de maná o más hacen " + (long)StrategyContent.AxeDamage * n + " de daño más.",
-            [StrategyContent.Mace] = (n, s) => "Tus Ataques golpean " + (n == 1 ? "una vez" : Times(n)) + " más por " + StrategyContent.MaceDamage + ", y cada golpe suma tu Fuerza.",
+            [StrategyContent.Axe] = (n, s) => "Tus Ataques de 2 de maná o más hacen " + V(StrategyContent.AxeDamage, StrategyContent.BetterAxe) * n + " de daño más.",
+            [StrategyContent.Mace] = (n, s) => "Tus Ataques golpean " + (n == 1 ? "una vez" : Times(n)) + " más por " + V(StrategyContent.MaceDamage, StrategyContent.BetterMace) + ", y cada golpe suma tu Fuerza.",
             [StrategyContent.Scythe] = (n, s) => "Cuando un Ataque mata, el daño que sobra pasa a otro enemigo" + (n > 1 ? " multiplicado por " + n : "") + " y robas " + Cards(n) + ".",
             ["m_nota_sostenida"] = (n, s) => "Al terminar tu turno, tu Multi solo pierde " + (n == 1 ? "la mitad." : "una de cada " + Big.PowerOfTwo(n) + " partes."),
             ["mg_reaccion_en_cadena"] = (n, s) => "Cada reacción que provoques multiplica tu Multi por " + Big.PowerOfTwo(n) + " ese turno. Tu Multi también vale para el daño de tus reacciones.",
-            ["r_compas"] = (n, s) => "Cada Combo que actives da +" + n + " Multi este turno.",
+            ["r_compas"] = (n, s) => "Cada Combo que actives da +" + V(1, 2) * n + " Multi este turno.",
             ["mg_reactor"] = (n, s) => "Al terminar tu turno, el maná que no gastaste se multiplica por " + Big.PowerOfTwo(n) + " y pasa al siguiente" + (s != null && s.Mana > 0 ? " (ahora " + s.Mana * Big.PowerOfTwo(n) + ")." : "."),
             ["mg_multi_a_credito"] = (n, s) => "Empiezas cada turno con +" + n + " Multi por cada 2 de maná que debas" + (s != null && s.ManaOwed > 1 ? " (ahora +" + s.ManaOwed / BreakerContent.CreditMana * n + ")." : "."),
             ["wr_herreria_ambulante"] = (n, s) => "Al empezar tu turno, la carta más a la izquierda de tu mano sube " + (n == 1 ? "un nivel" : n + " niveles") + " de mejora este combate, sin máximo.",
@@ -75,17 +76,17 @@ namespace LastWish.Presentation
             ["r_moneda_con_filo"] = (n, s) => "Cada vez que ganas oro en combate, un enemigo al azar recibe " + (n == 1 ? "ese mismo daño." : n + " veces ese daño."),
             [BreakerContent.Mercenary] = (n, s) => "Al terminar tu turno cobra " + (s != null && s.MercenaryFee > 0 ? s.MercenaryFee : BreakerContent.MercenaryFee) + " de oro y golpea a un enemigo. Cada turno cobra y pega el doble. Si no puedes pagarle, se va.",
             ["wr_corazon_gigante"] = (n, s) => "Tu vida y tu vida máxima valen " + Big.PowerOfTwo(n) + " veces lo normal hasta que acabe el combate.",
-            ["wr_latido_del_titan"] = (n, s) => "Tienes " + n + " de Fuerza por cada 25 de vida máxima" + (s != null ? " (ahora " + s.Hero.MaxHp / BreakerContent.HeartStep * n + ")" : "") + ". Si sube, la Fuerza también.",
+            ["wr_latido_del_titan"] = (n, s) => "Tienes " + n + " de Fuerza por cada " + V(BreakerContent.HeartStep, BreakerContent.BetterHeartStep) + " de vida máxima" + (s != null ? " (ahora " + s.Hero.MaxHp / V(BreakerContent.HeartStep, BreakerContent.BetterHeartStep) * n + ")" : "") + ". Si sube, la Fuerza también.",
             ["m_pira"] = (n, s) => "Cada carta que se agote da +" + n + " Multi, ahora y al empezar cada turno" + (s != null && s.Burnt > 0 ? " (cada turno +" + s.Burnt + ")." : "."),
             ["wr_resorte"] = (n, s) => "Al terminar tu turno, tu Carga crece " + (n == 1 ? "la mitad" : "el " + 50L * n + " %") + " de la que tengas.",
             ["mg_bucle_temporal"] = (n, s) => "Cuando se cumple una Cita, se vuelve a poner " + (n == 1 ? "" : Times(n) + " ") + "para dentro de 2 turnos.",
             [BreakerContent.Glacier] = (n, s) => "El daño que hagas a un enemigo Congelado se acumula: al descongelarse, lo recibe otra vez, multiplicado por " + 2L * n + ".",
-            ["r_pulso_venenoso"] = (n, s) => "Cada 4 cartas que juegues, el Veneno de todos los enemigos actúa " + (n == 1 ? "" : Times(n) + " ") + "al momento, sin bajar.",
+            ["r_pulso_venenoso"] = (n, s) => "Cada " + V(BreakerContent.PulseCards, BreakerContent.BetterPulseCards) + " cartas que juegues, el Veneno de todos los enemigos actúa " + (n == 1 ? "" : Times(n) + " ") + "al momento, sin bajar.",
             ["r_daga_madre"] = (n, s) => "Cada 5 Dagas Ocultas que lances, la siguiente es una Daga Maestra: hace " + (n == 1 ? "el doble" : 2 * n + " veces el") + " daño de esas 5 juntas, a todos.",
             ["m_reglas_nuevas"] = (n, s) => "Al empezar cada turno " + (n == 1 ? "sale una regla al azar" : "salen " + n + " reglas al azar") + ": tus cartas cuestan 0, todo se lanza dos veces, tu Multi empieza en ×4 o tu escudo también golpea.",
-            ["wr_sin_armadura"] = (n, s) => "Ya no ganas escudo: el triple del que ganarías es daño a todos los enemigos, y te curas la mitad.",
-            ["mg_familiar_de_ceniza"] = (n, s) => (n == 1 ? "Al inicio de tu turno" : "Al inicio de tu turno, " + Times(n)) + ", tu familiar aplica 2 de tu último elemento a un enemigo al azar.",
-            ["r_numero_trece"] = (n, s) => "Cada 13 cartas que juegues en el combate, " + 40L * n + " de daño a todos los enemigos.",
+            ["wr_sin_armadura"] = (n, s) => "Ya no ganas escudo: " + (better ? "cuatro veces el" : "el triple del") + " que ganarías es daño a todos los enemigos, y te curas la mitad.",
+            ["mg_familiar_de_ceniza"] = (n, s) => (n == 1 ? "Al inicio de tu turno" : "Al inicio de tu turno, " + Times(n)) + ", tu familiar aplica " + V(2, 3) + " de tu último elemento a un enemigo al azar.",
+            ["r_numero_trece"] = (n, s) => "Cada 13 cartas que juegues en el combate, " + V(40, 53) * n + " de daño a todos los enemigos.",
             ["r_huella_fantasma"] = (n, s) => "La última carta que juegas cada turno se repite sola " + (n == 1 ? "" : Times(n) + " ") + "al empezar el siguiente (menos los Poderes y las de Agotar).",
         };
 
@@ -124,7 +125,7 @@ namespace LastWish.Presentation
                 if (turn != null) lines.Add(n > 1 ? turn + " (×" + n + ")" : turn);
                 return string.Join(" ", lines);
             }
-            if (Effects.TryGetValue(card.Id, out var line)) return line(n, state);
+            if (Effects.TryGetValue(card.Id, out var line)) { better = CardUpgrades.Apart(card); return line(n, state); }
             var texts = game?.Data?.Card(card).Texts?.Where(t => !string.IsNullOrEmpty(t)).ToList() ?? new List<string>();
             var text = texts.Count > 0 ? string.Join(" ", texts.Select(t => char.ToUpperInvariant(t[0]) + t.Substring(1) + (t.EndsWith(".") ? "" : "."))) : "Efecto permanente.";
             return n > 1 ? text + " (×" + n + ")" : text;
@@ -156,7 +157,7 @@ namespace LastWish.Presentation
                     return state.CardsPlayedThisTurn < copies ? "Listo: tu próxima carta cuesta 0." : "Ya se aplicó este turno.";
                 case "r_cadena_perfecta":
                     if (state == null) return null;
-                    var played = state.CardsPlayedThisTurn; var next = (played / 5 + 1) * 5;
+                    var played = state.CardsPlayedThisTurn; var step = CardUpgrades.Apart(card) ? 4 : 5; var next = (played / step + 1) * step;
                     return "Cartas jugadas este turno: " + played + ". La carta número " + next + " se lanzará " + Times(copies) + " más.";
             }
             if (state != null && card.Id == "r_numero_trece")
@@ -168,7 +169,7 @@ namespace LastWish.Presentation
                 return "Reacciones: " + state.ReactionsSeenCount + " de " + ComboContent.ConjunctionNeeds + ". " + (state.ReactionsSeenCount >= ComboContent.ConjunctionNeeds ? "¡Completa!"
                     : "Puedes provocar: " + string.Join(", ", ReactionNames.Where((_, i) => (state.ReactionsSeen & 1 << i) == 0)) + ".");
             if (state != null && card.Id == "r_pulso_venenoso")
-            { var left = BreakerContent.PulseCards - state.CardsPlayedCombat % BreakerContent.PulseCards; return left == 1 ? "¡La siguiente carta lo activa!" : "Faltan " + left + " cartas."; }
+            { var step = CardUpgrades.Apart(card) ? BreakerContent.BetterPulseCards : BreakerContent.PulseCards; var left = step - state.CardsPlayedCombat % step; return left == 1 ? "¡La siguiente carta lo activa!" : "Faltan " + left + " cartas."; }
             if (state != null && card.Id == "r_daga_madre")
             { var (count, sum) = state.DaggersKept; return count >= BreakerContent.MasterDaggers ? "¡La siguiente es la Daga Maestra! " + sum * copies + " de daño a todos." : "Dagas lanzadas: " + count + " de " + BreakerContent.MasterDaggers + (sum > 0 ? " (" + sum + " de daño)." : "."); }
             if (state != null && card.Id == "m_reglas_nuevas" && state.Rule != TurnRule.None) return "Este turno: " + CombatScene.RuleText(state.Rule) + ".";

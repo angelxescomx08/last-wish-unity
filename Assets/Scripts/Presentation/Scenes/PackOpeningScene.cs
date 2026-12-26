@@ -6,7 +6,8 @@ namespace LastWish.Presentation
 {
     /// <summary>
     /// scenes/pack_opening_scene.py: intro → idle → charge → burst (tear, explosion, rays) → deal → reveal
-    /// (flip per card, rarity bursts) → pick → outro. Any click / Space skips the animation.
+    /// (flip per card, rarity bursts) → pick → outro. Any click / Space skips the animation. In the pick a click marks a card and
+    /// another one on it adds it to the deck, so a double click does both (user, 2026-12-26: «dándole doble clic»); 1–N, ← →, Enter and O too.
     /// </summary>
     public sealed class PackOpeningScene : Scene
     {
@@ -49,7 +50,9 @@ namespace LastWish.Presentation
         private List<OfferedCard> cards;
         private readonly string packName;
         private readonly List<RectF> cardRects = new List<RectF>(), rarityTags = new List<RectF>();
-        private int? hovered; private RectF? skipRect, rerollRect;
+        private int? hovered; private int selected = -1; private RectF? skipRect, rerollRect;
+        /// <summary>The card marked in the pick (−1: none): another click on it, or Enter, adds it.</summary>
+        public int Selected => selected;
         /// <summary>The rarity chip under each card of the pick (last frame) and the cards and buttons (layout tests).</summary>
         public IReadOnlyList<RectF> RarityTags => rarityTags;
         public IReadOnlyList<RectF> CardRects => cardRects;
@@ -157,7 +160,38 @@ namespace LastWish.Presentation
             }
             else if (e.IsLeftDown) { mouse = e.Pos; AdvanceOrClick(e.Pos); }
             else if (e.Type == EventType.KeyDown && (e.Key == Key.Space || e.Key == Key.Return || e.Key == Key.KeypadEnter))
-            { if (Phase != "pick") AdvanceOrClick(null); }
+            { if (Phase != "pick") AdvanceOrClick(null); else if (!e.Repeat) { if (selected < 0) Step(1); else Choose(selected); } }
+            else if (e.Type == EventType.KeyDown && !e.Repeat && Phase == "pick")
+            {
+                if (e.Digit >= 1) Select(e.Digit - 1);
+                else if (e.Key == Key.Right || e.Key == Key.Tab) Step(1);
+                else if (e.Key == Key.Left) Step(-1);
+                else if (e.Key == Key.O) Leave();
+            }
+        }
+
+        private void Select(int i)
+        {
+            if (Phase != "pick" || i < 0 || i >= cards.Count || chosen.Contains(i)) return;
+            if (i != selected) Sound.PlayNav();
+            selected = i;
+        }
+
+        /// <summary>The next card that is not taken yet, to the right or to the left.</summary>
+        private void Step(int way)
+        {
+            for (int k = 1, n = cards.Count; k <= n; k++) { var i = ((selected < 0 && way < 0 ? 0 : selected) + way * k + n * 2) % n; if (!chosen.Contains(i)) { Select(i); return; } }
+        }
+
+        /// <summary>The card at a point: also where it was before it lifted under the pointer.</summary>
+        private int CardAt(float x, float y)
+        {
+            for (var i = 0; i < cards.Count; i++)
+            {
+                var (cx, cy) = SlotCenter(i); var up = hovered == i || selected == i || chosen.Contains(i) ? 20 : 0;
+                if (new RectF(cx - CardWidget.CardW / 2f, cy - CardWidget.CardH / 2f - up, CardWidget.CardW, CardWidget.CardH + up).Contains(x, y)) return i;
+            }
+            return -1;
         }
 
         private void AdvanceOrClick((float x, float y)? pos)
@@ -165,7 +199,8 @@ namespace LastWish.Presentation
             var phase = Phase;
             if (phase == "intro" || phase == "idle") StartCharge();
             else if (phase == "pick") { if (pos.HasValue) Click(pos.Value.x, pos.Value.y); }
-            else if (phase != "outro") SkipAnimation();
+            else if (phase == "outro") Cleared = true;       // she has it already: another click does not wait for the flourish
+            else SkipAnimation();
         }
 
         public void StartCharge() { if (phaseName == "intro" || phaseName == "idle") { phaseName = "charge"; t = 0; Sound.PlayConfirm(); } }
@@ -509,15 +544,20 @@ namespace LastWish.Presentation
             {
                 var offer = cards[i]; var (cx, cy) = SlotCenter(i);
                 var pulse = 0.85 + 0.15 * Math.Sin(time * 3.0 + i);
-                Halo(canvas, offer, cx + ox, cy + oy - (hovered == i ? 20 : 0), pulse * (hovered == i ? 1.25 : 1.0));
+                var sel = selected == i; var taken = chosen.Contains(i); var up = hovered == i || sel || taken;
+                // once a card is marked the others step back (darker, not hidden: she can still change her mind)
+                var dimmed = selected >= 0 && !sel && !taken; if (dimmed) canvas.PushTint(hovered == i ? new Rgba(190, 186, 196) : new Rgba(128, 124, 136));
+                Halo(canvas, offer, cx + ox, cy + oy - (up ? 20 : 0), pulse * (up ? 1.25 : 1.0));
                 var x = startX + i * (CardWidget.CardW + Gap) + ox;
                 if (offer.Lucky)
                 {
-                    var lift = hovered == i || chosen.Contains(i) ? -20 : 0;
+                    var lift = up ? -20 : 0;
                     CardFx.DrawLuckyBack(canvas, Art, new RectF(x, CardY + oy + lift, CardWidget.CardW, CardWidget.CardH), time);
                 }
-                var rect = CardWidget.Draw(canvas, Game, offer.Card, x, CardY + oy, bonus.For(offer.Card), chosen.Contains(i), hovered == i);
+                if (sel) PixelUi.Frame2(canvas, new RectF(x, CardY + oy - 20, CardWidget.CardW, CardWidget.CardH).Inflate(2, 2), Glows.Scaled(new Rgba(255, 222, 140), 0.8 + 0.25 * Math.Sin(time * 3.0)));
+                var rect = CardWidget.Draw(canvas, Game, offer.Card, x, CardY + oy, bonus.For(offer.Card), sel || taken, hovered == i && !sel);
                 if (offer.Lucky) CardFx.DrawLuckyFront(canvas, Game, rect, time);
+                if (dimmed) canvas.PopTint();
                 cardRects.Add(rect.Move(-ox, -oy));
                 rarityTags.Add(Tooltip.DrawChipCentered(canvas, Art, Tooltip.RarityChip(offer.Card.Rarity), x + CardWidget.CardW / 2f, CardY + oy + CardWidget.CardH + CombatRewardScene.RarityTagY).Move(-ox, -oy));
             }
@@ -563,46 +603,59 @@ namespace LastWish.Presentation
             {
                 Fonts.Get(24).DrawCentered(canvas, "Abriendo: " + packName, cx, 50, Colors.TextAccent);
                 var left = picks - chosen.Count;
-                var text = picks == 1 ? Device.Say("Elige una carta para añadir a tu mazo:", "Toca una carta para ver lo que hace y tócala otra vez para añadirla a tu mazo:") : "Sobre " + (packChroma == ChromaKind.Golden ? "dorado" : "especial") + ": elige " + picks + " cartas (te quedan " + left + ")";
-                Fonts.Get(13).DrawCentered(canvas, text, cx, 90, Colors.TextPrimary);
+                var many = "Sobre " + (packChroma == ChromaKind.Golden ? "dorado" : "especial") + ": elige " + picks + " cartas (te quedan " + left + ")";
+                var text = selected >= 0 ? Device.Say("Haz clic otra vez (o Enter) para añadirla a tu mazo: ", "Tócala otra vez para añadirla a tu mazo: ") + cards[selected].Card.Name
+                    : picks == 1 ? Device.Say("Elige una carta: con doble clic va a tu mazo", "Elige una carta: tócala para ver lo que hace, con doble toque va a tu mazo")
+                    : many + Device.Say(", con doble clic", ", con doble toque");
+                Fonts.Get(13).DrawCentered(canvas, text, cx, 82, selected >= 0 ? Colors.TextAccent : Colors.TextPrimary);
                 var f = Fonts.Get(14); var label = chosen.Count > 0 ? "Terminar" : "Omitir";
-                int w = f.Width(label), h = f.Height, sx = cx - w / 2, sy = CardY + CardWidget.CardH + 52 - h / 2;
-                var sr = new RectF(sx - 10, sy - 6, w + 20, h + 12); skipRect = sr;
+                // on a phone the buttons go to the foot of the screen, large: what is between them and the cards is for the explanation
+                int padX = Device.Touch ? 36 : 10, padY = Device.Touch ? 12 : 6;
+                int w = f.Width(label), h = f.Height, sx = cx - w / 2, sy = (Device.Touch ? FootY : CardY + CardWidget.CardH + 52) - h / 2;
+                var sr = new RectF(sx - padX, sy - padY, w + 2 * padX, h + 2 * padY); skipRect = sr;
                 Touchables.Button(canvas, sr); canvas.Rect(sr, Colors.BgPanel, 0, 5); canvas.Rect(sr, Colors.PanelBorder, 1, 5);
                 f.Draw(canvas, label, sx, sy, Colors.TextSecondary);
                 rerollRect = null;
                 if (CanReroll)
                 {
                     const string rl = "Volver a tirar (Dado Cargado)";
-                    int rw = f.Width(rl), rx = cx - rw / 2, ry = CardY + CardWidget.CardH + 94 - h / 2;
-                    var rr = new RectF(rx - 10, ry - 6, rw + 20, h + 12); rerollRect = rr;
+                    int rw = f.Width(rl), rx = Device.Touch ? (int)sr.Right + 24 + padX : cx - rw / 2, ry = (Device.Touch ? FootY : CardY + CardWidget.CardH + 94) - h / 2;
+                    var rr = new RectF(rx - padX, ry - padY, rw + 2 * padX, h + 2 * padY); rerollRect = rr;
                     Touchables.Button(canvas, rr); canvas.Rect(rr, Colors.BgPanel, 0, 5); canvas.Rect(rr, Colors.TextAccent, 1, 5);
                     f.Draw(canvas, rl, rx, ry, Colors.TextAccent);
                 }
                 if (hovered.HasValue && hovered.Value < cards.Count)
                 {
                     var c = cards[hovered.Value].Card; var s = bonus.For(c);
-                    Tooltip.Draw(canvas, Game, Tooltip.Card(Game, c, s.BonusDamage, s.BonusBlock), mouse, hovered.Value < cardRects.Count ? cardRects[hovered.Value] : (RectF?)null);
+                    Tooltip.Draw(canvas, Game, Tooltip.Card(Game, c, s.BonusDamage, s.BonusBlock), mouse, hovered.Value < cardRects.Count ? cardRects[hovered.Value] : (RectF?)null, floor: Device.Touch ? TipArea.Bottom : Canvas.Height, clear: TipArea);
                 }
             }
             else if (phase != "outro") Fonts.Get(12).DrawCentered(canvas, Device.Say("Clic para saltar", "Toca para saltar"), cx, ScreenH - 28, Colors.TextSecondary);
         }
 
-        public override string TapKey(float x, float y) { if (Phase == "pick") for (var i = 0; i < cardRects.Count; i++) if (cardRects[i].Contains(x, y)) return "card:" + i; return null; }
+        private const int FootY = 684;
+        /// <summary>On a phone what a card does is explained under the row, where it covers no card and no button.</summary>
+        public static RectF TipArea => new RectF(8, CardY + CardWidget.CardH + 36, ScreenW - 16, FootY - 28 - (CardY + CardWidget.CardH + 36));
+        public override string TapKey(float x, float y) { var i = Phase == "pick" ? CardAt(x, y) : -1; return i >= 0 ? "card:" + i : null; }
+        public override TapStyle TapStyleAt(float x, float y) => TapStyle.LookAndAct;     // marking one can still be changed
+        public override bool Slides(float x, float y) => false;
 
         private void UpdateHover(float x, float y)
         {
-            var previous = hovered; hovered = null;
-            for (var i = 0; i < cardRects.Count; i++) if (cardRects[i].Contains(x, y)) { hovered = i; if (i != previous) Sound.PlayNav(); return; }
+            var previous = hovered;
+            var at = CardAt(x, y); hovered = at < 0 ? (int?)null : at; if (at >= 0 && at != previous) Sound.PlayNav();
         }
 
         private void Click(float x, float y)
         {
             if (Cleared || Phase != "pick") return;
-            for (var i = 0; i < cardRects.Count; i++) if (cardRects[i].Contains(x, y)) { Choose(i); return; }
+            var at = CardAt(x, y); if (at >= 0) { if (at == selected) Choose(at); else Select(at); return; }
             if (rerollRect.HasValue && rerollRect.Value.Contains(x, y)) { Reroll(); return; }
-            if (skipRect.HasValue && skipRect.Value.Contains(x, y)) { Sound.PlayCancel(); ChosenCard = ChosenCards.Count > 0 ? ChosenCards[0] : null; Cleared = true; }
+            if (skipRect.HasValue && skipRect.Value.Contains(x, y)) Leave();
         }
+
+        /// <summary>"Omitir" / "Terminar".</summary>
+        private void Leave() { Sound.PlayCancel(); ChosenCard = ChosenCards.Count > 0 ? ChosenCards[0] : null; Cleared = true; }
 
         public bool CanReroll => reroll != null && Phase == "pick" && chosen.Count == 0;
 
@@ -615,7 +668,7 @@ namespace LastWish.Presentation
             cards = next; var n = cards.Count;
             landed = new bool[n]; flipped = new bool[n]; dealAngle = new float[n]; flipStart = new float[n]; sparkleAcc = new float[n];
             for (var i = 0; i < n; i++) { landed[i] = true; flipped[i] = true; }
-            picks = Math.Max(1, Math.Min(picks, n)); hovered = null;
+            picks = Math.Max(1, Math.Min(picks, n)); hovered = null; selected = -1;
             for (var i = 0; i < n; i++) FlipBurst(i);
             return true;
         }
@@ -624,7 +677,7 @@ namespace LastWish.Presentation
         {
             if (Phase != "pick" || i < 0 || i >= cards.Count || chosen.Contains(i)) return;
             Sound.PlayReward();
-            chosen.Add(i); ChosenCards.Add(cards[i].Card); ChosenCard = ChosenCards[0];
+            selected = -1; chosen.Add(i); ChosenCards.Add(cards[i].Card); ChosenCard = ChosenCards[0];
             if (chosen.Count >= picks) { hovered = null; phaseName = "outro"; tOut = 0; }
             var (x, y) = SlotCenter(i); var pal = RevealPalette(cards[i].Card);
             fx.Burst(x, y - 20, 50, pal, (120f, 420f), null, (0.4f, 0.9f), (2f, 5f), ParticleStyle.Square, 2.5f, 0f, 40f);

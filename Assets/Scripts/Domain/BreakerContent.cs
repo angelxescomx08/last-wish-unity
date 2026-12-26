@@ -31,9 +31,9 @@ namespace LastWish.Domain
         public const int LeverStrength = 5, AssaultLife = 10, EquationMana = 4, ChainPercent = 200, MotherTimes = 2; public const double TwinLife = 0.4; public const int CreditMana = 2, VaultGold = 200, EmptyPurse = 3;
         public const int DollSteps = 7, PupKills = 3, WolfKills = 5, FenrirDamage = 12, WolfDamage = 25, WiseCasts = 20;
         public const int MeltPercent = 300, DevourLayers = 24;
-        public const int MasterDaggers = 5, PulseCards = 4, CoilMana = 10, SpareHeartPercent = 5, SpareHeartLeast = 3;
+        public const int MasterDaggers = 5, PulseCards = 4, BetterPulseCards = 3, CoilMana = 10, SpareHeartPercent = 5, SpareHeartLeast = 3;
         public const int CaptainSoldiers = 4, CaptainDamage = 20, GeneralCaptains = 3, LoopTurns = 2, DateGrowth = 50, IcicleDamage = 6, PencilStep = 2, MarshalSoldiers = 4;
-        public const int MercenaryFee = 10, BossPrice = 3, GreatFeast = 20, HeartStep = 25, SizeStep = 20, EdgeFloors = 2, RuleMulti = 4, IvoryLuck = 15, SockLuck = 3, BillGold = 5, MedalStrength = 2;
+        public const int MercenaryFee = 10, BossPrice = 3, GreatFeast = 20, HeartStep = 25, BetterHeartStep = 20, SizeStep = 20, EdgeFloors = 2, RuleMulti = 4, IvoryLuck = 15, SockLuck = 3, BillGold = 5, MedalStrength = 2;
 
         // ------------------------------------------------------------------ cards
         private static CardCommand Do(CommandKind kind, int amount = 0, int times = 1) => new CardCommand(kind, amount, times);

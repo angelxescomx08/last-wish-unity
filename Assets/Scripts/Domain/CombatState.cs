@@ -123,7 +123,7 @@ namespace LastWish.Domain
             if (card.Chroma != ChromaKind.None) crucibleCharges = Few(crucibleCharges + RelicPower("crucible"));   // Crisol: the next card drawn turns golden
             var extraCombo = card.Effects != null && (mask & 1u << (int)EffectCondition.Combo) != 0 && card.Effects.Any(e => e.Condition == EffectCondition.Combo) && !doubleComboUsed ? ComboMultiplier - 1 : 0;
             if (extraCombo > 0) doubleComboUsed = true;
-            var casts = card.CastCount + (echoFifth > 0 && (cardsPlayed + 1) % 5 == 0 ? echoFifth : 0) + CrownCasts() + EncoreCasts() + BreakerCasts(card) + (card.Kind == CardKind.Skill && !skillPlayedCombat ? RelicPower("old_scroll") : 0);   // Pergamino Viejo: the first Habilidad, twice
+            var casts = card.CastCount + (echoFifth > 0 && (cardsPlayed + 1) % 5 == 0 ? echoFifth : 0) + (echoFourth > 0 && (cardsPlayed + 1) % 4 == 0 ? echoFourth : 0) + CrownCasts() + EncoreCasts() + BreakerCasts(card) + (card.Kind == CardKind.Skill && !skillPlayedCombat ? RelicPower("old_scroll") : 0);   // Pergamino Viejo: the first Habilidad, twice
             var printedDamage = card.Damage.Value;
             if (card.Effects != null) { printedDamage = 0; foreach (var layer in card.Effects) if (Active(layer, mask)) printedDamage += layer.Damage; }
             var damageBonus = printedDamage > 0 ? Saturate(nextDamage + GoldDamage(card) + placeDamage) : 0; if (printedDamage > 0) nextDamage = 0;
@@ -158,7 +158,7 @@ namespace LastWish.Domain
                     PoisonEnemy(poisoned, poisonStacks);
                 }
                 if (before != null) for (var i = 0; i < enemies.Count; i++)
-                    if (enemies[i].Hp < before[i] && enemies[i].Hp * 100 < enemies[i].MaxHp * AssassinPercent) enemies[i].LoseHp(enemies[i].Hp);
+                    if (enemies[i].Hp < before[i] && enemies[i].Hp * 100 < enemies[i].MaxHp * woundedPercent) enemies[i].LoseHp(enemies[i].Hp);
                 RecordCast(result, castHpBefore, castDrawnBefore, castOpened);
             }
             Glass(null); playDepth--; if (held) KeepBlows();
@@ -172,7 +172,6 @@ namespace LastWish.Domain
             return true;
         }
         /// <summary>Asesina: she finishes whoever is left with less life than this.</summary>
-        private const int AssassinPercent = 35;
         /// <summary>A card that keeps its numbers in the plain fields (starter cards, tokens).</summary>
         private void ResolvePlain(CardDefinition card, int target, Big damageBonus, bool endure)
         {
@@ -214,7 +213,7 @@ namespace LastWish.Domain
                 }
             EndPromises(); EndPromisesCombo();
             EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(false); CheckRelicDeaths(true); SpreadPoison(); if (film.Count > 0) Shoot(TurnMoment.Close);
-            if (!stolenTurn && !retainBlock && !(Turn == 1 && HasRelic("anchor"))) Block = HasRelic("worn_roundel") ? Block / 2 : 0; retainBlock = false; catalyst = 0;
+            if (!stolenTurn && !retainBlock && !(Turn == 1 && HasRelic("anchor"))) Block = HasRelic("worn_roundel") ? Block / 2 : 0; retainBlock = false; catalyst = strongCatalyst = 0;
             cardsPlayed = 0; discardsThisTurn = 0; decoys = 0; counterDamage = 0; doubleComboUsed = false; turnStartAlive = enemies.Count(e => e.Alive); HpLostThisTurn = 0; thirstFed = false; EffectVersion++; ResetRelicTurn();
             {
                 Turn++; StartTurnFloor4(); manaMaximum = Saturate(manaMaximum + RelicPower("eternal_fount"));
@@ -352,7 +351,7 @@ namespace LastWish.Domain
             if (previous == incoming) { enemy.Statuses.Add(incoming, stacks); return false; }
             var total = (stacks + enemy.Statuses[previous]); var heldBefore = enemy.Statuses[previous];
             for (var i = 0; i < 4; i++) enemy.Statuses.Remove((StatusKind)((int)StatusKind.Fire + i));
-            var repeats = catalyst > 0 ? 3 : 1; if (catalyst > 0) catalyst--;
+            var repeats = strongCatalyst > 0 ? 4 : catalyst > 0 ? 3 : 1; if (strongCatalyst > 0) strongCatalyst--; else if (catalyst > 0) catalyst--;
             if (!lensUsed && HasRelic("prismatic_lens")) { lensUsed = true; repeats = Few((long)repeats + RelicPower("prismatic_lens")); }
             if (++reactionsTurn == 2) repeats = Few((long)repeats + RelicPower("copper_still"));   // Alambique de Cobre
             for (var repeat = 0; repeat < repeats; repeat++) ResolveReaction(enemy, previous, incoming, total, spread);
@@ -364,7 +363,7 @@ namespace LastWish.Domain
         {
             var index = enemies.IndexOf(enemy); var hpWas = Filming ? enemies.Select(e => e.Hp).ToArray() : null; var blockWas = Block; var nested = reactions.Count; var thrown = sideBlows.Count;
             var a = Num.Min((int)previous, (int)incoming); var b = Num.Max((int)previous, (int)incoming); var wheel = ReactionWheel(a, b); var was = SetForce(chains > 0 ? multi : BreakerContent.One);
-            ReactionKind reaction; var strong = ((archmage ? total * 3 : total) + total * RelicPower("quintessence") / 2) * wheel;   // Archimago: three times as strong, on everybody
+            ReactionKind reaction; var strong = ((archmage ? total * archmageTimes : total) + total * RelicPower("quintessence") / 2) * wheel;   // Archimago: three times as strong, on everybody
             if (a == (int)StatusKind.Fire && b == (int)StatusKind.Water) { reaction = ReactionKind.Steam; foreach (var other in enemies) if (other == enemy || archmage && other.Alive) { other.Damage(2 * strong + RelicPower("cauldron", 8) * wheel); other.Statuses.Add(StatusKind.Weak, RelicPower("cauldron", 2) * wheel); } }
             else if (a == (int)StatusKind.Fire && b == (int)StatusKind.Earth) { reaction = ReactionKind.Magma; foreach (var other in enemies) if (other == enemy || archmage && other.Alive) { other.ClearBlock(); other.Statuses.Add(StatusKind.Vulnerable, 2 * wheel); other.Damage(RelicPower("volcano_ember", 14) * wheel); } }
             else if (a == (int)StatusKind.Fire && b == (int)StatusKind.Air)

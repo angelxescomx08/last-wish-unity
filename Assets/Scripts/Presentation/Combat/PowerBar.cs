@@ -33,9 +33,10 @@ namespace LastWish.Presentation
             foreach (var power in powers ?? Array.Empty<CardDefinition>())
             {
                 if (power == null) continue;
-                if (!shown.TryGetValue(power.Id, out var best)) { order.Add(power.Id); shown[power.Id] = power; copies[power.Id] = 0; }
-                else if (power.Chroma > best.Chroma) shown[power.Id] = power;
-                copies[power.Id] = (int)Math.Min(int.MaxValue, (long)copies[power.Id] + power.CastCount);
+                var id = CardUpgrades.Apart(power) ? power.Id + "+" : power.Id;   // one that does something else has its own badge
+                if (!shown.TryGetValue(id, out var best)) { order.Add(id); shown[id] = power; copies[id] = 0; }
+                else if (power.Chroma > best.Chroma) shown[id] = power;
+                copies[id] = (int)Math.Min(int.MaxValue, (long)copies[id] + power.CastCount);
             }
             return order.Select(id => (shown[id], copies[id])).ToList();
         }

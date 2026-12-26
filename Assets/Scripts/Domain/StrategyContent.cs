@@ -5,7 +5,7 @@ using System.Linq;
 namespace LastWish.Domain
 {
     /// <summary>A line of the Página en Blanco. The numbers are saved inside <see cref="CardDefinition.Growth"/>: never renumber them.</summary>
-    public enum PageLine { Red = 1, Fire = 2, Water = 3, Earth = 4, Air = 5, Silver = 6, Invisible = 7, Echo = 8 }
+    public enum PageLine { Red = 1, Fire = 2, Water = 3, Earth = 4, Air = 5, Silver = 6, Invisible = 7, Echo = 8, RedPlus = 9, FirePlus = 10, WaterPlus = 11, EarthPlus = 12, AirPlus = 13 }
 
     /// <summary>
     /// The cards and relics that make whole strategies, each one with its own way to break the game (user, 2026-12-23: "varios tipos de
@@ -28,14 +28,20 @@ namespace LastWish.Domain
 
         // ------------------------------------------------------------------ numbers
         /// <summary>The Página holds this many lines. An ink that finds no room (or no Página) gives this much block and stays in the deck.</summary>
-        public const int PageLines = 8, DryInkBlock = 5, RedInkDamage = 6, ElementInkStacks = 2;
+        public const int PageLines = 8, DryInkBlock = 5, RedInkDamage = 6, ElementInkStacks = 2, BetterRedInk = 9, BetterElementInk = 3;
+        /// <summary>One more than the kinds of line: what is written is a number in this base.</summary>
+        private const int InkBase = 14;
+        /// <summary>The line an upgraded Tinta writes instead of <paramref name="code"/>.</summary>
+        internal static int BetterInk(int code) => code == (int)PageLine.Red ? (int)PageLine.RedPlus : code == (int)PageLine.Fire ? (int)PageLine.FirePlus : code;
         /// <summary>El Día Señalado: Citas on one turn that make each of them happen three times. Most Citas waiting at once.</summary>
         public const int MarkedDates = 2, MaxDates = 64;
         /// <summary>Hacer Añicos: percent of the maximum life of a boss or an elite.</summary>
         public const int BigShatterPercent = 25;
         /// <summary>Números Rojos: mana she may spend without having it, each turn. Bancarrota: owing more than this at the end of a turn kills.</summary>
         public const int BankruptcyLimit = 12, CreditGift = 1;
-        public const int SpearShare = 2, AxeDamage = 8, AxeCost = 2, MaceDamage = 4;
+        public const int SpearShare = 2, AxeDamage = 8, AxeCost = 2, MaceDamage = 4, BetterAxe = 12, BetterMace = 7;
+        /// <summary>The number of the Hacha de Verdugo or the Mangual (0: the other Armas have none).</summary>
+        public static int ArmNumber(CardDefinition arm) => arm.Id == Axe ? arm.Upgraded ? BetterAxe : AxeDamage : arm.Id == Mace ? arm.Upgraded ? BetterMace : MaceDamage : 0;
         /// <summary>Soldados: what each one strikes for at the end of the turn, what it stops when it steps in, and the most she can lead.</summary>
         public const int SoldierDamage = 2, SoldierBlock = 5, SoldiersApart = 99;
         /// <summary>La Bestia: pieces that make the attacks hit again, pieces that wake her whole.</summary>
@@ -249,8 +255,8 @@ namespace LastWish.Domain
         {
             var lines = new List<PageLine>();
             if (card == null || card.Id != Page) return lines;
-            for (var rest = card.Growth; rest > 0 && lines.Count < PageLines; rest /= 9)
-                if (Enum.IsDefined(typeof(PageLine), rest % 9)) lines.Add((PageLine)(rest % 9));
+            for (var rest = card.Growth; rest > 0 && lines.Count < PageLines; rest /= InkBase)
+                if (Enum.IsDefined(typeof(PageLine), rest % InkBase)) lines.Add((PageLine)(rest % InkBase));
             return lines;
         }
 
@@ -262,7 +268,7 @@ namespace LastWish.Domain
         {
             var lines = Lines(page);
             if (page.Id != Page || lines.Count >= PageLines) return page;
-            var place = 1; for (var i = 0; i < lines.Count; i++) place *= 9;
+            var place = 1; for (var i = 0; i < lines.Count; i++) place *= InkBase;
             var written = page.WithGrowth(page.Growth + (int)line * place);
             return line == PageLine.Invisible ? written.WithCost(written.Cost - 1) : written;
         }
@@ -277,6 +283,11 @@ namespace LastWish.Domain
                 case PageLine.Water: return ElementInkStacks + " de Agua";
                 case PageLine.Earth: return ElementInkStacks + " de Tierra";
                 case PageLine.Air: return ElementInkStacks + " de Aire";
+                case PageLine.RedPlus: return BetterRedInk + " de daño";
+                case PageLine.FirePlus: return BetterElementInk + " de Fuego";
+                case PageLine.WaterPlus: return BetterElementInk + " de Agua";
+                case PageLine.EarthPlus: return BetterElementInk + " de Tierra";
+                case PageLine.AirPlus: return BetterElementInk + " de Aire";
                 case PageLine.Silver: return "roba 1";
                 case PageLine.Invisible: return "cuesta 1 menos";
                 default: return "Eco";

@@ -183,7 +183,7 @@ namespace LastWish.Presentation
             new StatusEntry { Kind = StatusKind.Clinging, Icon = "cling", Short = "no bajas de 1 de vida",
                 Rule = "Hasta tu próximo turno, nada te quita el último punto de vida." },
             new StatusEntry { Kind = StatusKind.SharedPain, Icon = "shared_pain", Short = "si pierdes vida, todos pierden más",
-                Rule = "Hasta tu próximo turno, cada vez que pierdas vida todos los enemigos reciben el doble de daño por cada acumulación." },
+                Rule = "Hasta tu próximo turno, cada vez que pierdas vida todos los enemigos pierden esa vida multiplicada por este número." },
             new StatusEntry { Kind = StatusKind.Heat, Icon = "heat", Short = "tu Huevo de Dragón: {n} de Fuego",
                 Rule = "El calor de tu Huevo de Dragón: sube con el Fuego que apliques mientras esté en tu mano. Con 6 nace (4 si está mejorado)." },
             new StatusEntry { Kind = StatusKind.Encore, Icon = "coin_flip", Short = "tu siguiente carta, {n} veces más",

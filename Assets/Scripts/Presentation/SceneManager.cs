@@ -85,25 +85,32 @@ namespace LastWish.Presentation
             Guide = new GuideOverlay(game, null, Run != null ? Run.HeroKind : lastHero, Run?.Deck, page); Sound.PlayConfirm();
         }
 
+        /// <summary>The screen whose pages have just come out: nothing more is explained in it until she leaves it.</summary>
+        private Scene explained;
+
         /// <summary>The page that has to do with the screen she is on.</summary>
-        private string PageHere => Top is FusionScene ? GuidePages.Fusion : Top is CombatScene ? GuidePages.Fight : null;
+        private string PageHere => RoomPage(Top) ?? (Top is CombatScene ? GuidePages.Fight : null);
+        private static string RoomPage(Scene scene) => scene is MapScene ? GuidePages.Route : scene is FusionScene ? GuidePages.Fusion : scene is TreasureScene ? GuidePages.Treasure : scene is WarlockScene ? GuidePages.Upgrade : scene is ShopScene || scene is PackOpeningScene ? GuidePages.Shop
+            : scene is EventScene ? GuidePages.Event : scene is GachaScene ? GuidePages.Gacha : scene is PurgeScene ? GuidePages.Purge : scene is CombatRewardScene || scene is BossRewardScene ? GuidePages.Spoils : null;
 
         /// <summary>The first time something comes out, its page opens by itself: how to fight in the first fight, La Alquimista the first time she is visited, the Página en
         /// Blanco when the first one (or the first Tinta) is in the deck, and the elements when two can meet.</summary>
         private void Explain()
         {
-            if (Run == null || !game.Prefs.Teach || Covered || Top.HasOverlay) return;
+            if (explained != null && !ReferenceEquals(explained, Top)) explained = null;
+            if (Run == null || !game.Prefs.Teach || Covered || Top.HasOverlay || explained != null) return;
             var pages = new List<string>(); void Ask(string page, bool now) { if (now && GuidePages.Pending(game, page)) pages.Add(page); }
             if (Top is CombatScene) { Ask(GuidePages.Fight, true); Ask(GuidePages.Cards, true); }
             if (Top is CombatScene fight) Ask(GuidePages.Multi, fight.State.Turn == 1 && fight.MultiShows);
-            if (Top is FusionScene) Ask(GuidePages.Fusion, true);
-            if (Top is MapScene || Top is CombatScene && pages.Count == 0)
+            var room = RoomPage(Top); if (room != null && !(Top is PackOpeningScene)) Ask(room, !(Top is VictoryRewardScene spoils) || spoils.State == VictoryRewardScene.Phase.Choosing && spoils.CurrentStep?.Kind == RewardStepKind.Card);
+            if ((Top is MapScene || Top is CombatScene) && pages.Count == 0)
             {
                 Ask(GuidePages.Page, Run.Deck.Any(c => CardFusion.Leaves(c).Any(l => StrategyContent.IsPageOrInk(l.Id))));
                 Ask(GuidePages.Elements, Run.Deck.SelectMany(c => c.Effects ?? (IEnumerable<EffectLayer>)Array.Empty<EffectLayer>()).Where(l => l.Element.HasValue).Select(l => l.Element.Value).Distinct().Count() > 1);
             }
             if (pages.Count == 0) return;
             foreach (var page in pages) GuidePages.FirstTime(game, page);
+            explained = Top;
             Guide = new GuideOverlay(game, pages, Run.HeroKind, Run.Deck);
         }
 
@@ -115,6 +122,7 @@ namespace LastWish.Presentation
         public bool OnFinger(FingerPhase phase, float x, float y) => !Covered && Top.OnFinger(phase, x, y);
         public string TapKey(float x, float y) => MapPeek != null ? MapPeek.Map.TapKey(x, y) : Covered ? null : Top.TapKey(x, y);
         public TapStyle TapStyleAt(float x, float y) => Covered ? TapStyle.LookFirst : Top.TapStyleAt(x, y);
+        public bool Slides(float x, float y) => Covered || Top.Slides(x, y);
         /// <summary>The box the player writes in now, if any.</summary>
         public (string text, bool digits)? TextBox => Covered ? null : Top.TextBox;
         public void Typed(string text, bool done) => Top.Typed(text, done);

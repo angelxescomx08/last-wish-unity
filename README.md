@@ -30,9 +30,12 @@ aparte la forma, lo que le ha pasado, el clima, la pieza grande que hay en ella,
 En el combate, el enemigo que recibe más daño (Vulnerable, Marcado, Tierra…) lleva una etiqueta sobre la vida («+50 %»), y al señalar una carta se ve cuánta vida le quitaría a cada uno. Código:
 `Scenes/CombatScene.Openings.cs` y `Domain/WeakPoints.cs`; pruebas: `OpeningsTests`. En **Ajustes** se puede activar la explicación de dónde sale cada número.
 
-El juego se explica solo: la primera vez que sale algo (el primer combate, La Alquimista, la Página en Blanco, los elementos) se abre una página ilustrada, y en el combate salen
-notas cortas con las palabras de las cartas. La guía entera está en el menú y en la pausa (**Cómo se juega**); se apaga en Ajustes. Código: `Ui/Guide.cs`,
-`Scenes/CombatScene.Notes.cs`; pruebas: `GuideTests`.
+El juego se explica solo: la primera vez que sale algo (el primer combate, cada sala del mapa, la Página en Blanco, los elementos) se abre una página ilustrada, una sola vez, y en el combate salen
+notas cortas con las palabras de las cartas. La guía entera está en el menú y en la pausa (**Cómo se juega**, con una lista para el combate y otra para las salas; desde una sala se abre por la suya); se apaga
+en Ajustes. Código: `Ui/Guide.cs`, `Scenes/CombatScene.Notes.cs`; pruebas: `GuideTests`.
+
+Mejorar una carta sube también sus números de dentro: el elemento que pone (2 → 3 de Fuego), lo que añade su Combo o su Furia y el número de su regla. El Brujo dice cada cambio antes de cobrar.
+Código: `Domain/CardUpgrades.cs` y `Data/upgrades.json` (los textos); pruebas: `UpgradeTests`.
 
 Para probar cosas: **Colección** enseña todas las cartas y reliquias con filtros (héroe, tipo, rareza, mecánica) y búsqueda al escribir. En **Pruebas** se
 cambian los stats, las probabilidades y los enemigos, con un botón para restablecerlo todo; y desde ahí **Mazo inicial** elige las cartas y las
@@ -64,7 +67,8 @@ Android 7.1 o posterior, de 64 bits. Se juega con el celular acostado:
 |---|---|
 | Mirar una carta | Tocarla, o deslizar el dedo por la mano: crece, se explica y se ve lo que haría a cada enemigo |
 | Jugarla | Arrastrarla hasta el enemigo o hacia arriba; o, ya mirada, tocar al enemigo o tocarla otra vez |
-| Ver qué es algo | Tocarlo una vez. Lo que cuesta o no tiene vuelta atrás (comprar, entrar en una sala, una decisión) pide un segundo toque |
+| Ver qué es algo | Tocarlo una vez: se marca y se explica. Tocar la explicación solo la cierra |
+| Elegirlo | Tocarlo otra vez. Dos toques seguidos lo hacen al momento (una reliquia, una carta de un sobre, comprar, entrar en una sala, una decisión) |
 | Ver todo de un enemigo o del héroe | Dejar el dedo encima |
 | Listas | Deslizar |
 | Acercar la pantalla | Pellizcar con dos dedos; vuelve sola al cambiar de pantalla |
@@ -713,7 +717,7 @@ Habla y reacciona como el Mercader (saluda, comenta, niega si falta oro, se acar
 
 La sala del tesoro (07-11-2026) tiene su interfaz propia: un cofre dibujado por código que tiembla, se abre con un
 destello dorado y deja subir las reliquias hasta sus tarjetas (la reliquia flotando en un nicho del color de su rareza, su
-nombre, etiquetas de rareza, croma y clase, y su texto con los colores del glosario). Se elige con clic, 1–N o ← →, «Tomar»
+nombre, etiquetas de rareza, croma y clase, y su texto con los colores del glosario). Se elige con clic, 1–N o ← →; otro clic, el doble clic o «Tomar»
 (Enter) la lleva volando al contador de reliquias y «Omitir» (O) las deja todas; el Pico de Minero y la Ganzúa muestran el
 oro que dieron.
 

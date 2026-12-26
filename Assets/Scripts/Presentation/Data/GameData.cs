@@ -22,6 +22,8 @@ namespace LastWish.Presentation
         public string[] Parts, TurnTexts;
         /// <summary>The words on the face when the whole rule does not fit there (null: <see cref="Texts"/>); the explanation always has it all.</summary>
         public string[] Short;
+        /// <summary>What an upgrade changes in the words of the card, when its numbers alone do not tell it (El Brujo's chip).</summary>
+        public string Change;
         public string[] FaceTexts => Short ?? Texts;
         /// <summary>Details the face has no room for, shown in the explanation (<see cref="UniqueContent"/> cards).</summary>
         public string[] Notes = Array.Empty<string>();
@@ -88,6 +90,7 @@ namespace LastWish.Presentation
                 foreach (var pair in Json.Obj(added.Get("cards"))) Cards[pair.Key] = ParseCard(pair.Value);
                 foreach (var pair in Json.Obj(added.Get("relics"))) RelicsByTag[pair.Key] = ParseRelic(pair.Key, pair.Value);
             }
+            ApplyUpgrades(Json.Obj(Json.Parse(source.ReadText("Data/upgrades"))));
             var enemies = Json.Obj(Json.Parse(source.ReadText("Data/enemies")));
             foreach (var pair in Json.Obj(enemies.Get("enemies")))
             {
@@ -128,6 +131,19 @@ namespace LastWish.Presentation
             var r = Json.Obj(value);
             return new RelicInfo { Tag = tag, Id = Json.Str(r.Get("id")), Name = Json.Str(r.Get("name")), Description = Json.Str(r.Get("description")),
                 Rarity = Json.Int(r.Get("rarity")), Class = Json.Str(r.Get("class")), Sprite = Json.Str(r.Get("sprite")) };
+        }
+
+        /// <summary>What the cards say once upgraded when the numbers inside them go up (Domain <see cref="CardUpgrades"/>): their words, those of their condition and the element they apply.</summary>
+        private void ApplyUpgrades(Dictionary<string, object> words)
+        {
+            foreach (var info in Cards.Values)
+            {
+                var said = Json.Obj(words.Get(info.Id)); if (said == null && info.Chips.Length == 0) continue;
+                string[] Strings(string k) => said?.Get(k) == null ? null : Json.Arr(said.Get(k)).Select(Json.Str).ToArray();
+                var plus = info.Plus ?? info.WithTexts(info.Texts, info.Short); if (Strings("texts") is string[] texts) { plus.Texts = texts; plus.Short = Strings("short"); } if (Strings("notes") is string[] notes) plus.Notes = notes; plus.Change = said == null ? null : Json.Str(said.Get("change"));
+                plus.KeywordText = new Dictionary<string, string>(plus.KeywordText); if (said != null) foreach (var k in info.KeywordText.Keys) if (said.Get(k) is string text) plus.KeywordText[k] = text;
+                plus.Chips = info.Chips.Select(c => (c.element, CardUpgrades.Element(c.stacks), c.all)).ToArray(); info.Plus = plus;
+            }
         }
 
         /// <summary>The Unity design changes (<see cref="CardDesign"/>) on the exported faces: new types and texts.</summary>

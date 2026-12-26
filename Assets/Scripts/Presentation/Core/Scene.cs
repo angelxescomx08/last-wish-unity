@@ -98,6 +98,8 @@ namespace LastWish.Presentation
         /// <summary>What a tap at (x, y) is about, if the first one should only show it (something that costs or cannot be undone); null: whatever has an explanation.</summary>
         public virtual string TapKey(float x, float y) => null;
         public virtual TapStyle TapStyleAt(float x, float y) => TapStyle.LookFirst;
+        /// <summary>There is a list to slide under this point. False: a fingertip that slips a little is still a tap.</summary>
+        public virtual bool Slides(float x, float y) => true;
         /// <summary>A box the player writes in, open now: its text and whether it only takes digits (the phone shows its keyboard). Null: none.</summary>
         public virtual (string text, bool digits)? TextBox => null;
         /// <summary>What the phone's keyboard says; <paramref name="done"/>: it was closed.</summary>

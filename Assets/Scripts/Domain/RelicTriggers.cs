@@ -100,7 +100,7 @@ namespace LastWish.Domain
                 if (ThrowMaster()) { daggersDrawn++; HideDaggers(daggersOnDraw); return; }   // Daga Madre
                 var enemy=alive[random.Next(alive.Length)];
                 Big damage=DaggerDamage+RelicPower("sharp_sheath",5)+(daggersDrawn==0?RelicPower("pocket_sharpener",12):0);
-                damage+=enemy.Statuses[StatusKind.Poison]*RelicPower("fox_tail")+daggerEdge;daggerEdge+=daggersOnDraw;
+                damage+=enemy.Statuses[StatusKind.Poison]*RelicPower("fox_tail")+daggerEdge;daggerEdge+=daggersOnDraw+sharperDaggers;
                 if (HasRelic("obsidian_dagger")) damage = Multiplied(damage + Strength, ObsidianForce());   // Daga de Obsidiana
                 if (mothers > 0) { daggersKept++; daggerSum += damage; }
                 Throw(enemy,damage,DaggerId);

@@ -434,12 +434,13 @@ namespace LastWish.Presentation
                 content.Lines.Add("[[" + StoryIcon + "]]Aquí sigue tu historia: " + story.StoryName + " (capítulo " + story.Chapter + " de " + story.Chapters + ").");
             }
             content.Lines.Add(node.Id == run.CurrentRoomId ? "Estás aquí." : node.Visited ? "Ya pasaste por aquí." : Peek && node.Available ? "Podrás entrar al terminar el combate." : node.Available ? Skipping && run.CanSkip(node) ? Device.Say("Haz clic para saltártela: contará como visitada.", "Tócala otra vez para saltártela: contará como visitada.") : Device.Say("Haz clic para entrar.", "Tócala otra vez para entrar.") : "Aún no puedes llegar.");
-            Tooltip.Draw(canvas, Game, content, mouse, Device.Touch ? nodeRects[hoveredId] : (RectF?)null);
+            Tooltip.Draw(canvas, Game, content, mouse, Device.Touch ? nodeRects[hoveredId] : (RectF?)null, clear: new RectF(8, 70, Origin.x - FramePad - 20, 630));   // on a phone, beside the plan: it covers no room
         }
 
         // ---------------------------------------------------------------- input
 
         /// <summary>Two rooms of the same kind say the same: a tap has to know which one it was.</summary>
+        public override bool Slides(float x, float y) => overlay != null;
         public override string TapKey(float x, float y)
         {
             if (overlay != null) return (overlay as ITapped)?.KeyAt(x, y);

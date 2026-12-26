@@ -135,6 +135,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>On a phone the first tap points at the choice (and shows its cards); there is no way back from the second.</summary>
+        public override bool Slides(float x, float y) => false;
         public override string TapKey(float x, float y)
         {
             var lay = Layout(); if (Session.Completed) return null; foreach (var p in lay.Choices.SelectMany(c => c.Pieces)) if (!p.Label && p.Chip.HasPreview && p.Rect.Contains(x, y)) return "piece:" + p.Rect.X + "/" + p.Rect.Y;
@@ -503,7 +504,7 @@ namespace LastWish.Presentation
                 var content = Tooltip.Relic(Game, chip.Relic, ChromaKind.None);
                 var state = content.Lines.FindIndex(l => l.StartsWith("Estado:", StringComparison.Ordinal));
                 if (state >= 0) { content.Lines.RemoveAt(state); if (state > 0 && content.Lines[state - 1].Length == 0) content.Lines.RemoveAt(state - 1); }
-                Tooltip.Draw(canvas, Game, content, mouse, at);
+                Tooltip.Draw(canvas, Game, content, mouse, at, clear: lay.Result || lay.Choices.Count == 0 ? (RectF?)null : new RectF(8, 100, lay.Choices[0].Rect.X - 24, 600));   // on a phone, over the picture: the choices stay in sight
                 return;
             }
             var box = PreviewBox(chip, at);

@@ -43,7 +43,7 @@ namespace LastWish.Presentation
                 case "thirteen": return ("¡TRECE!", WoundText, "combo", "Número Trece", "La carta número 13: {1} de daño a todos.");
                 case "ghost": return ("{2}", ArcaneText, "ethereal", "Huella Fantasma", "Se repite sola: {2}.");
                 case "exact": return ("¡JUSTO!", GoldText, "mana", "Golpe Justo", "{0} cae en 0 exacto: recuperas todo tu maná.");
-                case "die": return ("Dado: {1}", GoldText, "clover", "Dado del Destino", "Sale un {1}. " + DieText(e.Amount.Count()));
+                case "die": return ("Dado: {1}", GoldText, "clover", "Dado del Destino", "Sale un {1}. " + DieText(e.Amount.Count(), e.Text));
                 case "stolen_turn": return ("¡Turno robado!", GoldText, "hourglass", "Turno Robado", "Juegas otro turno.");
                 case "rag_doll": return ("¡Muñeco de Trapo!", VioletText, "status_debuff", "Muñeco de Trapo", "El perjuicio se lo queda {0}.");
                 case "doomed_mail": return ("¡Aún en pie!", GoldText, "block", "Cota del Condenado", "Tu escudo se rompe y te quedas en 1 de vida.");
@@ -54,12 +54,13 @@ namespace LastWish.Presentation
             }
         }
 
-        private static string DieText(int roll)
+        private static string DieText(int roll, string worth)
         {
+            var at = worth.IndexOf('·'); var (shield, mana) = at < 0 ? ("8", "2") : (worth.Substring(0, at), worth.Substring(at + 1));
             switch (roll)
             {
-                case 1: return "Pierdes 6 de vida."; case 2: return "Descartas una carta."; case 3: return "Ganas 8 de escudo."; case 4: return "Robas 2 cartas.";
-                case 5: return "+2 de maná."; default: return "Ganas 8 de escudo, robas 2 y +2 de maná.";
+                case 1: return "Pierdes 6 de vida."; case 2: return "Descartas una carta."; case 3: return "Ganas " + shield + " de escudo."; case 4: return "Robas 2 cartas.";
+                case 5: return "+" + mana + " de maná."; default: return "Ganas " + shield + " de escudo, robas 2 y +" + mana + " de maná.";
             }
         }
 

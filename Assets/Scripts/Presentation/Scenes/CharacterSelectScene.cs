@@ -80,6 +80,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>The first tap picks a hero, the second starts.</summary>
+        public override bool Slides(float x, float y) => false;
         public override string TapKey(float x, float y) { for (var i = 0; i < panelRects.Count; i++) if (panelRects[i].Contains(x, y)) return "hero:" + i; return null; }
         private static readonly RectF BackRect = new RectF(20, 16, 140, 44);
         public override (string text, bool digits)? TextBox => seedActive ? (seedText, true) : ((string, bool)?)null;

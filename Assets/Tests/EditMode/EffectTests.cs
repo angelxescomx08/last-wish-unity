@@ -57,14 +57,15 @@ namespace LastWish.Tests
             Assert.That(restored.Deck.Last().Effects.Single().Element, Is.EqualTo(ElementKind.Water));
             Assert.That(restored.Deck.Last().Effects.Single().Stacks, Is.EqualTo(3));
         }
-        [Test] public void UpgradingOnlyChangesTheBaseLayer()
+        [Test] public void UpgradingRaisesTheBaseAndWhatTheConditionAdds()
         {
             var card = new CardDefinition("combo", "Tajo", 1, 6, 0, effects: new[] {
                 new EffectLayer(EffectCondition.Always, 6), new EffectLayer(EffectCondition.Combo, 5) });
             var upgraded = card.Upgrade();
             Assert.That(upgraded.Effects[0].Damage, Is.EqualTo(new System.Numerics.BigInteger(9)));
-            Assert.That(upgraded.Effects[1].Damage, Is.EqualTo(new System.Numerics.BigInteger(5)));
+            Assert.That(upgraded.Effects[1].Damage, Is.EqualTo(new System.Numerics.BigInteger(7)));
             Assert.That(card.Effects[0].Damage, Is.EqualTo(new System.Numerics.BigInteger(6)));
+            Assert.That(card.Effects[1].Damage, Is.EqualTo(new System.Numerics.BigInteger(5)));
         }
     }
 }

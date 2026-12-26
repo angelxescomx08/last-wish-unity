@@ -60,23 +60,30 @@ namespace LastWish.Presentation
     /// Turns one finger into what the screens understand, which was made for a mouse (user, 2026-12-25: «podrías hacer la versión ya para jugar en celular»):
     /// a finger that lands points at what is under it; a tap clicks, but if that spot has an explanation the first tap shows it and the second acts; a finger that stays only
     /// looks; one that slides scrolls the list, which goes on by itself when it is let go. A fight takes the fingers itself (<see cref="Scene.OnFinger"/>).
+    /// The explanation never gets in the way (user, 2026-12-26: «la ayuda del clic como que interfiere con las acciones»): two quick taps always act, on what the first one was on,
+    /// and a tap on the explanation only closes it.
     /// </summary>
     public sealed class FingerInput
     {
         /// <summary>A finger that moves less than this has not moved (canvas px).</summary>
         public const float Slop = 14f;
+        /// <summary>The same where there is no list to slide: a fingertip slips this much in a quick tap.</summary>
+        public const float Slip = 40f;
         /// <summary>From this long on it is looking, not tapping (seconds).</summary>
-        public const float Hold = 0.45f;
-        private enum Mode { None, Free, Scroll, Grip, Scene }
+        public const float Hold = 0.55f;
+        /// <summary>Two taps are a double one when the second lands this soon (seconds) and this near (canvas px).</summary>
+        public const float Twice = 0.4f, Near = 60f;
+        private enum Mode { None, Free, Scroll, Grip, Scene, Shut }
 
         private readonly SceneManager manager;
         private Mode mode = Mode.None;
         private Scene holder;                     // the scene that took this finger
-        private (float x, float y) start, at;
-        private float held, owed, speed;
+        private (float x, float y) start, at, aim;  // where it landed, where it is, and what it is for (the second of two quick taps: what the first was on)
+        private float held, owed, speed, slop, clock, tapped = -10f;
+        private bool twice;
         private int since;                        // the frames drawn when it landed
         private bool tap;                         // lifted as a tap: it is settled once the screen has shown what was under it
-        private string looked;                    // the explanation on screen because of the last tap
+        private string looked; private Scene on;  // the explanation on screen because of the last tap, and the screen it belongs to
         private readonly List<(float dt, float dy)> trail = new List<(float, float)>();
 
         public FingerInput(SceneManager manager) { this.manager = manager; }
@@ -91,10 +98,12 @@ namespace LastWish.Presentation
         public void Down(float x, float y)
         {
             Settle(); (x, y) = Whole(x, y); Glide(0);
-            start = at = (x, y); held = owed = 0; since = manager.Frames; trail.Clear(); trailDy = 0;
+            if (!ReferenceEquals(on, manager.Top)) looked = null; twice = looked != null && clock - tapped <= Twice && Math.Abs(x - aim.x) <= Near && Math.Abs(y - aim.y) <= Near;
+            start = at = (x, y); if (!twice) aim = start; held = owed = 0; since = manager.Frames; trail.Clear(); trailDy = 0; slop = manager.Slides(x, y) ? Slop : Slip;
+            if (!twice && Tooltip.Hides(x, y)) { mode = Mode.Shut; return; }
             if (manager.OnFinger(FingerPhase.Down, x, y)) { mode = Mode.Scene; holder = manager.Top; looked = null; return; }
             mode = Touchables.IsGrip(x, y) ? Mode.Grip : Mode.Free;
-            Send(EventType.MouseMove, x, y); if (mode == Mode.Grip) Send(EventType.MouseDown, x, y, 1);
+            Send(EventType.MouseMove, aim.x, aim.y); if (mode == Mode.Grip) Send(EventType.MouseDown, x, y, 1);
         }
 
         private float trailDy;
@@ -107,10 +116,10 @@ namespace LastWish.Presentation
                 case Mode.Scene: if (ReferenceEquals(manager.Top, holder)) manager.OnFinger(FingerPhase.Move, x, y); return;
                 case Mode.Grip: Send(EventType.MouseMove, x, y); return;
                 case Mode.Free:
-                    float sx = x - start.x, sy = y - start.y; if (sx * sx + sy * sy <= Slop * Slop) return;
+                    float sx = x - start.x, sy = y - start.y; if (sx * sx + sy * sy <= slop * slop) return;
                     mode = Mode.Scroll; Tooltip.Hush = true; looked = null; dy = sy; break;
             }
-            trailDy += dy; Scroll(dy);
+            if (mode == Mode.Shut) return; trailDy += dy; Scroll(dy);
         }
 
         private void Scroll(float dy)
@@ -129,7 +138,8 @@ namespace LastWish.Presentation
                 case Mode.Scroll:
                     float time = 0, way = 0; foreach (var (dt, dy) in trail) { time += dt; way += dy; }
                     Glide(time > 0 ? way / time : 0); if (speed == 0) Away(); break;
-                case Mode.Free: tap = true; break;
+                case Mode.Free: tap = true; tapped = clock; break;
+                case Mode.Shut: looked = null; Away(); break;
             }
         }
 
@@ -148,7 +158,8 @@ namespace LastWish.Presentation
         /// <summary>Once per frame, after the events of the frame and before the screen is updated.</summary>
         public void Update(float dt)
         {
-            if (mode != Mode.None) held += dt;
+            clock += dt; if (mode != Mode.None) held += dt;
+            Tooltip.Held = mode == Mode.Free && held >= Hold;
             if (mode == Mode.Scene && ReferenceEquals(manager.Top, holder)) holder.WhileHeld(held);
             if (mode == Mode.Scroll) { trail.Add((dt, trailDy)); trailDy = 0; while (trail.Count > 5) trail.RemoveAt(0); }
             if (speed != 0) { Scroll(speed * dt); var v = speed * (float)Math.Exp(-4.2 * dt); if (Math.Abs(v) < 60) { Glide(0); Away(); } else speed = v; }
@@ -158,13 +169,13 @@ namespace LastWish.Presentation
         /// <summary>A tap: what it was on is known now that the screen has been drawn with the finger there.</summary>
         private void Settle()
         {
-            if (!tap) return; tap = false;
-            var (x, y) = start; var key = manager.TapKey(x, y) ?? Tooltip.Shown; var style = manager.TapStyleAt(x, y);
+            if (!tap) return; tap = false; var top = manager.Top;
+            var (x, y) = aim; var key = manager.TapKey(x, y) ?? Tooltip.Shown; var style = manager.TapStyleAt(x, y);
             if (key != null && held >= Hold) { looked = null; Away(); return; }                                              // it only looked
-            if (key != null && style == TapStyle.LookFirst && key != looked) { looked = key; return; }                     // it stays on screen until the next tap
+            if (key != null && style == TapStyle.LookFirst && key != looked && !twice) { looked = key; on = manager.Top; return; }   // it stays on screen until the next tap
             if (key == null) { var to = Touchables.Snap(x, y); if (to != (x, y)) { (x, y) = to; Send(EventType.MouseMove, x, y); } }
             Send(EventType.MouseDown, x, y, 1); Send(EventType.MouseUp, x, y, 1);
-            if (key != null && style == TapStyle.LookAndAct) { looked = key; return; }
+            if (key != null && style == TapStyle.LookAndAct && ReferenceEquals(top, manager.Top)) { looked = key; on = top; return; }
             looked = null; Away();
         }
     }

@@ -296,6 +296,19 @@ namespace LastWish.Tests
             Assert.That(Overlaps(scene.SkipRect.Value, scene.RerollRect.Value), Is.False);
         }
 
+        /// <summary>User, 2026-12-26: a card of a pack is taken with a double click, and only one from a plain pack.</summary>
+        [Test] public void ADoubleClickTakesOneCardOfThePack()
+        {
+            PackOpeningScene Open(int picks) { var (g, _) = Game(); var s = new PackOpeningScene(g, OneOfEach(), "Sobre Épico", PackTheme.Epico, 3, picks: picks, reroll: OneOfEach); s.SkipAnimation(); Frame(g, s); return s; }
+            void Click(PackOpeningScene s, int i, float y = 220) => s.HandleEvent(new InputEvent(EventType.MouseDown, 320 + 160 * i, y, 1)); void Press(PackOpeningScene s, Key key) => s.HandleEvent(new InputEvent(EventType.KeyDown, key: key));
+            var pack = Open(1); Click(pack, 1); Assert.That(pack.Selected, Is.EqualTo(1)); Assert.That(pack.ChosenCards, Is.Empty); Click(pack, 3); Assert.That(pack.Selected, Is.EqualTo(3)); Assert.That(pack.ChosenCards, Is.Empty);
+            Click(pack, 3, 310); Assert.That(pack.ChosenCards.Count, Is.EqualTo(1), "the foot of the card, which has lifted"); Assert.That(pack.Phase, Is.EqualTo("outro")); Assert.That(pack.Cleared, Is.False); Click(pack, 0); Assert.That(pack.Cleared, Is.True, "another click does not wait"); Assert.That(pack.ChosenCards.Count, Is.EqualTo(1));
+            var keys = Open(1); Press(keys, Key.D2); Press(keys, Key.Right); Assert.That(keys.Selected, Is.EqualTo(2)); Press(keys, Key.Left); Press(keys, Key.Return); Assert.That(keys.ChosenCard, Is.Not.Null); Assert.That(keys.Phase, Is.EqualTo("outro"));
+            var none = Open(1); Press(none, Key.O); Assert.That(none.Cleared, Is.True); Assert.That(none.ChosenCards, Is.Empty);
+            var again = Open(1); Click(again, 2); Assert.That(again.Reroll(), Is.True); Assert.That(again.Selected, Is.EqualTo(-1), "the new cards are not marked");
+            var two = Open(2); Click(two, 0); Click(two, 0); Click(two, 0); Assert.That(two.ChosenCards.Count, Is.EqualTo(1)); Press(two, Key.Left); Assert.That(two.Selected, Is.Not.EqualTo(0)); Press(two, Key.Return); Assert.That(two.ChosenCards.Count, Is.EqualTo(2));
+        }
+
         private static bool Overlaps(RectF a, RectF b) => a.X < b.Right && b.X < a.Right && a.Y < b.Bottom && b.Y < a.Bottom;
     }
 }

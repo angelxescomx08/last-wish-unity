@@ -156,7 +156,7 @@ namespace LastWish.Presentation
                 if (info.KeywordText.TryGetValue(key, out var also) && g.KeywordTerms.TryGetValue(key, out var word)) lines.Insert(tail++, "[[" + word.Icon + "]]" + word.Name + ": " + also + "." + ((mask & CardTotals.Bit(cond)) != 0 ? " ¡Activo!" : ""));
             if (UniqueContent.SpendsAllMana(card)) lines.Add("  Coste X: gasta todo el maná que tengas.");
             if (card.Id == UniqueContent.Seed) lines.Add("Combates ganados: " + card.Growth + " de " + UniqueContent.SeedWins + ".");
-            if (card.Id == ComboContent.Thirsty && card.Growth > 0) lines.Add("Enemigos que ha matado: " + card.Growth + " (+" + card.Growth * ComboContent.ThirstDamage + " de daño).");
+            if (card.Id == ComboContent.Thirsty && card.Growth > 0) lines.Add("Enemigos que ha matado: " + card.Growth + " (+" + card.Growth * ComboContent.ThirstOf(card) + " de daño).");
             if (info.PlayOnDraw || card.PlayOnDraw) lines.Add("Se juega sola al robarla y desaparece.");
             if (card.Innate) lines.Add("Marcada: empieza cada combate en tu mano.");
             if (dmg == 0 && blk == 0 && draw == 0 && !anyText && info.Chips.Length == 0)
@@ -681,7 +681,7 @@ namespace LastWish.Presentation
             var lines = new List<string>();
             if (kind == StatusKind.Dates) foreach (var d in state.Dates.Take(8)) lines.Add("  " + (d.Turns == 1 ? "Próximo turno" : "En " + d.Turns + " turnos") + ": " + DateText(d) + ".");
             if (kind == StatusKind.Dates && state.Dates.Count > 8) lines.Add("  … y " + (state.Dates.Count - 8) + " más.");
-            if (kind == StatusKind.ManaDebt && state.Bankrupt) lines.Add("  Bancarrota: si terminas un turno debiendo más de " + StrategyContent.BankruptcyLimit + ", mueres.");
+            if (kind == StatusKind.ManaDebt && state.Bankrupt) lines.Add("  Bancarrota: si terminas un turno debiendo más de " + state.BankruptLimit + ", mueres.");
             if (kind == StatusKind.Beast) lines.Add(state.BeastPieces >= StrategyContent.BeastWhole ? "  La Bestia está completa." : "  Piezas: " + state.BeastPieces + " de " + StrategyContent.BeastWhole + ".");
             if (kind == StatusKind.FightLuck) { lines.Add("  Tu Suerte ahora: " + state.LuckNow + "."); if (state.CanCrit) lines.Add("  Críticos: " + PowerText.CritText(state)); }
             if (kind == StatusKind.RuleOfTurn) lines.Add("  Este turno: " + CombatScene.RuleText(state.Rule) + ".");
@@ -805,7 +805,7 @@ namespace LastWish.Presentation
         private sealed class Head { public Sprite Icon; public bool HasIcon; public int TitleX; public string Tag; public FontFace TagFont; public List<string> Lines = new List<string>(); public FontFace Font; public Rgba Color; public int H; }
         private sealed class Block { public bool Main; public Head Head; public List<RichLine> Sub; public List<Row> Rows; public int H; public Rgba Accent; public Rgba Color; public bool Bold;
             public List<(TooltipChip chip, RectF rect)> Chips = new List<(TooltipChip, RectF)>(); public int ChipsH; }
-        private sealed class Layout { public List<List<Block>> Columns = new List<List<Block>>(); public int W, H; public bool Hidden; public List<(CardMakes.Made made, RichLine[] how, float scale)> Cards = new List<(CardMakes.Made, RichLine[], float)>(); }
+        private sealed class Layout { public List<List<Block>> Columns = new List<List<Block>>(); public int W, H, Dropped; public bool Hidden; public List<(CardMakes.Made made, RichLine[] how, float scale)> Cards = new List<(CardMakes.Made, RichLine[], float)>(); }
 
         private static readonly Dictionary<string, Layout> layouts = new Dictionary<string, Layout>();
         private static readonly Queue<string> layoutOrder = new Queue<string>();
@@ -968,9 +968,9 @@ namespace LastWish.Presentation
             return null;
         }
 
-        private static Layout Build(GameContext game, TooltipContent content, int screenH, int room = 0)
+        private static Layout Build(GameContext game, TooltipContent content, int screenH, int room = 0, int columns = 2, bool compact = false)
         {
-            var key = content.Key() + "\u0004" + screenH + "/" + room;
+            var key = content.Key() + "\u0004" + screenH + "/" + room + "/" + columns + (compact ? "c" : "");
             if (layouts.TryGetValue(key, out var hit)) return hit;
             var main = MeasureMain(game, content);
             var layout = new Layout();
@@ -979,24 +979,25 @@ namespace LastWish.Presentation
             var low = room > 0 ? Low(main, panels, room, limit) : null; if (low != null) { layout.Columns = low; panels.Clear(); }
             foreach (var b in panels)
             {
-                if (colH + StackGap + b.H > limit && layout.Columns.Count < 2) { layout.Columns.Add(new List<Block>()); colH = -StackGap; }
+                if (colH + StackGap + b.H > limit && layout.Columns.Count < columns) { layout.Columns.Add(new List<Block>()); colH = -StackGap; }
                 if (colH + StackGap + b.H > limit - 30) { hidden++; continue; }
                 layout.Columns[layout.Columns.Count - 1].Add(b); colH += StackGap + b.H;
             }
-            layout.Hidden = hidden > 0;
-            if (hidden > 0) layout.Columns[layout.Columns.Count - 1].Add(MeasurePanel(game, new TooltipPanel("+" + hidden + " más", new[] { Device.Say("Clic derecho para verlo todo.", "Mantén el dedo para verlo todo.") }, "unknown", new Rgba(176, 170, 160))));
-            foreach (var col in layout.Columns) { var h = 0; foreach (var b in col) h += b.H; h += StackGap * (col.Count - 1); layout.H = Math.Max(layout.H, h); }
-            layout.W = MainW * layout.Columns.Count + 6 * (layout.Columns.Count - 1);
             if (content.Cards.Count > 0)
             {
-                var shown = content.Cards.Take(3).ToList(); var scale = shown.Count == 1 ? 1f : shown.Count == 2 ? 0.9f : 0.72f; var tall = 0;
-                foreach (var made in shown)
+                var some = content.Cards.Take(3).ToList(); var scale = some.Count == 1 ? 1f : some.Count == 2 ? 0.9f : 0.72f; var tall = 0;
+                foreach (var made in some)
                 {
                     var how = RichText.Lines(game.Data.Glossary, made.How + ":", game.Fonts.Get(13), CardColumn - 14, new Rgba(236, 224, 196)); layout.Cards.Add((made, how, scale));
                     tall += how.Sum(l => l.Height) + 12 + (int)(CardWidget.CardH * scale) + 10;
                 }
-                layout.W += CardColumn + 6; layout.H = Math.Max(layout.H, tall);
+                if (compact && tall > limit) { layout.Cards.Clear(); hidden++; } else { layout.W = CardColumn + 6; layout.H = tall; }
             }
+            layout.Hidden = hidden > 0; layout.Dropped = hidden;
+            var last = layout.Columns.Count - 1; if (compact) for (var c = 0; c < layout.Columns.Count; c++) if (layout.Columns[c].Sum(b => b.H + StackGap) < layout.Columns[last].Sum(b => b.H + StackGap)) last = c;   // where there is most room
+            if (hidden > 0) layout.Columns[last].Add(MeasurePanel(game, new TooltipPanel("+" + hidden + " más", new[] { Device.Say("Clic derecho para verlo todo.", "Mantén el dedo para verlo todo.") }, "unknown", new Rgba(176, 170, 160))));
+            foreach (var col in layout.Columns) { var h = 0; foreach (var b in col) h += b.H; h += StackGap * (col.Count - 1); layout.H = Math.Max(layout.H, h); }
+            layout.W += MainW * layout.Columns.Count + 6 * (layout.Columns.Count - 1);
             layouts[key] = layout; layoutOrder.Enqueue(key);
             if (layoutOrder.Count > (Device.Touch ? 200 : 48)) layouts.Remove(layoutOrder.Dequeue());
             return layout;
@@ -1089,54 +1090,123 @@ namespace LastWish.Presentation
             }
         }
 
+        private static string shown;
         /// <summary>What was explained in this frame (null: nothing). A tap on something that has an explanation shows it first (<see cref="FingerInput"/>).</summary>
-        public static string Shown { get; set; }
+        public static string Shown { get => shown; set { shown = value; boxes.Clear(); about = null; } }
+        /// <summary>On a phone: where the explanation of this frame is, and what it explains.</summary>
+        private static readonly List<RectF> boxes = new List<RectF>(); private static RectF? about;
+        public static IReadOnlyList<RectF> Boxes => boxes;
+        /// <summary>The explanation on screen hides this point: a finger there is for the explanation, not for what is under it (what it explains itself is never hidden to the finger).</summary>
+        public static bool Hides(float x, float y)
+        {
+            if (shown == null || about.HasValue && about.Value.Contains(x, y)) return false;
+            foreach (var r in boxes) if (r.Contains(x, y)) return true; return false;
+        }
         /// <summary>A list is sliding under the finger: nothing is explained meanwhile.</summary>
         public static bool Hush { get; set; }
         /// <summary>On a phone the letters of an explanation are up to this many times as large.</summary>
         public const float TouchZoom = 1.5f;
 
-        /// <summary>On a phone: as large as it fits in <paramref name="area"/>, against its left or its right side and as near <paramref name="y"/> as it can be; null when it does not fit at
+        /// <summary>On a phone: where an explanation goes and how large. <see cref="Second"/>: its second column goes apart, from there on (canvas px).</summary>
+        private sealed class Spot { public Layout Layout; public float Zoom, X, Y; public float? Second; public RectF Rect => new RectF(X, Y, Second.HasValue ? Second.Value + MainW * Zoom - X : Layout.W * Zoom, Layout.H * Zoom); }
+        private static string spotKey; private static Spot spotHit;
+
+        private static RectF Paint(Canvas canvas, GameContext game, Spot s)
+        {
+            canvas.PushTransform(Mat2D.Scale(s.Zoom, s.Zoom).Then(Mat2D.Translate(s.X, s.Y))); DrawLayout(canvas, game, s.Layout, 0, 0, s.Second.HasValue ? (int)((s.Second.Value - s.X) / s.Zoom) : (int?)null); canvas.PopTransform();
+            for (var c = 0; c < s.Layout.Columns.Count; c++)
+            {
+                var h = -StackGap; foreach (var b in s.Layout.Columns[c]) h += b.H + StackGap;
+                boxes.Add(new RectF(c == 1 && s.Second.HasValue ? s.Second.Value : s.X + c * (MainW + 6) * s.Zoom, s.Y, MainW * s.Zoom, h * s.Zoom));
+            }
+            if (s.Layout.Cards.Count > 0) boxes.Add(new RectF(s.X + s.Layout.Columns.Count * (MainW + 6) * s.Zoom, s.Y, CardColumn * s.Zoom, s.Layout.H * s.Zoom));
+            return s.Rect;
+        }
+
+        /// <summary>As large as it fits in <paramref name="area"/>, against its left or its right side and as near <paramref name="y"/> as it can be; null when it does not fit at
         /// <paramref name="least"/> times its size.</summary>
-        private static RectF? DrawLarge(Canvas canvas, GameContext game, TooltipContent content, RectF area, bool left, float y, float least)
+        private static Spot Large(GameContext game, TooltipContent content, RectF area, bool left, float y, float least)
         {
             for (var zoom = TouchZoom; zoom >= least - 0.001f; zoom -= 0.05f)
             {
                 int w = (int)(area.W / zoom), h = (int)(area.H / zoom); if (w < MainW || h < 60) continue;
                 var layout = Build(game, content, h + 8, w >= MainW * 2 + 6 ? 120 : 0); if (layout.W > w || layout.H > h || layout.Hidden) continue;
-                float tw = layout.W * zoom, th = layout.H * zoom, x = left ? area.X : area.Right - tw; y = (float)Math.Floor(Math.Max(area.Y, Math.Min(y, area.Bottom - th)));
-                canvas.PushTransform(Mat2D.Scale(zoom, zoom).Then(Mat2D.Translate((float)Math.Floor(x), y))); DrawLayout(canvas, game, layout, 0, 0); canvas.PopTransform();
-                return new RectF((float)Math.Floor(x), y, tw, th);
+                float tw = layout.W * zoom, th = layout.H * zoom;
+                return new Spot { Layout = layout, Zoom = zoom, X = (float)Math.Floor(left ? area.X : area.Right - tw), Y = (float)Math.Floor(Math.Max(area.Y, Math.Min(y, area.Bottom - th))) };
             }
             return null;
         }
 
-        /// <summary>On a phone: on the side of what it explains that has more room, and never under the finger.</summary>
-        private static RectF DrawForFinger(Canvas canvas, GameContext game, TooltipContent content, (float x, float y) finger, RectF? beside, float floor)
+        /// <summary>A finger stays on what is explained: it says everything, wherever it fits. Otherwise what does not fit in the free strip of a screen is left for then («+1 más»).</summary>
+        public static bool Held { get; set; }
+
+        /// <summary>In a free strip of the screen, in as many columns as it takes and beside what it explains (<paramref name="of"/>). Whole if it fits; if not, without the boxes that do not.</summary>
+        private static Spot Spread(GameContext game, TooltipContent content, RectF area, RectF of)
         {
-            const float edge = 6f, gap = 10f; var of = beside ?? new RectF(finger.x - 44, finger.y - 44, 88, 88);
-            var tall = Math.Min(floor, Canvas.Height - edge) - edge; var left = new RectF(edge, edge, Math.Max(0, of.X - gap - edge), tall); var right = new RectF(of.Right + gap, edge, Math.Max(0, Canvas.Width - edge - of.Right - gap), tall);
-            var (first, second) = right.W >= left.W ? (right, left) : (left, right);
-            foreach (var least in new[] { 1.25f, 1f })
-                foreach (var side in new[] { first, second })
-                    if (DrawLarge(canvas, game, content, side, side.X > of.X, of.Y, least) is RectF at) return at;
-            // too much for one side (a guide and the cards it makes): over whatever is there, away from the finger
-            var whole = new RectF(edge, edge, Canvas.Width - 2 * edge, Canvas.Height - 2 * edge);
-            return DrawLarge(canvas, game, content, whole, finger.x > Canvas.Width / 2f, of.Y, 1f) ?? whole;
+            Layout At(float zoom, bool whole)
+            {
+                int w = (int)(area.W / zoom), h = (int)(area.H / zoom); if (w < MainW + (content.Cards.Count > 0 ? CardColumn + 6 : 0) || h < 60) return null;
+                var layout = Build(game, content, whole ? h + 8 : h - 24, 0, Math.Min(4, (w - (content.Cards.Count > 0 ? CardColumn + 6 : 0) + 6) / (MainW + 6)), !whole); return layout.W > w || layout.H > h || whole && layout.Hidden ? null : layout;
+            }
+            Spot Put(Layout layout, float zoom)
+            {
+                float tw = layout.W * zoom, th = layout.H * zoom; var side = area.Right <= of.X || area.X >= of.Right;
+                var x = side ? area.Right <= of.X ? area.Right - tw : area.X : Math.Max(area.X, Math.Min(of.CenterX - tw / 2f, area.Right - tw));
+                var y = side ? Math.Max(area.Y, Math.Min(of.Y, area.Bottom - th)) : area.CenterY < of.CenterY ? area.Bottom - th : area.Y;
+                return new Spot { Layout = layout, Zoom = zoom, X = (float)Math.Floor(x), Y = (float)Math.Floor(y) };
+            }
+            for (var zoom = TouchZoom; zoom >= 0.999f; zoom -= 0.05f) if (At(zoom, true) is Layout all) return Put(all, zoom);
+            var fewest = At(1f, false); if (fewest == null) return null;
+            for (var zoom = 1.25f; zoom >= 1.049f; zoom -= 0.05f) if (At(zoom, false) is Layout some && some.Dropped <= fewest.Dropped) return Put(some, zoom);
+            return Put(fewest, 1f);
+        }
+
+        /// <summary>One column on each side of what it explains.</summary>
+        private static Spot Around(GameContext game, TooltipContent content, RectF left, RectF right, float y, float least)
+        {
+            if (content.Cards.Count > 0) return null;
+            for (var zoom = TouchZoom; zoom >= least - 0.001f; zoom -= 0.05f)
+            {
+                int w = (int)(Math.Min(left.W, right.W) / zoom), h = (int)(left.H / zoom); if (w < MainW || h < 60) continue;
+                var layout = Build(game, content, h + 8); if (layout.H > h || layout.Hidden || layout.Columns.Count != 2) continue;
+                return new Spot { Layout = layout, Zoom = zoom, X = (float)Math.Floor(left.Right - MainW * zoom), Y = (float)Math.Floor(Math.Max(left.Y, Math.Min(y, left.Bottom - layout.H * zoom))), Second = (float)Math.Floor(right.X) };
+            }
+            return null;
+        }
+
+        /// <summary>On a phone: in the free strip of the screen if it has one (<paramref name="clear"/>), else on the side of what it explains that has more room, and never over it.</summary>
+        private static RectF DrawForFinger(Canvas canvas, GameContext game, TooltipContent content, (float x, float y) finger, RectF? beside, float floor, RectF? clear)
+        {
+            const float edge = 6f, gap = 10f; var of = beside ?? new RectF(finger.x - 44, finger.y - 44, 88, 88); about = beside;
+            if (Held) clear = null; var key = content.Key() + "\u0005" + of + floor + clear; if (key == spotKey) return Paint(canvas, game, spotHit);
+            Spot Find()
+            {
+                Spot s; if (clear.HasValue && (s = Spread(game, content, clear.Value, of)) != null) return s;
+                var tall = Math.Min(floor, Canvas.Height - edge) - edge; var left = new RectF(edge, edge, Math.Max(0, of.X - gap - edge), tall); var right = new RectF(of.Right + gap, edge, Math.Max(0, Canvas.Width - edge - of.Right - gap), tall);
+                var (first, second) = right.W >= left.W ? (right, left) : (left, right);
+                Spot Side(float least) => Large(game, content, first, first.X > of.X, of.Y, least) ?? Large(game, content, second, second.X > of.X, of.Y, least);
+                if ((s = Side(1.25f) ?? Side(1f) ?? Around(game, content, left, right, of.Y, 0.9f) ?? Side(0.8f)) != null) return s;
+                // too much for one side (a guide and the cards it makes): over whatever is there, away from the finger
+                return Large(game, content, new RectF(edge, edge, Canvas.Width - 2 * edge, Canvas.Height - 2 * edge), finger.x > Canvas.Width / 2f, of.Y, 1f);
+            }
+            var spot = Find(); if (spot == null) return new RectF(edge, edge, Canvas.Width - 2 * edge, Canvas.Height - 2 * edge);
+            spotKey = key; spotHit = spot; return Paint(canvas, game, spot);
         }
 
         /// <summary>On a phone: the explanation of a card of the hand, in the part of the screen that is hers (<paramref name="area"/>), so the enemies stay in sight.</summary>
         public static RectF DrawIn(Canvas canvas, GameContext game, TooltipContent content, RectF area)
         {
             if (Hush) return area; Shown = content.Key();
-            return DrawLarge(canvas, game, content, area, true, area.Y, 1.1f) ?? DrawLarge(canvas, game, content, new RectF(area.X, area.Y, area.W, Canvas.Height - 6 - area.Y), true, area.Y, 1f)
-                ?? DrawLarge(canvas, game, content, new RectF(6, 6, Canvas.Width - 12, Canvas.Height - 12), true, area.Y, 0.8f) ?? area;
+            var spot = Large(game, content, area, true, area.Y, 1.1f) ?? Large(game, content, new RectF(area.X, area.Y, area.W, Canvas.Height - 6 - area.Y), true, area.Y, 1f)
+                ?? Large(game, content, new RectF(6, 6, Canvas.Width - 12, Canvas.Height - 12), true, area.Y, 0.8f);
+            return spot != null ? Paint(canvas, game, spot) : area;
         }
 
-        /// <summary>draw_tooltip: near the cursor or beside <paramref name="beside"/>, kept on screen; returns its rect. <paramref name="floor"/>: on a phone, it stays over this line (the buttons of the screen).</summary>
-        public static RectF Draw(Canvas canvas, GameContext game, TooltipContent content, (float x, float y) mouse, RectF? beside = null, int room = 0, float floor = Canvas.Height)
+        /// <summary>draw_tooltip: near the cursor or beside <paramref name="beside"/>, kept on screen; returns its rect. <paramref name="floor"/>: on a phone, it stays over this line (the buttons of the screen). <paramref name="clear"/>:
+        /// on a phone, the strip of the screen where it covers nothing that can be chosen.</summary>
+        public static RectF Draw(Canvas canvas, GameContext game, TooltipContent content, (float x, float y) mouse, RectF? beside = null, int room = 0, float floor = Canvas.Height, RectF? clear = null)
         {
-            if (Device.Touch) { if (Hush) return new RectF(mouse.x, mouse.y, 0, 0); Shown = content.Key(); return DrawForFinger(canvas, game, content, mouse, beside, floor); }
+            if (Device.Touch) { if (Hush) return new RectF(mouse.x, mouse.y, 0, 0); Shown = content.Key(); return DrawForFinger(canvas, game, content, mouse, beside, floor, clear); }
             int sw = Canvas.Width, sh = Canvas.Height;
             var layout = Build(game, content, sh, room);
             int tx, ty;

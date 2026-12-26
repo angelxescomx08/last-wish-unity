@@ -101,7 +101,7 @@ namespace LastWish.Domain
             {
                 case CommandKind.Cling: clinging = true; HeroStatuses.Set(StatusKind.Clinging, 1); return true;
                 case CommandKind.BlockToStrength: GainStrength(Block / Num.Max(1, n)); return true;
-                case CommandKind.SharePain: sharedPain = Saturate(sharedPain + n); HeroStatuses.Set(StatusKind.SharedPain, sharedPain); return true;
+                case CommandKind.SharePain: sharedPain = Saturate(sharedPain + n * (ComboContent.SharedPain + command.Times - 1)); HeroStatuses.Set(StatusKind.SharedPain, sharedPain); return true;
                 case CommandKind.NextLink: AddLink(n.Count()); return true;
                 case CommandKind.Thirst: if (LastHit > 0 && !enemy.Alive) thirstKills++; return true;
                 case CommandKind.DoubleStrength: LoseOwnHp(Hp / 4); GainStrength(Num.Max(n, Strength)); return true;
@@ -132,7 +132,7 @@ namespace LastWish.Domain
                 case CommandKind.BurnShips: var burnt = discard.Count; exhausted.AddRange(discard); discard.Clear(); GainEffectBlock(burnt * n); Tell("burn_ships", null, burnt); return true;
                 case CommandKind.FillHand: DrawCards(HandMaxSize - hand.Count); return true;
                 case CommandKind.Mirror: Mirror(); return true;
-                case CommandKind.AwaitDawn: dawn = dawn == 0 ? ComboContent.DawnTurns : Num.Max(1, dawn - 1); HeroStatuses.Set(StatusKind.Dawn, dawn); return true;
+                case CommandKind.AwaitDawn: dawn = dawn == 0 ? Or(n, ComboContent.DawnTurns).Count() : Num.Max(1, dawn - 1); HeroStatuses.Set(StatusKind.Dawn, dawn); return true;
                 case CommandKind.FiveSeals:
                     for (var i = 0; i < ComboContent.Seals; i++) draw.Insert(random.Next(draw.Count + 1), Making(ComboContent.NewSeal(), "draw"));
                     seedsOfWin = true; Tell("seals", null, ComboContent.Seals); return true;
@@ -324,8 +324,8 @@ namespace LastWish.Domain
                 if (card.Id == ComboContent.Thirsty)
                 {
                     if (card.Origin >= 0) thirst[card.Origin] = Few((thirst.TryGetValue(card.Origin, out var before) ? before : 0L) + kills);
-                    var fed = card.WithExtraDamage(ComboContent.ThirstDamage * kills).WithGrowth(card.Growth + kills);
-                    ReplaceAnywhere(card, fed); Tell("thirst", null, ComboContent.ThirstDamage * kills, card.Name);
+                    var fed = card.WithExtraDamage(ComboContent.ThirstOf(card) * kills).WithGrowth(card.Growth + kills);
+                    ReplaceAnywhere(card, fed); Tell("thirst", null, ComboContent.ThirstOf(card) * kills, card.Name);
                 }
             }
             if (card.Id == "mg_espiral_arcana")
@@ -381,7 +381,7 @@ namespace LastWish.Domain
         {
             painTimes = Few(painTimes + 1);
             if (sharedPain <= 0) return;
-            var shared = Saturate(lost * ComboContent.SharedPain * sharedPain);
+            var shared = Saturate(lost * sharedPain);
             Tell("shared_pain", null, shared); RawArea(shared, "shared_pain");
         }
         /// <summary>HP really lost when something would take <paramref name="lost"/>: she keeps 1 while she cannot die.</summary>

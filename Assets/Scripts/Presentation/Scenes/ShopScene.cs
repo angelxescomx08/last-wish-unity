@@ -119,6 +119,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>On a phone the first tap only picks the offer up to look at it: what is bought is bought.</summary>
+        public override bool Slides(float x, float y) => false;
         public override string TapKey(float x, float y)
         {
             if (Busy) return null; for (var i = 0; i < relics.Count; i++) if (RelicRect(i).Contains(x, y)) return "relic:" + i;
@@ -368,7 +369,9 @@ namespace LastWish.Presentation
             if (!hovered.HasValue || Busy || Game.Data == null) return; var (kind, i) = hovered.Value; var relic = kind == "relic"; var v = relic ? RelicView(i) : PackView(i); if (v.Sold) return;
             var content = relic ? CatalogView.RelicTip(Game, relics[i].Definition, relics[i].Chroma) : new TooltipContent(v.Title) { Accent = Gilt, Lines = { string.Join(" ", v.Plain) } };
             content.Lines.Add(v.Affordable ? "[[coin]]" + (relic ? "Tócala otra vez para comprarla: " : "Tócalo otra vez para comprarlo: ") + (v.Price == 0 ? "gratis" : v.Price + " de oro") + "." : "[[coin]]Te faltan " + (v.Price - run.Gold) + " de oro.");
-            Tooltip.Draw(canvas, Game, content, mouse: (v.Rect.CenterX, v.Rect.CenterY), beside: (RectF)v.Rect);
+            // over the other shelf: the offers beside it stay in sight, and what a tap is for
+            var clear = relic ? new RectF(8, v.Rect.Bottom + 14, Canvas.Width - 16, ExitButton.Y - 10 - v.Rect.Bottom - 14) : new RectF(8, 60, Canvas.Width - 16, v.Rect.Y - 14 - 60);
+            Tooltip.Draw(canvas, Game, content, mouse: (v.Rect.CenterX, v.Rect.CenterY), beside: (RectF)v.Rect, clear: clear);
         }
 
         private Sprite Vignette() => new Sprite(Art.Procedural("shop_vignette", 160, 90, () =>

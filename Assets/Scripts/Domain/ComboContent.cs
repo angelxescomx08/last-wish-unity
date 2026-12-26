@@ -33,6 +33,8 @@ namespace LastWish.Domain
         public const int ConjunctionNeeds = 5;
         /// <summary>Moneda de Sangre: life per missing mana. Hoja Sedienta: damage per kill, for the rest of the run.</summary>
         public const int BloodPrice = 2, ThirstDamage = 4;
+        /// <summary>What a Hoja Sedienta gains with each kill (more once upgraded).</summary>
+        public static int ThirstOf(CardDefinition card) { var n = UniqueContent.AmountOf(card, CommandKind.Thirst); return n > 0 ? n.Count() : ThirstDamage; }
         public const int WishDamage = 50, FifthBonus = 3, SharedPain = 2, CoinCasts = 2;
         /// <summary>Arena Contada: turns she cannot die, first turn it charges for them and its price. Embudo de Cristal: extra mana counted.</summary>
         public const int SandTurns = 5, SandDebtTurn = 10, SandDebt = 8, FunnelMana = 4, DealerMana = 3;

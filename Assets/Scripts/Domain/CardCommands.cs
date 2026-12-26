@@ -71,21 +71,24 @@ namespace LastWish.Domain
         private int lastAreaHits;
         private Big blockOnHeal, blockOnLoss, strengthOnLoss, endTurnBlock, bonusDexterity, nextDamage, reactionBlock, counterDamage, pickpocketGold, discardDamage;
         private int pendingDraws, nextDiscount, firstFree;
-        private int reactionDraw, catalyst;
+        private int reactionDraw, catalyst, strongCatalyst;
         public Big GoldEarned { get; private set; }
-        private int decoys, poisonAttacks, daggersOnDraw, doubleCombo, echoFifth, rummages, turnStartAlive;
+        private int decoys, poisonAttacks, daggersOnDraw, sharperDaggers, doubleCombo, echoFifth, echoFourth, rummages, turnStartAlive, woundedPercent;
         private bool doubleComboUsed, executeWounded;
+        private Big ironStrength, archmageTimes = 3;
         private bool selfDamageCap, retainBlock, comboAlways, archmage, mending;
         /// <summary>An amount never goes below zero; nothing stops it above.</summary>
         private static Big Saturate(Big value) => Big.Positive(value);
         /// <summary>A count of cards or casts.</summary>
         private static int Few(long value) => (int)Math.Min(int.MaxValue, Math.Max(0, value));
+        /// <summary>The number of a command: its own once upgraded (<see cref="CardUpgrades"/>), or the one its rule has always had.</summary>
+        private static Big Or(Big amount, Big plain) => amount > 0 ? amount : plain;
         private void AddBlock(Big amount)
         {
             if (amount <= 0) return;
             if (bareArmor)   // Sin Armadura: the block she would gain is a blow for everybody, and half of it heals her
             {
-                RawArea(amount * 3, "wr_sin_armadura");
+                RawArea(amount * bareTimes, "wr_sin_armadura");
                 if (mending) return;   // what the healing leaves over is a blow too, but it does not heal again
                 mending = true; HealHero(amount / 2); mending = false; return;
             }
@@ -118,7 +121,7 @@ namespace LastWish.Domain
             var lost = Num.Max(0, Num.Min(selfDamageCap ? Num.Min(1, amount) : amount, Hp - 1));
             Hp -= lost; PaidLife = Saturate(PaidLife + lost); OnHpLost(lost, true);
             if (turnStartTracking) TurnStartSelfLoss = Saturate(TurnStartSelfLoss + lost);
-            if (lost > 0) { HitRandom(RelicPower("spiked_gauntlet", 8), "spiked_gauntlet"); AddBlock(3 * lost * RelicPower("martyr_shield")); HealHero(RelicPower("leech", 6)); OathDagger(lost); if (selfDamageCap) GainStrength(2); }
+            if (lost > 0) { HitRandom(RelicPower("spiked_gauntlet", 8), "spiked_gauntlet"); AddBlock(3 * lost * RelicPower("martyr_shield")); HealHero(RelicPower("leech", 6)); OathDagger(lost); if (selfDamageCap) GainStrength(ironStrength); }
         }
         private void HealHero(Big amount)
         {
@@ -182,8 +185,8 @@ namespace LastWish.Domain
                         lastAreaHits = 0; for (var i = 0; i < enemies.Count; i++) if (enemies[i].Alive) { HeroHit(i, n); lastAreaHits++; } break;
                     case CommandKind.HealArea: HealHero(n * lastAreaHits); break;
                     case CommandKind.ShieldBash: HeroHit(target, Block); break;
-                    case CommandKind.Retaliation: HeroHit(target, 3 * HpLostThisTurn); break;
-                    case CommandKind.LivingArmor: GainEffectBlock((Hero.MaxHp - Hp) / 2); break;
+                    case CommandKind.Retaliation: HeroHit(target, Or(n, 3) * HpLostThisTurn); break;
+                    case CommandKind.LivingArmor: GainEffectBlock((Hero.MaxHp - Hp) * Or(n, 2) / 4); break;   // one for every 2; upgraded, 3 for every 4
                     case CommandKind.DoubleBlock: AddBlock(Block); break;
                     case CommandKind.Transfusion: var previous = Block; Block = 0; HealHero(previous); break;
                     case CommandKind.Execution:
@@ -191,80 +194,80 @@ namespace LastWish.Domain
                         if (LastHit > 0 && !enemy.Alive) HealHero(20); break;
                     case CommandKind.Rage: case CommandKind.HeavyArm: break;   // ChangePlayed, StrategyDamage
                     case CommandKind.LifeShare: if (enemy.Alive && !enemy.Sheltered && !enemy.Holding) enemy.LoseHp((enemy.MaxHp * n + 99) / 100); break;
-                    case CommandKind.BoilingBlood: LoseOwnHp(2); GainStrength(1); break;
-                    case CommandKind.InnerFortress: blockOnHeal = Saturate(blockOnHeal + 2); break;
-                    case CommandKind.SecondSkin: blockOnLoss = Saturate(blockOnLoss + 5); break;
-                    case CommandKind.SteelSkin: endTurnBlock = Saturate(endTurnBlock + 10); break;
-                    case CommandKind.Berserker: strengthOnLoss = Saturate(strengthOnLoss + 2); break;
-                    case CommandKind.IronWill: selfDamageCap = true; break;
+                    case CommandKind.BoilingBlood: LoseOwnHp(2); GainStrength(Or(n, 1)); break;
+                    case CommandKind.InnerFortress: blockOnHeal = Saturate(blockOnHeal + Or(n, 2)); break;
+                    case CommandKind.SecondSkin: blockOnLoss = Saturate(blockOnLoss + Or(n, 5)); break;
+                    case CommandKind.SteelSkin: endTurnBlock = Saturate(endTurnBlock + Or(n, 10)); break;
+                    case CommandKind.Berserker: strengthOnLoss = Saturate(strengthOnLoss + Or(n, 2)); break;
+                    case CommandKind.IronWill: selfDamageCap = true; ironStrength = Num.Max(ironStrength, Or(n, 2)); break;
                     case CommandKind.RetainBlock: retainBlock = true; break;
-                    case CommandKind.FanFlames: if (enemy.Alive) enemy.Statuses.Add(StatusKind.Fire, 2 * enemy.Statuses[StatusKind.Fire]); break;
-                    case CommandKind.Combustion: Combust(enemy); break;
-                    case CommandKind.CombustionAll: foreach (var other in enemies) Combust(other); break;
+                    case CommandKind.FanFlames: if (enemy.Alive) enemy.Statuses.Add(StatusKind.Fire, (Or(n, 3) - 1) * enemy.Statuses[StatusKind.Fire]); break;
+                    case CommandKind.Combustion: Combust(enemy, Or(n, 8)); break;
+                    case CommandKind.CombustionAll: foreach (var other in enemies) Combust(other, Or(n, 8)); break;
                     case CommandKind.FireHeart: for (var i = 0; i < enemies.Count; i++) ApplyElement(i, ElementKind.Fire, n); break;
                     case CommandKind.RawArea: RawArea(n); break;
                     case CommandKind.MageArea: RawArea(Saturate(n+(Hero.AttackBonus+bonusAttack)*RelicPower("archmage_cloak",2))); break;
                     case CommandKind.RawHit: enemy.Damage(n); break;
-                    case CommandKind.Avalanche: enemy.Damage(8 * enemy.Statuses[StatusKind.Earth]); break;
-                    case CommandKind.GraniteSkin: reactionBlock = Saturate(reactionBlock + 4); break;
+                    case CommandKind.Avalanche: enemy.Damage(Or(n, 8) * enemy.Statuses[StatusKind.Earth]); break;
+                    case CommandKind.GraniteSkin: reactionBlock = Saturate(reactionBlock + Or(n, 4)); break;
                     case CommandKind.HurricaneEye: reactionDraw = Few(reactionDraw + 1); break;
-                    case CommandKind.Catalyst: catalyst = Few(catalyst + 1); break;
-                    case CommandKind.Archmage: archmage = true; break;
+                    case CommandKind.Catalyst: if (n > 0) strongCatalyst = Few(strongCatalyst + 1); else catalyst = Few(catalyst + 1); break;
+                    case CommandKind.Archmage: archmage = true; archmageTimes = Num.Max(archmageTimes, n); break;
                     case CommandKind.Convergence: for (var i = 0; i < 4; i++) for (var j = 0; j < enemies.Count; j++) ApplyElement(j, (ElementKind)i, n); break;
-                    case CommandKind.WeakenAll: foreach (var other in enemies) if (other.Alive) other.Statuses.Add(StatusKind.Weak, 1); break;
-                    case CommandKind.HandDamage: enemy.Damage(hand.Count * 2); break;
-                    case CommandKind.ManaBlock: AddBlock(Shielding(Mana * 5)); break;
-                    case CommandKind.DiscardBlock: AddBlock(Shielding(discard.Count * 2)); break;
-                    case CommandKind.Poison: PoisonEnemy(enemy, n > 0 ? n : 3); break;
-                    case CommandKind.DrawPileArea: RawArea(draw.Count); break;
-                    case CommandKind.ManaPerEnemy: GainMana(enemies.Count(e => e.Alive)); break;
-                    case CommandKind.DiscardAttackArea: RawArea(discard.Count(c => c.IsAttack) * 12); break;
-                    case CommandKind.CheapHandHit: if (hand.All(c => c.Cost <= 1)) enemy.Damage(55); break;
-                    case CommandKind.PoisonAll: foreach (var other in enemies) if (other.Alive) { PoisonEnemy(other, 8); other.Statuses.Add(StatusKind.Poison, other.Statuses[StatusKind.Poison]); } break;
+                    case CommandKind.WeakenAll: foreach (var other in enemies) if (other.Alive) other.Statuses.Add(StatusKind.Weak, Or(n, 1)); break;
+                    case CommandKind.HandDamage: enemy.Damage(hand.Count * Or(n, 2)); break;
+                    case CommandKind.ManaBlock: AddBlock(Shielding(Mana * Or(n, 5))); break;
+                    case CommandKind.DiscardBlock: AddBlock(Shielding(discard.Count * Or(n, 2))); break;
+                    case CommandKind.Poison: PoisonEnemy(enemy, Or(n, 3)); break;
+                    case CommandKind.DrawPileArea: RawArea(draw.Count * Or(n, 2) / 2); break;   // 1 for each card; upgraded, 3 for every 2
+                    case CommandKind.ManaPerEnemy: GainMana(enemies.Count(e => e.Alive) + n); break;
+                    case CommandKind.DiscardAttackArea: RawArea(discard.Count(c => c.IsAttack) * Or(n, 12)); break;
+                    case CommandKind.CheapHandHit: if (hand.All(c => c.Cost <= 1)) enemy.Damage(Or(n, 55)); break;
+                    case CommandKind.PoisonAll: foreach (var other in enemies) if (other.Alive) { PoisonEnemy(other, Or(n, 8)); other.Statuses.Add(StatusKind.Poison, other.Statuses[StatusKind.Poison]); } break;
                     case CommandKind.RefundKill: if (!enemy.Alive) GainMana(1); break;
                     case CommandKind.NextDiscount: nextDiscount = 99; break;   // Preparación: the next card costs 0
                     case CommandKind.FirstDiscount: firstFree = Few(firstFree + 1); break;
-                    case CommandKind.NextDamage: nextDamage = Saturate(nextDamage + 6); break;
+                    case CommandKind.NextDamage: nextDamage = Saturate(nextDamage + Or(n, 6)); break;
                     case CommandKind.ComboAlways: comboAlways = true; break;
-                    case CommandKind.Dexterity: bonusDexterity = Saturate(bonusDexterity + 1); break;
+                    case CommandKind.Dexterity: bonusDexterity = Saturate(bonusDexterity + Or(n, 1)); break;
                     case CommandKind.DrawTypes:
                         foreach (var kind in new[] { CardKind.Power, CardKind.Attack, CardKind.Skill })
                             for (var i = draw.Count - 1; i >= 0 && hand.Count < 10; i--) if (draw[i].Kind == kind) { hand.Add(draw[i]); draw.RemoveAt(i); break; } break;
-                    case CommandKind.TurnBlades: RawArea(SteelStorm(), "r_tormenta_de_acero"); break;
+                    case CommandKind.TurnBlades: RawArea(SteelStorm(n > 0), "r_tormenta_de_acero"); break;
                     case CommandKind.BreakGuard: if (enemy.Alive) enemy.ClearBlock(); break;
-                    case CommandKind.Flurry: enemy.Damage(4 * (cardsPlayed + 1)); break;
+                    case CommandKind.Flurry: enemy.Damage(Or(n, 4) * (cardsPlayed + 1)); break;
                     case CommandKind.EmptyPockets:
                         pendingDraws += hand.Count; while (hand.Count > 0) DiscardAt(hand.Count - 1); break;
                     case CommandKind.SleightOfHand:
                         // never another Juego de Manos, nor a fused card that holds one (it would fetch itself back for free)
                         for (var i = discard.Count - 1; i >= 0 && hand.Count < 10; i--) if (!HasCommand(discard[i], CommandKind.SleightOfHand)) { hand.Add(discard[i]); discard.RemoveAt(i); break; } break;
-                    case CommandKind.Mark: if (enemy.Alive) enemy.Statuses.Add(StatusKind.Marked, 3); break;
+                    case CommandKind.Mark: if (enemy.Alive) enemy.Statuses.Add(StatusKind.Marked, Or(n, 3)); break;
                     case CommandKind.DiscardRandom: DiscardRandom(); break;
                     case CommandKind.RandomHit: HitRandom(n, Thrower); break;
                     case CommandKind.TwoRandomHits:
                         var candidates = enemies.Where(e => e.Alive).ToList();
-                        for (var i = 0; i < 2 && candidates.Count > 0; i++) { var chosen = random.Next(candidates.Count); Throw(candidates[chosen], 10, Thrower, i > 0); candidates.RemoveAt(chosen); } break;
+                        for (var i = 0; i < 2 && candidates.Count > 0; i++) { var chosen = random.Next(candidates.Count); Throw(candidates[chosen], Or(n, 10), Thrower, i > 0); candidates.RemoveAt(chosen); } break;
                     case CommandKind.HideDaggers: HideDaggers(n.Count(HandMaxSize * 10)); break;
                     case CommandKind.LuckyCut:
-                        if (enemy.Alive) for(var roll=0;roll<1+RelicPower("bone_die");roll++) if(random.NextDouble()<Num.Min(.75,.10+.025*LuckNow)||UseRig()) { enemy.Damage(14); break; } break;
+                        if (enemy.Alive) for(var roll=0;roll<1+RelicPower("bone_die");roll++) if(random.NextDouble()<Num.Min(.75,.10+.025*LuckNow)||UseRig()) { enemy.Damage(Or(n, 14)); break; } break;
                     case CommandKind.Decoy: decoys++; break;
-                    case CommandKind.Counter: counterDamage = Saturate(counterDamage + 3); break;
-                    case CommandKind.Pickpocket: pickpocketGold = Saturate(pickpocketGold + 10); break;
-                    case CommandKind.PoisonBlade: poisonAttacks = Few(poisonAttacks + 3); break;
+                    case CommandKind.Counter: counterDamage = Saturate(counterDamage + Or(n, 3)); break;
+                    case CommandKind.Pickpocket: pickpocketGold = Saturate(pickpocketGold + Or(n, 10)); break;
+                    case CommandKind.PoisonBlade: poisonAttacks = Few(poisonAttacks + Or(n, 3).Count()); break;
                     case CommandKind.RollDice:
                         var rolls = LuckyRolls();
-                        var best = 0; for (var i = 0; i < rolls; i++) best = Num.Max(best, 1 + random.Next(3)); if (best < 3 && UseRig()) best = 3; GainMana(best); break;
-                    case CommandKind.Scavenge: discardDamage = Saturate(discardDamage + 8); break;
-                    case CommandKind.DaggerMaster: daggersOnDraw++; break;
+                        var best = 0; for (var i = 0; i < rolls; i++) best = Num.Max(best, 1 + random.Next(3)); if (best < 3 && UseRig()) best = 3; GainMana(best + n); break;
+                    case CommandKind.Scavenge: discardDamage = Saturate(discardDamage + Or(n, 8)); break;
+                    case CommandKind.DaggerMaster: daggersOnDraw++; if (n > 1) sharperDaggers = Few(sharperDaggers + n.Count() - 1); break;
                     case CommandKind.TwinShadow: doubleCombo++; break;
-                    case CommandKind.BoldFortune: if (random.NextDouble() < .5 || UseRig()) pendingDraws++; else AddBlock(4); break;
+                    case CommandKind.BoldFortune: if (random.NextDouble() < .5 || UseRig()) pendingDraws++; else AddBlock(Or(n, 4)); break;
                     case CommandKind.NothingToLose: rummages++; break;
-                    case CommandKind.PerfectChain: echoFifth++; break;
-                    case CommandKind.Assassin: executeWounded = true; break;
-                    case CommandKind.ThousandCuts: for (var i = 0; i < discard.Count; i++) HitRandom(10, Thrower); break;
+                    case CommandKind.PerfectChain: if (n > 0) echoFourth++; else echoFifth++; break;
+                    case CommandKind.Assassin: executeWounded = true; woundedPercent = Num.Max(woundedPercent, Or(n, 35).Count()); break;
+                    case CommandKind.ThousandCuts: for (var i = 0; i < discard.Count; i++) HitRandom(Or(n, 10), Thrower); break;
                     case CommandKind.ReturnToHand: ReturnToHand(); break;
                     case CommandKind.ElementSwing: SwingElement(target, n); break;
-                    case CommandKind.PoisonDouble: if (enemy.Alive) PoisonEnemy(enemy, enemy.Statuses[StatusKind.Poison]); break;
+                    case CommandKind.PoisonDouble: if (enemy.Alive) PoisonEnemy(enemy, enemy.Statuses[StatusKind.Poison] + n); break;
                     case CommandKind.Contagion: Contagion(enemy); break;
                     case CommandKind.DrawBlades: DrawBlades(n.Count(HandMaxSize)); break;
                     case CommandKind.Bribe: GainGold(n); break;
@@ -275,11 +278,11 @@ namespace LastWish.Domain
         }
         private int steelTurns, steelSeen;
         /// <summary>Tormenta de Acero: what it does at the start of the next turn (more every turn it has been raging).</summary>
-        public Big SteelStormNow => (singularDeck ? 11 : 7) + 4 * (Big)steelTurns;
-        private Big SteelStorm()
+        public Big SteelStormNow(bool upgraded) => (singularDeck ? 4 : 0) + (upgraded ? 10 + 6 * (Big)steelTurns : 7 + 4 * (Big)steelTurns);
+        private Big SteelStorm(bool upgraded)
         {
             if (steelSeen != Turn) { steelSeen = Turn; steelTurns++; }
-            return (singularDeck ? 11 : 7) + 4 * (Big)(steelTurns - 1);
+            return SteelStormNow(upgraded) - (upgraded ? 6 : 4);
         }
         private void HitRandom(Big amount, string source)
         {
@@ -322,7 +325,7 @@ namespace LastWish.Domain
                 ExecuteCommands(times == 1 ? layer.Commands : (IReadOnlyList<CardCommand>)layer.Commands.Select(c => StrategyContent.HasNumber(c.Kind) ? new CardCommand(c.Kind, c.Amount * times, c.Times) : c).ToArray(), target);
             var total = Few((long)draws + pendingDraws); pendingDraws = 0; DrawCards(total);
         }
-        private static void Combust(EnemyState enemy)
-        { if (!enemy.Alive) return; var fire = enemy.Statuses[StatusKind.Fire]; if (fire <= 0) return; enemy.Statuses.Remove(StatusKind.Fire); enemy.Damage(8 * fire); }
+        private static void Combust(EnemyState enemy, Big times)
+        { if (!enemy.Alive) return; var fire = enemy.Statuses[StatusKind.Fire]; if (fire <= 0) return; enemy.Statuses.Remove(StatusKind.Fire); enemy.Damage(times * fire); }
     }
 }

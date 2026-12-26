@@ -169,6 +169,16 @@ namespace LastWish.Tests
             Assert.That(run.OwnedRelics.Count, Is.EqualTo(before), "the scene manager gives the relic, not the room");
         }
 
+        /// <summary>User, 2026-12-26: «cuando doy doble clic en el tesoro, no me lo toma automáticamente la reliquia».</summary>
+        [Test] public void ADoubleClickTakesTheRelic()
+        {
+            var offers = Three(); var room = Ready(Run(), offers);
+            Click(room, room.CardRect(0)); Assert.That(room.State, Is.EqualTo(TreasureScene.Phase.Choosing), "one click on the one that is marked from the start does not take it");
+            Click(room, room.CardRect(1)); Assert.That(room.State, Is.EqualTo(TreasureScene.Phase.Choosing), "another one: only picked");
+            Click(room, room.CardRect(1)); Assert.That(room.State, Is.EqualTo(TreasureScene.Phase.Taking)); Assert.That(room.ChosenRelic, Is.SameAs(offers[1]));
+            var only = Room(Run(), new[] { Offer("r_vial") }); Click(only, only.CardRect(0)); Assert.That(only.TookRelic, Is.False, "it hurried the chest"); Click(only, only.CardRect(0)); Assert.That(only.TookRelic, Is.True);
+        }
+
         [Test] public void KeysPickTakeAndSkip()
         {
             var offers = Three(); var room = Ready(Run(), offers);

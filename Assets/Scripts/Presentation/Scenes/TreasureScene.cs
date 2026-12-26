@@ -9,8 +9,8 @@ namespace LastWish.Presentation
     /// The treasure room (interface redesigned 2026-11-07, scenes/treasure_scene.py): the dungeon room behind a warm focus, a
     /// title band and a code-drawn chest (<see cref="TreasureChest"/>) that rattles, opens in a burst of gold light and lets
     /// its relics rise into iron cards above it. Each card shows the relic in a niche lit in its rarity colour, its name,
-    /// rarity / chroma / class tags and its colour-coded rule text. Pick one (click, 1-N, ← →) and take it (kit button,
-    /// Enter): it flies to the relic counter while the others sink back and the lid closes; or skip (O) and leave them all.
+    /// rarity / chroma / class tags and its colour-coded rule text. Pick one (click, 1-N, ← →) and take it (a second click on it,
+    /// so a double click does both; kit button, Enter): it flies to the relic counter while the others sink back and the lid closes; or skip (O) and leave them all.
     /// The rules are the domain's: the scene manager acquires <see cref="ChosenRelic"/> when the room clears.
     /// </summary>
     public sealed class TreasureScene : Scene
@@ -50,7 +50,7 @@ namespace LastWish.Presentation
         private readonly Rng rng;
         private readonly int bonusGold; private readonly string bonusSources;
         private TreasureLayout layout;
-        private int selected, hovered = -1;
+        private int selected, picked = -1, hovered = -1;     // picked: the one the player has pointed at (the first is only marked from the start)
         private string hoveredButton;
         private float time, t, counterPulse, moteClock, flash;
         private int arrived;          // relics that reached their card during the intro
@@ -104,7 +104,10 @@ namespace LastWish.Presentation
             if (Cleared || e.Repeat) return;
             switch (State)
             {
-                case Phase.Intro: if (e.IsLeftDown || e.Type == EventType.KeyDown) SkipIntro(); return;
+                case Phase.Intro:
+                    if (!e.IsLeftDown && e.Type != EventType.KeyDown) return;
+                    SkipIntro(); if (relics.Count == 1 && e.IsLeftDown && CardAt(e.X, e.Y) == 0) Select(0);   // it only hurries, but the only relic is already the one she means: a double click takes it
+                    return;
                 case Phase.Taking: case Phase.Skipping: if (e.IsLeftDown || e.IsConfirmKey) Finish(); return;
                 case Phase.Done: return;
             }
@@ -115,12 +118,19 @@ namespace LastWish.Presentation
             if (e.IsConfirmKey) { Take(); return; }
             if (e.IsKey(Key.O) && lay.HasSkip) { Skip(); return; }
             if (!e.IsLeftDown) return;
-            foreach (var c in lay.Cards) if (c.Rect.Contains(e.X, e.Y)) { Select(c.Index); return; }
+            var card = CardAt(e.X, e.Y); if (card >= 0) { if (card == picked) Take(); else Select(card); return; }
             if (lay.Take.Contains(e.X, e.Y)) Take();
             else if (lay.HasSkip && lay.Skip.Contains(e.X, e.Y)) Skip();
         }
 
+        private int CardAt(float x, float y) { foreach (var c in Layout().Cards) if (c.Rect.Contains(x, y)) return c.Index; return -1; }
+        /// <summary>The relic picked by the player (−1: none yet): another click on it takes it.</summary>
+        public int Picked => picked;
+
         public override TapStyle TapStyleAt(float x, float y) => TapStyle.LookAndAct;   // picking one can still be changed
+        public override bool Slides(float x, float y) => false;
+        /// <summary>On a phone what a relic does is explained under the row, over the chest: it covers no relic and no button. The only one has room beside it.</summary>
+        public RectF? TipArea { get { var lay = Layout(); if (lay.Cards.Count < 2) return null; var top = lay.CardBottom + 10; return new RectF(8, top, Canvas.Width - 16, lay.Take.Y - 8 - top); } }
 
         private void UpdateHover()
         {
@@ -136,8 +146,8 @@ namespace LastWish.Presentation
         private void Select(int i)
         {
             if (i < 0 || i >= relics.Count) return;
-            if (i != selected) Sound.PlayNav();
-            selected = i;
+            if (i != selected || i != picked) Sound.PlayNav();
+            selected = picked = i;
         }
 
         /// <summary>Jump to the end of the opening show (any click or key during it).</summary>
@@ -360,7 +370,7 @@ namespace LastWish.Presentation
             DrawBonus(canvas, lay);
             DrawButtons(canvas, lay);
             var tip = HoverTooltip();
-            if (tip != null) Tooltip.Draw(canvas, Game, tip, mouse, lay.Cards[hovered].Rect, floor: lay.Take.Y - 8);
+            if (tip != null) Tooltip.Draw(canvas, Game, tip, mouse, lay.Cards[hovered].Rect, floor: lay.Take.Y - 8, clear: TipArea);
         }
 
         private Sprite Vignette() => new Sprite(Art.Procedural("treasure_vignette", 160, 90, () =>
@@ -455,7 +465,7 @@ namespace LastWish.Presentation
         {
             var i = v.Index; var a = CardAlpha(i); if (a <= 0.01f) return;
             var choosing = State == Phase.Choosing; var many = relics.Count > 1;
-            var sel = many && i == selected; var hov = choosing && hovered == i;
+            var sel = i == selected && (many || i == picked); var hov = choosing && hovered == i;
             var look = new RelicCardLook
             {
                 Alpha = a, Time = time, Many = many, Selected = sel, Hovered = hov,
@@ -574,6 +584,7 @@ namespace LastWish.Presentation
                 if (!Device.Touch) PixelUi.InkText(canvas, Art, "Elegir", 13, Anchor.MidLeft, lay.Skip.Right + 52, lay.Skip.CenterY - 1, Dim);
                 PixelUi.Keycap(canvas, Art, lay.Skip.Right + 36, lay.Skip.CenterY, "1-" + relics.Count);
             }
+            if (Device.Touch && on && relics.Count > 0) PixelUi.InkText(canvas, Art, picked < 0 ? "Doble toque: tomarla" : "Tócala otra vez para tomarla", 13, Anchor.MidLeft, (lay.HasSkip ? lay.Skip : lay.Take).Right + 20, lay.Take.CenterY - 1, Dim);
         }
     }
 }

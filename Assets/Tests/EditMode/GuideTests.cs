@@ -40,10 +40,10 @@ namespace LastWish.Tests
         [Test] public void EveryPageIsWrittenWhole()
         {
             var g = Game(false); g.Canvas.BeginFrame();
-            foreach (var lesson in Guide.Lessons)
+            foreach (var touch in new[] { false, true }) foreach (var lesson in Guide.Lessons)
             {
-                var (need, room) = new GuideOverlay(g, new[] { lesson.Id }).Fit(g.Canvas, lesson);
-                Assert.That(need, Is.LessThanOrEqualTo(room), lesson.Id); Assert.That(Guide.PointsOf(lesson, g.Data.Glossary), Is.Not.Empty, lesson.Id);
+                Device.Touch = touch; var (need, room) = new GuideOverlay(g, new[] { lesson.Id }).Fit(g.Canvas, lesson);
+                Device.Touch = false; Assert.That(need, Is.LessThanOrEqualTo(room), lesson.Id); Assert.That(Guide.PointsOf(lesson, g.Data.Glossary), Is.Not.Empty, lesson.Id);
             }
             g.Canvas.EndFrame();
         }
@@ -74,11 +74,51 @@ namespace LastWish.Tests
         {
             var g = Game(false); var m = new SceneManager(g, new MainMenuScene(g)); Frames(m, g, 30);
             m.OpenGuide(); Assert.That(m.Guide.Book, Is.True); Assert.That(m.Guide.Count, Is.EqualTo(Guide.Lessons.Count));
-            var row = m.Guide.ListRow(5); Click(m, row.CenterX, row.CenterY); Assert.That(m.Guide.Current.Id, Is.EqualTo(Guide.Fusion));
+            var tab = m.Guide.Tab(true); Click(m, tab.CenterX, tab.CenterY); Assert.That(m.Guide.Current.Id, Is.EqualTo(Guide.Route), "the rooms have their own list");
+            var at = Guide.Lessons.ToList().FindIndex(l => l.Id == Guide.Fusion); var row = m.Guide.ListRow(at); Click(m, row.CenterX, row.CenterY); Assert.That(m.Guide.Current.Id, Is.EqualTo(Guide.Fusion));
             Press(m, Key.Escape); Assert.That(m.Guide, Is.Null);
             Fight(m, g, HeroKind.Mage, "golem"); Frames(m, g, 60); Press(m, Key.Escape); Assert.That(m.Pause, Is.Not.Null);
             Press(m, Key.Down); Press(m, Key.Return); Assert.That(m.Guide?.Book, Is.True);
             Click(m, m.Guide.NextButton.CenterX, m.Guide.NextButton.CenterY); Assert.That(m.Guide, Is.Null);
+        }
+
+        /// <summary>User, 2026-12-26: «agregar tutoriales a los que faltan […] al tesoro y al mejora, creo, y bueno, todo en general […] solo una vez […] y que se pueda volver a ver».</summary>
+        [Test] public void EveryRoomIsExplainedTheFirstTimeAndOnlyOnce()
+        {
+            var g = Game(true); var m = new SceneManager(g, new MainMenuScene(g)); var run = new RunState(HeroKind.Mage, 42, EnemyRoster.Expanded); run.GainGold(900); m.StartRun(run); Frames(m, g, 2);
+            Assert.That((m.Guide?.Current.Id, m.Guide?.Count), Is.EqualTo((Guide.Route, 1)), "the map, and nothing else with it"); Press(m, Key.Return); Frames(m, g, 120); Assert.That(m.Guide, Is.Null, "one page and to play");
+            var offers = RunContent.Relics.Take(3).Select(r => new RelicOffer(r)).ToList();
+            var rooms = new (string page, Func<Scene> scene)[] { (Guide.Treasure, () => new TreasureScene(g, run, offers)), (Guide.Upgrade, () => new WarlockScene(g, run)), (Guide.Shop, () => new ShopScene(g, run)),
+                (Guide.Gacha, () => new GachaScene(g, run)), (Guide.Purge, () => new PurgeScene(g, run)), (Guide.Fusion, () => new FusionScene(g, run)) };
+            foreach (var (page, make) in rooms)
+            {
+                m.Push(make()); Frames(m, g, 3); Assert.That((m.Guide?.Current.Id, m.Guide?.Count, m.Guide?.Book), Is.EqualTo((page, 1, (bool?)false)), page);
+                Click(m, m.Guide.NextButton.CenterX, m.Guide.NextButton.CenterY); Frames(m, g, 200); Assert.That(m.Guide, Is.Null, page + " is said once");
+                Press(m, Key.Escape); Assert.That(m.Pause, Is.Not.Null, page); Press(m, Key.Down); Press(m, Key.Return); Assert.That((m.Guide?.Book, m.Guide?.Current.Id), Is.EqualTo(((bool?)true, page)), "the pause menu opens the book on the page of the room");
+                Press(m, Key.Escape); m.Pop(); m.Push(make()); Frames(m, g, 30); Assert.That(m.Guide, Is.Null, page + ": nor the second time"); m.Pop(); Frames(m, g, 5); if (m.Guide != null) { Assert.That(m.Guide.Count, Is.EqualTo(1)); Press(m, Key.Return); }
+            }
+        }
+
+        /// <summary>The page of the reward waits until there is something to choose.</summary>
+        [Test] public void TheRewardIsExplainedWhenTheCardsAreOut()
+        {
+            var g = Game(true); foreach (var l in Guide.Lessons) if (l.Id != Guide.Spoils) g.Prefs.Seen[l.Id] = 1; var m = new SceneManager(g, new MainMenuScene(g)); var run = new RunState(HeroKind.Rogue, 7, EnemyRoster.Expanded); m.StartRun(run); Frames(m, g, 5);
+            var room = new CombatRewardScene(g, run, 30, RunContent.Cards.Take(3).Select(c => new OfferedCard(c, false)).ToList(), null); m.Push(room); Frames(m, g, 2); Assert.That(m.Guide, Is.Null);
+            for (var i = 0; i < 60 && m.Guide == null; i++) Frames(m, g, 10); Assert.That(m.Guide?.Current.Id, Is.EqualTo(Guide.Spoils)); Assert.That(room.CurrentStep.Kind, Is.EqualTo(RewardStepKind.Card));
+        }
+
+        /// <summary>Every page of the book is reached, and its two lists stay inside the panel, clear of each other and big enough for a finger.</summary>
+        [Test] public void TheBookHoldsEveryPage()
+        {
+            var g = Game(false); var m = new SceneManager(g, new MainMenuScene(g)); m.OpenGuide(); var seen = new HashSet<string>();
+            for (var i = 0; i < Guide.Lessons.Count; i++)
+            {
+                var tab = m.Guide.Tab(Guide.Lessons[i].Room); Click(m, tab.CenterX, tab.CenterY); var row = m.Guide.ListRow(i); Assert.That(m.Guide.Listed(i), Is.True); Assert.That(row.H, Is.GreaterThanOrEqualTo(44)); Assert.That(row.Bottom, Is.LessThanOrEqualTo(m.Guide.Panel.Bottom - 16), Guide.Lessons[i].Id);
+                Assert.That(row.Y, Is.GreaterThanOrEqualTo(tab.Bottom)); Click(m, row.CenterX, row.CenterY); Assert.That(m.Guide.Current.Id, Is.EqualTo(Guide.Lessons[i].Id)); seen.Add(m.Guide.Current.Id); Frames(m, g, 11);
+                Assert.That(g.Art.HasIcon(m.Guide.Current.Icon), Is.True, m.Guide.Current.Icon); foreach (var (icon, _) in Guide.PointsOf(m.Guide.Current, g.Data.Glossary)) Assert.That(g.Art.HasIcon(icon), Is.True, icon);
+            }
+            Assert.That(seen.Count, Is.EqualTo(Guide.Lessons.Count));
+            Assert.That(new RunState(HeroKind.Mage, 1, EnemyRoster.Expanded).PackPicks(ChromaKind.Golden), Is.EqualTo(2), "what the page of the shop says");
         }
 
         [Test] public void WhatWasExplainedIsRemembered()

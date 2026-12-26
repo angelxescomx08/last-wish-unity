@@ -113,6 +113,66 @@ namespace LastWish.Tests
             man.Pop(); var ev = new EventScene(game, run, run.CurrentRoomId); man.Push(ev); Wait(1.5f); var choice = ev.Layout().Choices[0].Rect; var stage = ev.Session.Stage; Tap(choice.X + 12, choice.Bottom - 6); Assert.That(ev.Session.Stage, Is.SameAs(stage)); Assert.That(ev.Session.Completed, Is.False);
         }
 
+        private static RelicOffer Relic(string id) => new RelicOffer(RunContent.RelicById(id), ChromaKind.None);
+        private TreasureScene Chest(params string[] ids) { Game(); var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded); var room = new TreasureScene(game, run, ids.Select(Relic).ToList()); On(room, run); return room; }
+        private PackOpeningScene Pack(int picks = 1, CardDefinition card = null)
+        {
+            Game(); var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded); var cards = card == null ? run.PickPackCards(PackTheme.Magia) : Enumerable.Repeat(card, 5).Select(c => new OfferedCard(c, false)).ToList();
+            var pack = new PackOpeningScene(game, cards, "Sobre", PackTheme.Magia, 3, picks > 1 ? ChromaKind.Golden : ChromaKind.None, CardBonus.ForRun(run), LuckReport.For(run), picks, () => cards); On(pack, run); pack.SkipAnimation(); Wait(0.1f); return pack;
+        }
+
+        /// <summary>User, 2026-12-26: «cuando doy doble clic en el tesoro, no me lo toma», «al abrir un sobre le doy doble clic a una carta y como que no me la deja tomar».</summary>
+        [Test] public void ASecondTapTakesTheRelic()
+        {
+            var room = Chest("r_interest", "r_vial", "r_clover"); room.SkipIntro(); Wait(0.1f); Tap(room.CardRect(0)); Assert.That(room.Picked, Is.EqualTo(0)); Assert.That(room.State, Is.EqualTo(TreasureScene.Phase.Choosing), "the first is only marked: one tap does not take it");
+            Tap(room.CardRect(2)); Assert.That(room.Picked, Is.EqualTo(2)); Assert.That(room.State, Is.EqualTo(TreasureScene.Phase.Choosing)); Tap(room.CardRect(2)); Assert.That(room.State, Is.EqualTo(TreasureScene.Phase.Taking)); Assert.That(room.ChosenRelic.Definition.Id, Is.EqualTo("r_clover"));
+            room = Chest("r_vial"); room.SkipIntro(); Wait(0.1f); Tap(room.CardRect(0)); Assert.That(room.State, Is.EqualTo(TreasureScene.Phase.Choosing)); Tap(room.CardRect(0)); Assert.That(room.State, Is.EqualTo(TreasureScene.Phase.Taking));
+            room = Chest("r_vial"); Assert.That(room.State, Is.EqualTo(TreasureScene.Phase.Intro)); Tap(room.CardRect(0)); Tap(room.CardRect(0)); Assert.That(room.State, Is.EqualTo(TreasureScene.Phase.Taking), "two taps while the chest opens: there is nothing to choose");
+            room = Chest("r_vial", "r_clover"); Tap(room.CardRect(0)); Tap(room.CardRect(0)); Assert.That(room.State, Is.EqualTo(TreasureScene.Phase.Choosing), "with two the first tap only hurries the chest");
+        }
+
+        [Test] public void ASecondTapAddsTheCardOfThePack()
+        {
+            foreach (var y in new[] { 126f, 220f, 308f })     // its head, its middle, its foot (which is left behind when it lifts)
+            {
+                var pack = Pack(); Tap(480, y); Assert.That(pack.Selected, Is.EqualTo(1)); Assert.That(pack.ChosenCards, Is.Empty); Tap(800, y); Assert.That(pack.Selected, Is.EqualTo(3)); Assert.That(pack.ChosenCards, Is.Empty, "she changed her mind");
+                Tap(800, y); Assert.That(pack.ChosenCards.Count, Is.EqualTo(1), "at " + y); Wait(1); Assert.That(man.Top, Is.Not.SameAs(pack), "one card and it closes"); Assert.That(man.Run.Deck.Count, Is.EqualTo(RunContent.StarterDeck(HeroKind.Mage).Count + 1));
+            }
+            var golden = Pack(2); Tap(480, 220); Tap(480, 220); Assert.That(golden.ChosenCards.Count, Is.EqualTo(1)); Assert.That(golden.Phase, Is.EqualTo("pick")); Tap(480, 220); Assert.That(golden.ChosenCards.Count, Is.EqualTo(1), "the same one is not taken twice"); Tap(800, 220); Tap(800, 220); Assert.That(golden.ChosenCards.Count, Is.EqualTo(2)); Assert.That(golden.Phase, Is.EqualTo("outro"));
+        }
+
+        [Test] public void TwoQuickTapsActEvenIfTheFingerSlips()
+        {
+            var pack = Pack(); fingers.Down(480, 220); Frame(); fingers.Move(500, 236); Frame(); fingers.Up(500, 236); Frame(); fingers.Down(545, 250); Frame(); fingers.Up(545, 250); Wait(0.05f); Assert.That(pack.ChosenCards.Count, Is.EqualTo(1), "between two cards, for the first"); Assert.That(pack.ChosenCard.Id, Is.EqualTo(man.Run.PickPackCards(PackTheme.Magia)[1].Card.Id));
+            On(); var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded); Rich(run, 5000); run.EnterRoom(run.Map.AvailableNodes().First().Id); var shop = new ShopScene(game, run); man.StartRun(run); man.Push(shop); Wait(1); var at = ShopScene.RelicRect(1);
+            fingers.Down(at.CenterX, at.CenterY); fingers.Up(at.CenterX, at.CenterY); fingers.Down(at.CenterX + 9, at.CenterY - 6); fingers.Up(at.CenterX + 9, at.CenterY - 6); Wait(0.05f); Assert.That(shop.RelicSold(1), Is.True, "with no frame between them");
+        }
+
+        /// <summary>«La ayuda del clic como que interfiere con las acciones a veces»: what is under an explanation is not what the finger wants.</summary>
+        [Test] public void ATapOnTheExplanationOnlyClosesIt()
+        {
+            On(); var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded); Rich(run, 5000); run.EnterRoom(run.Map.AvailableNodes().First().Id); var shop = new ShopScene(game, run); man.StartRun(run); man.Push(shop); Wait(1); var gold = run.Gold;
+            Tap(ShopScene.RelicRect(1)); Wait(0.5f); var help = Tooltip.Boxes[0]; Assert.That(help.Intersects(ShopScene.PackRect(1)), Is.True, "over the packs"); Tap(ShopScene.PackRect(1).CenterX, help.CenterY); Assert.That(Tooltip.Shown, Is.Null, "closed"); Assert.That(run.Gold, Is.EqualTo(gold)); Assert.That(shop.PackSold(1), Is.False);
+            var s = Fight(new[] { "a_golpe_pesado" }, Foe("rata", 0)); var guard = s.State.Hand.First(c => c.Block > 0); var (x, y) = InHand(s, guard.Id); Tap(x, y); Assert.That(s.LookedCard, Is.SameAs(guard)); Wait(0.5f); help = Tooltip.Boxes[0]; var block = s.State.Block; Tap(help.CenterX, help.CenterY); Assert.That(s.State.Block, Is.EqualTo(block), "the hero under it is not touched"); Assert.That(Tooltip.Shown, Is.Null); Assert.That(s.LookedCard, Is.Null);
+        }
+
+        /// <summary>While she chooses, an explanation covers neither what it explains nor the others nor the buttons; what does not fit is read with the finger down.</summary>
+        [Test] public void TheExplanationsLeaveTheChoicesInSight()
+        {
+            bool Over(RectF r) => Tooltip.Boxes.Any(b => b.Intersects(r.Inflate(-4, -4))); var tight = new List<string>(); var all = RunContent.Cards.ToList();
+            foreach (var card in all)
+            {
+                var pack = Pack(card: card); fingers.Down(640, 220); Frame(); Frame(); Assert.That(Over(pack.CardRects[2]), Is.False, card.Name); if (pack.CardRects.Append(pack.SkipRect.Value).Append(pack.RerollRect.Value).Any(Over)) tight.Add(card.Name); fingers.Cancel();
+            }
+            Assert.That(tight.Count, Is.LessThan(all.Count / 50), string.Join(", ", tight)); tight.Clear();
+            foreach (var relic in RunContent.Relics)
+            {
+                var room = Chest("r_interest", relic.Id, "r_clover"); room.SkipIntro(); var at = room.CardRect(1); fingers.Down(at.CenterX, at.CenterY); Frame(); Frame(); Assert.That(Over(at), Is.False, relic.Name); if (Over(room.CardRect(0)) || Over(room.CardRect(2)) || Over(room.TakeRect) || Over(room.SkipRect.Value)) tight.Add(relic.Name); fingers.Cancel();
+            }
+            Assert.That(tight.Count, Is.LessThan(12), string.Join(", ", tight));
+            var rosa = RunContent.Cards.First(c => c.Name == "Rosa de los Vientos"); var held = Pack(card: rosa); fingers.Down(640, 220); Wait(0.2f); var few = Tooltip.Boxes.Sum(b => b.H * b.W); Wait(0.6f); Assert.That(Tooltip.Boxes.Sum(b => b.H * b.W), Is.GreaterThan(few), "the finger that stays reads everything"); fingers.Up(640, 220); Wait(0.1f); Assert.That(held.Selected, Is.EqualTo(-1), "and touches nothing"); Assert.That(Tooltip.Shown, Is.Null);
+        }
+
         [Test] public void AListFollowsTheFingerAndGlides()
         {
             On(); var c = new CollectionScene(game); man.Push(c); Wait(0.3f); var top = c.View.TileRect(0).Y; Drag(640, 500, 640, 300, 6); fingers.Up(640, 300); Wait(0.05f); Assert.That(fingers.Gliding, Is.True); var moved = c.View.TileRect(0).Y; Wait(2); Assert.That(fingers.Gliding, Is.False);

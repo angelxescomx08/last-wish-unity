@@ -1572,6 +1572,29 @@ cards, five more that only come out of others (`BreakerContent.Grown`, `Tokens`)
 * Art: `Tools/VfxLab/breaker_art.py` .. `breaker_art_6.py` (77 illustrations; `export_game_card_art.py --only <module>` draws only some), `breaker_relic_icons.py`, `breaker_status_icons.py`, then `Tools/GildRelics.py`.
 * Tests: `BreakerContentTests`, `BreakerFacesTests`; the counts of the older tests were raised. Verified outside Unity: 1465 EditMode tests in .NET, the netstandard2.1 build and the software renderer. Not opened in the editor yet.
 
+
+## Quicker taps, a page for every room and upgrades that raise what is inside (beyond the original, 2026-12-26)
+
+User: «cuando doy doble clic en el tesoro, no me lo toma automáticamente», «dándole doble clic […] para que se sienta bien rápido el juego», «la ayuda del clic […] interfiere con las acciones»
+(on the phone; the mouse was fine), «agregar tutoriales a los que faltan […] solo una vez […] y que se pueda volver a ver» and «que también puedan subir números internos […] en lugar de ser 2 de fuego
+hagan 3 […] y así con todas».
+
+* **Two taps always act** (`Core/Fingers.cs`): the second tap within `Twice` seconds and `Near` pixels of the first acts even if the finger slipped or an explanation is over the thing. A tap on an explanation
+  only closes it (`Mode.Shut`). Where there is no list to drag (`Scene.Slides`) a tap forgives `Slip` pixels. A finger that stays only reads.
+* **The treasure** takes the relic with the second click (`TreasureScene.Picked`); **a pack** marks a card with the first click and adds it with the second (`PackOpeningScene.Selected`; ← →, 1–N, Tab, Enter, O).
+* **The explanation keeps off the choices** (`Tooltip.Draw(…, clear)`): a screen says which strip is free (`TipArea`) and the boxes go there, in columns, or at both sides (`Spot`, `Spread`, `Around`); what does not fit is «+N más».
+* **The guide has a page for every room** (`Lesson.Room`): map, reward, treasure, shop, El Brujo, La Alquimista, events, gachapón, purge. One picture and three points. `SceneManager.RoomPage` says which one goes with
+  a screen; it opens on the first visit (the reward, when its cards are out), never two groups of pages in the same screen (`explained`), and the pause menu opens the book on it. The book has two lists, Combate and Salas.
+* **Upgrades** (`Domain/CardUpgrades.cs`): they give what they gave (+3 or a third of the damage and the block, 1 less mana or a card) and now also raise by a third the element, what the condition adds and the number of the
+  rule, or lower it when it is a «por cada N». `Grows` and `Shrinks` have the kinds with an amount, `Hidden` the ones whose number lives in the rule (amount 0: the plain card; the rule reads `Or(n, plain)`). Lost life and
+  Heridas never go up. 98 of 401 cards have no number to raise and only get cheaper or draw one more.
+* **Their words** are in `Data/upgrades.json` (id → `texts`, `short`, `notes`, the text of a condition, `change` for El Brujo when the numbers alone do not tell it); `GameData.ApplyUpgrades` builds `CardInfo.Plus` with them.
+  A new card with a number in its rule needs its kind in `CardUpgrades` and its words there; the tests ask for both.
+* **Powers**: an upgraded power that does more has its own badge (`CardUpgrades.Apart`), and `PowerText` writes its numbers with `V(plain, upgraded)`.
+* **Saved games**: a card upgraded before this gets the new numbers when it is loaded (`CardUpgrades.Renew`), so it does what it says.
+* Tests: `UpgradeTests` (the card says its numbers, they fit, nothing gets worse, and each rule is played with the old and the new number and must end differently), `GuideTests`, `TouchTests`, `TreasureLayoutTests`,
+  `CardHoverAndTooltipTests`. Verified outside Unity: 1483 EditMode tests in .NET, the netstandard2.1 build and the software renderer. **Not done**: opened in the editor, a real phone, balance with the bots.
+
 ## Power telemetry (beyond the original)
 
 Tracks the power of cards, relics and encounters from real runs and stores it in Supabase

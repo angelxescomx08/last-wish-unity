@@ -50,6 +50,8 @@ namespace LastWish.Presentation
         public const float IntroT = 0.75f, GoldPopAt = 0.25f, CoinT = 0.5f, CoinStagger = 0.06f, EnterT = 0.38f, Stagger = 0.07f;
         public const float FlyT = 0.55f, TakeT = 0.78f, SkipT = 0.36f, ReturnT = 0.5f;
 
+        /// <summary>The cards: a little lower on a phone, where their explanation goes over them.</summary>
+        private static int RowTop => Device.Touch ? CardsTop + 28 : CardsTop;
         public static int PillW(int steps) => steps <= 2 ? 236 : 220;
         public static int CardsGap(int n) => n <= 4 ? CardGap : n == 5 ? 22 : 14;
 
@@ -240,7 +242,7 @@ namespace LastWish.Presentation
                 var x0 = (float)Math.Floor((Canvas.Width - w) / 4f) * 2;
                 for (var i = 0; i < n; i++)
                 {
-                    var r = new RectF(x0 + i * (CardWidget.CardW + gap), CardsTop, CardWidget.CardW, CardWidget.CardH);
+                    var r = new RectF(x0 + i * (CardWidget.CardW + gap), RowTop, CardWidget.CardW, CardWidget.CardH);
                     lay.Cards.Add(r);
                     var chip = Tooltip.RarityChip(cards[i].Card.Rarity);
                     var cw = Tooltip.ChipWidth(Art, chip);
@@ -316,7 +318,20 @@ namespace LastWish.Presentation
         }
 
         /// <summary>Picking one can still be changed: a tap picks it and shows what it does.</summary>
-        public override TapStyle TapStyleAt(float x, float y) => TapStyle.LookAndAct;
+        public override TapStyle TapStyleAt(float x, float y) => OnlyRelicAt(x, y) ? TapStyle.LookFirst : TapStyle.LookAndAct;
+        /// <summary>The only relic is picked from the start: with a finger the first tap still only looks at it.</summary>
+        public override string TapKey(float x, float y) => OnlyRelicAt(x, y) ? "relic" : null;
+        private bool OnlyRelicAt(float x, float y) => State == Phase.Choosing && CurrentStep?.Kind == RewardStepKind.Relic && relics.Count == 1 && ItemAt(x, y) == 0;
+        public override bool Slides(float x, float y) => false;
+        /// <summary>On a phone what a card or a relic does is explained over the row, on the title and the steps: it covers nothing that can be chosen. The only relic has room beside it.</summary>
+        public RectF? TipArea
+        {
+            get
+            {
+                var lay = Layout(); var card = CurrentStep?.Kind == RewardStepKind.Card; if (card ? lay.Cards.Count == 0 : lay.Relics.Count < 2) return null;
+                return new RectF(8, 6, Canvas.Width - 16, (card ? RowTop - 20 : lay.Relics[0].Rect.Y) - 14 - 6);
+            }
+        }
 
         private int ItemAt(float x, float y)
         {
@@ -921,7 +936,7 @@ namespace LastWish.Presentation
         private void DrawTooltips(Canvas canvas, RewardLayout lay)
         {
             var tip = HoverTooltip(out var beside);
-            if (tip != null) Tooltip.Draw(canvas, Game, tip, mouse, beside, floor: ButtonY - 8);
+            if (tip != null) Tooltip.Draw(canvas, Game, tip, mouse, beside, floor: ButtonY - 8, clear: State == Phase.Choosing && hovered >= 0 && hoveredPill < 0 ? TipArea : null);
         }
     }
 }

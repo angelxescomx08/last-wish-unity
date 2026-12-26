@@ -136,7 +136,7 @@ namespace LastWish.Presentation
             v.Title = TextFit.Fit(Fonts.Bold(22), "Mejorar " + card.Name, ConfirmPanel.W - 80);
             var (w, h) = CardWidget.CardSize(CardScale);
             v.Old = RectF.CenteredInt(OldCardCenter.x, OldCardCenter.y, w, h); v.New = RectF.CenteredInt(NewCardCenter.x, NewCardCenter.y, w, h);
-            var changes = Upgrades.Changes(card);
+            var changes = Upgrades.Changes(card, Game.Data);
             var widths = changes.Select(c => PixelUi.InkTextWidth(Art, c.text, 20) + 22 + (c.icon != null ? 32 : 0)).ToList();
             var rows = new List<List<int>> { new List<int>() }; float rowW = 0; var room = ConfirmPanel.W - 64;
             for (var k = 0; k < changes.Count; k++)
@@ -729,7 +729,7 @@ namespace LastWish.Presentation
             var shown = ShowUpgraded && RunState.CanUpgrade(item) ? item.Upgrade() : item; var s = CardBonus.ForRun(run).For(shown);
             var tip = Tooltip.Card(Game, shown, s.BonusDamage, s.BonusBlock);
             var lines = RunState.CanUpgrade(item)
-                ? new List<string> { "Al mejorarla: " + Upgrades.Describe(item), "Precio: " + run.UpgradePrice(item) + " de oro" }
+                ? new List<string> { "Al mejorarla: " + Upgrades.Describe(item, Game.Data), "Precio: " + run.UpgradePrice(item) + " de oro" }
                 : new List<string> { "Ya está mejorada al máximo." };
             lines.Add(""); lines.AddRange(tip.Lines);
             return tip.WithLines(lines);

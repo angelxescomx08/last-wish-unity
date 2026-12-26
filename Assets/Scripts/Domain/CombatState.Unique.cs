@@ -48,6 +48,7 @@ namespace LastWish.Domain
         private int painLessons, playedCombat, ghostSteps;
         private int extraTurns, curses, loot, dollsUsed;
         private bool bareArmor, duel, truce, farewell, stolenTurn;
+        private Big bareTimes = 3; private int cloakTimes = UniqueContent.CloakDamage / UniqueContent.CloakFire;
         private Big hitBlock, fatalExcess;
         private EnemyDefinition firstFallen;
         private ElementKind? lastElement;
@@ -138,12 +139,12 @@ namespace LastWish.Domain
                 case CommandKind.InstantFoe: if (enemy.Alive) ActNow(enemy); return true;
                 case CommandKind.PainLesson: painLessons++; return true;
                 case CommandKind.PlantBanner:
-                    bannerHp = Saturate(bannerHp + UniqueContent.BannerHp); HeroStatuses.Set(StatusKind.Standard, bannerHp);
-                    bannerStrength = Saturate(bannerStrength + UniqueContent.BannerStrength); GainStrength(UniqueContent.BannerStrength); return true;
-                case CommandKind.BareArmor: bareArmor = true; return true;
+                    var flag = UniqueContent.BannerStrength + (n > 0 ? 1 : 0); bannerHp = Saturate(bannerHp + Or(n, UniqueContent.BannerHp)); HeroStatuses.Set(StatusKind.Standard, bannerHp);
+                    bannerStrength = Saturate(bannerStrength + flag); GainStrength(flag); return true;
+                case CommandKind.BareArmor: bareArmor = true; bareTimes = Num.Max(bareTimes, n); return true;
                 case CommandKind.Comet: if (enemy.Alive) AddDate(new Appointment(DateKind.Comet, UniqueContent.CometTurns, n, enemy.Id)); return true;   // a Cita (CombatState.Strategy)
                 case CommandKind.RuneTrap: if (enemy.Alive) enemy.Statuses.Add(StatusKind.Rune, n); return true;
-                case CommandKind.FlameCloak: HeroStatuses.Add(StatusKind.Fire, n); return true;
+                case CommandKind.FlameCloak: HeroStatuses.Add(StatusKind.Fire, n); cloakTimes = Math.Max(cloakTimes, UniqueContent.CloakDamage / UniqueContent.CloakFire + command.Times - 1); return true;
                 case CommandKind.ArcaneLink: Link(enemy, n); return true;
                 case CommandKind.Pocket: FillPocket(); return true;
                 case CommandKind.Overflow: Overflow(n); return true;
@@ -166,7 +167,7 @@ namespace LastWish.Domain
                 case CommandKind.GhostStep: ghostSteps++; return true;
                 case CommandKind.FalseIdentity: FalseIdentity(); return true;
                 case CommandKind.ExactKill: if (LastHit > 0 && !enemy.Alive && enemy.Overkill == 0) { RefillMana(); Tell("exact", enemy); } return true;
-                case CommandKind.DestinyDie: DestinyDie(); return true;
+                case CommandKind.DestinyDie: DestinyDie(Or(n, 8), n > 0 ? 3 : 2); return true;
                 case CommandKind.Truce:
                     truce = true; HeroStatuses.Set(StatusKind.Truce, 1); foreach (var e in enemies) e.Sheltered = true; return true;
                 case CommandKind.CurseDeck:
@@ -496,15 +497,15 @@ namespace LastWish.Domain
         }
 
         // ------------------------------------------------------------------ Neutrales
-        private void DestinyDie()
+        private void DestinyDie(Big shield, Big mana)
         {
             var roll = 0; for (var i = 0; i < 1 + RelicPower("bone_die"); i++) roll = Num.Max(roll, 1 + random.Next(6)); if (roll < 6 && UseRig()) roll = 6;
-            Tell("die", null, roll);
+            Tell("die", null, roll, shield + "·" + mana);
             if (roll == 1) LoseOwnHp(6);
             if (roll == 2) DiscardRandom();
-            if (roll == 3 || roll == 6) GainEffectBlock(8);
+            if (roll == 3 || roll == 6) GainEffectBlock(shield);
             if (roll == 4 || roll == 6) pendingDraws += 2;
-            if (roll == 5 || roll == 6) GainManaOver(2);
+            if (roll == 5 || roll == 6) GainManaOver(mana);
         }
 
         private CardDefinition Behind(CardDefinition card) => jokers.TryGetValue(card, out var j) ? j.joker : card;
@@ -614,7 +615,7 @@ namespace LastWish.Domain
             var fire = HeroStatuses[StatusKind.Fire];
             if (fire <= 0) return;
             HeroStatuses.Remove(StatusKind.Fire);
-            Tell("cloak", enemy, enemy.Damage(fire * (UniqueContent.CloakDamage / UniqueContent.CloakFire)));
+            Tell("cloak", enemy, enemy.Damage(fire * cloakTimes)); cloakTimes = UniqueContent.CloakDamage / UniqueContent.CloakFire;
         }
 
         /// <summary>One blow on the hero: what the block takes and the HP lost (remembering what a fatal one would have cost).</summary>
@@ -711,7 +712,7 @@ namespace LastWish.Domain
         private void StartTurnUnique()
         {
             var fire = HeroStatuses[StatusKind.Fire];
-            if (fire > 0) { HeroStatuses.Remove(StatusKind.Fire); Tell("cloak_out", null, fire); LoseOwnHp(fire); }
+            if (fire > 0) { HeroStatuses.Remove(StatusKind.Fire); Tell("cloak_out", null, fire); LoseOwnHp(fire); cloakTimes = UniqueContent.CloakDamage / UniqueContent.CloakFire; }
             if (debt > 0) { var owed = debt; debt = 0; HeroStatuses.Remove(StatusKind.Debt); Tell("debt", null, owed); LoseOwnHp(owed); }
             if (pocket.Count > 0)
             {

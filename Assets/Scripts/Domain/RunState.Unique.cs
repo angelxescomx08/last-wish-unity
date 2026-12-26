@@ -44,7 +44,7 @@ namespace LastWish.Domain
             if (state.FirstFallen != null && HasRelic(UniqueContent.EmptyCage) && CageFloor != Floor) { CagedAi = state.FirstFallen.Ai; CageFloor = Floor; }
             foreach (var fed in state.ThirstKills)   // Hoja Sedienta: what it killed stays in it
                 if (fed.Key < deck.Count && deck[fed.Key].Id == ComboContent.Thirsty)
-                    deck[fed.Key] = deck[fed.Key].WithExtraDamage((Big)ComboContent.ThirstDamage * fed.Value).WithGrowth(deck[fed.Key].Growth + fed.Value);
+                    deck[fed.Key] = deck[fed.Key].WithExtraDamage((Big)ComboContent.ThirstOf(deck[fed.Key]) * fed.Value).WithGrowth(deck[fed.Key].Growth + fed.Value);
             AfterCombatBreaker(state); BindInks(state); CarriedSoldiers = state.SoldiersThatStay;
             var belt = RelicEffect(ComboContent.ScarBelt);   // Cinturón de Cicatrices
             CarriedStrength = state.Strength * belt;

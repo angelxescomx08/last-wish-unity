@@ -73,6 +73,8 @@ namespace LastWish.Domain
 
         // ------------------------------------------------------------------ El Arsenal
         /// <summary>What an equipped Arma is worth (a golden one counts twice; two of the same add up).</summary>
+        /// <summary>The number of an Arma in all its copies (the Hacha's damage, the Mangual's blows): an upgraded one has a better one.</summary>
+        private Big ArmWorth(string id) { Big sum = 0; foreach (var w in equipped) if (w.Id == id) sum += StrategyContent.ArmNumber(w) * w.CastCount; return sum; }
         private int ArmPower(string id) { var n = 0; foreach (var w in equipped) if (w.Id == id) n += w.CastCount; return n; }
         private bool AttackFollowUps => equipped.Count > 0 || beast >= StrategyContent.BeastWakes;
 
@@ -102,7 +104,7 @@ namespace LastWish.Domain
             Big Dealt(int i) => i < 0 || i >= before.Length || before[i] < 0 ? 0 : Num.Max(0, before[i] - enemies[i].Hp - enemies[i].Block) + (enemies[i].Alive ? 0 : Num.Max(0, enemies[i].Overkill));
             var dealt = Dealt(target);
             if (beast >= StrategyContent.BeastWakes && dealt > 0 && Aim(ref target)) Throw(enemies[target], (dealt + 1) / 2, "m_la_bestia");
-            for (var k = 0; k < ArmPower(StrategyContent.Mace) && Aim(ref target); k++) HeroHit(target, StrategyContent.MaceDamage);
+            foreach (var mace in equipped.Where(w => w.Id == StrategyContent.Mace).ToArray()) for (var k = 0; k < mace.CastCount && Aim(ref target); k++) HeroHit(target, StrategyContent.ArmNumber(mace));
             if (dealt > 0)
                 for (var k = 0; k < ArmPower(StrategyContent.Spear); k++)
                 {

@@ -40,7 +40,7 @@ namespace LastWish.Domain
         private HashSet<CardDefinition> freeTurn = new HashSet<CardDefinition>();
         private List<CardDefinition> knotted = new List<CardDefinition>();
         private Big blizzard, owed, creditLimit, creditUsed;
-        private int grimoires, inksPlayed, markedDays, iceAge, wild, reactionsTurn, beast, libraries, ashSeen, ashTotal, ashPaid;
+        private int grimoires, inksPlayed, markedDays, iceAge, wild, reactionsTurn, beast, libraries, wideLibraries, ashSeen, ashTotal, ashPaid;
         private bool bankrupt, tabUsed, snowUsed, mortarUsed, hoarding, struckFrozen, forcedPlay;
 
         // ------------------------------------------------------------------ what the screen reads
@@ -52,6 +52,9 @@ namespace LastWish.Domain
         public Big CreditLeft => bankrupt ? Big.Infinite : Num.Max(0, creditLimit - creditUsed);
         /// <summary>Owing more than <see cref="StrategyContent.BankruptcyLimit"/> when the turn ends kills her.</summary>
         public bool Bankrupt => bankrupt;
+        private Big bankruptLimit;
+        /// <summary>What she can owe at the end of a turn without dying (Bancarrota).</summary>
+        public Big BankruptLimit => Num.Max(bankruptLimit, StrategyContent.BankruptcyLimit);
         /// <summary>Pieces of the Bestia in the deck when the fight began (5: she is whole).</summary>
         public int BeastPieces => beast;
         /// <summary>Acaparar was played: every card of the reward is hers.</summary>
@@ -83,7 +86,7 @@ namespace LastWish.Domain
             if (card.IsAttack)
             {
                 if (IsFrozen(target)) bonus += UniqueContent.TotalOf(card, CommandKind.IceBite) + RelicPower("ice_tip", StrategyContent.IceTip);
-                if (card.Cost >= StrategyContent.AxeCost || spentMana >= StrategyContent.AxeCost && UniqueContent.SpendsAllMana(card)) bonus += ArmPower(StrategyContent.Axe) * StrategyContent.AxeDamage;
+                if (card.Cost >= StrategyContent.AxeCost || spentMana >= StrategyContent.AxeCost && UniqueContent.SpendsAllMana(card)) bonus += ArmWorth(StrategyContent.Axe);
                 bonus += LeadKnuckles(card);
                 var arm = UniqueContent.AmountOf(card, CommandKind.HeavyArm); if (arm > 1) bonus += Strength * (arm - 1);   // Gran Golpe
             }
@@ -116,19 +119,19 @@ namespace LastWish.Domain
                     foreach (var e in enemies) Freeze(e, 1 + (e.Definition.Boss || e.Definition.Elite ? 0 : RelicPower("frost_crystal"))); return true;
                 case CommandKind.BrokenSpell: return true;   // it is rewritten when drawn
                 case CommandKind.Polymorph: Polymorph(target); return true;
-                case CommandKind.CrazyNumbers: CrazyNumbers(); return true;
+                case CommandKind.CrazyNumbers: CrazyNumbers(Or(n, 3).Count(100)); return true;
                 case CommandKind.WildMagic: wild++; return true;
                 case CommandKind.ManaOver: GainManaOver(n); return true;
-                case CommandKind.Credit: GainManaOver(n + StrategyContent.CreditGift); Owe(n); return true;
+                case CommandKind.Credit: GainManaOver(n + StrategyContent.CreditGift * command.Times); Owe(n); return true;
                 case CommandKind.Interest: case CommandKind.Twins: return true;   // StrategyDamage
                 case CommandKind.RedNumbers: creditLimit = Saturate(creditLimit + n); return true;
                 case CommandKind.Seize: var due = Saturate(n * owed); Tell("seize", null, due); owed = 0; HeroStatuses.Remove(StatusKind.ManaDebt); RawArea(due); return true;
-                case CommandKind.Bankruptcy: bankrupt = true; return true;
+                case CommandKind.Bankruptcy: bankrupt = true; bankruptLimit = Num.Max(bankruptLimit, Or(n, StrategyContent.BankruptcyLimit)); return true;
                 case CommandKind.EyeDraw: EyeDraw(n.Count(HandMaxSize)); return true;
                 case CommandKind.HoardBlock: GainEffectBlock(startingDeckSize / Num.Max(1, n)); return true;
-                case CommandKind.CardTower: HeroHit(target, 2 * startingDeckSize); return true;
+                case CommandKind.CardTower: HeroHit(target, Or(n, 2) * startingDeckSize); return true;
                 case CommandKind.HoardReward: hoarding = true; HeroStatuses.Set(StatusKind.Hoarding, 1); return true;
-                case CommandKind.InfiniteLibrary: libraries++; return true;
+                case CommandKind.InfiniteLibrary: if (n < 10) wideLibraries++; else libraries++; return true;
                 default: return ExecuteArms(command, enemy, target) || ExecutePicks(command, enemy);
             }
         }
@@ -142,7 +145,7 @@ namespace LastWish.Domain
         private void WriteInk(int code)
         {
             if (!CanWrite) { GainEffectBlock(StrategyContent.DryInkBlock); Tell("dry_ink"); return; }
-            var line = code == (int)PageLine.Fire ? (PageLine)((int)PageLine.Fire + (int)(lastElement ?? ElementKind.Fire)) : (PageLine)code;
+            var line = code == (int)PageLine.Fire || code == (int)PageLine.FirePlus ? (PageLine)(code + (int)(lastElement ?? ElementKind.Fire)) : (PageLine)code;
             var times = inksPlayed++ == 0 ? 1 + RelicPower("double_inkwell") : 1;
             for (var k = 0; k < Num.Min(times, StrategyContent.PageLines); k++)
             {
@@ -172,13 +175,13 @@ namespace LastWish.Domain
                 if (!enemies[target].Alive) { EnsureTarget(); target = SelectedEnemy; }
                 switch (lines[i])
                 {
-                    case PageLine.Red: enemies[target].Damage(StrategyContent.RedInkDamage + pencil); break;
+                    case PageLine.Red: case PageLine.RedPlus: enemies[target].Damage((lines[i] == PageLine.Red ? StrategyContent.RedInkDamage : StrategyContent.BetterRedInk) + pencil); break;
                     case PageLine.Silver: pendingDraws = Num.Min(HandMaxSize, pendingDraws + 1); break;
                     case PageLine.Invisible: break;   // the cost of the card
                     case PageLine.Echo: ReadLines(lines, i, ref target); break;
                     default:
-                        var element = (ElementKind)((int)lines[i] - (int)PageLine.Fire); lastElement = element;
-                        ApplyElement(target, element, Charged(element, StrategyContent.ElementInkStacks + pencil)); break;
+                        var strong = lines[i] >= PageLine.FirePlus; var element = (ElementKind)((int)lines[i] - (int)(strong ? PageLine.FirePlus : PageLine.Fire)); lastElement = element;
+                        ApplyElement(target, element, Charged(element, (strong ? StrategyContent.BetterElementInk : StrategyContent.ElementInkStacks) + pencil)); break;
                 }
             }
         }
@@ -304,7 +307,7 @@ namespace LastWish.Domain
         private void ShatterIce(EnemyState enemy, Big percent)
         {
             if (!enemy.Alive || enemy.Sheltered || enemy.Statuses[StatusKind.Frozen] <= 0 && !forcedPlay) return;
-            if (enemy.Definition.Boss || enemy.Definition.Elite) percent = Num.Min(percent, StrategyContent.BigShatterPercent);
+            if (enemy.Definition.Boss || enemy.Definition.Elite) percent = percent * StrategyContent.BigShatterPercent / 50;   // half of what the others lose
             enemy.Statuses.Remove(StatusKind.Frozen);
             enemy.Struck = true; Tell("shatter", enemy, enemy.LoseHp(Saturate((enemy.MaxHp * percent + 99) / 100)));
         }
@@ -369,9 +372,9 @@ namespace LastWish.Domain
 
         private static bool Changeable(CardDefinition card) => !card.PlayOnDraw && card.Kind != CardKind.Status && !card.Id.StartsWith("status_", StringComparison.Ordinal);
 
-        private void CrazyNumbers()
+        private void CrazyNumbers(int most)
         {
-            for (var i = 0; i < hand.Count; i++) if (Changeable(hand[i])) ReplaceInHand(i, hand[i].Scaled(random.Next(100, 301)));
+            for (var i = 0; i < hand.Count; i++) if (Changeable(hand[i])) ReplaceInHand(i, hand[i].Scaled(random.Next(100, 100 * most + 1)));
             Tell("crazy_numbers", null, hand.Count);
         }
 
@@ -411,7 +414,7 @@ namespace LastWish.Domain
 
         private void GoBankrupt()
         {
-            if (!bankrupt || owed <= StrategyContent.BankruptcyLimit || CannotDie || Invincible || Finished) return;
+            if (!bankrupt || owed <= BankruptLimit || CannotDie || Invincible || Finished) return;
             Tell("bankrupt", null, owed); hitBlock = Block; fatalExcess = 0; Hp = 0; Revive();
         }
 
@@ -548,7 +551,7 @@ namespace LastWish.Domain
             if (Turn >= StrategyContent.LanternTurn) AddBlock(RelicPower("vigil_lantern", StrategyContent.LanternBlock));
             foreach (var card in knotted) if (hand.Count < HandMaxSize) hand.Add(card); else discard.Add(card);
             knotted.Clear(); PiecesReturn();
-            if (libraries > 0) pendingDraws = Few(pendingDraws + libraries * Num.Min(StrategyContent.LibraryMax, startingDeckSize / 10));
+            if (libraries + wideLibraries > 0) pendingDraws = Few(pendingDraws + libraries * Num.Min(StrategyContent.LibraryMax, startingDeckSize / 10) + wideLibraries * Num.Min(StrategyContent.LibraryMax, startingDeckSize / 8));
             NoteExhausts();
             if (Mana > ManaMaximum) pendingDraws = Few(pendingDraws + RelicPower("firefly_jar", (Mana - ManaMaximum).Count(HandMaxSize)));
         }

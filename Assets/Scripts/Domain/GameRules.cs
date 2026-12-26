@@ -172,6 +172,10 @@ namespace LastWish.Domain
             return copy;
         }
 
+        /// <summary>The same card with other layers (a saved upgrade that is raised to today's numbers).</summary>
+        internal CardDefinition WithEffects(EffectLayer[] layers)
+        { var copy = Copy(); copy.upgradedMemo = null; copy.byCondition = null; copy.Effects = new List<EffectLayer>(layers).AsReadOnly(); return copy; }
+
         /// <summary>The same card with <paramref name="extra"/> more printed block (Cuaderno de Prácticas).</summary>
         internal CardDefinition WithExtraBlock(Big extra)
         {
@@ -207,9 +211,8 @@ namespace LastWish.Domain
         private EffectLayer[] UpgradedEffects()
         {
             if (Effects == null) return null;
-            var result = Effects.ToArray();
-            if (result.Length > 0 && result[0].Condition == EffectCondition.Always)
-                result[0] = result[0].UpgradeBase(Damage.Value == 0 && Block == 0 && Cost == 0 ? 1 : 0);
+            var result = Effects.ToArray(); var draw = Damage.Value == 0 && Block == 0 && Cost == 0 ? 1 : 0;
+            for (var i = 0; i < result.Length; i++) result[i] = CardUpgrades.Better(result[i], i == 0 && result[i].Condition == EffectCondition.Always, i == 0 ? draw : 0);
             return result;
         }
 

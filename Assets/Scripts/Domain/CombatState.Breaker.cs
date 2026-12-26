@@ -10,7 +10,7 @@ namespace LastWish.Domain
     /// </summary>
     public sealed partial class CombatState
     {
-        private int reactors, credits, smithies, melters, loops, pulses, mothers, daggersKept, glaciers, coinBlades, springs, heartbeats, ruleSets, giants, pyres, icicles, coilsPaid;
+        private int reactors, credits, smithies, melters, loops, pulses, mothers, daggersKept, glaciers, coinBlades, springs, heartbeats, fastHeartbeats, quickPulses, ruleSets, giants, pyres, icicles, coilsPaid;
         private int aliveAtCast, huntKills, studyCasts, kindsOfTurn;
         private Big burnt, daggerSum, manaSpent, dateForce = BreakerContent.One, heartStrength, captains, generals, maxHpWon;
         private int pyreSeen;
@@ -130,7 +130,7 @@ namespace LastWish.Domain
                 case CommandKind.LastAssault: case CommandKind.WoundCrown: case CommandKind.Finisher: case CommandKind.DeepEdge: return true;   // MultiBefore, StrikingForce, BreakerDamage
                 case CommandKind.Equation: AddMulti(spentMana); if (spentMana >= n) TimesMulti(2 * BreakerContent.One); return true;
                 case CommandKind.ChainReaction: chains++; return true;
-                case CommandKind.Beat: beats++; return true;
+                case CommandKind.Beat: beats += Num.Max(1, n).Count(1000); return true;
                 case CommandKind.DateMulti: AddDate(new Appointment(DateKind.Multi, command.Times, n)); return true;
                 // mana
                 case CommandKind.DoubleMana: { var more = Mana * (Num.Max(2, n) - 1); Tell("mana_doubled", null, more); GainManaOver(more); } return true;
@@ -169,7 +169,7 @@ namespace LastWish.Domain
                 case CommandKind.Crush: CardBlow(target, Hero.MaxHp / Num.Max(1, n)); return true;
                 case CommandKind.Feast: if (LastHit > 0 && !enemy.Alive) GrowHero(enemy.Definition.Boss || enemy.Definition.Elite ? Num.Max(n, BreakerContent.GreatFeast) : n, true); return true;
                 case CommandKind.GiantHeart: giants++; { var hp = Hp; GrowHero(Hero.MaxHp, false); Hp = hp * 2; } return true;
-                case CommandKind.TitanBeat: heartbeats++; BeatHeart(); return true;
+                case CommandKind.TitanBeat: if (n > 0) fastHeartbeats++; else heartbeats++; BeatHeart(); return true;
                 // what is given up
                 case CommandKind.Pyre: if (pyres++ == 0) pyreSeen = exhausted.Count; return true;
                 case CommandKind.DayOfTheDead: RaiseDead(); return true;
@@ -189,7 +189,7 @@ namespace LastWish.Domain
                 case CommandKind.GoldenInk: GildPage(); return true;
                 // Veneno, Dagas
                 case CommandKind.Cocktail: if (enemy.Alive) { var kinds = enemy.Statuses.DebuffKinds; var poison = enemy.Statuses[StatusKind.Poison]; if (kinds > 1 && poison > 0) { enemy.Statuses.Add(StatusKind.Poison, Everything(poison * (kinds - 1))); Tell("cocktail", enemy, kinds); } } return true;
-                case CommandKind.PoisonPulse: pulses++; return true;
+                case CommandKind.PoisonPulse: if (n > 0) quickPulses++; else pulses++; return true;
                 case CommandKind.MotherDagger: mothers++; return true;
                 // locuras
                 case CommandKind.Equalize: Equalize(); return true;
@@ -458,7 +458,7 @@ namespace LastWish.Domain
         /// <summary>Latido del Titán: the Strength her maximum life is worth now.</summary>
         private void BeatHeart()
         {
-            if (heartbeats <= 0) return; var worth = Hero.MaxHp / BreakerContent.HeartStep * heartbeats; if (worth <= heartStrength) return;
+            if (heartbeats + fastHeartbeats <= 0) return; var worth = Hero.MaxHp / BreakerContent.HeartStep * heartbeats + Hero.MaxHp / BreakerContent.BetterHeartStep * fastHeartbeats; if (worth <= heartStrength) return;
             var more = worth - heartStrength; heartStrength = worth; GainStrength(more);
         }
 
@@ -560,9 +560,9 @@ namespace LastWish.Domain
                 for (var times = 0; times < weapon.CastCount; times++)
                 {
                     if (!Aim(ref target)) return;
-                    var enemy = enemies[target]; var before = enemy.Hp + enemy.Block; HeroHit(target, damage + (weapon.Id == StrategyContent.Axe ? StrategyContent.AxeDamage : 0));
+                    var enemy = enemies[target]; var before = enemy.Hp + enemy.Block; HeroHit(target, damage + (weapon.Id == StrategyContent.Axe ? StrategyContent.ArmNumber(weapon) : 0));
                     var dealt = before - enemy.Hp - enemy.Block + (enemy.Alive ? 0 : Num.Max(0, enemy.Overkill));
-                    if (weapon.Id == StrategyContent.Mace && Aim(ref target)) HeroHit(target, StrategyContent.MaceDamage);
+                    if (weapon.Id == StrategyContent.Mace && Aim(ref target)) HeroHit(target, StrategyContent.ArmNumber(weapon));
                     var others = enemies.Where(e => e.Alive && e != enemy).ToArray();
                     if (weapon.Id == StrategyContent.Spear && dealt > 0 && others.Length > 0) Throw(others[random.Next(others.Length)], (dealt + 1) / 2, StrategyContent.Spear);
                     if (weapon.Id == StrategyContent.Scythe && !enemy.Alive) { pendingDraws++; if (enemy.Overkill > 0 && others.Length > 0) Throw(others[random.Next(others.Length)], enemy.Overkill, StrategyContent.Scythe); }
@@ -760,7 +760,11 @@ namespace LastWish.Domain
         private void SettleBreaker() { FeedPyre(true); SettleIce(); MeltHand(); bestBlow = BestBlow; }
 
         /// <summary>Every fourth card (Pulso Venenoso).</summary>
-        private void CountPulse() { if (pulses > 0 && playedCombat % BreakerContent.PulseCards == 0) for (var k = 0; k < pulses; k++) PoisonBites("r_pulso_venenoso"); }
+        private void CountPulse()
+        {
+            var beats = (playedCombat % BreakerContent.PulseCards == 0 ? pulses : 0) + (playedCombat % BreakerContent.BetterPulseCards == 0 ? quickPulses : 0);
+            for (var k = 0; k < beats; k++) PoisonBites("r_pulso_venenoso");
+        }
 
         // ------------------------------------------------------------------ hooks: turns
         /// <summary>End of the hero's turn: who is paid by the turn, the mana that waits and the Multi that goes.</summary>
