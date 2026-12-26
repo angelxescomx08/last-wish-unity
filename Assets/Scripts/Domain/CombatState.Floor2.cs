@@ -97,7 +97,7 @@ namespace LastWish.Domain
             var victim = EnemyPatterns.DevourVictim(enemy, enemies);
             if (victim == null) return;
             var strength = victim.Statuses[StatusKind.Strength];
-            victim.LoseHp(victim.Hp);
+            victim.Fall();
             var gain = Saturate(strength + x.DevourStrength);
             enemy.Statuses.Add(StatusKind.Strength, gain);
             action.Healed += enemy.Heal(x.DevourHeal);
@@ -119,7 +119,7 @@ namespace LastWish.Domain
         {
             var any = false;
             foreach (var e in enemies)
-                if (e.Alive && e.Bound && e.SummonerId == dead.Id) { dispelled.Add(e.Id); e.LoseHp(e.Hp); any = true; }
+                if (e.Alive && e.Bound && e.SummonerId == dead.Id) { dispelled.Add(e.Id); e.Fall(); any = true; }
             return any;
         }
     }

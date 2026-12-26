@@ -1,6 +1,7 @@
 # Bestiario
 
-Todos los enemigos del juego: los 19 originales del juego Python, los 17 nuevos del piso 1, los 15 nuevos del piso 2, los 15 nuevos del piso 3 y los 15 nuevos del piso 4.
+Todos los enemigos del juego: los 19 originales del juego Python, los 17 nuevos del piso 1, los 15 nuevos del piso 2, los 15 nuevos del piso 3, los 15 nuevos del piso 4 y los 8 de «más variedad»
+(25-12-2026), que se reparten por los cuatro pisos: 89 en total.
 Abreviaturas de los patrones: **A x** = ataque de x, **A x×n** = n golpes de x, **B x** = gana x de escudo.
 Los números son los de diseño: en cada piso la vida y los golpes se multiplican como dice «Cuánto crecen por piso».
 Los estados no escalan.
@@ -9,7 +10,7 @@ Los estados no escalan.
 
 | Partida | Contenido de enemigos |
 |---|---|
-| Partida del menú (`EnemyRoster.Expanded`) | Piso 1: originales y nuevos del piso 1. Piso 2: originales y nuevos del piso 2; el jefe es uno de los 3 jefes nuevos del piso 2 (ya no el Señor de la Cripta). Piso 3: originales y nuevos del piso 3, con los tríos del original; el jefe es uno de los 3 jefes nuevos del piso 3. Piso 4 (desde el 23-12-2026): originales y nuevos del piso 4, con 3 jefes propios. Pisos 5+: se alternan los enemigos del piso 3 (impares) y del piso 4 (pares), escalados al piso real; el jefe es uno de los tres de esa sala y nunca el último que salió de ella. |
+| Partida del menú (`EnemyRoster.Expanded`) | Piso 1: originales y nuevos del piso 1. Piso 2: originales y nuevos del piso 2; el jefe es uno de los 3 jefes nuevos del piso 2 (ya no el Señor de la Cripta). Piso 3: originales y nuevos del piso 3, con los tríos del original; el jefe es uno de los 3 jefes nuevos del piso 3. Piso 4 (desde el 23-12-2026): originales y nuevos del piso 4, con 3 jefes propios. Pisos 5+: se alternan los enemigos del piso 3 (impares) y del piso 4 (pares), escalados al piso real; el jefe es uno de los tres de esa sala y nunca el último que salió de ella. Desde el 25-12-2026, además: los 8 de «Más variedad», Malas Compañías desde el piso 3 y habilidades de más desde el 5. |
 | Pruebas de paridad, `new RunState(héroe, semilla)` (`EnemyRoster.Original`) | Solo los originales, tirada idéntica al motor Python. |
 
 Con `Expanded` solo cambian las tiradas de enemigos (`EnemyCatalog.RosterFloor` dice de qué piso salen). Usan el mismo número de llamadas al generador aleatorio
@@ -485,6 +486,96 @@ Por jefe: la Reina 19 %, el Coloso 15 % y el Herrero 13 %; en la ciudadela, el R
 de la forja quedan más parejos entre sí. Élites: Capataz 3,7 %, Horno 3,3 % y Piromante 2,9 % (los originales, entre 1,7 y 5,3 %). Los
 números están en `EnemyCatalog.Floor4.cs` y `EnemyPatterns.Floor4.cs`.
 
+## Más variedad (25-12-2026)
+
+Pedido del usuario: «necesito más variedad de enemigos […] para los diferentes pisos», «que más adelante […] se junten con otros enemigos que son
+como diferentes, que tal vez no tengan tanta sinergia» y «a medida que avancen los pisos también verle sumando habilidades un poco más rotas».
+Hasta ese día, dos de cada tres combates de un solo enemigo de los pisos 2 a 4 eran de uno de los 11 originales, y del piso 5 en adelante no había nada propio.
+
+Datos en `EnemyCatalog.Variety.cs`, patrones en `EnemyPatterns.Variety.cs`, reglas en `CombatState.Variety.cs`, pruebas en `VarietyEnemyTests`.
+
+### Los 8 normales
+
+Cada uno trae una regla que nadie más tiene. Las cantidades son las de diseño (piso 1) y crecen con el piso, también las que van dentro de un estado.
+
+| Enemigo | Clave | Hoja | Pisos | Vida | Patrón |
+|---|---|---|---|---:|---|
+| Vela Maldita | `vela` | `candle` | 1-2 | 54 | Pabilo 2. A 9 → A 7 + Frágil 1 → B 6 y +1 Pabilo. |
+| Mano Ladrona | `mano` | `hand` | 1-3 | 48 | A 9 (roba 9 de oro) → A 5×2 (5 de oro cada uno) → B 9 y +1 Fuerza → se escapa con el oro. Si no ha robado nada, vuelve a pegar. |
+| Medusa de Cloaca | `medusa` | `jellyfish` | 2-3 | 52 | A 9 + Estática 3 → A 6×2 → B 8 + Estática 6. |
+| Muñeco Vudú | `vudu` | `voodoo` | 2-4 | 48 | Vudú 50. A 8 → B 5, cura 6 y +25 Vudú → A 7 que atraviesa el escudo y le cuesta 5 de vida. |
+| Hombre de Nieve | `nevado` | `snowman` | 3 | 54 | B 8 y +1 Bola de Nieve → A 4 doblado por cada Bola. |
+| Grimorio Prohibido | `grimorio` | `grimoire` | 3-4 | 46 | B 10 → A 9 → A 5×2. Después de cada acción, Veto 2 al tipo de carta que más hayas jugado. |
+| Gólem de Vidrio | `vidrio` | `glassgolem` | 4 | 46 | Vidrio Templado 40. A 10 → A 3×3 → B 9 y +2 Fuerza. |
+| Bombarda Viviente | `bombarda` | `bombard` | 4 | 50 | B 7 y Carga (¼ de su vida) → Cañonazo: la mitad de la vida que tengas (como poco 9) → A 8 + Frágil 1. |
+
+| Estado | Regla |
+|---|---|
+| **Pabilo** | Al terminar su turno pierde un 8 % de su vida máxima y gana tanta Fuerza como Pabilo tenga. |
+| **Botín** | El oro que te ha quitado. Si la matas, vuelve a tu bolsa; si se escapa, se pierde (y una huida no paga oro). Un golpe que tu escudo para del todo no roba. |
+| **Estática** (en el héroe) | Al terminar tu turno te hace tanto daño como acumulaciones por cada maná sin gastar (el escudo lo para). Después se va. |
+| **Vudú** | Cuando una carta te da escudo, él gana ese tanto por ciento. |
+| **Bola de Nieve** | Dobla Lanzar la Bola una vez por acumulación. Si pierde ¼ de su vida o más en un turno, se deshace. |
+| **Veto a los Ataques / a las Habilidades** | Cada carta de ese tipo que juegues le da esa Fuerza para su próxima acción. |
+| **Vidrio Templado** | No puede perder más de ese tanto por ciento de su vida máxima en un turno. |
+
+### Sus grupos (vida ×0,8; Velatorio ×0,65)
+
+| Grupo | Clave | Miembros | Pisos |
+|---|---|---|---|
+| Velatorio | `velatorio` | Vela + Acólito | 1-2 |
+| Banda de Carteristas | `carteristas` | Mano + Rata + Rata | 1 |
+| Charca Electrificada | `charca` | Medusa + Sapo | 2-3 |
+| Costurero Maldito | `costurero` | Vudú + Centinela | 2-3 |
+| Ventisquero | `ventisquero` | Hombre de Nieve + Ánima | 3 |
+| Archivo Prohibido | `archivo` | Grimorio + Arcanista | 3-4 |
+| Vidriería | `vidrieria` | Gólem de Vidrio + Fuelle | 4 |
+| Batería de Asedio | `bateria` | Bombarda + Carcelero | 4 |
+
+### Malas Compañías (`EnemyCatalog.CreateMix`)
+
+Un combate de dos enemigos (o tres, desde el piso 5) de **sitios distintos** que no tienen nada que ver entre sí: de los pisos ya vistos y de los 11 originales,
+nunca dos del mismo sitio. La vida va a ×0,8, y a ×0,6 si son tres. Sale en el 20 % de los combates del piso 3, el 30 % del 4, el 45 % del 5 y el 6 y el 60 %
+desde el 7; desde el piso 5, un 35 % de esas veces son tres.
+
+### Habilidades de más (`EnemyTraits`)
+
+En los pisos hondos cada normal y cada élite sabe algo de otro enemigo: **una** habilidad desde el piso 5, **dos** desde el 9 y **tres** desde el 13. Es un estado que
+ya existe, a la vista y explicado como siempre: Pinchos, Blindaje, Rencor, Cicatrización, Costra, Cólera, Ansia de Sangre, Rito, Piel Ardiente, Desvío, Vudú o Pabilo; y desde
+el piso 9 también Vidrio Templado y renacer una vez (Rescoldo). Los jefes se quedan con sus propias reglas.
+
+### Tiradas
+
+Desde el piso 2, en un combate de un solo enemigo los propios del piso pesan el doble que los 11 originales. `EnemyRoster.Original` no cambia en nada.
+
+**Pruebas:** combates 67-74 los normales y 75-82 los grupos, en el orden de las tablas; 83 es «Al azar».
+
+### Medido
+
+Un bot sencillo (juega lo que más pega), 20 combates por héroe con el mazo de cada piso; media de vida perdida de los tres héroes, sobre 100.
+
+| Piso | Los nuevos, solos | Los que ya había, solos | Malas Compañías |
+|---:|---|---|---:|
+| 1 | Vela 7, Mano 7 | 1-29 | — |
+| 2 | Mano 13, Vela 14, Medusa 19, Vudú 22 | 12-24 | — |
+| 3 | Mano 23, Medusa 25, Nieve 30, Grimorio 31, Vudú 34 | 8-47 | 58 |
+| 4 | Bombarda 38, Vidrio 43, Grimorio 47, Vudú 48 | 15-46 | 65 |
+
+Los grupos de siempre quitan entre 51 y 68 en esos dos pisos. **Sin medir:** los pisos 5 en adelante con las mezclas y las habilidades de más.
+
+### Dibujo y sonido
+
+Hechos con el editor de sprites del usuario (`github.com/angelxescomx08/sprite-editor`), no con PixelLab, por orden suya. Todo está en `Tools/SpriteEnemies`:
+cada enemigo tiene su `.py` (la figura entera de cada cuadro, con su propia postura) y su `.sprite`, que se abre y se retoca en el editor (capa «figura» y
+capa «luz», lo que brilla). `enemies.json` dice qué cuadros son cada animación.
+
+```powershell
+python Tools/SpriteEnemies/export.py            # del .sprite a la hoja, el halo y el json del juego
+python Tools/SpriteEnemies/export.py --check    # lo instalado coincide con los .sprite
+python Tools/SpriteEnemies/pack.py candle       # vuelve a dibujar el .sprite desde su .py (pisa los retoques hechos a mano)
+python Tools/SpriteEnemies/sounds.py            # sus voces, mezcladas con sonidos que ya tenía el juego
+```
+
 ## Enemigos originales
 
 | Enemigo | Id | Nivel | Vida | Identidad | Patrón | Hoja |
@@ -532,6 +623,7 @@ Parejas originales:
   no regeneran ninguna hoja.
 - Las 15 del piso 4 nacieron en PixelLab (23-12-2026): no tienen generador ni página HTML. Se montan con
   `Tools/PixelLab/pixellab_enemy.py build <id>` desde `Tools/PixelLab/enemies/<id>.json` (`docs/pixellab-workflow.md` §5).
+- Las 8 de «Más variedad» (25-12-2026) salen del editor de sprites del usuario: `Tools/SpriteEnemies` (ver esa sección).
 - Usan el mismo formato JSON que las 19 originales.
 - El generador valida cada hoja: claves y filas, alfa del idle, destello de `hurt` 72/53/23 %, contorno oscuro, y que toda acción salvo `death` y las terminales acabe en el frame 0 del idle.
 

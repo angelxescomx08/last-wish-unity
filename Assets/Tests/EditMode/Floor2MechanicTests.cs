@@ -338,14 +338,14 @@ namespace LastWish.Tests
                 foreach (var e in expanded.GenerateEnemies("r" + seed).Concat(expanded.GenerateElite("r2")))
                 {
                     seen.Add(e.Definition.Ai);
-                    Assert.That(EnemyCatalog.IsExpansion(e.Definition.Ai) && !EnemyCatalog.IsFloor2(e.Definition.Ai), Is.False, "no floor-1 expansion enemy on floor 2: " + e.Definition.Ai);
+                    Assert.That(EnemyCatalog.IsExpansion(e.Definition.Ai) && !EnemyCatalog.IsFloor2(e.Definition.Ai) && !Floor1Kit.Guest(e), Is.False, "no floor-1 expansion enemy on floor 2: " + e.Definition.Ai);
                 }
                 var boss = expanded.GenerateBoss();
                 bosses.Add(expanded.FloorBossKey());
                 Assert.That(EnemyCatalog.FloorBossKeys(2), Does.Contain(expanded.FloorBossKey()));
                 Assert.That(boss.All(b => b.Definition.Boss), Is.True);
                 var floor4 = new RunState(HeroKind.Mage, seed, EnemyRoster.Expanded); floor4.AdvanceFloor(); floor4.AdvanceFloor(); floor4.AdvanceFloor();
-                Assert.That(floor4.GenerateEnemies("r1").Concat(floor4.GenerateElite("r2")).All(e => !EnemyCatalog.IsFloor2(e.Definition.Ai)), Is.True, "no floor-2 enemy on floor 4");
+                Assert.That(floor4.GenerateEnemies("r1").Concat(floor4.GenerateElite("r2")).All(e => !EnemyCatalog.IsFloor2(e.Definition.Ai) || Floor1Kit.Guest(e)), Is.True, "no floor-2 enemy on floor 4");
                 var floor1 = new RunState(HeroKind.Mage, seed, EnemyRoster.Expanded);
                 Assert.That(floor1.GenerateEnemies("r1").All(e => !EnemyCatalog.IsFloor2(e.Definition.Ai)), Is.True, "no floor-2 enemy on floor 1");
             }

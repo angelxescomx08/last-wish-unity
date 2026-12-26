@@ -1498,6 +1498,18 @@ User: "meterlo ahí y que tape la animación de la carta queda un poco extraño"
   batches). The textures of a room go when its screen closes (`Scene.Closed`, `ITextureStreaming.Unload`).
 * To add a place: a value of `Place`, its method in `PlacePainter`, and its list in `Places` (cold or hot). A weather, a landmark or a twist: its value and its case in `PlacePainter.Marks` (`Blow`, `Stand`) or in `Transform`; `Combinations` counts it alone.
 
+## More enemies, strangers together and abilities that pile up (beyond the original, 2026-12-25)
+
+* User: «necesito más variedad de enemigos» for the different floors, later mixed with others «que tal vez no tengan tanta sinergia», and «habilidades un poco más rotas» as the floors go down.
+* **8 normals** (`EnemyCatalog.Variety.cs`, `EnemyPatterns.Variety.cs`, `CombatState.Variety.cs`): vela, mano, medusa, vudu, nevado, grimorio, vidrio and bombarda, each with a rule of its own, and 8 groups.
+  81 → 89 enemies. The full tables are in docs/enemies.md, «Más variedad».
+* **Malas Compañías** (`CreateMix`): from floor 3, two or three enemies of different places. **`EnemyTraits`**: from floor 5 normals and elites carry one more status of another enemy, two from 9, three from 13.
+* **Rolls**: from floor 2 the floor's own enemies weigh double in single fights. `EnemyRoster.Original` is untouched (parity).
+* **What a move does to its owner** (the wick, the needle, the flight) happens in `AfterActVariety`, after the `Acted` frame and in a frame of its own, so that the attack is seen whole first.
+* An enemy that flees (`EnemyState.Fled`) is out of the fight but not dead: no gold, no death triggers, and the fight is won if nobody else is left.
+* **Art**: made with the user's own sprite editor, not PixelLab (user, 2026-12-25): `Tools/SpriteEnemies` (`<id>.py` → `pack.py` → `<id>.sprite` → `export.py` → the game's sheet, halo and json). Voices: `sounds.py`.
+* Verified outside Unity: 1327 EditMode tests in .NET, the netstandard2.1 build and the software renderer. Not opened in the editor yet. Floors 5+ have not been measured with the bots.
+
 ## Power telemetry (beyond the original)
 
 Tracks the power of cards, relics and encounters from real runs and stores it in Supabase

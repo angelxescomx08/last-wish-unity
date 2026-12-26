@@ -40,6 +40,9 @@ namespace LastWish.Domain
         /// <summary>What keeps an enemy of that floor standing (life, block, healing): <see cref="FloorCurve"/>.</summary>
         public static Big ScaleLife(Big value, int floor) => FloorCurve.Life(value, floor);
 
+        /// <summary>Strength and the like: as they were designed up to floor 4, and then as much stronger as the blows of that floor.</summary>
+        public static Big Grow(Big value, int floor) => floor <= FloorCurve.Gentle ? value : Num.Max(value, (Scale(value * 1000, floor) + Scale(1000, FloorCurve.Gentle) - 1) / Scale(1000, FloorCurve.Gentle));
+
         public static EnemyState Create(string ai, int floor, string id, double hpFactor = 1)
         {
             var enemy = CreateUnplanned(ai, floor, id, hpFactor);

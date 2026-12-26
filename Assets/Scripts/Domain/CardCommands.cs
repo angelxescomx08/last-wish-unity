@@ -81,7 +81,7 @@ namespace LastWish.Domain
                 if (mending) return;   // what the healing leaves over is a blow too, but it does not heal again
                 mending = true; HealHero(amount / 2); mending = false; return;
             }
-            Block = Saturate(Block + amount);
+            Block = Saturate(Block + amount); blockGained = Saturate(blockGained + amount);
             if (amount >= StrategyContent.MortarBlock && !mortarUsed && HasRelic("mortar")) { mortarUsed = true; pendingDraws = Few(pendingDraws + RelicPower("mortar")); }
         }
         private void GainEffectBlock(Big amount) => AddBlock(HeroStatuses[StatusKind.Frail] > 0 ? amount * 3 / 4 : amount);

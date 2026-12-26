@@ -114,7 +114,7 @@ namespace LastWish.Domain
                 Moves = L("shatter", "prism_glow", "prism_cut", "cursed_mirror", "mirror_ray", "thousand_reflections") },
         };
 
-        public static bool IsFloor2(string ai) => ai != null && Profiles.TryGetValue(ai, out var p) && p.MinFloor == 2;
+        public static bool IsFloor2(string ai) => ai != null && Profiles.TryGetValue(ai, out var p) && p.MinFloor == 2 && !IsVariety(ai);
 
         /// <summary>The floor-2 groups (vida ×0,8, no vengeance link).</summary>
         public static IReadOnlyList<EncounterGroup> Floor2Groups => floor2Groups ??= Array.AsReadOnly(new[] {
@@ -140,7 +140,7 @@ namespace LastWish.Domain
         });
 
         /// <summary>Every expansion group (floors 1 to 4 in order).</summary>
-        public static IEnumerable<EncounterGroup> AllGroups => Groups.Concat(Floor2Groups).Concat(Floor3Groups).Concat(Floor4Groups);
+        public static IEnumerable<EncounterGroup> AllGroups => Groups.Concat(Floor2Groups).Concat(Floor3Groups).Concat(Floor4Groups).Concat(VarietyGroups);
         /// <summary>Every expansion boss fight (floors 1 to 4 in order).</summary>
         public static IEnumerable<BossEncounter> AllBossEncounters => BossEncounters.Concat(Floor2BossEncounters).Concat(Floor3BossEncounters).Concat(Floor4BossEncounters);
 

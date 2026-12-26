@@ -47,6 +47,10 @@ namespace LastWish.Domain
         public readonly List<string> PressureLost = new List<string>();
         public readonly List<string> Reborn = new List<string>();
         public Big EmbersGained;
+        /// <summary>Variety enemies: block each doll copied (Vudú), Strength each book took from a card it had forbidden (Veto) and the snowballs that came apart.</summary>
+        public readonly Dictionary<string, Big> VoodooGains = new Dictionary<string, Big>();
+        public readonly Dictionary<string, Big> BanGains = new Dictionary<string, Big>();
+        public readonly List<string> BallsBroken = new List<string>();
         /// <summary>What an enemy did in the middle of the play (Verdugo Impaciente: it acts at once if it survives).</summary>
         public readonly List<EnemyAction> Instant = new List<EnemyAction>();
     }
@@ -76,6 +80,11 @@ namespace LastWish.Domain
         public Big Pierced, Rewound, RageSpent; public string WoundUp;
         /// <summary>Floor 4: the Herrero whose weapon this Aprendiz strengthened.</summary>
         public string Armed;
+        /// <summary>Variety enemies: gold it took, life its wick burned and the Strength it got for it, life it spent on hurting the hero, and
+        /// whether it left the fight.</summary>
+        public Big GoldStolen, WickBurned, WickStrength, SelfHarm; public bool Fled;
+        /// <summary>What El Grimorio has just forbidden.</summary>
+        public StatusKind? Forbidden;
     }
 
     /// <summary>Read-only values the combat screen and the hero sheet show, plus previews (no rules here).</summary>

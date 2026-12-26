@@ -37,7 +37,7 @@ namespace LastWish.Domain
         });
 
         /// <summary>The 19 original definitions first, then the floor-1 expansion, then floors 2, 3 and 4.</summary>
-        public static IEnumerable<EnemyDefinition> AllDefinitions => Definitions.Concat(ExpansionDefinitions).Concat(Floor2Definitions).Concat(Floor3Definitions).Concat(Floor4Definitions);
+        public static IEnumerable<EnemyDefinition> AllDefinitions => Definitions.Concat(ExpansionDefinitions).Concat(Floor2Definitions).Concat(Floor3Definitions).Concat(Floor4Definitions).Concat(VarietyDefinitions);
 
         /// <summary>Spanish names of the expansion statuses (no collisions with cards, relics, identities or intents).</summary>
         public static readonly IReadOnlyDictionary<StatusKind, string> ExpansionStatusNames = new Dictionary<StatusKind, string> {
@@ -104,6 +104,7 @@ namespace LastWish.Domain
             foreach (var p in BuildFloor2Profiles()) all.Add(p.Ai, p);
             foreach (var p in BuildFloor3Profiles()) all.Add(p.Ai, p);
             foreach (var p in BuildFloor4Profiles()) all.Add(p.Ai, p);
+            foreach (var p in BuildVarietyProfiles()) all.Add(p.Ai, p);
             return all;
         }
 
@@ -153,11 +154,11 @@ namespace LastWish.Domain
 
         /// <summary>
         /// Pruebas encounter list: 1-11 original regulars, 12-17 original pairs, 18-24 floor-1 regulars, 25-30 floor-1 groups,
-        /// 31-36 floor-2 regulars, 37-42 floor-2 groups, 43-48 floor-3 regulars, 49-54 floor-3 groups, 55-60 floor-4 regulars and 61-66 floor-4 groups.
+        /// 31-36 floor-2 regulars, 37-42 floor-2 groups, 43-48 floor-3 regulars, 49-54 floor-3 groups, 55-60 floor-4 regulars, 61-66 floor-4 groups, and then the variety enemies and their groups (floors 1 to 4 in order).
         /// </summary>
         public static int EncounterTotal(EnemyRoster roster) => Check(roster) == EnemyRoster.Original ? EncounterCount
             : EncounterCount + NewSoloOrder.Length + Groups.Count + Floor2SoloOrder.Length + Floor2Groups.Count + Floor3SoloOrder.Length + Floor3Groups.Count
-                + Floor4SoloOrder.Length + Floor4Groups.Count;
+                + Floor4SoloOrder.Length + Floor4Groups.Count + VarietySoloOrder.Length + VarietyGroups.Count;
 
         /// <summary>What an expanded Pruebas index after the originals names: a solo ai or a group key, and its floor.</summary>
         private static (string solo, EncounterGroup group, int floor) ExpandedEntry(int index)
@@ -172,6 +173,9 @@ namespace LastWish.Domain
                 if (k < groupList.Count) return (null, groupList[k], f + 1);
                 k -= groupList.Count;
             }
+            if (k < VarietySoloOrder.Length) return (VarietySoloOrder[k], null, Profile(VarietySoloOrder[k]).MinFloor);
+            k -= VarietySoloOrder.Length;
+            if (k < VarietyGroups.Count) return (null, VarietyGroups[k], VarietyGroups[k].MinFloor);
             throw new ArgumentOutOfRangeException(nameof(index));
         }
 
@@ -214,6 +218,7 @@ namespace LastWish.Domain
             if (Check(roster) == EnemyRoster.Original || floor < 1) return RollEncounter(rng, floor, roomId, forced);
             var pool = RosterFloor(floor);
             if (forced >= 1 && forced <= EncounterTotal(roster)) return CreateEncounter(forced, floor, roomId, roster);
+            if (MixChance(floor) > 0 && rng.Random() < MixChance(floor)) return EnemyTraits.Give(rng, CreateMix(rng, floor, roomId), floor);   // Malas Compañías
             if (rng.Random() < PairChance(floor))
             {
                 var keys = Pairs.Where(p => p.MinFloor <= floor).Select(p => p.Key).Concat(AllGroups.Where(g => g.MinFloor <= pool && pool <= g.MaxFloor).Select(g => g.Key))
@@ -226,12 +231,13 @@ namespace LastWish.Domain
                     var members = pair != null ? new[] { pair.FirstAi, pair.SecondAi } : Group(key).Members.ToArray();
                     enemies.Add(Create(rng.Choice(TrioPool(pool, members)), floor, roomId + "_e2", PairHpFactor));
                 }
-                return enemies;
+                return EnemyTraits.Give(rng, enemies, floor);
             }
-            var ais = Regulars.Select(d => d.Ai).Concat(Profiles.Values.Where(p => p.SoloPool && p.Tier == EnemyTier.Normal && p.MinFloor <= pool && pool <= p.MaxFloor).Select(p => p.Ai))
-                .OrderBy(a => a, StringComparer.Ordinal).ToList();
+            // from floor 2 on the floor's own enemies weigh twice: the 11 of the first floor were most of what one met (user, 2026-12-25)
+            var own = Profiles.Values.Where(p => p.SoloPool && p.Tier == EnemyTier.Normal && p.MinFloor <= pool && pool <= p.MaxFloor).Select(p => p.Ai).ToList();
+            var ais = Regulars.Select(d => d.Ai).Concat(own).Concat(pool > 1 ? own : new List<string>()).OrderBy(a => a, StringComparer.Ordinal).ToList();
             var ai = rng.Choice(ais);
-            return new List<EnemyState> { Create(ai, floor, roomId + "_e0") };
+            return EnemyTraits.Give(rng, new List<EnemyState> { Create(ai, floor, roomId + "_e0") }, floor);
         }
 
         public static List<EnemyState> RollElite(PyRandom rng, int floor, string roomId, int forced, EnemyRoster roster)
@@ -239,7 +245,8 @@ namespace LastWish.Domain
             if (Check(roster) == EnemyRoster.Original || floor < 1) return RollElite(rng, floor, roomId, forced);
             var list = EliteList(roster);
             var ai = forced >= 1 && forced <= list.Count ? list[forced - 1] : rng.Choice(FloorElites(RosterFloor(floor)).ToList());
-            return new List<EnemyState> { Create(ai, floor, roomId + "_elite") };
+            var elite = new List<EnemyState> { Create(ai, floor, roomId + "_elite") };
+            return forced >= 1 && forced <= list.Count ? elite : EnemyTraits.Give(rng, elite, floor);
         }
 
         // ------------------------------------------------------------ creation
@@ -254,7 +261,7 @@ namespace LastWish.Domain
             var profile = Profile(ai);
             if (profile != null)
             {
-                foreach (var s in profile.StartStatuses) enemy.Statuses.Add(s.Kind, s.Amount);
+                foreach (var s in profile.StartStatuses) enemy.Statuses.Add(s.Kind, s.Kind == StatusKind.Wick ? Grow(s.Amount, floor) : s.Amount);
                 enemy.Riposte = Scale(profile.Riposte, floor);
             }
             return enemy;

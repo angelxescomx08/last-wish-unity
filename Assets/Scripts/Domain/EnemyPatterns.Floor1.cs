@@ -79,6 +79,7 @@ namespace LastWish.Domain
         // ------------------------------------------------------------------ planning
         private static EnemyIntent ExpansionNext(EnemyState enemy, StatusSet hero, IReadOnlyList<EnemyState> enemies)
         {
+            if (EnemyCatalog.IsVariety(enemy.Definition.Ai)) return VarietyNext(enemy, enemies);
             if (EnemyCatalog.IsFloor2(enemy.Definition.Ai)) return Floor2Next(enemy, hero, enemies);
             if (EnemyCatalog.IsFloor3(enemy.Definition.Ai)) return Floor3Next(enemy, hero, enemies);
             if (EnemyCatalog.IsFloor4(enemy.Definition.Ai)) return Floor4Next(enemy, hero, enemies);
@@ -367,6 +368,7 @@ namespace LastWish.Domain
                 Floor2Refresh(e, enemies);
                 Floor3Refresh(e, enemies);
                 Floor4Refresh(e);
+                VarietyRefresh(e);
             }
         }
 
@@ -380,6 +382,7 @@ namespace LastWish.Domain
             Floor2Refresh(enemy, enemies);
             Floor3Refresh(enemy, enemies);
             Floor4Refresh(enemy);
+            VarietyRefresh(enemy);
         }
 
         private static void Interrupt(EnemyState e)

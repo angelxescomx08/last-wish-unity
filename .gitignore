@@ -64,3 +64,6 @@ Tools/PixelLab/sfx/takes/
 Tools/PixelLab/sfx/old/
 Tools/PixelLab/sfx/mixes/
 Tools/PixelLab/sfx/round3/
+
+# Undo history of the sprite editor
+.*.sprite-history/

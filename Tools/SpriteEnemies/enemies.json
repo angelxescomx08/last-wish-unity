@@ -1,0 +1,18 @@
+{
+ "candle":     { "anchor": [104, 93],  "clips": { "idle": 24, "attack": 10, "cast": 12, "hurt": 7, "death": 17 }, "strikes": { "attack": [4] },
+                 "moves": { "wax_breath": "attack", "hot_wax": "attack", "flare_up": "cast" } },
+ "hand":       { "anchor": [106, 104], "clips": { "idle": 24, "attack": 10, "cast": 12, "hurt": 7, "flee": 12, "death": 17 }, "strikes": { "attack": [4] }, "terminal": ["flee"],
+                 "moves": { "snatch": "attack", "long_fingers": "attack", "count_coins": "cast", "smoke_out": "flee" } },
+ "jellyfish":  { "anchor": [106, 104], "clips": { "idle": 24, "attack": 10, "cast": 12, "hurt": 7, "death": 17 }, "strikes": { "attack": [4] },
+                 "moves": { "sting": "attack", "tentacle_lash": "attack", "discharge": "cast" } },
+ "voodoo":     { "anchor": [106, 104], "clips": { "idle": 24, "attack": 10, "cast": 12, "hurt": 7, "death": 17 }, "strikes": { "attack": [4], "cast": [5] },
+                 "moves": { "pin_stab": "attack", "needle_heart": "cast", "restitch": "cast" } },
+ "snowman":    { "anchor": [106, 104], "clips": { "idle": 24, "attack": 10, "cast": 12, "hurt": 7, "death": 17 }, "strikes": { "attack": [4] },
+                 "moves": { "roll_ball": "cast", "throw_ball": "attack" } },
+ "grimoire":   { "anchor": [106, 104], "clips": { "idle": 24, "attack": 10, "cast": 12, "hurt": 7, "death": 17 }, "strikes": { "attack": [4] },
+                 "moves": { "forbid": "cast", "ink_bite": "attack", "razor_pages": "attack" } },
+ "glassgolem": { "anchor": [106, 104], "clips": { "idle": 24, "attack": 10, "cast": 12, "hurt": 7, "death": 17 }, "strikes": { "attack": [4] },
+                 "moves": { "glass_fist": "attack", "glass_rain": "attack", "stoke_core": "cast" } },
+ "bombard":    { "anchor": [106, 104], "clips": { "idle": 24, "attack": 10, "cast": 12, "hurt": 7, "death": 17 }, "strikes": { "attack": [4] },
+                 "moves": { "load": "cast", "cannonade": "attack", "recoil_kick": "attack", "stunned": "hurt" } }
+}

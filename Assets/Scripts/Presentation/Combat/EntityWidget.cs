@@ -168,6 +168,8 @@ namespace LastWish.Presentation
             if (x.Rewind) extras.Add("hourglass");
             if ((x.HealPerEmber > 0 || x.HealSelf > 0) && !extras.Contains("heal") && it.Id == "fire_feast") extras.Add("heal");
             if (x.DoubleEmbers || x.EmberBonus) extras.Add("fire");
+            if (x.StealGold > 0 || x.Flee) extras.Add("coin");
+            if (x.Forbid > 0) extras.Add("seal");
             return extras;
         }
 

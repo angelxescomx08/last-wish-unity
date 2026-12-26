@@ -294,7 +294,7 @@ namespace LastWish.Presentation
         {
             var parts = new List<string>();
             var strength = enemy.Statuses[StatusKind.Strength];
-            if (strength != 0) parts.Add("+" + strength + " Fuerza" + (enemy.RageStrength > 0 ? " (" + Num.Min(strength, enemy.RageStrength) + " de Cólera)" : ""));
+            if (strength != 0) parts.Add("+" + strength + " Fuerza" + (enemy.RageStrength > 0 ? " (" + Num.Min(strength, enemy.RageStrength) + (enemy.Statuses[StatusKind.Rage] > 0 ? " de Cólera)" : " del Veto)") : ""));
             var inspired = enemy.Statuses[StatusKind.Inspired];
             if (inspired != 0) parts.Add("+" + inspired + " Inspiración");
             if (enemy.Intent.Extras.EmberBonus && hero != null && Floor4Rules.EmbersWhenEnemiesAct(hero) > 0) parts.Add("+" + Floor4Rules.EmbersWhenEnemiesAct(hero) + " Ascuas");
@@ -326,7 +326,7 @@ namespace LastWish.Presentation
                 }
             }
             else if (it.Kind == IntentKind.Block) lines.Add("[[defend]]Ganará " + it.Value + " de escudo.");
-            else if (it.Kind == IntentKind.Buff && (it.Buffs == null || it.Buffs.Length == 0)) lines.Add("[[buff]]Va a fortalecerse.");
+            else if (it.Kind == IntentKind.Buff && (it.Buffs == null || it.Buffs.Length == 0) && !it.Extras.Flee && it.Extras.Forbid <= 0) lines.Add("[[buff]]Va a fortalecerse.");
             else if (it.Kind == IntentKind.Debuff && (it.Debuffs == null || it.Debuffs.Length == 0)) lines.Add("[[debuff]]Va a debilitarte.");
             else if (it.Kind == IntentKind.Unknown) lines.Add("[[unknown]]No se sabe qué hará.");
             else if (it.Kind == IntentKind.Stun) lines.Add("[[unplayable]]Está Aturdido: pierde su turno.");
@@ -387,6 +387,11 @@ namespace LastWish.Presentation
                 var embers = player != null ? Floor4Rules.EmbersWhenEnemiesAct(player.HeroStatuses) : 0;
                 lines.Add("[[heal]]Se curará " + x.HealPerEmber + " más por cada Ascua que te quede" + (embers > 0 ? " (ahora " + x.HealPerEmber * embers + ")." : "."));
             }
+            if (x.StealGold > 0) lines.Add("[[coin]]Te quitará " + x.StealGold + " de oro por cada golpe que te haga daño" + (player != null ? " (llevas " + player.Gold + ")." : "."));
+            if (x.Flee) lines.Add("[[coin]]Se escapará con " + enemy.Statuses[StatusKind.Loot] + " de oro tuyo. Mátala antes y lo recuperas.");
+            if (x.SelfHarm > 0) lines.Add("[[shared_pain]]Él perderá " + x.SelfHarm + " de vida.");
+            if (x.LifePercent > 0) lines.Add("[[lethal]]Te hará tanto daño como la mitad de la vida que tengas" + (player != null ? " (ahora " + player.Hp + ")." : "."));
+            if (x.Forbid > 0) lines.Add("[[seal]]Después prohibirá lo que más juegues este turno" + (player != null ? " (ahora mismo, " + (player.MostPlayed == StatusKind.BanSkills ? "las Habilidades" : "los Ataques") + ")" : "") + ": +" + x.Forbid + " de Fuerza por cada carta de ese tipo.");
             if (x.EmberBonus) lines.Add("[[fire]]Suma a su golpe las Ascuas que te queden cuando actúe.");
             if (x.DoubleEmbers) lines.Add("[[fire]]Doblará las Ascuas que te queden.");
             if (x.NeedsWeapon)

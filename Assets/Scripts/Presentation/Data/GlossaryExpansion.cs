@@ -87,6 +87,26 @@ namespace LastWish.Presentation
                 Rule = "Al terminar tu turno te hacen tantos puntos de daño como acumulaciones (tu escudo lo para) y se quedan en la mitad." },
         };
 
+        /// <summary>The variety enemies (EnemyCatalog.Variety).</summary>
+        private static readonly StatusEntry[] VarietyStatuses = {
+            new StatusEntry { Kind = StatusKind.Wick, Icon = "heat", Short = "se quema y gana {n} de Fuerza cada turno",
+                Rule = "Al terminar su turno pierde un 8 % de su vida máxima y gana tanta Fuerza como acumulaciones. Puede consumirse solo." },
+            new StatusEntry { Kind = StatusKind.Loot, Icon = "coin", Short = "te ha quitado {n} de oro",
+                Rule = "Oro tuyo. Si la matas lo recuperas; si se escapa, lo pierdes." },
+            new StatusEntry { Kind = StatusKind.Voodoo, Icon = "shared_pain", Short = "copia el {n} % del escudo que ganes",
+                Rule = "Cada vez que una carta te da escudo, él gana ese tanto por ciento." },
+            new StatusEntry { Kind = StatusKind.Avalanche, Icon = "frozen", Short = "su lanzamiento se dobla {n} veces",
+                Rule = "Lanzar la Bola hace el doble de daño por cada acumulación. Si en un turno le quitas un cuarto de su vida o más, las pierde todas." },
+            new StatusEntry { Kind = StatusKind.BanAttacks, Icon = "seal", Short = "+{n} de Fuerza por cada Ataque que juegues",
+                Rule = "Ha prohibido tus Ataques: cada uno que juegues le da tanta Fuerza como acumulaciones. La gasta en su próxima acción." },
+            new StatusEntry { Kind = StatusKind.BanSkills, Icon = "seal", Short = "+{n} de Fuerza por cada Habilidad que juegues",
+                Rule = "Ha prohibido tus Habilidades: cada una que juegues le da tanta Fuerza como acumulaciones. La gasta en su próxima acción." },
+            new StatusEntry { Kind = StatusKind.Tempered, Icon = "tower", Short = "pierde como mucho el {n} % de su vida por turno",
+                Rule = "Por fuerte que le pegues, en un turno no puede perder más que ese tanto por ciento de su vida máxima." },
+            new StatusEntry { Kind = StatusKind.Static, Icon = "reaction", Debuff = true, Short = "{n} de daño por cada maná que te sobre",
+                Rule = "Al terminar tu turno te hace tantos puntos de daño como acumulaciones por cada maná que no hayas gastado (tu escudo lo para). Después se va." },
+        };
+
         /// <summary>What the cards of Domain UniqueContent leave on an enemy (Duelo, Runa, Cometa, Encadenado: shown as marks) and
         /// on the hero.</summary>
         private static readonly StatusEntry[] UniqueStatuses = {
@@ -177,6 +197,11 @@ namespace LastWish.Presentation
             foreach (var s in Floor4Statuses)
             {
                 var term = Register(g, s, EnemyCatalog.Floor4StatusNames[s.Kind]);
+                if (s.Debuff) g.AllTerms.Add(term);
+            }
+            foreach (var s in VarietyStatuses)
+            {
+                var term = Register(g, s, EnemyCatalog.VarietyStatusNames[s.Kind]);
                 if (s.Debuff) g.AllTerms.Add(term);
             }
             foreach (var s in UniqueStatuses) Register(g, s, UniqueContent.StatusNames[s.Kind]);

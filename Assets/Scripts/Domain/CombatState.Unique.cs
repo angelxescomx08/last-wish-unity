@@ -254,15 +254,15 @@ namespace LastWish.Domain
         /// summons arrives with the next enemy turn.</summary>
         private void ActNow(EnemyState enemy)
         {
-            if (enemy.Intent == null || enemy.Intent.Extras.SplitInto != null) return;
+            if (enemy.Intent == null || enemy.Intent.Extras.SplitInto != null || enemy.Intent.Extras.Flee) return;
             if (enemy.Statuses[StatusKind.Frozen] > 0 && !enemy.Definition.Boss && !enemy.Definition.Elite) { enemy.Statuses.Tick(StatusKind.Frozen); return; }
-            EnemyPatterns.BeforeAct(enemy, enemies);
+            EnemyPatterns.BeforeAct(enemy, enemies); AimAtLife();
             var intent = enemy.Intent; Big lost = 0;
             var action = new EnemyAction { Index = enemies.IndexOf(enemy), MoveId = intent.Id };
             var ritual = enemy.Statuses[StatusKind.Ritual];
             if (intent.Kind == IntentKind.Stun) action.Stunned = true; else ActOut(enemy, intent, intent.Extras, action, ref lost);
             if (!action.Stunned) AfterActFloor2(enemy, action, ritual);
-            AfterActFloor3(enemy, action); AfterActFloor4(enemy, action);
+            AfterActFloor3(enemy, action); AfterActFloor4(enemy, action); AfterActVariety(enemy, intent.Extras, action);
             lastPlay?.Instant.Add(action);
             if (enemy.Alive && !Defeat) enemy.Intent = EnemyPatterns.Stunned(1);   // spent: it only plans again after its turn
         }

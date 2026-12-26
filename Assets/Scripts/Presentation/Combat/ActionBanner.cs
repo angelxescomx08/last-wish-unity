@@ -61,7 +61,8 @@ namespace LastWish.Presentation
             if (intent.AllyBlock > 0) parts.Add("da " + intent.AllyBlock + " de escudo a su compañero");
             if (intent.AllyBuffs != null) foreach (var b in intent.AllyBuffs) parts.Add("da " + b.Amount + " de " + NameOf(g, b.Kind) + " a sus aliados");
             if (action.Healed > 0) parts.Add(action.Rewound > 0 ? "rebobina el tiempo: recupera " + action.Healed + " de vida" : "recupera " + action.Healed + " de vida");
-            if (action.Exploded) parts.Add("¡explota y muere!");
+            if (action.Fled) parts.Add("¡se escapa con tu oro!");
+            else if (action.Exploded) parts.Add("¡explota y muere!");
             if (action.Stunned) parts.Add("pierde su turno");
             if (action.StrengthStolen > 0) parts.Add("te roba " + action.StrengthStolen + " de Fuerza");
             if (action.StrengthGained > 0) parts.Add("no tenías Fuerza: gana " + action.StrengthGained);
@@ -77,7 +78,11 @@ namespace LastWish.Presentation
             if (action.RitualStrength > 0) parts.Add("su Rito le da " + action.RitualStrength + " de Fuerza");
             if (action.Regenerated > 0) parts.Add("cicatriza " + action.Regenerated + " de vida");
             if (action.Pierced > 0) parts.Add("atraviesa tu escudo (" + action.Pierced + ")");
-            if (action.RageSpent > 0) parts.Add("descarga " + action.RageSpent + " de Fuerza de su Cólera");
+            if (action.RageSpent > 0) parts.Add(intent.Extras.Forbid > 0 ? "gasta los " + action.RageSpent + " de Fuerza del Veto" : "descarga " + action.RageSpent + " de Fuerza de su Cólera");
+            if (action.GoldStolen > 0) parts.Add("te roba " + action.GoldStolen + " de oro");
+            if (action.Forbidden.HasValue) parts.Add(action.Forbidden == StatusKind.BanSkills ? "prohíbe tus Habilidades" : "prohíbe tus Ataques");
+            if (action.SelfHarm > 0) parts.Add("él pierde " + action.SelfHarm + " de vida");
+            if (action.WickBurned > 0) parts.Add("su llama le quema " + action.WickBurned + " de vida" + (action.WickStrength > 0 ? " y le da " + action.WickStrength + " de Fuerza" : ""));
             if (action.WoundUp != null) parts.Add("da cuerda al Relojero");
             if (action.Armed != null) parts.Add("refuerza el arma del Herrero");
             return (Tooltip.IntentIcon(intent), title, string.Join(" · ", parts));

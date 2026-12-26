@@ -122,7 +122,7 @@ namespace LastWish.Domain
                 Moves = L("frost_breath", "piercing_claw", "fold_wings", "glacier_tail", "glacial_fury") },
         };
 
-        public static bool IsFloor3(string ai) => ai != null && Profiles.TryGetValue(ai, out var p) && p.MinFloor == 3;
+        public static bool IsFloor3(string ai) => ai != null && Profiles.TryGetValue(ai, out var p) && p.MinFloor == 3 && !IsVariety(ai);
 
         /// <summary>The floor-3 groups (vida ×0,8, no vengeance link). Like the original pairs of floor 3, a quarter of them get a third enemy.</summary>
         public static IReadOnlyList<EncounterGroup> Floor3Groups => floor3Groups ??= Array.AsReadOnly(new[] {

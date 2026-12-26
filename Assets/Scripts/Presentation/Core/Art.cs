@@ -316,6 +316,7 @@ namespace LastWish.Presentation
             foreach (var d in LastWish.Domain.EnemyCatalog.Floor2Definitions) EnemySheetIds[d.Name] = d.AssetId;
             foreach (var d in LastWish.Domain.EnemyCatalog.Floor3Definitions) EnemySheetIds[d.Name] = d.AssetId;
             foreach (var d in LastWish.Domain.EnemyCatalog.Floor4Definitions) EnemySheetIds[d.Name] = d.AssetId;
+            foreach (var d in LastWish.Domain.EnemyCatalog.VarietyDefinitions) EnemySheetIds[d.Name] = d.AssetId;   // Tools/SpriteEnemies
         }
         public static readonly Dictionary<string, string> HeroIds = new Dictionary<string, string> {
             { "La Guerrera", "warrior" }, { "El Guerrero", "warrior" }, { "El Mago", "mage" }, { "La Pícara", "rogue" }, { "El Pícaro", "rogue" },

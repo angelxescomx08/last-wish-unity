@@ -121,6 +121,15 @@ namespace LastWish.Domain
         public Big HealPerEmber { get; internal set; }
         /// <summary>Infierno: it doubles the hero's Ascuas.</summary>
         public bool DoubleEmbers { get; internal set; }
+        /// <summary>La Mano Ladrona: gold each of its hits takes when it hurts, and leaving with all of it.</summary>
+        public Big StealGold { get; internal set; }
+        public bool Flee { get; internal set; }
+        /// <summary>El Muñeco Vudú: life it loses with this blow (it never kills it).</summary>
+        public Big SelfHarm { get; internal set; }
+        /// <summary>La Bombarda: the blow is this percent of the life the hero has when it lands, and never less than the value it was planned with.</summary>
+        public int LifePercent { get; internal set; }
+        /// <summary>El Grimorio Prohibido: after acting it forbids the type of card the hero played most; each one of them gives it this much Strength.</summary>
+        public Big Forbid { get; internal set; }
         public bool Any => this != None;
     }
 
@@ -156,6 +165,8 @@ namespace LastWish.Domain
         public bool Dispelled { get; internal set; }
         /// <summary>Ascuas an Ascuilla left on the hero when it broke.</summary>
         public Big EmbersLeft { get; internal set; }
+        /// <summary>Stolen gold that came back when the thief fell.</summary>
+        public Big GoldReturned { get; internal set; }
         public List<string> ReturnedCards { get; } = new List<string>();
         public List<(string feederId, Big strength, Big healed)> Carrion { get; } = new List<(string, Big, Big)>();
     }

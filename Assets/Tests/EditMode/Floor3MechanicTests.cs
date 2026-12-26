@@ -243,7 +243,7 @@ namespace LastWish.Tests
                     foreach (var e in enemies)
                     {
                         seen.Add(e.Definition.Ai);
-                        Assert.That(EnemyCatalog.IsExpansion(e.Definition.Ai) && !EnemyCatalog.IsFloor3(e.Definition.Ai), Is.False, "only floor-3 expansion enemies on floor 3: " + e.Definition.Ai);
+                        Assert.That(EnemyCatalog.IsExpansion(e.Definition.Ai) && !EnemyCatalog.IsFloor3(e.Definition.Ai) && !Floor1Kit.Guest(e), Is.False, "only floor-3 expansion enemies on floor 3: " + e.Definition.Ai);
                     }
                     Assert.That(enemies.Count, Is.LessThanOrEqualTo(EnemyField.MaxAlive));
                     if (enemies.Count == 3)
@@ -282,7 +282,7 @@ namespace LastWish.Tests
                     foreach (var e in run.GenerateEnemies("r" + seed))
                     {
                         seen.Add(e.Definition.Ai); Assert.That(e.Floor, Is.EqualTo(floor));
-                        Assert.That(!EnemyCatalog.IsExpansion(e.Definition.Ai) || EnemyCatalog.Profile(e.Definition.Ai).MinFloor == hall, Is.True, e.Definition.Ai + " on floor " + floor);
+                        Assert.That(!EnemyCatalog.IsExpansion(e.Definition.Ai) || EnemyCatalog.Profile(e.Definition.Ai).MinFloor == hall || Floor1Kit.Guest(e), Is.True, e.Definition.Ai + " on floor " + floor);
                     }
                     var elite = run.GenerateElite("e" + seed).Single(); seen.Add(elite.Definition.Ai); Assert.That(EnemyCatalog.FloorElites(hall), Does.Contain(elite.Definition.Ai));
                     var key = run.FloorBossKey(); bosses.Add(key);

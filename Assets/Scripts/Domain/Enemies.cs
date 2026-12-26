@@ -15,7 +15,9 @@ namespace LastWish.Domain
         // ComboContent cards: states of the hero
         Dawn, Conjunction, Clinging, SharedPain, Heat, Encore, ClosedHand,
         // StrategyContent cards: states of the hero
-        Dates, ManaDebt, HeldArm, Charge, Soldiers, Beast, Hoarding }
+        Dates, ManaDebt, HeldArm, Charge, Soldiers, Beast, Hoarding,
+        // the variety enemies (EnemyCatalog.Variety): enemy buffs, then the hero debuff
+        Wick, Loot, Voodoo, Avalanche, BanAttacks, BanSkills, Tempered, Static }
     public enum ElementKind { Fire, Water, Earth, Air }
     public enum IntentKind { Unknown, Attack, Block, Buff, Debuff, Summon, Stun }
 
@@ -59,6 +61,7 @@ namespace LastWish.Domain
                 if (amounts[(int)StatusKind.Exhaustion] > 0) count++;   // the floor-3 hero debuffs
                 if (amounts[(int)StatusKind.Frostbite] > 0) count++;
                 if (amounts[(int)StatusKind.Embers] > 0) count++;       // the floor-4 hero debuff
+                if (amounts[(int)StatusKind.Static] > 0) count++;       // La Medusa's
                 return count;
             }
         }
@@ -104,6 +107,8 @@ namespace LastWish.Domain
             AllyBuffs = allyBuffs ?? Array.Empty<StatusAmount>(); Cards = cards ?? Array.Empty<StatusCardSpawn>();
             Lifesteal = lifesteal; SelfDestruct = selfDestruct; AllyBlock = allyBlock; HealAllies = healAllies;
         }
+        /// <summary>The same intent with another blow (intents are shared with the previews: they never change once planned).</summary>
+        internal EnemyIntent WithValue(Big value) => new EnemyIntent(Kind, value, Hits, Name, Id, Description, Block, Buffs, Debuffs, AllyBuffs, Cards, Lifesteal, SelfDestruct, AllyBlock, HealAllies) { Extras = Extras };
     }
     public sealed class EnemyDefinition
     {
@@ -169,6 +174,11 @@ namespace LastWish.Domain
         /// <summary>Times it came back and Arma it lost during the current card.</summary>
         internal int Rebirths;
         internal Big WeaponWorn;
+        // ---- variety state
+        /// <summary>It left the fight alive, with whatever it had stolen (La Mano Ladrona).</summary>
+        public bool Fled { get; internal set; }
+        /// <summary>It falls by its own rules (it explodes, splits, is sacrificed, vanishes or leaves): Vidrio Templado does not hold it.</summary>
+        internal void Fall() { Statuses.Remove(StatusKind.Tempered); LoseHp(Hp); }
         // ---- UniqueContent state
         /// <summary>Nothing the hero does can hurt it now (Duelo a Muerte with another enemy, Tregua).</summary>
         public bool Sheltered { get; internal set; }
@@ -180,7 +190,7 @@ namespace LastWish.Domain
         /// <summary>The fight is won by other means (<see cref="ComboContent"/>): it falls at once, without rising or taking anybody along.</summary>
         internal void Vanquish()
         {
-            foreach (var kind in new[] { StatusKind.Undying, StatusKind.Cinder, StatusKind.Grudge }) Statuses.Remove(kind);
+            foreach (var kind in new[] { StatusKind.Undying, StatusKind.Cinder, StatusKind.Grudge, StatusKind.Tempered }) Statuses.Remove(kind);
             Hp = 0; Block = 0;
         }
         /// <summary>Corazón de Cristal: blows of the hero's attacks count this many times more while one resolves (0: nothing).</summary>
@@ -217,7 +227,7 @@ namespace LastWish.Domain
             copy.ParriedHits = ParriedHits; copy.DamagingHits = DamagingHits;
             copy.Stage = Stage; copy.MinionsLost = MinionsLost; copy.ReflectPending = ReflectPending; copy.HeadsCut = HeadsCut; copy.Bound = Bound;
             copy.RageStrength = RageStrength; copy.RageGained = RageGained; copy.HpAtTurnStart = HpAtTurnStart;
-            copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
+            copy.Fled = Fled; copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
             copy.Sheltered = Sheltered; copy.Overkill = Overkill; copy.IceAge = IceAge; copy.Brittle = Brittle; copy.Struck = Struck; copy.Fresh = Fresh;
             copy.Stomach = new List<CardDefinition>(Stomach);
             return copy;
@@ -229,6 +239,7 @@ namespace LastWish.Domain
         public Big LoseHp(Big amount)
         {
             var lost = Num.Min(Hp, Num.Max(0, amount));
+            if (Statuses[StatusKind.Tempered] > 0) lost = Num.Min(lost, VarietyRules.Room(this));   // Vidrio Templado: so much in one turn, no more
             if (Statuses[StatusKind.Undying] > 0) lost = Num.Max(0, Num.Min(lost, Hp - 1));   // Inmortal: never below 1 while its Filacteria lives
             Hp -= lost;
             if (Hp <= 0 && lost > 0 && Statuses[StatusKind.Cinder] > 0)   // Rescoldo: it rises from its ashes

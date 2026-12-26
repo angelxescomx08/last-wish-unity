@@ -635,6 +635,16 @@ números en `docs/enemies.md`.
 python Tools/PixelLab/pixellab_enemy.py build soulsmith --check   # comprueba una hoja del piso 4 con su configuración
 ```
 
+## Más variedad de enemigos
+
+Ocho enemigos normales más (25-12-2026), repartidos por los cuatro pisos y dibujados con el editor de sprites propio: Vela Maldita, Mano Ladrona, Medusa de
+Cloaca, Muñeco Vudú, Hombre de Nieve, Grimorio Prohibido, Gólem de Vidrio y Bombarda Viviente. Desde el piso 3 hay combates de enemigos de sitios distintos
+(Malas Compañías) y desde el 5 cada enemigo trae habilidades de más. En Pruebas son los combates 67-82. Detalle en `docs/enemies.md`.
+
+```powershell
+python Tools/SpriteEnemies/export.py --check   # las hojas instaladas coinciden con los .sprite
+```
+
 ## Capturas
 
 Renderizadas con el verificador fuera de línea a partir de los mismos comandos de

@@ -146,13 +146,13 @@ namespace LastWish.Tests
         [Test] public void PruebasListsAddFloorFourAtTheEnd()
         {
             const EnemyRoster x = EnemyRoster.Expanded;
-            Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(66));
+            Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(82));
             Assert.That(EnemyCatalog.EncounterLabel(54, x), Is.EqualTo("Grupo: Vanguardia Infernal (piso 3)"));
             Assert.That(EnemyCatalog.EncounterLabel(55, x), Is.EqualTo("Fundidor (piso 4)"));
             Assert.That(EnemyCatalog.EncounterLabel(60, x), Is.EqualTo("Salamandra de Lava (piso 4)"));
             Assert.That(EnemyCatalog.EncounterLabel(61, x), Is.EqualTo("Grupo: Boca del Horno (piso 4)"));
             Assert.That(EnemyCatalog.EncounterLabel(66, x), Is.EqualTo("Grupo: Vigías de Hierro (piso 4)"));
-            Assert.That(EnemyCatalog.EncounterLabel(67, x), Is.EqualTo("Al azar"));
+            Assert.That(EnemyCatalog.EncounterLabel(67, x), Is.EqualTo("Vela Maldita"), "then the variety enemies");
             Assert.That(EnemyCatalog.EliteList(x).Count, Is.EqualTo(17));
             Assert.That(EnemyCatalog.EliteLabel(15, x), Is.EqualTo("Capataz de la Forja (piso 4)"));
             Assert.That(EnemyCatalog.EliteLabel(18, x), Is.EqualTo("Al azar"));

@@ -187,13 +187,13 @@ namespace LastWish.Tests
         [Test] public void PruebasListsKeepTheirIndicesAndAddFloorTwoAtTheEnd()
         {
             const EnemyRoster x = EnemyRoster.Expanded;
-            Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(66), "floors 3 and 4 come after floor 2");
+            Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(82), "floors 3 and 4 and the variety enemies come after floor 2");
             Assert.That(EnemyCatalog.EncounterLabel(18, x), Is.EqualTo("Madre Larva"));
             Assert.That(EnemyCatalog.EncounterLabel(30, x), Is.EqualTo("Grupo: Cripta Infestada"));
             Assert.That(EnemyCatalog.EncounterLabel(31, x), Is.EqualTo("Centinela Rúnico (piso 2)"));
             Assert.That(EnemyCatalog.EncounterLabel(37, x), Is.EqualTo("Grupo: Cónclave Abisal (piso 2)"));
             Assert.That(EnemyCatalog.EncounterLabel(42, x), Is.EqualTo("Grupo: Forja Rúnica (piso 2)"));
-            Assert.That(EnemyCatalog.EncounterLabel(67, x), Is.EqualTo("Al azar"));
+            Assert.That(EnemyCatalog.EncounterLabel(83, x), Is.EqualTo("Al azar"));
             Assert.That(EnemyCatalog.CreateEncounter(36, 2, "r", x).Single().Definition.Ai, Is.EqualTo("ilusionista"));
             Assert.That(EnemyCatalog.CreateEncounter(41, 2, "r", x).Select(e => e.Definition.Ai), Is.EqualTo(new[] { "sombra", "sombra" }));
             Assert.That(EnemyCatalog.EliteList(x).Count, Is.EqualTo(17));

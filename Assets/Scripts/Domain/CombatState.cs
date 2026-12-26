@@ -168,7 +168,7 @@ namespace LastWish.Domain
             cardsPlayed++; EffectVersion++; AfterPlayUnique(card); AfterPlayCombo(card); AfterPlayStrategy(card); AfterCompletedPlay();
             AfterCardExpansion(result, card, snapshot); CheckWins();
             EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(); EnsureTarget();
-            RefreshJokers(); MergeTail(result, tailHp, tailDrawn); OpenPick();
+            AimAtLife(); RefreshJokers(); MergeTail(result, tailHp, tailDrawn); OpenPick();
             return true;
         }
         /// <summary>Asesina: she finishes whoever is left with less life than this.</summary>
@@ -195,6 +195,7 @@ namespace LastWish.Domain
             nextDiscount = 0; nextDamage = 0; pickpocketGold = 0;
             FrostbiteLost = HeroStatuses[StatusKind.Frostbite] > 0 && hand.Count > 0 ? FrostbiteHero(hand.Count) : 0;   // Congelación: cards still in hand
             BurnEmbers();   // Ascuas
+            DischargeStatic();   // Estática: the mana she keeps
             for (var i = 0; i < hand.Count;)
             {
                 if (hand[i].Id == "status_espora" && !HasRelic("antidote")) HeroStatuses.Add(StatusKind.Poison, 3);
@@ -230,7 +231,7 @@ namespace LastWish.Domain
             EnemyPatterns.ExpansionReact(enemies); HandleEnemyDeaths();   // deaths and broken Carga at the start of the hero's turn
             FeedThirst(); EnemyPatterns.ExpansionReact(enemies);          // Ansia de Sangre: poison at the start of the turn counts
             foreach (var enemy in enemies) enemy.HpAtTurnStart = enemy.Hp;   // Rebobinar heals back up to this
-            hpAtTurn.Add(Hp); RefreshJokers();
+            hpAtTurn.Add(Hp); AimAtLife(); RefreshJokers();
             EnsureTarget(); SettleTurnStrategy(); OpenPick(); return true;
         }
         private void ExecuteLegacy()
@@ -246,7 +247,7 @@ namespace LastWish.Domain
             if (!enemy.Alive) return;
             if (enemy.Statuses[StatusKind.Frozen] > 0 && !enemy.Definition.Boss && !enemy.Definition.Elite)
             { if (!enemy.IceAge) enemy.Statuses.Tick(StatusKind.Frozen); NoteLostAction(); Shoot(TurnMoment.Frozen, enemy); BurnEnemy(enemy); return; }
-            EnemyPatterns.BeforeAct(enemy, enemies);
+            EnemyPatterns.BeforeAct(enemy, enemies); AimAtLife();
             var intent = enemy.Intent;
             var x = intent.Extras;
             Big lost = 0;
@@ -260,6 +261,7 @@ namespace LastWish.Domain
             var burns = enemy.Alive && enemy.Statuses[StatusKind.Fire] > 0; if (burns) Shoot(TurnMoment.Acted, enemy); BurnEnemy(enemy);
             if (!action.Stunned) AfterActFloor2(enemy, action, ritual);
             AfterActFloor3(enemy, action); AfterActFloor4(enemy, action); Shoot(burns ? TurnMoment.Settled : TurnMoment.Acted, enemy);
+            if (AfterActVariety(enemy, x, action)) Shoot(TurnMoment.Settled, enemy);   // its wick, the needle in its own heart: once its move is over
         }
         /// <summary>The Fuego an enemy carries takes its stacks in life when its turn ends (they stay).</summary>
         private void BurnEnemy(EnemyState enemy)
@@ -298,7 +300,8 @@ namespace LastWish.Domain
                 if (ally == enemy) action.Healed += healed;
             }
             if (x.Any) AfterEffectsExpansion(enemy, x, action);
-            if (intent.SelfDestruct) { enemy.LoseHp(enemy.Hp); action.Exploded = true; }
+            if (intent.SelfDestruct) { enemy.Fall(); action.Exploded = true; }
+            if (x.Flee) Flee(enemy, action);
             if (x.SplitInto != null) Split(enemy, x, action);
         }
         private Big EnemyHit(EnemyState enemy, Big damage, bool pierce = false)

@@ -188,7 +188,7 @@ namespace LastWish.Tests
         [Test] public void PruebasListsKeepFloorThreeAfterFloorTwo()
         {
             const EnemyRoster x = EnemyRoster.Expanded;
-            Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(66), "floor 4 comes after floor 3");
+            Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(82), "floor 4 and the variety enemies come after floor 3");
             Assert.That(EnemyCatalog.EncounterLabel(42, x), Is.EqualTo("Grupo: Forja Rúnica (piso 2)"));
             Assert.That(EnemyCatalog.EncounterLabel(43, x), Is.EqualTo("Abanderado Helado (piso 3)"));
             Assert.That(EnemyCatalog.EncounterLabel(48, x), Is.EqualTo("Ensamblador (piso 3)"));

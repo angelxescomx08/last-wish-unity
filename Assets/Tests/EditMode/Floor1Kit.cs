@@ -41,6 +41,9 @@ namespace LastWish.Tests
             property.SetValue(target, property.PropertyType == typeof(Big) && value is int whole ? (Big)whole : value);
         }
 
+        /// <summary>An enemy that may be away from its floor: the variety enemies, who comes with them and the Malas Compañías.</summary>
+        public static bool Guest(EnemyState e) => EnemyCatalog.IsVariety(e.Definition.Ai) || e.PairName == EnemyCatalog.MixName || EnemyCatalog.VarietyGroups.Any(g => g.Name == e.PairName);
+
         public static int IndexOf(CombatState state, string cardId)
         {
             for (var i = 0; i < state.Hand.Count; i++) if (state.Hand[i].Id == cardId) return i;

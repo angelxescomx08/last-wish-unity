@@ -224,7 +224,7 @@ namespace LastWish.Tests
                     if (floor < 4) Assert.That(all.Any(e => EnemyCatalog.IsFloor4(e.Definition.Ai)), Is.False, "floor " + floor);
                     else
                     {
-                        foreach (var e in all) { seen.Add(e.Definition.Ai); Assert.That(EnemyCatalog.IsExpansion(e.Definition.Ai) && !EnemyCatalog.IsFloor4(e.Definition.Ai), Is.False, e.Definition.Ai); }
+                        foreach (var e in all) { seen.Add(e.Definition.Ai); Assert.That(EnemyCatalog.IsExpansion(e.Definition.Ai) && !EnemyCatalog.IsFloor4(e.Definition.Ai) && !Floor1Kit.Guest(e), Is.False, e.Definition.Ai); }
                         if (fight.Count == 3) trios++;
                     }
                     if (floor < 4) run.AdvanceFloor();
