@@ -172,7 +172,7 @@ namespace LastWish.Presentation
                     if (b.Lost > 0)
                     {
                         if (landed != null) landed.Add((hitAt, b.EnemyId, b.Lost)); else Hold(b.EnemyId, b.Lost, hitAt);
-                        EnemyHit(i.Value, b.Lost, b.Killed, MaxHpOf(b.EnemyId, b.Lost), true, hitAt);
+                        EnemyHit(i.Value, b.Lost, b.Killed, MaxHpOf(b.EnemyId, b.Lost), true, hitAt, false, null, b.Opened > 0);
                     }
                     else { combatFx.Impact(Mid(rect), hitAt, CombatFx.Ward); cues.Add(CombatCue.EnemyGuard, hitAt); }
                     last = Math.Max(last, hitAt);

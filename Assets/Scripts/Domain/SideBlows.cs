@@ -11,7 +11,7 @@ namespace LastWish.Domain
     public sealed class SideBlow
     {
         /// <summary>Id of the card or power, or tag of the relic, it comes from.</summary>
-        public string Source; public string EnemyId; public Big Lost; public bool Killed; public BlowPhase Phase;
+        public string Source; public string EnemyId; public Big Lost; /* damage its weak points added */ public Big Opened; public bool Killed; public BlowPhase Phase;
         /// <summary>Blows of one volley land together (a rain on everybody). Cast: which cast of a golden card it belongs to.</summary>
         public int Volley, Cast;
     }
@@ -61,9 +61,9 @@ namespace LastWish.Domain
         /// <summary>A blow thrown by <paramref name="source"/>; null: the card's own, told with it.</summary>
         private Big Throw(EnemyState enemy, Big amount, string source, bool together = false)
         {
-            var lost = enemy.Damage(amount);
+            var opened = enemy.OpenedInAll; var lost = enemy.Damage(amount);
             if (!Filming || source == null) return lost;
-            sideBlows.Add(new SideBlow { Source = source, EnemyId = enemy.Id, Lost = lost, Killed = !enemy.Alive, Phase = blowPhase, Volley = together ? volley : ++volley, Cast = castNow });
+            sideBlows.Add(new SideBlow { Source = source, EnemyId = enemy.Id, Lost = lost, Opened = enemy.OpenedInAll - opened, Killed = !enemy.Alive, Phase = blowPhase, Volley = together ? volley : ++volley, Cast = castNow });
             return lost;
         }
 

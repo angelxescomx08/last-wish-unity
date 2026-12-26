@@ -121,7 +121,8 @@ namespace LastWish.Presentation
             optionRects.Clear();
             for (var i = 0; i < n; i++) optionRects.Add(DrawOption(canvas, options[i], cx, OptionsY + i * OptionGap, i == selected));
 
-            float hx = cx - 170;
+            if (Device.Touch) foreach (var r in optionRects) Touchables.Button(canvas, r);
+            float hx = cx - 170; if (!Device.Touch)
             foreach (var (key, text) in new[] { ("↑↓", "navegar"), ("Enter", "confirmar"), ("Clic", "elegir") })
             {
                 var cap = PixelUi.Keycap(canvas, Art, hx, NavHintY, key);

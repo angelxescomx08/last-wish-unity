@@ -120,6 +120,8 @@ namespace LastWish.Presentation
             else if (lay.HasSkip && lay.Skip.Contains(e.X, e.Y)) Skip();
         }
 
+        public override TapStyle TapStyleAt(float x, float y) => TapStyle.LookAndAct;   // picking one can still be changed
+
         private void UpdateHover()
         {
             var lay = Layout(); var before = (hovered, hoveredButton);
@@ -358,7 +360,7 @@ namespace LastWish.Presentation
             DrawBonus(canvas, lay);
             DrawButtons(canvas, lay);
             var tip = HoverTooltip();
-            if (tip != null) Tooltip.Draw(canvas, Game, tip, mouse, lay.Cards[hovered].Rect);
+            if (tip != null) Tooltip.Draw(canvas, Game, tip, mouse, lay.Cards[hovered].Rect, floor: lay.Take.Y - 8);
         }
 
         private Sprite Vignette() => new Sprite(Art.Procedural("treasure_vignette", 160, 90, () =>
@@ -569,7 +571,7 @@ namespace LastWish.Presentation
                 // the selected relic's name over the buttons, and how to pick another
                 var name = relics[selected].Definition.Name;
                 PixelUi.InkText(canvas, Art, "Elegida: " + name, 13, Anchor.MidRight, lay.Take.X - 24, lay.Take.CenterY - 1, Gilt);
-                PixelUi.InkText(canvas, Art, "Elegir", 13, Anchor.MidLeft, lay.Skip.Right + 52, lay.Skip.CenterY - 1, Dim);
+                if (!Device.Touch) PixelUi.InkText(canvas, Art, "Elegir", 13, Anchor.MidLeft, lay.Skip.Right + 52, lay.Skip.CenterY - 1, Dim);
                 PixelUi.Keycap(canvas, Art, lay.Skip.Right + 36, lay.Skip.CenterY, "1-" + relics.Count);
             }
         }

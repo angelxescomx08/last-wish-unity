@@ -116,7 +116,7 @@ namespace LastWish.Domain
         public EnemyDefinition(string ai, string name, string assetId, int hp, bool boss = false, bool elite = false)
         { Ai = ai; Name = name; AssetId = assetId; BaseHp = hp; Boss = boss; Elite = elite; }
     }
-    public sealed class EnemyState
+    public sealed partial class EnemyState
     {
         public string Id { get; }
         public EnemyDefinition Definition { get; }
@@ -250,15 +250,12 @@ namespace LastWish.Domain
         { var gain = Alive ? Num.Min(MaxHp - Hp, Num.Max(0, amount)) : 0; Hp += gain; return gain; }
         public Big Damage(Big amount)
         {
-            if (!Alive || amount <= 0) return 0;
+            var extra = exposed; exposed = 0; if (!Alive || amount <= 0) return 0;
             if (Holding) { Held += amount; return 0; }   // Contener el Brazo
             if (Sheltered) return 0;
             if (Statuses[StatusKind.Parry] > 0) { Statuses.Set(StatusKind.Parry, Statuses[StatusKind.Parry] - 1); ParriedHits++; return 0; }
-            amount += Statuses[StatusKind.Marked] + Statuses[StatusKind.Earth];
-            if (GlassHits > 0) amount *= 1 + GlassHits;   // Corazón de Cristal
-            if (Brittle > 0 && Statuses[StatusKind.Frozen] > 0) amount += amount * Brittle;   // Cristal de Escarcha
-            var iced = IceAge && Statuses[StatusKind.Frozen] > 0;   // Era Glacial
-            if (iced && (Definition.Boss || Definition.Elite)) { amount *= 2; iced = false; }
+            Note(WeakPoint.Vulnerable, extra); amount = Touch(amount, true);
+            var iced = IceAge && Statuses[StatusKind.Frozen] > 0 && !Definition.Boss && !Definition.Elite;   // Era Glacial: a blow wakes a normal enemy
             if (Statuses[StatusKind.Ward] > 0) { amount -= Statuses[StatusKind.Ward]; if (amount <= 0) return 0; }   // Amparo
             var shared = LinkedTo != null && !sharing ? amount / 2 : 0;
             var absorbed = Open ? 0 : Num.Min(amount, Block); Block -= absorbed; amount -= absorbed;

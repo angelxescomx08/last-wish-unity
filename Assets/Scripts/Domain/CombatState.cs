@@ -134,7 +134,7 @@ namespace LastWish.Domain
             var budget = MaxResolutionsPerPlay;   // the ceiling on what one play may resolve (CombatState.Fusion)
             for (var cast = 0; cast < casts; cast++)
             {
-                castNow = cast; var castHpBefore = enemies.Select(e => e.Hp).ToArray(); var castDrawnBefore = drawnToHand;
+                castNow = cast; var castHpBefore = enemies.Select(e => e.Hp).ToArray(); var castOpened = enemies.Select(e => e.OpenedInAll).ToArray(); var castDrawnBefore = drawnToHand;
                 if (budget <= 0) { RecordCast(result, castHpBefore, castDrawnBefore); continue; }
                 var before = executeWounded && card.IsAttack ? enemies.Select(e => e.Hp).ToArray() : null;
                 if (!enemies[target].Alive) { EnsureTarget(); target = SelectedEnemy; }
@@ -159,7 +159,7 @@ namespace LastWish.Domain
                 }
                 if (before != null) for (var i = 0; i < enemies.Count; i++)
                     if (enemies[i].Hp < before[i] && enemies[i].Hp * 100 < enemies[i].MaxHp * AssassinPercent) enemies[i].LoseHp(enemies[i].Hp);
-                RecordCast(result, castHpBefore, castDrawnBefore);
+                RecordCast(result, castHpBefore, castDrawnBefore, castOpened);
             }
             Glass(null); if (held) KeepBlows();
             NoteRepeats(casts - 1);
@@ -245,7 +245,7 @@ namespace LastWish.Domain
             if (film.Count > 0 && film[film.Count - 1].EnemyHp[enemies.IndexOf(enemy)] != enemy.Hp) Shoot(TurnMoment.Suffered, enemy);
             if (!enemy.Alive) return;
             if (enemy.Statuses[StatusKind.Frozen] > 0 && !enemy.Definition.Boss && !enemy.Definition.Elite)
-            { if (!enemy.IceAge) enemy.Statuses.Tick(StatusKind.Frozen); NoteLostAction(); enemy.LoseHp(enemy.Statuses[StatusKind.Fire]); Shoot(TurnMoment.Frozen, enemy); return; }
+            { if (!enemy.IceAge) enemy.Statuses.Tick(StatusKind.Frozen); NoteLostAction(); Shoot(TurnMoment.Frozen, enemy); BurnEnemy(enemy); return; }
             EnemyPatterns.BeforeAct(enemy, enemies);
             var intent = enemy.Intent;
             var x = intent.Extras;
@@ -257,9 +257,15 @@ namespace LastWish.Domain
             else ActOut(enemy, intent, x, action, ref lost);
             enemy.Statuses.Tick(StatusKind.Weak); enemy.Statuses.Tick(StatusKind.Vulnerable); enemy.Statuses.Tick(StatusKind.Frozen);
             if (enemy.Definition.Ai == "seta" && enemy.Statuses[StatusKind.Fuse] > 1) enemy.Statuses.Tick(StatusKind.Fuse);
-            enemy.LoseHp(enemy.Statuses[StatusKind.Fire]);
+            var burns = enemy.Alive && enemy.Statuses[StatusKind.Fire] > 0; if (burns) Shoot(TurnMoment.Acted, enemy); BurnEnemy(enemy);
             if (!action.Stunned) AfterActFloor2(enemy, action, ritual);
-            AfterActFloor3(enemy, action); AfterActFloor4(enemy, action); Shoot(TurnMoment.Acted, enemy);
+            AfterActFloor3(enemy, action); AfterActFloor4(enemy, action); Shoot(burns ? TurnMoment.Settled : TurnMoment.Acted, enemy);
+        }
+        /// <summary>The Fuego an enemy carries takes its stacks in life when its turn ends (they stay).</summary>
+        private void BurnEnemy(EnemyState enemy)
+        {
+            var fire = enemy.Statuses[StatusKind.Fire]; if (!enemy.Alive || fire <= 0) return;
+            enemy.LoseHp(fire); Shoot(TurnMoment.Burned, enemy);
         }
         private void ActOut(EnemyState enemy, EnemyIntent intent, IntentExtras x, EnemyAction action, ref Big lost)
         {

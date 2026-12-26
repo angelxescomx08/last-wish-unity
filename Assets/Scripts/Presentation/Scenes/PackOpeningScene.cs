@@ -555,7 +555,7 @@ namespace LastWish.Presentation
                 if (phase == "idle")
                 {
                     var a = (int)(150 + 105 * (0.5 + 0.5 * Math.Sin(time * 3.2)));
-                    Fonts.Get(15).DrawCentered(canvas, "Haz clic en el sobre para abrirlo", cx, PackCy + packH / 2 + 40, Colors.TextPrimary.WithAlpha(a));
+                    Fonts.Get(15).DrawCentered(canvas, Device.Say("Haz clic en el sobre para abrirlo", "Toca el sobre para abrirlo"), cx, PackCy + packH / 2 + 40, Colors.TextPrimary.WithAlpha(a));
                 }
                 return;
             }
@@ -563,12 +563,12 @@ namespace LastWish.Presentation
             {
                 Fonts.Get(24).DrawCentered(canvas, "Abriendo: " + packName, cx, 50, Colors.TextAccent);
                 var left = picks - chosen.Count;
-                var text = picks == 1 ? "Elige una carta para añadir a tu mazo:" : "Sobre " + (packChroma == ChromaKind.Golden ? "dorado" : "especial") + ": elige " + picks + " cartas (te quedan " + left + ")";
+                var text = picks == 1 ? Device.Say("Elige una carta para añadir a tu mazo:", "Toca una carta para ver lo que hace y tócala otra vez para añadirla a tu mazo:") : "Sobre " + (packChroma == ChromaKind.Golden ? "dorado" : "especial") + ": elige " + picks + " cartas (te quedan " + left + ")";
                 Fonts.Get(13).DrawCentered(canvas, text, cx, 90, Colors.TextPrimary);
                 var f = Fonts.Get(14); var label = chosen.Count > 0 ? "Terminar" : "Omitir";
                 int w = f.Width(label), h = f.Height, sx = cx - w / 2, sy = CardY + CardWidget.CardH + 52 - h / 2;
                 var sr = new RectF(sx - 10, sy - 6, w + 20, h + 12); skipRect = sr;
-                canvas.Rect(sr, Colors.BgPanel, 0, 5); canvas.Rect(sr, Colors.PanelBorder, 1, 5);
+                Touchables.Button(canvas, sr); canvas.Rect(sr, Colors.BgPanel, 0, 5); canvas.Rect(sr, Colors.PanelBorder, 1, 5);
                 f.Draw(canvas, label, sx, sy, Colors.TextSecondary);
                 rerollRect = null;
                 if (CanReroll)
@@ -576,7 +576,7 @@ namespace LastWish.Presentation
                     const string rl = "Volver a tirar (Dado Cargado)";
                     int rw = f.Width(rl), rx = cx - rw / 2, ry = CardY + CardWidget.CardH + 94 - h / 2;
                     var rr = new RectF(rx - 10, ry - 6, rw + 20, h + 12); rerollRect = rr;
-                    canvas.Rect(rr, Colors.BgPanel, 0, 5); canvas.Rect(rr, Colors.TextAccent, 1, 5);
+                    Touchables.Button(canvas, rr); canvas.Rect(rr, Colors.BgPanel, 0, 5); canvas.Rect(rr, Colors.TextAccent, 1, 5);
                     f.Draw(canvas, rl, rx, ry, Colors.TextAccent);
                 }
                 if (hovered.HasValue && hovered.Value < cards.Count)
@@ -585,8 +585,10 @@ namespace LastWish.Presentation
                     Tooltip.Draw(canvas, Game, Tooltip.Card(Game, c, s.BonusDamage, s.BonusBlock), mouse, hovered.Value < cardRects.Count ? cardRects[hovered.Value] : (RectF?)null);
                 }
             }
-            else if (phase != "outro") Fonts.Get(12).DrawCentered(canvas, "Clic para saltar", cx, ScreenH - 28, Colors.TextSecondary);
+            else if (phase != "outro") Fonts.Get(12).DrawCentered(canvas, Device.Say("Clic para saltar", "Toca para saltar"), cx, ScreenH - 28, Colors.TextSecondary);
         }
+
+        public override string TapKey(float x, float y) { if (Phase == "pick") for (var i = 0; i < cardRects.Count; i++) if (cardRects[i].Contains(x, y)) return "card:" + i; return null; }
 
         private void UpdateHover(float x, float y)
         {

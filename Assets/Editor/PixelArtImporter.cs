@@ -1,3 +1,5 @@
+using System.IO;
+using LastWish.Presentation;
 using UnityEditor;
 using UnityEngine;
 
@@ -8,6 +10,7 @@ namespace LastWish.Editor
         public override uint GetVersion() => 2;
         private void OnPreprocessTexture()
         {
+            if (assetPath.StartsWith("Assets/Icon/")) { Icon((TextureImporter)assetImporter); return; }
             if (!assetPath.StartsWith("Assets/Resources/Game/")) return;
             var importer = (TextureImporter)assetImporter;
             importer.textureType = TextureImporterType.Default;
@@ -24,6 +27,20 @@ namespace LastWish.Editor
             importer.maxTextureSize = 8192;
             importer.textureCompression = TextureImporterCompression.Uncompressed;
             importer.alphaIsTransparency = true;
+            if (context.selectedBuildTarget == BuildTarget.Android) Phone(importer);
+        }
+        /// <summary>Only while the project is on Android (Last Wish/Crear APK): on the computer nothing changes, and nothing is imported again.</summary>
+        private void Phone(TextureImporter importer)
+        {
+            var way = PhoneTextures.For(assetPath, File.Exists); if (way == PhoneTextures.Way.Exact) return;
+            var settings = importer.GetPlatformTextureSettings("Android");
+            settings.overridden = true; settings.maxTextureSize = way == PhoneTextures.Way.Left ? 32 : 8192; settings.format = TextureImporterFormat.ASTC_4x4;
+            settings.compressionQuality = 50; importer.SetPlatformTextureSettings(settings);
+        }
+        private static void Icon(TextureImporter importer)
+        {
+            importer.textureType = TextureImporterType.Default; importer.npotScale = TextureImporterNPOTScale.None; importer.mipmapEnabled = false; importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed; importer.alphaIsTransparency = true; importer.isReadable = true;
         }
         private void OnPreprocessAudio()
         {
@@ -37,6 +54,11 @@ namespace LastWish.Editor
             settings.quality = .7f;
             importer.defaultSampleSettings = settings;
             importer.forceToMono = !music;
+            if (context.selectedBuildTarget == BuildTarget.Android && !music)
+            {
+                settings.compressionFormat = AudioCompressionFormat.Vorbis; settings.quality = .8f;   // a tenth of the size in the file; in memory they are the same
+                importer.SetOverrideSampleSettings("Android", settings);
+            }
         }
     }
 }

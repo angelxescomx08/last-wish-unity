@@ -13,14 +13,17 @@ namespace LastWish.Presentation
         void Draw(Canvas canvas);
     }
 
+    /// <summary>Something that knows what a finger is on, so that two alike things are not taken for the same one.</summary>
+    public interface ITapped { string KeyAt(float x, float y); }
+
     /// <summary>ui/collection_viewer.py: scrollable modal grid shared by cards and relics.</summary>
-    public abstract class CollectionViewer<T> : IOverlay
+    public abstract class CollectionViewer<T> : IOverlay, ITapped
     {
         protected virtual int TileWidth => 180;
         protected virtual int TileHeight => 254;
         public virtual string CloseLabel => "Cerrar ×";
-        public virtual string FooterText => "ESC o clic fuera para cerrar";
-        public virtual string HintText => "Pasa el cursor para ver detalles  ·  Rueda / ↑ ↓ / Re Pág / Av Pág";
+        public virtual string FooterText => Device.Say("ESC o clic fuera para cerrar", "Toca fuera para cerrar");
+        public virtual string HintText => Device.Say("Pasa el cursor para ver detalles  ·  Rueda / ↑ ↓ / Re Pág / Av Pág", "Toca una para ver los detalles  ·  Desliza para ver más");
         public virtual bool CloseOnOutsideClick => true;
 
         protected readonly GameContext Game;
@@ -79,7 +82,7 @@ namespace LastWish.Presentation
                         case Key.PageDown: ScrollTo(ScrollY + Viewport.H); break;
                     }
                     break;
-                case EventType.Wheel: ScrollTo(ScrollY - (int)(e.Wheel * 60)); break;
+                case EventType.Wheel: ScrollTo(ScrollY - (int)e.Travel(60)); break;
                 case EventType.MouseDown:
                     if (e.Button == 4 || e.Button == 5) ScrollTo(ScrollY + (e.Button == 4 ? -60 : 60));
                     else if (e.Button == 1)
@@ -107,6 +110,9 @@ namespace LastWish.Presentation
             }
         }
 
+        /// <summary>The item under a point (−1: none): two alike are still two for a finger.</summary>
+        public int IndexAt(float x, float y) { if (Viewport.Contains(x, y)) foreach (var pair in ItemRects) if (pair.Value.Contains(x, y)) return pair.Key; return -1; }
+        public string KeyAt(float x, float y) { var i = IndexAt(x, y); return i < 0 ? null : "item:" + i; }
         /// <summary>A left click that is not the close button or the scrollbar (subclasses pick items).</summary>
         protected virtual void OnClick(in InputEvent e) { }
 
@@ -114,7 +120,7 @@ namespace LastWish.Presentation
 
         public virtual void Draw(Canvas canvas)
         {
-            var f = Game.Fonts;
+            var f = Game.Fonts; Touchables.Clear(); if (CloseLabel.Length > 0) Touchables.Button(canvas, CloseRect);
             canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(0, 0, 0, 190));
             canvas.Rect(Panel, Colors.BgPanel, 0, 12);
             canvas.Rect(Panel, Colors.BorderBright, 1, 12);
@@ -137,7 +143,7 @@ namespace LastWish.Presentation
             if (maxScroll > 0)
             {
                 canvas.Rect(Track, Colors.BgDark, 0, 6);
-                canvas.Rect(Thumb, Colors.TextSecondary, 0, 6);
+                canvas.Rect(Thumb, Colors.TextSecondary, 0, 6); Touchables.Grip(canvas, Thumb);
             }
             f.Get(12).DrawCentered(canvas, FooterText, 640, 668, Colors.TextSecondary);
             DrawExtra(canvas);

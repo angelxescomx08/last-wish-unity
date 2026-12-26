@@ -140,11 +140,11 @@ namespace LastWish.Presentation
         /// <summary>A blow's number over <paramref name="rect"/> (and a red flash when <paramref name="flash"/>): warm white on an
         /// enemy, red on the hero (<paramref name="onHero"/>), or the colour of what caused it (<paramref name="ink"/>: a reaction, the poison);
         /// 30 or more is drawn bigger, a thousand bigger still, a million in gold.</summary>
-        public void AddHitFlash(RectF rect, Big damage, float dx = 0, float delay = 0, bool flash = true, bool onHero = false, Rgba? ink = null)
+        public void AddHitFlash(RectF rect, Big damage, float dx = 0, float delay = 0, bool flash = true, bool onHero = false, Rgba? ink = null, string icon = null)
         {
             if (flash) effects.Add(new Effect { Flash = true, Rect = rect, Color = new Rgba(220, 40, 40), Life = 0.25f, Age = -Math.Max(0, delay) });
             effects.Add(new Effect { Number = true, X = (int)rect.X + (int)rect.W / 2 + dx, Y = rect.Y + 24, Text = "-" + damage, Color = ink ?? (onHero ? TakenInk : damage >= 1000000 ? MonstrousInk : DealtInk),
-                Size = damage >= 1000 && damage.Short().Length <= 5 ? 40 : damage >= 30 ? 32 : 24, Life = 1.05f, Age = -Math.Max(0, delay) });
+                Size = damage >= 1000 && damage.Short().Length <= 5 ? 40 : damage >= 30 ? 32 : 24, Life = 1.05f, Age = -Math.Max(0, delay), Icon = icon != null && art.HasIcon(icon) ? art.Icon(icon) : default });
         }
         public void AddBlockFlash(RectF rect, Big amount, bool flash = true, float delay = 0f) => AddGain(rect, amount, BlockInk, "block", flash ? new Rgba(60, 140, 255) : (Rgba?)null, delay);
         /// <summary>A "+8" with its icon over whoever gains block or life.</summary>

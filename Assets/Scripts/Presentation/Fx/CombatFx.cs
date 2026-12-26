@@ -15,7 +15,7 @@ namespace LastWish.Presentation
     public sealed class CombatFx
     {
         public enum ShieldMode { Gain, Hold, Break }
-        private enum Kind { Bolt, Slash, Impact, Shield, Rise, Sigil, Blade, Wave }
+        private enum Kind { Bolt, Slash, Impact, Shield, Rise, Sigil, Blade, Wave, Blaze }
         private sealed class Fx
         {
             public Kind Kind; public float Age, Life, Flight; public (float x, float y) From, To; public RectF Rect;
@@ -96,6 +96,14 @@ namespace LastWish.Presentation
         /// <summary>Arrows rising round <paramref name="area"/> (sinking when <paramref name="down"/>), a ring at its feet when rising.</summary>
         public void Rise(RectF area, float at, Rgba[] pal, bool down = false, float might = 0f)
             => list.Add(new Fx { Kind = Kind.Rise, Rect = area, Age = -Math.Max(0, at), Life = 0.85f + 0.07f * might, Pal = pal, Flip = down, Might = might });
+
+        /// <summary>The Fuego an enemy carries burns it: its badge at <paramref name="badge"/> flares and throws a spark, and flames climb over <paramref name="area"/>; the more
+        /// it has grown, the higher they go.</summary>
+        public void Blaze(RectF area, (float x, float y) badge, float at, float might = 0f)
+        {
+            Bolt(badge, (area.CenterX, area.Bottom - area.H * 0.3f), Math.Max(0, at) + 0.16f, 0.16f, Ember, might);
+            list.Add(new Fx { Kind = Kind.Blaze, Rect = area, From = badge, Age = -Math.Max(0, at), Life = BlazeFrames / BlazeFps, Pal = Ember, Might = might });
+        }
 
         /// <summary>A power taking hold: a rune circle at <paramref name="feet"/> and a column of light rising from it.</summary>
         public void Sigil((float x, float y) feet, float at, Rgba[] pal)
@@ -194,6 +202,7 @@ namespace LastWish.Presentation
                     case Kind.Sigil: DrawSigil(canvas, f); break;
                     case Kind.Blade: DrawBlade(canvas, f); break;
                     case Kind.Wave: DrawWave(canvas, f); break;
+                    case Kind.Blaze: DrawBlaze(canvas, f); break;
                 }
             }
         }
@@ -413,6 +422,57 @@ namespace LastWish.Presentation
                 var a = spin + k * MathX.Tau / points;
                 Block(c, (float)(cx + Math.Cos(a) * rx), (float)(cy + Math.Sin(a) * ry), size, col);
             }
+        }
+
+        // ------------------------------------------------------------------ flames
+        private const int BlazeW = 76, BlazeH = 74, BlazeFrames = 14; private const float BlazeFps = 16f;
+        /// <summary>From the edge to the core (docs/art-style.md, the fire of the Mago): fire has no ink outline.</summary>
+        private static readonly Rgba[] Flame = { new Rgba(61, 15, 20), new Rgba(143, 36, 25), new Rgba(217, 83, 30), new Rgba(245, 151, 58), new Rgba(255, 212, 122), new Rgba(255, 246, 220) };
+        /// <summary>The tongues of the fire: where they grow (0–1), how high, how wide and their beat; the ones at the sides are the tallest, so whoever burns is seen among them.</summary>
+        private static readonly (float x, float high, float wide, float beat)[] Tongues = { (0.10f, 0.62f, 6.5f, 0.10f), (0.24f, 0.96f, 7.5f, 0.55f), (0.38f, 0.58f, 6.5f, 0.85f), (0.50f, 0.44f, 7f, 0.30f), (0.63f, 0.66f, 7f, 0.70f), (0.77f, 1f, 8f, 0.05f), (0.90f, 0.56f, 6f, 0.45f) };
+
+        /// <summary>The frames of a fire that catches, roars and lifts off the ground, side by side. <paramref name="size"/> 0–2: how high it climbs; <paramref name="kin"/> 0–1:
+        /// another one like it, to put beside it under somebody big.</summary>
+        private Sprite BlazeSheet(int size, int kin) => new Sprite(art.Procedural("fx_blaze_" + size + "_" + kin, BlazeW * BlazeFrames, BlazeH, () =>
+        {
+            var px = new Rgba[BlazeW * BlazeFrames * BlazeH]; var tall = size == 0 ? 41f : size == 1 ? 50f : 60f; const float leaves = 0.5f; var row = new float[BlazeW];
+            for (var f = 0; f < BlazeFrames; f++)
+            {
+                var t = f / BlazeFps; var caught = MathX.EaseOutCubic(MathX.Clamp01((t + 0.04f) / 0.2f)); var gone = MathX.Clamp01((t - leaves) / 0.36f);
+                for (var y = 0; y < BlazeH; y++)
+                {
+                    Array.Clear(row, 0, BlazeW);
+                    for (var k = 0; k < Tongues.Length; k++)
+                    {
+                        var (tx, high, wide, beat) = Tongues[k]; if (kin == 1) { high = Tongues[(k + 3) % Tongues.Length].high; beat += 0.37f; }
+                        var h = tall * high * caught * (0.8f + 0.2f * (float)Math.Sin(MathX.Tau * (t * 3.3f + beat))) * (1 - 0.55f * gone); var foot = BlazeH - 8 - gone * (10 + 26 * high) - (float)Math.Sin(MathX.Tau * beat) * 2;
+                        var v = (foot - y) / h; if (v < -0.12f || v >= 1) continue;
+                        var body = v < 0.2f ? 0.62f + 0.38f * MathX.Clamp01((v + 0.12f) / 0.32f) : (float)Math.Pow(1 - (v - 0.2f) / 0.8f, 0.8);   // a drop: round below, a tip above
+                        var half = wide * body * (1 - 0.5f * gone); var cx = tx * BlazeW + (float)Math.Sin(MathX.Tau * (t * 2.1f + beat) + v * 3.4f) * 5.5f * v; var top = (1.08f - 0.72f * Math.Max(0, v)) * (1 - 0.45f * gone);
+                        for (var x = Math.Max(0, (int)(cx - half)); x < Math.Min(BlazeW, cx + half); x++) { var d = (x + 0.5f - cx) / half; row[x] = Math.Max(row[x], (1 - d * d) * top); }
+                    }
+                    for (var x = 0; x < BlazeW; x++)
+                    {
+                        var hot = row[x]; if (hot <= 0.05f || hot < 0.13f && (x + y) % 2 == 0) continue;   // its edge is dithered
+                        px[y * BlazeW * BlazeFrames + f * BlazeW + x] = Flame[hot > 0.88f ? 5 : hot > 0.66f ? 4 : hot > 0.43f ? 3 : hot > 0.24f ? 2 : hot > 0.12f ? 1 : 0];
+                    }
+                }
+            }
+            return px;
+        }));
+
+        private void DrawBlaze(Canvas c, Fx f)
+        {
+            var frame = Math.Min(BlazeFrames - 1, (int)(f.Age * BlazeFps)); var u = f.Age / f.Life; var r = f.Rect; var size = Math.Min(2, (int)(f.Might / 1.2f + 0.2f));
+            var cell = Math.Max(1, (int)Math.Round(r.H / 150f)) * 2; float one = BlazeW * cell, wide = Math.Max(one, r.W * 1.1f); var fires = Math.Max(1, (int)Math.Ceiling((wide - one) / (one * 0.8f)) + 1); var env = Math.Min(1f, f.Age / 0.08f) * MathX.Clamp01((1 - u) / 0.45f);
+            var y0 = Snap(r.Bottom + 10 - BlazeH * cell);
+            Glows.Draw(c, art, r.CenterX, r.Bottom - r.H * 0.25f, (int)(r.W * (0.6f + 0.06f * f.Might)), Glows.Scaled(f.Pal[2], 0.5 * env));
+            for (var k = 0; k < fires; k++)
+                c.BlitRect(BlazeSheet(size, k % 2).Sub(frame * BlazeW, 0, BlazeW, BlazeH), new RectF(Snap(r.CenterX - wide / 2 + (fires > 1 ? (wide - one) * k / (fires - 1) : 0)), y0, one, BlazeH * cell), Rgba.White);
+            ForgeFx.Motes(c, new RectF(r.X, r.Y + r.H * 0.05f, r.W, r.H * 0.8f), f.Age * 2.2f, 9 + 3 * size, f.Pal[1], env);
+            // the badge it comes from
+            var (bx, by) = f.From; if (f.Age < 0.3f) Glows.Draw(c, art, bx, by, 34, Glows.Scaled(f.Pal[2], 1 - f.Age / 0.3f));
+            ForgeFx.Ring(c, bx, by, f.Age, 0.34f, 16, 40, 18, f.Pal[1], 4);
         }
 
         private void DrawSigil(Canvas c, Fx f)

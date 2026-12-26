@@ -95,7 +95,7 @@ namespace LastWish.Presentation
             cutClock += dt;
             while (cuts.Count > 0 && cuts[0].at <= cutClock) { shownFrame = cuts[0].frame; cuts.RemoveAt(0); }
             if (cutClock < cutsEnd) return;
-            shownFrame = null; cuts.Clear(); announced.Clear(); sinceCuts = 0f;
+            shownFrame = null; cuts.Clear(); announced.Clear(); ablaze.Clear(); sinceCuts = 0f;
             foreach (var anim in goneStates.Keys.Where(a => gone.All(x => x.anim != a)).ToList()) goneStates.Remove(anim);
         }
 
@@ -125,11 +125,11 @@ namespace LastWish.Presentation
             if (!announced.TryGetValue(e.Id, out var a) || cutClock >= a.until) return (null, 0, false, 0f);
             return (a.intent, a.damage, cutClock >= a.from, 1f);
         }
-        private bool SomebodyActs { get { foreach (var a in announced.Values) if (cutClock >= a.from && cutClock < a.until) return true; return false; } }
+        private bool SomebodyActs { get { foreach (var a in announced.Values) if (cutClock >= a.from && cutClock < a.until) return true; foreach (var b in ablaze.Values) if (cutClock >= b.from && cutClock < b.until) return true; return false; } }
 
         /// <summary>What changed for the enemies and the hero between two moments, told at <paramref name="at"/>: life lost or won, block, and
         /// each status in its owner's list; what an enemy gives to another flies from it.</summary>
-        private void TellChange(TurnFrame a, TurnFrame b, float at, List<EnemyState> before, Dictionary<int, int> toView, int actor, HashSet<int> quiet, Rgba? ink = null)
+        private void TellChange(TurnFrame a, TurnFrame b, float at, List<EnemyState> before, Dictionary<int, int> toView, int actor, HashSet<int> quiet, Rgba? ink = null, string icon = null)
         {
             var g = Game.Data.Glossary;
             (float x, float y)? from = actor >= 0 && toView.TryGetValue(actor, out var av) && av < enemyRects.Count ? Mid(enemyRects[av]) : ((float, float)?)null;
@@ -137,7 +137,7 @@ namespace LastWish.Presentation
             {
                 if (!toView.TryGetValue(k, out var v) || v >= enemyRects.Count || v >= before.Count || a.EnemyHp[k] <= 0) continue;
                 var rect = enemyRects[v]; var hp = b.EnemyHp[k] - a.EnemyHp[k];
-                if (hp < 0 && !quiet.Contains(v)) EnemyHit(v, -hp, b.EnemyHp[k] <= 0, before[v].MaxHp, true, at, false, ink);
+                if (hp < 0 && !quiet.Contains(v)) EnemyHit(v, -hp, b.EnemyHp[k] <= 0, before[v].MaxHp, true, at, false, ink, false, icon);
                 if (hp > 0) { fx.AddGain(rect, hp, HealText, "heal", null, at); combatFx.Rise(rect, at, CombatFx.Toxic); }
                 if (b.EnemyHp[k] <= 0) continue;
                 var block = b.EnemyBlock[k] - a.EnemyBlock[k];
@@ -168,6 +168,40 @@ namespace LastWish.Presentation
                 var name = g.StatusName.TryGetValue(kind, out var n) ? n : kind.ToString(); var buff = g.IsBuffStatus(name);
                 HeroRow("+" + gain + " " + name, buff ? StrengthText : kind == StatusKind.Poison ? Toxic : DebuffText, at + 0.1f + 0.08f * j++, g.StatusIconOf(name, buff));
             }
+        }
+
+        // ------------------------------------------------------------------ the Fuego an enemy carries
+        /// <summary>It burns once the enemy's turn is over, in a moment of its own (user, 2026-12-25: «no se aprecia ver que el fuego es el que está infligiendo daño al final del
+        /// turno»): its badge flares, the flames climb over it and only then the life goes, with the flame beside the number and "Fuego −6" under it.</summary>
+        public const float BurnBeat = 0.72f, BurnCatch = 0.2f;
+        /// <summary>The enemies whose Fuego is burning them: the light is on them, and it is the fire's.</summary>
+        private readonly Dictionary<string, (float from, float until)> ablaze = new Dictionary<string, (float, float)>();
+        private bool Ablaze(EnemyState e) => shownFrame != null && ablaze.TryGetValue(e.Id, out var b) && cutClock >= b.from && cutClock < b.until;
+        private static readonly Rgba BurnLight = new Rgba(190, 82, 14);
+
+        /// <summary>What the Fuego of enemy <paramref name="k"/> took between two moments (a Rescoldo that rises hides it in the life it gets back).</summary>
+        private static Big BurntBy(TurnFrame was, int k)
+        {
+            var hp = was.EnemyHp[k]; var took = Num.Min(hp, was.EnemyStatuses[k][StatusKind.Fire]);
+            return was.EnemyStatuses[k][StatusKind.Undying] > 0 ? Num.Max(0, Num.Min(took, hp - 1)) : took;
+        }
+
+        /// <summary>Tells one burn at <paramref name="at"/> and returns when the next thing can happen.</summary>
+        private float TellBurn(TurnFrame was, TurnFrame now, int v, EnemyState actor, float at)
+        {
+            var g = Game.Data.Glossary; var rect = enemyRects[v]; var took = BurntBy(was, now.Actor); var lands = at + BurnCatch;
+            combatFx.Blaze(rect, EntityWidget.ElementBadgeAt(rect), at, MightOf("status:" + StatusKind.Fire, was.EnemyStatuses[now.Actor][StatusKind.Fire], 0, 3)); cues.Add(CombatCue.Burn, at);
+            if (took > 0) { EnemyHit(v, took, now.EnemyHp[now.Actor] <= 0, actor.MaxHp, true, lands, false, g.FireInk, false, "fire", false); EnemyRow(actor, rect, "Fuego −" + took, g.FireInk, lands, "fire"); }
+            ablaze[actor.Id] = (at, at + BurnBeat); cuts.Add((lands, now)); return at + BurnBeat;
+        }
+
+        /// <summary>Whether anything changed for anybody between two moments.</summary>
+        private static bool Differ(TurnFrame a, TurnFrame b)
+        {
+            bool Same(StatusSet x, StatusSet y) { foreach (var k in x.Active) if (x[k] != y[k]) return false; foreach (var k in y.Active) if (x[k] != y[k]) return false; return true; }
+            if (a.Hp != b.Hp || a.Block != b.Block || a.EnemyHp.Length != b.EnemyHp.Length || !Same(a.Hero, b.Hero)) return true;
+            for (var k = 0; k < a.EnemyHp.Length; k++) if (a.EnemyHp[k] != b.EnemyHp[k] || a.EnemyBlock[k] != b.EnemyBlock[k] || !Same(a.EnemyStatuses[k], b.EnemyStatuses[k])) return true;
+            return false;
         }
 
         // ------------------------------------------------------------------ life that has just gone

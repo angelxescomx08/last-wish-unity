@@ -16,6 +16,8 @@ namespace LastWish.Runtime
         private Keyboard hooked;
         private float lastX = -1, lastY = -1;
         private bool left, right, middle;
+        /// <summary>The mouse moved in the last <see cref="Poll"/>.</summary>
+        public bool MouseMoved { get; private set; }
 
         private static (Key, UKey)[] BuildKeys()
         {
@@ -44,7 +46,7 @@ namespace LastWish.Runtime
         /// <summary>Events of this frame; <paramref name="toVirtual"/> maps screen pixels (bottom-left origin) to the canvas.</summary>
         public List<InputEvent> Poll(Func<float, float, (float x, float y)> toVirtual)
         {
-            events.Clear(); Hook();
+            events.Clear(); Hook(); MouseMoved = false;
             var keyboard = Keyboard.current;
             var shift = keyboard != null && (keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed);
             var mouse = Mouse.current;
@@ -52,7 +54,7 @@ namespace LastWish.Runtime
             {
                 var p = mouse.position.ReadValue();
                 var (x, y) = toVirtual(p.x, p.y);
-                if (x != lastX || y != lastY) { lastX = x; lastY = y; events.Add(new InputEvent(EventType.MouseMove, x, y, shift: shift)); }
+                if (x != lastX || y != lastY) { MouseMoved = lastX != -1 || lastY != -1; lastX = x; lastY = y; events.Add(new InputEvent(EventType.MouseMove, x, y, shift: shift)); }
                 Button(mouse.leftButton.isPressed, ref left, 1, x, y, shift);
                 Button(mouse.rightButton.isPressed, ref right, 3, x, y, shift);
                 Button(mouse.middleButton.isPressed, ref middle, 2, x, y, shift);

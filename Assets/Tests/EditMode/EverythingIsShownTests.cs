@@ -74,12 +74,13 @@ namespace LastWish.Tests
         [Test] public void TheSumOfANumberHasItsOwnBoxAndNoParenthesis()
         {
             var card = RunContent.Cards.First(c => c.Damage.Value > 0 && c.Block > 0 && c.TurnPart == null);
-            var tip = Tooltip.Card(Game(), card, 7, 3, 0, new[] { ("tu Ataque", (Big)4), ("tu Fuerza", (Big)3) });
+            Tooltip.Card(Game(), card, 7, 3).Panels.ForEach(p => Assert.That(p.Title, Does.Not.StartWith("De dónde"), "off until she asks for it (user, 2026-12-25)"));
+            Game().Prefs.ShowSums = true; var tip = Tooltip.Card(Game(), card, 7, 3, 0, new[] { ("tu Ataque", (Big)4), ("tu Fuerza", (Big)3) });
             Assert.That(tip.Lines.Any(l => l.Contains(" base") || l.Contains("bonus")), Is.False);
             var sums = tip.Panels.Single(p => p.Title.StartsWith("De dónde sale"));
             Assert.That(sums.Lines[0], Does.Contain(card.Damage.Value + " de la carta + 4 de tu Ataque + 3 de tu Fuerza"));
             Assert.That(sums.Lines[1], Does.Contain(card.Block + " de la carta + 3 de tu Destreza"));
-            Assert.That(Tooltip.Card(Game(), card, 0).Panels.Any(p => p.Title.StartsWith("De dónde sale")), Is.False, "nothing is added: nothing to explain");
+            Assert.That(Tooltip.Card(Game(), card, 0).Panels.Any(p => p.Title.StartsWith("De dónde sale")), Is.False, "nothing is added: nothing to explain"); Game().Prefs.ShowSums = false;
         }
 
         [Test] public void NoNumberIsExplainedInTheMiddleOfTheEffects()

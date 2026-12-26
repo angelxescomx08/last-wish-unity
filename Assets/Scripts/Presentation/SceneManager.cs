@@ -74,6 +74,18 @@ namespace LastWish.Presentation
             combat.CancelSelection(); MapPeek = new MapPeek(game, Run, combat.State); Sound.PlayConfirm();
         }
 
+        // ------------------------------------------------------------------ fingers
+        /// <summary>Frames drawn so far.</summary>
+        public int Frames { get; private set; }
+        private bool Covered => HeroSheet != null || MapPeek != null || Pause != null;
+        /// <summary>A finger for the screen on top; false: it is turned into the mouse (<see cref="FingerInput"/>).</summary>
+        public bool OnFinger(FingerPhase phase, float x, float y) => !Covered && Top.OnFinger(phase, x, y);
+        public string TapKey(float x, float y) => MapPeek != null ? MapPeek.Map.TapKey(x, y) : Covered ? null : Top.TapKey(x, y);
+        public TapStyle TapStyleAt(float x, float y) => Covered ? TapStyle.LookFirst : Top.TapStyleAt(x, y);
+        /// <summary>The box the player writes in now, if any.</summary>
+        public (string text, bool digits)? TextBox => Covered ? null : Top.TextBox;
+        public void Typed(string text, bool done) => Top.Typed(text, done);
+
         // ------------------------------------------------------------------ loop
         public void HandleEvent(in InputEvent e)
         {
@@ -167,6 +179,7 @@ namespace LastWish.Presentation
 
         public void Draw(Canvas canvas)
         {
+            Frames++; Touchables.Clear(); Tooltip.Shown = null;
             var top = Top;
             top.Draw(canvas);
             if (CanPause() && Run != null && top.ShowGoldHud) GoldHud.Draw(canvas, top.GoldHudPos);
@@ -177,6 +190,7 @@ namespace LastWish.Presentation
                 PauseMenu.DrawStatsButton(canvas, game.Art, PauseMenu.StatsButtonRect(top).Value, mouse, mouseDown, uiTime);
                 var plan = PauseMenu.MapButtonRect(top); if (plan.HasValue) PauseMenu.DrawMapButton(canvas, game.Art, plan.Value, Run.Floor, mouse, mouseDown, uiTime);
             }
+            if (Covered) { Touchables.Clear(); Tooltip.Shown = null; }   // what is under it is not for the finger
             Pause?.Draw(canvas);
             HeroSheet?.Draw(canvas);
             if (MapPeek != null) { MapPeek.Draw(canvas); if (!MapPeek.Map.HasOverlay) GoldHud.Draw(canvas, MapPeek.Map.GoldHudPos); }

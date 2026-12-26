@@ -130,6 +130,9 @@ namespace LastWish.Presentation
         private readonly List<Chip> chips = new List<Chip>();
         private readonly HashSet<(string, Finish)> ready = new HashSet<(string, Finish)>();
         private RectF searchBox, clearBox;
+        /// <summary>The box of the search was clicked: on a phone its keyboard opens.</summary>
+        public bool Writing { get; private set; }
+        public void Typed(string text, bool done) { var clean = text.Replace("\n", "").TrimStart(); if (clean.Length > 28) clean = clean.Substring(0, 28); if (clean != Query) { Search(clean); blink = 0; } if (done) Writing = false; }
         private (float x, float y) mouse = (-1, -1);
         private float scroll, scrollShown, time, blink; private float? grab; private int budget, starts, asks;
 
@@ -249,7 +252,7 @@ namespace LastWish.Presentation
                     mouse = e.Pos;
                     if (grab.HasValue) { var t = Thumb; ScrollTo((e.Y - grab.Value - Track.Y) / Math.Max(1f, Track.H - t.H) * MaxScroll); scrollShown = scroll; }
                     UpdateHover(); return false;
-                case EventType.Wheel: if (!Area.Contains(mouse)) return false; ScrollBy(-e.Wheel * PitchY * 0.5f); return true;
+                case EventType.Wheel: if (!Area.Contains(mouse)) return false; ScrollBy(-e.Travel(PitchY * 0.5f)); return true;
                 case EventType.MouseUp: if (e.Button == 1 && grab.HasValue) { grab = null; return true; } return false;
                 case EventType.MouseDown:
                     mouse = e.Pos; UpdateHover();
@@ -258,7 +261,7 @@ namespace LastWish.Presentation
                     foreach (var chip in chips) if (chip.Rect.Contains(e.Pos)) { chip.Press(); Refresh(); game.Sound.PlayConfirm(); return true; }
                     if (Shown.Count == 0 && ClearButton.Contains(e.Pos)) { ClearFilters(); game.Sound.PlayConfirm(); return true; }
                     if (MaxScroll > 0 && Track.Contains(e.Pos)) { var t = Thumb; if (!t.Contains(e.Pos)) { ScrollTo((e.Y - t.H / 2 - Track.Y) / Math.Max(1f, Track.H - t.H) * MaxScroll); scrollShown = scroll; t = Thumb; } grab = e.Y - t.Y; return true; }
-                    return searchBox.Contains(e.Pos);
+                    Writing = searchBox.Contains(e.Pos); return Writing;
                 case EventType.Text:
                     // no need to click the box first: typing searches
                     if (char.IsControl(e.Char) || Query.Length >= 28 || e.Char == ' ' && (Query.Length == 0 || Query.EndsWith(" ", StringComparison.Ordinal))) return false;
@@ -293,7 +296,7 @@ namespace LastWish.Presentation
 
         public void Draw(Canvas canvas)
         {
-            DrawSearch(canvas);
+            DrawSearch(canvas); if (Device.Touch) { Touchables.Button(canvas, searchBox); foreach (var chip in chips) Touchables.Button(canvas, chip.Rect); }
             for (var pass = 0; pass < 3; pass++) foreach (var chip in chips) DrawChip(canvas, chip, pass);   // boxes, icons and words, each with its texture
             canvas.PushClip(Grid);
             for (var i = 0; i < Shown.Count; i++)
@@ -310,7 +313,7 @@ namespace LastWish.Presentation
             if (MaxScroll > 0)
             {
                 canvas.Fill(Track.Inflate(-4, 0), new Rgba(10, 8, 14, 200));
-                var over = grab.HasValue || Track.Contains(mouse); PixelUi.PixelBox(canvas, Thumb, over ? new Rgba(196, 150, 72) : new Rgba(140, 106, 56), new Rgba(40, 26, 14), over ? Gilt : new Rgba(196, 158, 92));
+                Touchables.Grip(canvas, Thumb); var over = grab.HasValue || Track.Contains(mouse); PixelUi.PixelBox(canvas, Thumb, over ? new Rgba(196, 150, 72) : new Rgba(140, 106, 56), new Rgba(40, 26, 14), over ? Gilt : new Rgba(196, 158, 92));
             }
         }
 
@@ -320,7 +323,7 @@ namespace LastWish.Presentation
             var font = Art.Fonts.Get(14); var room = (int)searchBox.W - 22 - (Query.Length > 0 ? 24 : 0); var text = Query;
             while (text.Length > 0 && font.Width(text) > room) text = text.Substring(1);   // the end of what is typed is what matters
             var r = text.Length > 0 ? Txt.DrawAt(canvas, font, text, Anchor.MidLeft, searchBox.X + 10, searchBox.CenterY - 1, Colors.Cream)
-                : Txt.DrawAt(canvas, font, compact ? "Escribe para buscar" : "Escribe para buscar: veneno, daga…", Anchor.MidLeft, searchBox.X + 10, searchBox.CenterY - 1, new Rgba(140, 130, 124));
+                : Txt.DrawAt(canvas, font, Device.Touch ? "Toca para buscar" : compact ? "Escribe para buscar" : "Escribe para buscar: veneno, daga…", Anchor.MidLeft, searchBox.X + 10, searchBox.CenterY - 1, new Rgba(140, 130, 124));
             if (Query.Length > 0)
             {
                 if (blink % 1f < 0.55f) canvas.Fill(new RectF(r.Right + 2, searchBox.Y + 7, 2, BarH - 14), Gilt);

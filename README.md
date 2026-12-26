@@ -27,6 +27,9 @@ Cada piso es un lugar distinto y cada sala se dibuja sola con su semilla, así q
 primeros, y desde el quinto otros veinticuatro (biblioteca, pantano, barco volador, puerto, colmena, mina, teatro, laboratorio, prisión, entrañas de una bestia…). A cada sala se le sortean
 aparte la forma, lo que le ha pasado, el clima, la pieza grande que hay en ella, el color y la luz: más de 321 millones de combinaciones. Código: `Assets/Scripts/Presentation/Places`; pruebas: `PlacesTests`.
 
+En el combate, el enemigo que recibe más daño (Vulnerable, Marcado, Tierra…) lleva una etiqueta sobre la vida («+50 %»), y al señalar una carta se ve cuánta vida le quitaría a cada uno. Código:
+`Scenes/CombatScene.Openings.cs` y `Domain/WeakPoints.cs`; pruebas: `OpeningsTests`. En **Ajustes** se puede activar la explicación de dónde sale cada número.
+
 Para probar cosas: **Colección** enseña todas las cartas y reliquias con filtros (héroe, tipo, rareza, mecánica) y búsqueda al escribir. En **Pruebas** se
 cambian los stats, las probabilidades y los enemigos, con un botón para restablecerlo todo; y desde ahí **Mazo inicial** elige las cartas y las
 reliquias con las que empieza cada héroe y arranca una partida con ellas. Código: `CatalogView`, `CollectionScene`, `StartDeckScene`, `DevSettingsScene`; pruebas: `TryingThingsOutTests`.
@@ -46,6 +49,24 @@ reliquias con las que empieza cada héroe y arranca una partida con ellas. Códi
 | Hoja del héroe | Botón del casco o C |
 | Pausa | Botón o Esc |
 | Mostrar FPS | Ajustes |
+
+## En el celular (Android)
+
+**Last Wish > Crear APK para Android** genera `Builds/Android/UltimoDeseo.apk` (ignorada por Git): pásala al celular, ábrela y acepta instalar apps de ese origen.
+Hace falta el módulo de Android de Unity. La primera vez tarda, porque prepara todas las imágenes; al acabar el proyecto vuelve a Windows y `Logs/android-build.txt` dice cómo fue.
+Android 7.1 o posterior, de 64 bits. Se juega con el celular acostado:
+
+| Acción | Con el dedo |
+|---|---|
+| Mirar una carta | Tocarla, o deslizar el dedo por la mano: crece, se explica y se ve lo que haría a cada enemigo |
+| Jugarla | Arrastrarla hasta el enemigo o hacia arriba; o, ya mirada, tocar al enemigo o tocarla otra vez |
+| Ver qué es algo | Tocarlo una vez. Lo que cuesta o no tiene vuelta atrás (comprar, entrar en una sala, una decisión) pide un segundo toque |
+| Ver todo de un enemigo o del héroe | Dejar el dedo encima |
+| Listas | Deslizar |
+| Acercar la pantalla | Pellizcar con dos dedos; vuelve sola al cambiar de pantalla |
+| Pausa / volver | Botón del engranaje o el Atrás del celular |
+
+En el editor se prueba con **Window > General > Device Simulator**, que cuenta como un celular.
 
 ## Estructura
 
@@ -72,7 +93,7 @@ original. En estado estable no se reserva memoria por frame.
 
 En Unity: **Window > General > Test Runner**, pestañas EditMode y PlayMode. Las
 pruebas PlayMode guardan capturas del lienzo en `TestResults/`.
-**Last Wish > Build Windows** genera `Builds/Windows/LastWish.exe` (ignorado por Git).
+**Last Wish > Build Windows** genera `Builds/Windows/LastWish.exe` (ignorado por Git). La APK de Android, en «En el celular».
 
 ```powershell
 $editor = 'C:/Program Files/Unity/Hub/Editor/6000.3.6f1/Editor/Unity.exe'

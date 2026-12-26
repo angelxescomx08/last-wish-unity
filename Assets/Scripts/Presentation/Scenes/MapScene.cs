@@ -99,7 +99,7 @@ namespace LastWish.Presentation
         {
             if (overlay != null && overlay.Dismissed) { overlay = null; Sound.PlayCancel(); }
             overlay?.Update(dt);
-            PaintAhead(); if (Plan != null) CardArtAnimations.PreloadNext(Art, run.Deck);   // one texture per frame: the fight opens with the hand ready
+            PaintAhead(); if (Device.Small) CardArtAnimations.Trim(Art, 110, Game.Time); if (Plan != null) CardArtAnimations.PreloadNext(Art, run.Deck);   // one texture per frame: the fight opens with the hand ready
         }
 
         public override void Draw(Canvas canvas)
@@ -110,7 +110,7 @@ namespace LastWish.Presentation
             if (Plan != null) DrawFloor(canvas);
             DrawHeader(canvas);
             if (Plan != null) { DrawLegend(canvas); DrawStories(canvas); DrawHoverTip(canvas); }
-            if (!Peek) Fonts.Get(11).DrawCentered(canvas, Skipping ? "Elige la sala que quieres saltarte" : "Haz clic en una sala iluminada para avanzar", 640, 710, Colors.TextSecondary);
+            if (!Peek) Fonts.Get(11).DrawCentered(canvas, Skipping ? "Elige la sala que quieres saltarte" : Device.Say("Haz clic en una sala iluminada para avanzar", "Toca una sala iluminada para ver qué es y tócala otra vez para entrar"), 640, 710, Colors.TextSecondary);
             overlay?.Draw(canvas);
         }
 
@@ -433,11 +433,18 @@ namespace LastWish.Presentation
                 var story = NextStory();
                 content.Lines.Add("[[" + StoryIcon + "]]Aquí sigue tu historia: " + story.StoryName + " (capítulo " + story.Chapter + " de " + story.Chapters + ").");
             }
-            content.Lines.Add(node.Id == run.CurrentRoomId ? "Estás aquí." : node.Visited ? "Ya pasaste por aquí." : Peek && node.Available ? "Podrás entrar al terminar el combate." : node.Available ? Skipping && run.CanSkip(node) ? "Haz clic para saltártela: contará como visitada." : "Haz clic para entrar." : "Aún no puedes llegar.");
-            Tooltip.Draw(canvas, Game, content, mouse);
+            content.Lines.Add(node.Id == run.CurrentRoomId ? "Estás aquí." : node.Visited ? "Ya pasaste por aquí." : Peek && node.Available ? "Podrás entrar al terminar el combate." : node.Available ? Skipping && run.CanSkip(node) ? Device.Say("Haz clic para saltártela: contará como visitada.", "Tócala otra vez para saltártela: contará como visitada.") : Device.Say("Haz clic para entrar.", "Tócala otra vez para entrar.") : "Aún no puedes llegar.");
+            Tooltip.Draw(canvas, Game, content, mouse, Device.Touch ? nodeRects[hoveredId] : (RectF?)null);
         }
 
         // ---------------------------------------------------------------- input
+
+        /// <summary>Two rooms of the same kind say the same: a tap has to know which one it was.</summary>
+        public override string TapKey(float x, float y)
+        {
+            if (overlay != null) return (overlay as ITapped)?.KeyAt(x, y);
+            var at = Touchables.Snap(x, y); foreach (var id in nodeOrder) if (nodeRects[id].Contains(at.x, at.y)) return "room:" + id; return null;
+        }
 
         private void UpdateHover(float x, float y)
         {

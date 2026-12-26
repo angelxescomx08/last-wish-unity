@@ -119,10 +119,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "+24 de daño por cada uso"
-  ]
+  "keywords": []
  },
  "a_punio": {
   "id": "a_punio",
@@ -366,9 +363,6 @@
   "power_turn": false,
   "keywords": [
    "combo"
-  ],
-  "short": [
-   "inflige 2 de daño por carta en tu mano"
   ]
  },
  "r_estocada_oportuna": {
@@ -583,9 +577,6 @@
   "power_turn": false,
   "keywords": [
    "combo"
-  ],
-  "short": [
-   "inflige 4 de daño al azar"
   ]
  },
  "r_abanico_de_cuchillas": {
@@ -747,10 +738,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "inflige 4 de daño por carta jugada este turno"
-  ]
+  "keywords": []
  },
  "r_lanzar_la_daga": {
   "id": "r_lanzar_la_daga",
@@ -811,10 +799,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "crítico: inflige 14 más"
-  ]
+  "keywords": []
  },
  "r_abrir_la_guardia": {
   "id": "r_abrir_la_guardia",
@@ -2370,10 +2355,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "descarta 1 al azar"
-  ]
+  "keywords": []
  },
  "r_deshacerse": {
   "id": "r_deshacerse",
@@ -2433,10 +2415,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "el próximo ataque golpea a otro"
-  ]
+  "keywords": []
  },
  "r_capa_de_sombras": {
   "id": "r_capa_de_sombras",
@@ -2466,10 +2445,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "conservas tu escudo un turno"
-  ]
+  "keywords": []
  },
  "r_contraataque": {
   "id": "r_contraataque",
@@ -2500,9 +2476,7 @@
   "play_on_draw": false,
   "power_turn": false,
   "keywords": [],
-  "short": [
-   "cada golpe bloqueado devuelve 3 de daño"
-  ]
+  "short": ["cada golpe que bloquees este turno devuelve 3 de daño"]
  },
  "r_estilo_propio": {
   "id": "r_estilo_propio",
@@ -3234,10 +3208,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "1 de daño a todos por carta en tu pila de robo"
-  ]
+  "keywords": []
  },
  "m_grito_de_guerra": {
   "id": "m_grito_de_guerra",
@@ -3297,10 +3268,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "la siguiente carta cuesta 0"
-  ]
+  "keywords": []
  },
  "r_rebuscar": {
   "id": "r_rebuscar",
@@ -3484,10 +3452,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "tus Combos se activan siempre"
-  ]
+  "keywords": []
  },
  "r_chatarra": {
   "id": "r_chatarra",
@@ -3549,10 +3514,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "descarta tu mano y roba otras tantas"
-  ]
+  "keywords": []
  },
  "r_juego_de_manos": {
   "id": "r_juego_de_manos",
@@ -3582,10 +3544,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "recupera la última carta descartada"
-  ]
+  "keywords": []
  },
  "r_carterista": {
   "id": "r_carterista",
@@ -3675,10 +3634,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "+1 a 3 de maná al azar (Suerte)"
-  ]
+  "keywords": []
  },
  "r_marcar_objetivo": {
   "id": "r_marcar_objetivo",
@@ -3914,10 +3870,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "la próxima reacción, 3 veces"
-  ]
+  "keywords": []
  },
  "wr_herida_abierta": {
   "id": "wr_herida_abierta",
@@ -4377,9 +4330,7 @@
   "play_on_draw": false,
   "power_turn": false,
   "keywords": [],
-  "short": [
-   "remata por debajo del 30 % y te cura 20"
-  ]
+  "short": ["remata por debajo del 30 % de vida; si muere, te curas 20"]
  },
  "ep_bastion": {
   "id": "ep_bastion",
@@ -4531,9 +4482,6 @@
   "power_turn": false,
   "keywords": [
    "combo"
-  ],
-  "short": [
-   "inflige 55 de daño si tu mano cuesta 1 o menos"
   ]
  },
  "ep_tormenta_veneno": {
@@ -4564,10 +4512,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "8 de Veneno a todos y luego se duplica"
-  ]
+  "keywords": []
  },
  "r_ritmo_letal": {
   "id": "r_ritmo_letal",
@@ -4597,10 +4542,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "la primera carta de cada turno cuesta 0"
-  ]
+  "keywords": []
  },
  "r_tormenta_de_acero": {
   "id": "r_tormenta_de_acero",
@@ -4666,9 +4608,7 @@
   "play_on_draw": false,
   "power_turn": false,
   "keywords": [],
-  "short": [
-   "cada descarte hace 8 de daño al azar"
-  ]
+  "short": ["cada carta que descartes hace 8 de daño al azar"]
  },
  "r_maestra_de_dagas": {
   "id": "r_maestra_de_dagas",
@@ -4700,9 +4640,7 @@
   "power_turn": false,
   "notes": ["Son cartas aparte: cuando robas una, se lanza sola a un enemigo al azar y robas otra carta."],
   "keywords": [],
-  "short": [
-   "3 Dagas Ocultas al mazo; cada una mete otra y duele más"
-  ]
+  "short": ["mete 3 Dagas Ocultas; cada una mete otra y todas hacen 1 más"]
  },
  "r_sombra_gemela": {
   "id": "r_sombra_gemela",
@@ -4762,10 +4700,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": true,
-  "keywords": [],
-  "short": [
-   "cada turno: 50 % roba 1, 50 % gana 4 de escudo"
-  ]
+  "keywords": []
  },
  "r_nada_que_perder": {
   "id": "r_nada_que_perder",
@@ -4795,10 +4730,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "cada turno descarta 1 al azar y roba 2"
-  ]
+  "keywords": []
  },
  "r_cadena_perfecta": {
   "id": "r_cadena_perfecta",
@@ -4828,10 +4760,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "cada quinta carta del turno se lanza otra vez"
-  ]
+  "keywords": []
  },
  "r_asesina": {
   "id": "r_asesina",
@@ -4894,10 +4823,7 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": [],
-  "short": [
-   "10 de daño al azar por carta en tu descarte"
-  ]
+  "keywords": []
  },
  "mg_combustion": {
   "id": "mg_combustion",
@@ -4908,7 +4834,7 @@
   "class": "mage",
   "theme": "epico",
   "texts": [
-   "luego consume su Fuego: x8 de daño"
+   "luego consume su Fuego: ×8 de daño"
   ],
   "combo": null,
   "singular": null,
@@ -4937,9 +4863,6 @@
   "power_turn": false,
   "keywords": [
    "void"
-  ],
-  "short": [
-   "luego gasta su Fuego: ×8 de daño"
   ]
  },
  "mg_avalancha": {
@@ -5076,9 +4999,7 @@
   "play_on_draw": false,
   "power_turn": false,
   "keywords": [],
-  "short": [
-   "tus reacciones: a todos y el triple de fuertes"
-  ]
+  "short": ["tus reacciones afectan a todos y son el triple de fuertes"]
  },
  "wr_furia_desatada": {
   "id": "wr_furia_desatada",
@@ -5321,9 +5242,7 @@
   "play_on_draw": false,
   "power_turn": true,
   "keywords": [],
-  "short": [
-   "−1 de vida por turno. Tus pérdidas son de 1 y dan 2 de Fuerza"
-  ]
+  "short": ["−1 de vida por turno. Tus pérdidas propias son de 1 y dan 2 de Fuerza"]
  },
  "espadazo_base": {
   "id": "espadazo_base",

@@ -129,7 +129,7 @@ namespace LastWish.Presentation
         {
             if (Cleared || Play) return;
             if (e.Type == EventType.MouseMove || e.Type == EventType.MouseDown) mouse = e.Pos;
-            if (e.Type == EventType.Wheel && ListPanel.Contains(mouse)) { ScrollList(-e.Wheel * RowH * 3); return; }
+            if (e.Type == EventType.Wheel && ListPanel.Contains(mouse)) { ScrollList(-e.Travel(RowH * 3)); return; }
             if (e.IsLeftDown && (CardsTab.Contains(e.Pos) || RelicsTab.Contains(e.Pos))) { if (OnRelics != RelicsTab.Contains(e.Pos)) { ShowRelics(!OnRelics); Sound.PlayConfirm(); } return; }
             if (View.HandleEvent(e)) return;
             if (e.IsKey(Key.Escape)) { Leave(); return; }
@@ -171,6 +171,10 @@ namespace LastWish.Presentation
             else for (var i = 0; i < Characters.All.Length; i++) if (HeroRect(i).Contains(e.Pos) && Characters.All[i] != Hero) { ShowHero(Characters.All[i]); Sound.PlayConfirm(); return; }
         }
 
+        /// <summary>A tap adds it at once, and it can be taken away again; a finger that stays shows what it does.</summary>
+        public override TapStyle TapStyleAt(float x, float y) => TapStyle.Act;
+        public override (string text, bool digits)? TextBox => View.Writing ? (View.Query, false) : ((string, bool)?)null;
+        public override void Typed(string text, bool done) => View.Typed(text, done);
         private void StartRun() { if (Deck.Count == 0) { Say("Añade al menos una carta"); Sound.PlayError(); return; } Play = true; Sound.PlayConfirm(); }
         private void Leave() { Cleared = true; Sound.PlayCancel(); }
 
@@ -228,7 +232,7 @@ namespace LastWish.Presentation
             if (rows.Count == 0)
             {
                 var y = ListRect.Y + 150f;
-                foreach (var line in OnRelics ? new[] { "Haz clic en una reliquia", "para empezar con ella" } : new[] { "Haz clic en una carta", "para añadirla al mazo" }) { MenuRoom.Label(canvas, Art, line, 15, Anchor.Center, ListRect.CenterX, y, MenuRoom.Dim); y += 22; }
+                foreach (var line in OnRelics ? new[] { Device.Say("Haz clic en una reliquia", "Toca una reliquia"), "para empezar con ella" } : new[] { Device.Say("Haz clic en una carta", "Toca una carta"), "para añadirla al mazo" }) { MenuRoom.Label(canvas, Art, line, 15, Anchor.Center, ListRect.CenterX, y, MenuRoom.Dim); y += 22; }
             }
             if (MaxList > 0)
             {

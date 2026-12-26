@@ -118,6 +118,13 @@ namespace LastWish.Presentation
             else if (e.IsLeftDown) Click(e.X, e.Y);
         }
 
+        /// <summary>On a phone the first tap only picks the offer up to look at it: what is bought is bought.</summary>
+        public override string TapKey(float x, float y)
+        {
+            if (Busy) return null; for (var i = 0; i < relics.Count; i++) if (RelicRect(i).Contains(x, y)) return "relic:" + i;
+            for (var i = 0; i < packs.Count; i++) if (PackRect(i).Contains(x, y)) return "pack:" + i; return null;
+        }
+
         private void UpdateHover(float x, float y)
         {
             var previous = hovered; var wasExit = exitHovered; hovered = null; exitHovered = ExitButton.Contains(x, y);
@@ -352,6 +359,16 @@ namespace LastWish.Presentation
                 PixelUi.InkText(canvas, Art, feedbackText, 16, Anchor.Center, box.CenterX, box.CenterY - 1, feedbackColor);
                 canvas.PopAlpha();
             }
+            if (Device.Touch) DrawLooked(canvas);
+        }
+
+        /// <summary>On a phone: what the offer she has tapped is, large, and that a second tap buys it.</summary>
+        private void DrawLooked(Canvas canvas)
+        {
+            if (!hovered.HasValue || Busy || Game.Data == null) return; var (kind, i) = hovered.Value; var relic = kind == "relic"; var v = relic ? RelicView(i) : PackView(i); if (v.Sold) return;
+            var content = relic ? CatalogView.RelicTip(Game, relics[i].Definition, relics[i].Chroma) : new TooltipContent(v.Title) { Accent = Gilt, Lines = { string.Join(" ", v.Plain) } };
+            content.Lines.Add(v.Affordable ? "[[coin]]" + (relic ? "Tócala otra vez para comprarla: " : "Tócalo otra vez para comprarlo: ") + (v.Price == 0 ? "gratis" : v.Price + " de oro") + "." : "[[coin]]Te faltan " + (v.Price - run.Gold) + " de oro.");
+            Tooltip.Draw(canvas, Game, content, mouse: (v.Rect.CenterX, v.Rect.CenterY), beside: (RectF)v.Rect);
         }
 
         private Sprite Vignette() => new Sprite(Art.Procedural("shop_vignette", 160, 90, () =>

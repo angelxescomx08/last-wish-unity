@@ -35,14 +35,16 @@ namespace LastWish.Domain
             inext = 0; inextp = 21;
         }
 
-        private SeededRandom(SeededRandom other) { Array.Copy(other.seedArray, seedArray, 56); inext = other.inext; inextp = other.inextp; }
+        /// <summary>Numbers it has given.</summary>
+        public int Drawn { get; private set; }
+        private SeededRandom(SeededRandom other) { Array.Copy(other.seedArray, seedArray, 56); inext = other.inext; inextp = other.inextp; Drawn = other.Drawn; }
 
         /// <summary>An independent generator that continues with exactly the same sequence.</summary>
         public SeededRandom Clone() => new SeededRandom(this);
 
         private int InternalSample()
         {
-            var locINext = inext; var locINextp = inextp;
+            Drawn++; var locINext = inext; var locINextp = inextp;
             if (++locINext >= 56) locINext = 1;
             if (++locINextp >= 56) locINextp = 1;
             var retVal = seedArray[locINext] - seedArray[locINextp];

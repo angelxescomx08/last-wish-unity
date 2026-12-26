@@ -10,7 +10,9 @@ namespace LastWish.Presentation
         public int Index;
         public (ElementKind element, Big stacks)? Before, After;
         public readonly List<ReactionEvent> Reactions = new List<ReactionEvent>();
-        public Big HpLoss; public bool Killed;
+        public Big HpLoss, BlockLoss; public bool Killed;
+        /// <summary>Damage its weak points add (Vulnerable, Marcado, Tierra…), one by one and in all.</summary>
+        public readonly List<(WeakPoint kind, Big extra)> Weak = new List<(WeakPoint, Big)>(); public Big Opened;
         public bool Changed => Reactions.Count > 0 || !Nullable.Equals(Before, After) || HpLoss > 0;
     }
 
@@ -18,6 +20,8 @@ namespace LastWish.Presentation
     {
         public readonly List<EnemyPreview> Enemies = new List<EnemyPreview>();
         public Big BlockGain; public bool ReactionKeyword;
+        /// <summary>What it does to them depends on luck: another draw of lots would give something else.</summary>
+        public bool Uncertain;
     }
 
     /// <summary>application/play_preview.py + ui/element_preview.py: what an aimed Mage card will do, and who would react.</summary>
@@ -59,21 +63,28 @@ namespace LastWish.Presentation
         {
             if (cardIndex < 0 || cardIndex >= state.Hand.Count) return null;
             var sim = state.Clone();
-            var before = new List<(Big hp, (ElementKind, Big)? held)>();
-            foreach (var e in sim.Enemies) before.Add((e.Hp, Held(e)));
+            var before = new List<(Big hp, Big block, (ElementKind, Big)? held)>();
+            foreach (var e in sim.Enemies) before.Add((e.Hp, e.Block, Held(e)));
             var block = sim.Block;
             var result = sim.Play(cardIndex, target);
             if (!result.Success) return null;
             var preview = new PlayPreview { BlockGain = Big.Positive(sim.Block - block), ReactionKeyword = result.Reaction };
             for (var i = 0; i < sim.Enemies.Count && i < before.Count; i++)
             {
-                var enemy = sim.Enemies[i]; var (hp, held) = before[i];
-                var ep = new EnemyPreview { Index = i, Before = held, After = Held(enemy), HpLoss = Big.Positive(hp - enemy.Hp), Killed = hp > 0 && !enemy.Alive };
+                var enemy = sim.Enemies[i]; var (hp, guard, held) = before[i];
+                var ep = new EnemyPreview { Index = i, Before = held, After = Held(enemy), HpLoss = Big.Positive(hp - enemy.Hp), BlockLoss = Big.Positive(guard - enemy.Block), Killed = hp > 0 && !enemy.Alive };
+                foreach (WeakPoint kind in WeakPoints) if (enemy.Opened(kind) is var extra && extra > 0) { ep.Weak.Add((kind, extra)); ep.Opened += extra; }
                 foreach (var ev in sim.Reactions) if (ev.EnemyId == enemy.Id) ep.Reactions.Add(ev);
                 preview.Enemies.Add(ep);
             }
+            if (sim.LotsDrawn != state.LotsDrawn)   // it drew lots: is it still what will happen?
+                foreach (var seed in new[] { 7919, 104729 })
+                {
+                    var other = state.CloneWithLots(seed); other.Play(cardIndex, target); for (var i = 0; i < preview.Enemies.Count; i++) if (i >= other.Enemies.Count || other.Enemies[i].Hp != sim.Enemies[i].Hp) preview.Uncertain = true;
+                }
             return preview;
         }
+        private static readonly WeakPoint[] WeakPoints = (WeakPoint[])Enum.GetValues(typeof(WeakPoint));
 
         /// <summary>reacting_enemies: living enemies an element of the card would react with → the reaction (first element wins).</summary>
         public static void ReactingEnemies(GameContext game, CombatState state, CardDefinition card, Dictionary<int, ReactionKind> output)
@@ -139,6 +150,7 @@ namespace LastWish.Presentation
                 else rows.Add(new List<Part> { Part.Ic(Icon(el)), Part.T("+" + n + " de " + Name(el), Ink(g, el)) });
             }
             if (!string.IsNullOrEmpty(keyword)) rows.Add(new List<Part> { Part.Ic("reaction"), Part.T("Reacción: " + keyword, g.ReactionInk) });
+            foreach (var (kind, extra) in ep.Weak) rows.Add(new List<Part> { Part.Ic(CombatScene.WeakIcon(kind)), Part.T(CombatScene.WeakName(kind) + ": +" + extra + " de daño", CombatScene.OpenInk) });
             if (rows.Count > 0 && ep.HpLoss > 0) rows.Add(new List<Part> { Part.T("−" + ep.HpLoss + " de vida" + (ep.Killed ? "  ¡muere!" : ""), g.Damage) });
             return rows;
         }

@@ -102,7 +102,7 @@ namespace LastWish.Domain
             if (damage <= 0 || !enemies[target].Alive) return;
             damage += Hero.AttackBonus + Strength + damageBonus + MainRelicDamage(target);
             if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4;
-            if (enemies[target].Statuses[StatusKind.Vulnerable] > 0) damage = damage * 3 / 2;
+            damage = enemies[target].Expose(damage, 1);
             enemies[target].Open = resolvingCard != null && resolvingCard.IsAttack && HasRelic("breach_spear");
             LastHit = enemies[target].Damage(PainfulDamage(damage)); enemies[target].Open = false;
         }

@@ -4,8 +4,9 @@ using System.Linq;
 namespace LastWish.Domain
 {
     /// <summary>A moment of the enemies' turn: before anybody acts, an enemy after its poison, one that loses its turn frozen, after
-    /// each of its blows, when it has finished, and when all of them have.</summary>
-    public enum TurnMoment { Open, Suffered, Frozen, Blow, Acted, Close }
+    /// each of its blows, when it has finished, once the Fuego it carries has burned it (its turn is over: a moment of its own, never mixed
+    /// with its move) and after what it still does then, and when all of them have.</summary>
+    public enum TurnMoment { Open, Suffered, Frozen, Blow, Acted, Burned, Settled, Close }
 
     /// <summary>What everybody had at one moment of the enemies' turn. The rules resolve the turn at once; the screen plays it back one
     /// enemy after another, so it needs to know what each one changed.</summary>

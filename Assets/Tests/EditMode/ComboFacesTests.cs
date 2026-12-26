@@ -23,16 +23,12 @@ namespace LastWish.Tests
 
         [Test] public void EveryFaceFitsItsWords()
         {
-            var g = Game(); var zone = Json.Obj(Json.Obj(g.Art.CardLayout.Get("zones")).Get("text"));
-            double N(string key) => Json.Num(zone[key]);
-            int w = MathX.Round((N("x1") - N("x0")) * CardWidget.CardW), h = MathX.Round((N("y1") - N("y0")) * CardWidget.CardH);
-            var font = g.Fonts.Bold(Math.Max(8, MathX.Round(CardWidget.CardH * 0.052)));
+            var g = Game();
             foreach (var plain in All)
                 foreach (var card in new[] { plain, plain.Upgrade() })
                 {
-                    var lines = CardWidget.AbilityLines(g, card, CardTotals.Damage(card), CardTotals.Block(card), 0)
-                        .Sum(line => RichText.Lines(g.Data.Glossary, line, font, w, Rgba.White).Count());
-                    Assert.That(lines * font.LineSize, Is.InRange(1, h), card.Name + ": " + string.Join(" | ", CardWidget.AbilityLines(g, card, CardTotals.Damage(card), CardTotals.Block(card), 0)));
+                    var layout = CardWidget.LayoutText(g, card, CardTotals.Damage(card), CardTotals.Block(card), 0);
+                    Assert.That(layout.Whole && layout.Lines.Count > 0 && layout.Font == g.Fonts.Card, Is.True, card.Name + ": " + string.Join(" | ", CardWidget.AbilityLines(g, card, CardTotals.Damage(card), CardTotals.Block(card), 0)));
                 }
         }
 

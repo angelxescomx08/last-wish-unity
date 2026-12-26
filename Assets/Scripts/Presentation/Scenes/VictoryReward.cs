@@ -305,10 +305,13 @@ namespace LastWish.Presentation
             if (lay.Primary.Contains(e.X, e.Y))
             {
                 if (PrimaryEnabled) Take();
-                else Refuse(s.Kind == RewardStepKind.Card ? "Primero elige una carta (clic o 1-" + n + ")." : "Primero elige una reliquia (clic o 1-" + n + ").");
+                else Refuse(s.Kind == RewardStepKind.Card ? "Primero elige una carta " + Device.Say("(clic o 1-" + n + ")", "tocándola") + "." : "Primero elige una reliquia " + Device.Say("(clic o 1-" + n + ")", "tocándola") + ".");
             }
             else if (lay.HasSecondary && lay.Secondary.Contains(e.X, e.Y)) Skip();
         }
+
+        /// <summary>Picking one can still be changed: a tap picks it and shows what it does.</summary>
+        public override TapStyle TapStyleAt(float x, float y) => TapStyle.LookAndAct;
 
         private int ItemAt(float x, float y)
         {
@@ -694,7 +697,7 @@ namespace LastWish.Presentation
                 var box = RectF.CenteredInt(640, 380, 460, 110);
                 PixelUi.Panel(canvas, Art, box);
                 PixelUi.InkText(canvas, Art, s.Kind == RewardStepKind.Card ? "Nada que añadir" : "El trofeo ya es tuyo", 20, Anchor.Center, box.CenterX, box.Y + 40, Gilt, true, true);
-                PixelUi.InkText(canvas, Art, "Pulsa Continuar para seguir.", 13, Anchor.Center, box.CenterX, box.Y + 74, Cream);
+                PixelUi.InkText(canvas, Art, Device.Say("Pulsa Continuar para seguir.", "Toca Continuar para seguir."), 13, Anchor.Center, box.CenterX, box.Y + 74, Cream);
                 canvas.PopAlpha();
             }
         }
@@ -862,6 +865,11 @@ namespace LastWish.Presentation
         /// <summary>Key caps under the buttons: "1-3 Elegir · clic otra vez Añadir".</summary>
         private void DrawHints(Canvas canvas, RewardStep s, int n)
         {
+            if (Device.Touch)
+            {
+                var say = s.Kind == RewardStepKind.Pack ? "Toca el sobre para abrirlo" : n == 0 ? "" : selected < 0 ? "Toca una para ver lo que hace" : "Tócala otra vez para " + (s.Kind == RewardStepKind.Card ? "añadirla al mazo" : "tomarla");
+                PixelUi.InkText(canvas, Art, say, 13, Anchor.Center, 640, FooterY - 1, Dim); return;
+            }
             var parts = new List<(string key, string text)>();
             if (s.Kind == RewardStepKind.Pack) parts.Add(("Enter", "Abrir el sobre"));
             else if (n == 0) parts.Add(("Enter", "Continuar"));
@@ -908,7 +916,7 @@ namespace LastWish.Presentation
         private void DrawTooltips(Canvas canvas, RewardLayout lay)
         {
             var tip = HoverTooltip(out var beside);
-            if (tip != null) Tooltip.Draw(canvas, Game, tip, mouse, beside);
+            if (tip != null) Tooltip.Draw(canvas, Game, tip, mouse, beside, floor: ButtonY - 8);
         }
     }
 }

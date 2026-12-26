@@ -86,7 +86,7 @@ namespace LastWish.Presentation
                         if (dragging || Math.Abs(e.Y - y0) >= DragPx) { dragging = true; target = offset = Clamp(off0 - (e.Y - y0)); }
                     }
                     break;
-                case EventType.Wheel: Scroll(-e.Wheel * StepPx); break;
+                case EventType.Wheel: Scroll(-e.Travel(StepPx)); break;
                 case EventType.MouseDown:
                     if (e.Button == 4 || e.Button == 5) Scroll(e.Button == 5 ? StepPx : -StepPx);
                     else if (e.Button == 3) Dismissed = true;
@@ -128,7 +128,7 @@ namespace LastWish.Presentation
         public void Draw(Canvas canvas)
         {
             var art = game.Art; var g = game.Data.Glossary; var fonts = game.Fonts;
-            canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(6, 4, 10, 190));
+            Touchables.Clear(); canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(6, 4, 10, 190));
             PixelUi.Panel(canvas, art, PanelRect);
             var x = PanelRect.X + Pad;
             if (portrait.HasValue && portrait.Value.Valid)
@@ -173,7 +173,7 @@ namespace LastWish.Presentation
                     if (up) canvas.Triangle(cx - 8, cy + 4, cx + 8, cy + 4, cx, cy - 5, gold);
                     else canvas.Triangle(cx - 8, cy - 4, cx + 8, cy - 4, cx, cy + 5, gold);
                 }
-                Txt.Outlined(canvas, fonts.Get(8), "Rueda / arrastrar / ↑↓ para desplazar", PanelRect.X + Pad, PanelRect.Bottom - 34, g.Dim);
+                Txt.Outlined(canvas, fonts.Get(8), Device.Say("Rueda / arrastrar / ↑↓ para desplazar", "Desliza para ver más"), PanelRect.X + Pad, PanelRect.Bottom - 34, g.Dim);
             }
             PixelUi.Button(canvas, art, closeRect, "Cerrar", "bronze", PixelUi.StateOf(closeRect, mouse, down), null, "Esc", game.Time, 0, 14);
         }

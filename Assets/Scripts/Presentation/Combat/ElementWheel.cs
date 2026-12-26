@@ -71,7 +71,7 @@ namespace LastWish.Presentation
         public void Draw(Canvas canvas)
         {
             var art = game.Art; var g = game.Data.Glossary; var fonts = game.Fonts;
-            canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(6, 4, 10, 190));
+            Touchables.Clear(); canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(6, 4, 10, 190));
             PixelUi.Panel(canvas, art, PanelRect);
             PixelUi.Ribbon(canvas, art, PanelRect.CenterX, PanelRect.Y + 4, "Elementos y reacciones", 16);
             foreach (var (a, b, _) in Reactions)

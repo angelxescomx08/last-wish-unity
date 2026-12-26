@@ -15,6 +15,8 @@ namespace LastWish.Presentation
     public sealed class Preferences
     {
         public bool ShowFps;
+        /// <summary>The explanation of a card says where each number comes from («siento que sobra […] tal vez poner una opción en la configuración y dejarla desactivada por defecto»).</summary>
+        public bool ShowSums;
         public float SfxVolume = .7f, MusicVolume = .35f;
         public const string File = "preferences.json";
 
@@ -26,6 +28,7 @@ namespace LastWish.Presentation
                 var data = Json.Obj(Json.Parse(storage?.Read(File) ?? ""));
                 if (data == null) return prefs;
                 prefs.ShowFps = data.Get("show_fps") is bool b && b;
+                prefs.ShowSums = data.Get("show_sums") is bool sums && sums;
                 prefs.SfxVolume = Valid(data.Get("sfx_volume"), .7f);
                 prefs.MusicVolume = Valid(data.Get("music_volume"), .35f);
             }
@@ -41,7 +44,7 @@ namespace LastWish.Presentation
         public void Save(IStorage storage)
         {
             storage?.Write(File, Json.Write(new System.Collections.Generic.Dictionary<string, object> {
-                { "show_fps", ShowFps }, { "sfx_volume", (double)SfxVolume }, { "music_volume", (double)MusicVolume } }));
+                { "show_fps", ShowFps }, { "show_sums", ShowSums }, { "sfx_volume", (double)SfxVolume }, { "music_volume", (double)MusicVolume } }));
         }
     }
 
@@ -80,6 +83,18 @@ namespace LastWish.Presentation
         public virtual void HandleEvent(in InputEvent e) { }
         public virtual void Update(float dt) { }
         public abstract void Draw(Canvas canvas);
+        // ---- fingers (a phone): see FingerInput
+        /// <summary>The scene takes a finger itself (true at <see cref="FingerPhase.Down"/>: the rest of it too). Otherwise it is turned into the mouse.</summary>
+        public virtual bool OnFinger(FingerPhase phase, float x, float y) => false;
+        /// <summary>The finger it took is still down after <paramref name="seconds"/>.</summary>
+        public virtual void WhileHeld(float seconds) { }
+        /// <summary>What a tap at (x, y) is about, if the first one should only show it (something that costs or cannot be undone); null: whatever has an explanation.</summary>
+        public virtual string TapKey(float x, float y) => null;
+        public virtual TapStyle TapStyleAt(float x, float y) => TapStyle.LookFirst;
+        /// <summary>A box the player writes in, open now: its text and whether it only takes digits (the phone shows its keyboard). Null: none.</summary>
+        public virtual (string text, bool digits)? TextBox => null;
+        /// <summary>What the phone's keyboard says; <paramref name="done"/>: it was closed.</summary>
+        public virtual void Typed(string text, bool done) { }
         /// <summary>It has left the stack for good: what only it used can go.</summary>
         public virtual void Closed() { }
         /// <summary>Gold counter visible on this screen (scene attribute show_gold_hud).</summary>

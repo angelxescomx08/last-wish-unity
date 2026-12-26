@@ -35,7 +35,8 @@ namespace LastWish.Runtime
         private UnityAudio unityAudio;
         private LoadingScreen loading;
         private SupabaseTelemetry telemetry;
-        private float scale = 1f; private int offX, offY, destW, destH, lastW, lastH;
+        private readonly Viewport viewport = new Viewport(); private int lastW, lastH;
+        private readonly TouchBridge touch = new TouchBridge(); private readonly PhoneKeyboard keyboard = new PhoneKeyboard(); private FingerInput fingers; private Scene lastTop;
         private float fpsTime; private int fpsFrames; private float fps;
 
         private void Awake()
@@ -43,6 +44,7 @@ namespace LastWish.Runtime
             Instance = this;
             UnityEngine.Application.targetFrameRate = 60;      // clock.tick(60)
             QualitySettings.vSyncCount = 0;
+            Device.Small = Device.Touch = UnityEngine.Device.Application.isMobilePlatform;   // also the Device Simulator of the editor
             var cameraObject = new GameObject("GameCamera", typeof(Camera), typeof(AudioListener));
             cameraObject.transform.SetParent(transform, false);
             view = cameraObject.GetComponent<Camera>();
@@ -99,7 +101,7 @@ namespace LastWish.Runtime
             try
             {
                 Context = new GameContext(canvas, art, sound, prefs, storage) { Data = new GameData(source), Quit = Quit, Telemetry = telemetry };
-                Manager = new SceneManager(Context, new MainMenuScene(Context, false, false));
+                Manager = new SceneManager(Context, new MainMenuScene(Context, false, false)); fingers = new FingerInput(Manager);
                 canvas.BeginFrame(); Manager.Draw(canvas); canvas.EndFrame(); Graphics.ExecuteCommandBuffer(backend.Commands);
             }
             catch (Exception error) { failure = error; }
@@ -115,7 +117,7 @@ namespace LastWish.Runtime
         /// <summary>How many texels a canvas pixel gets: the canvas is drawn at a whole multiple of 1280×720 that covers the window and
         /// then reduced to it, so letters and pixel art stay sharp in a 1080p window instead of being stretched from 720p.</summary>
         public static int TargetScale(int width, int height) =>
-            Math.Max(1, Math.Min(3, (int)Math.Ceiling(Math.Min(width / (double)Canvas.Width, height / (double)Canvas.Height) - 0.01)));
+            Math.Max(1, Math.Min(Device.Small ? 2 : 3, (int)Math.Ceiling(Math.Min(width / (double)Canvas.Width, height / (double)Canvas.Height) - 0.01)));
         private static RenderTexture NewTarget(int scale)
         {
             var rt = new RenderTexture(Canvas.Width * scale, Canvas.Height * scale, 0, RenderTextureFormat.ARGB32)
@@ -148,9 +150,13 @@ namespace LastWish.Runtime
             if (fpsTime >= 0.5f) { fps = fpsFrames / fpsTime; fpsTime = 0f; fpsFrames = 0; }
             Context.Fps = fps;
             Context.Time += dt;
-            foreach (var e in input.Poll(ToVirtual)) Manager.HandleEvent(e);
+            var events = input.Poll(viewport.ToVirtual);
+            if (input.MouseMoved && !Device.Small && Time.unscaledTime - touch.LastTouch > 1f) Device.Touch = false;   // a computer with a touch screen: the mouse again
+            foreach (var e in events) Manager.HandleEvent(e);
+            touch.Poll(fingers, viewport); fingers.Update(dt); keyboard.Update(Manager);
             while (Injected.Count > 0) Manager.HandleEvent(Injected.Dequeue());
             Manager.Update(dt);
+            if (!ReferenceEquals(Manager.Top, lastTop)) { lastTop = Manager.Top; viewport.Reset(); }   // another screen is seen whole
             if (Manager.QuitRequested) { Quit(); return; }
             canvas.BeginFrame();
             Manager.Draw(canvas);
@@ -169,30 +175,29 @@ namespace LastWish.Runtime
             int w = Math.Max(Screen.width, 1), h = Math.Max(Screen.height, 1);
             if (w != lastW || h != lastH)
             {
-                lastW = w; lastH = h;
-                scale = Math.Min(w / (float)Canvas.Width, h / (float)Canvas.Height);
-                destW = (int)(Canvas.Width * scale); destH = (int)(Canvas.Height * scale);
-                offX = (w - destW) / 2; offY = (h - destH) / 2;
+                lastW = w; lastH = h; viewport.Fit(w, h);
                 var texels = TargetScale(w, h);
                 if (texels * Canvas.Width != target.width) { var old = target; target = NewTarget(texels); backend.MainTarget = target; old.Release(); Destroy(old); }
             }
-            target.filterMode = destW == target.width && destH == target.height ? FilterMode.Point : FilterMode.Bilinear;
+            target.filterMode = viewport.Width == target.width && viewport.Height == target.height ? FilterMode.Point : FilterMode.Bilinear;
         }
 
         /// <summary>viewport.present: the canvas aspect-fit into the window (black bars from the camera clear).
         /// GUI.DrawTexture handles the render-texture orientation of every graphics API (D3D, Metal, GL, Vulkan).</summary>
         private void OnGUI()
         {
-            if (UnityEngine.Event.current.type != UnityEngine.EventType.Repaint || destW <= 0) return;
-            GUI.DrawTexture(new Rect(offX, offY, destW, destH), target, ScaleMode.StretchToFill, false);
+            if (UnityEngine.Event.current.type != UnityEngine.EventType.Repaint || viewport.Width <= 0) return;
+            GUI.DrawTexture(new Rect(viewport.X, viewport.Y, viewport.Width, viewport.Height), target, ScaleMode.StretchToFill, false);
         }
 
-        /// <summary>viewport.to_virtual: screen pixels (Unity: bottom-left origin) → whole canvas pixels.</summary>
-        private (float x, float y) ToVirtual(float px, float py)
+        /// <summary>A call comes in or the player looks at something else: the finger on the screen is no longer for the game. A phone may forget what was painted on
+        /// the graphics card meanwhile, so the faces of the cards are painted again.</summary>
+        private void OnApplicationPause(bool paused)
         {
-            var top = Screen.height - py;
-            if (scale <= 0) return ((int)px, (int)top);
-            return ((int)((px - offX) / scale), (int)((top - offY) / scale));
+            if (paused) { touch.Cancel(fingers); return; }
+            if (!Device.Small || !IsReady) return;
+            if (!target.IsCreated()) target.Create();
+            CardWidget.ForgetFaces(canvas);
         }
 
         private static void Quit()

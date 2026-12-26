@@ -37,7 +37,10 @@ namespace LastWish.Presentation
         private static readonly Rgba TargetingColor = new Rgba(255, 190, 50);
         private const int PlayLineY = HandAreaY;
         private static readonly float HandBaseY = CardY + CardWidget.CardH / 2f - 12;
-        private const float HoverScale = 1.3f, AimScale = 1.1f, MaxTilt = 10f, TiltStep = 2.5f, NeighbourPush = 46f, Ease = 16f, EaseHeld = 32f, LeaveSeconds = 0.3f;
+        /// <summary>How large the card that is looked at gets: on a phone, large enough to be read.</summary>
+        private static float HoverScale => Device.Touch ? 1.5f : 1.3f;
+        private static float NeighbourPush => Device.Touch ? 62f : 46f;
+        private const float AimScale = 1.1f, MaxTilt = 10f, TiltStep = 2.5f, Ease = 16f, EaseHeld = 32f, LeaveSeconds = 0.3f;
         private static readonly (float x, float y) AimCenter = (640f, 500f), CastStage = (572f, 350f);
         private const float CastIntro = 0.35f, CastGap = 0.65f, CastOutro = 0.8f, KillHold = 0.7f, DeathHold = 0.35f;
         private static readonly Rgba[] Gold = { new Rgba(255, 250, 210), new Rgba(255, 214, 90), new Rgba(230, 150, 30), new Rgba(140, 80, 10) };
@@ -240,7 +243,7 @@ namespace LastWish.Presentation
         public override (Anchor anchor, float x, float y)? GoldHudPos => (Anchor.TopLeft, 12, 476);
         /// <summary>A list or a choice of cards covers the fight, purse included.</summary>
         public override bool ShowGoldHud => overlay == null;
-        public override void Closed() => Backdrops.Close(backdrop);
+        public override void Closed() { Backdrops.Close(backdrop); if (Device.Small) Art.TrimEnemies(8); }
         public override RectF? PauseButtonRect => PauseRect;
         public override bool HasOverlay => overlay != null;
         /// <summary>A card is held (Escape cancels it before the pause menu opens).</summary>
@@ -362,6 +365,7 @@ namespace LastWish.Presentation
             if (overlay != null) play.Cancel();
             if (overlay != null && overlay.Dismissed) { if (!(overlay is PickViewer)) Sound.PlayCancel(); overlay = null; }
             feedbackTime = Math.Max(0f, feedbackTime - dt);
+            askTarget = Math.Max(0f, askTarget - pdt);
             banners.Update(dt);
             orb.Update(dt, ShownMana, state.ManaMaximum);
             var wasEnemyPhase = enemyPhase > 0;

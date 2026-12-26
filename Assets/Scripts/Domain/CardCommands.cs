@@ -128,7 +128,7 @@ namespace LastWish.Domain
             if (amount <= 0 || !enemies[target].Alive) return;
             Big damage = amount + Strength + LeadKnuckles();
             if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4;
-            if (enemies[target].Statuses[StatusKind.Vulnerable] > 0) damage = damage * 3 / 2;
+            damage = enemies[target].Expose(damage, times);
             enemies[target].Damage(damage * times);
         }
         /// <summary>A blow for everybody; <paramref name="source"/>: what threw it, when it is not the card being played.</summary>

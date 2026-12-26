@@ -271,7 +271,7 @@ namespace LastWish.Presentation
                         case Key.PageDown: ScrollTo(scroll + Viewport.H); break;
                     }
                     break;
-                case EventType.Wheel: ScrollTo(scroll - e.Wheel * 60); break;
+                case EventType.Wheel: ScrollTo(scroll - e.Travel(60)); break;
                 case EventType.MouseDown:
                     if (e.Button == 4 || e.Button == 5) { ScrollTo(scroll + (e.Button == 4 ? -60 : 60)); break; }
                     if (e.Button != 1) break;
@@ -538,7 +538,7 @@ namespace LastWish.Presentation
             if (MaxScroll > 0)
             {
                 PixelUi.PixelBox(canvas, Track, new Rgba(12, 10, 12), Ink, new Rgba(28, 24, 28));
-                var th = Thumb; var hot = dragOffset.HasValue || th.Inflate(8, 0).Contains(mouse.x, mouse.y);
+                Touchables.Grip(canvas, Thumb); var th = Thumb; var hot = dragOffset.HasValue || th.Inflate(8, 0).Contains(mouse.x, mouse.y);
                 PixelUi.PixelBox(canvas, th, hot ? new Rgba(230, 140, 190) : new Rgba(170, 80, 130), Ink, hot ? new Rgba(255, 190, 225) : new Rgba(210, 110, 165));
             }
         }
@@ -627,7 +627,8 @@ namespace LastWish.Presentation
         private void DrawBottom(Canvas canvas)
         {
             var x = 22f; const float y = 684;
-            foreach (var (key, label) in new[] { ("Clic", "elegir"), ("Rueda", "desplazar"), ("Tab", "cartas / reliquias") })
+            if (Device.Touch) PixelUi.InkText(canvas, Art, "Toca una para ver los detalles; otra vez, para elegirla", 13, Anchor.MidLeft, x, y - 1, Dim);
+            else foreach (var (key, label) in new[] { ("Clic", "elegir"), ("Rueda", "desplazar"), ("Tab", "cartas / reliquias") })
             {
                 var k = PixelUi.Keycap(canvas, Art, x + PixelUi.KeycapWidth(Art, key) / 2f, y, key);
                 var r = PixelUi.InkText(canvas, Art, label, 13, Anchor.MidLeft, k.Right + 6, y - 1, Dim);
@@ -786,7 +787,7 @@ namespace LastWish.Presentation
                     : affordable ? block : "Te faltan " + (price - run.Gold) + " de oro";
                 PixelUi.InkText(canvas, Art, TextFit.Fit(Fonts.Get(13), note, (int)panel.W - 60), 13, Anchor.Center, panel.CenterX, panel.Bottom - 22, block == "" ? Dim : Short);
             }
-            else if (impacted) PixelUi.InkText(canvas, Art, "Clic para continuar", 13, Anchor.Center, panel.CenterX, panel.Bottom - 22, Dim);
+            else if (impacted) PixelUi.InkText(canvas, Art, Device.Say("Clic para continuar", "Toca para continuar"), 13, Anchor.Center, panel.CenterX, panel.Bottom - 22, Dim);
             canvas.PopAlpha();
         }
 

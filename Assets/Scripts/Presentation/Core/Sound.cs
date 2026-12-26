@@ -44,7 +44,7 @@ namespace LastWish.Presentation
         public const int CombatVoices = 5;
         private static readonly HashSet<string> Combat = new HashSet<string> {
             "attack", "hit", "block", "death", "guard_hit", "guard_break", "enemy_guard", "buff", "debuff", "reaction",
-            "attack_warrior", "attack_rogue", "attack_mage", "card_lift", "card_play", "card_draw", "poison", "self_wound" };
+            "attack_warrior", "attack_rogue", "attack_mage", "card_lift", "card_play", "card_draw", "card_burn", "poison", "self_wound" };
         /// <summary>Folder of the per-enemy sounds (combat voices too).</summary>
         public const string EnemyPrefix = "Enemies/";
         /// <summary>Gain of the small electric arcs (the big Épica+ arcs play at full gain).</summary>
@@ -107,7 +107,7 @@ namespace LastWish.Presentation
         public void PlayCardPlay() => Play(Has("card_play") ? "card_play" : "card");
         /// <summary>Card <paramref name="step"/> (0, 1, 2…) of one draw reaches the hand; the pitch climbs with the step.</summary>
         public void PlayCardDraw(int step) => PlayStep("card_draw", step, 5);
-        /// <summary>The purge: the card burns to ash (lasts the burn).</summary>
+        /// <summary>The purge: the card burns to ash (lasts the burn); in a fight, the Fuego of an enemy burns it.</summary>
         public void PlayCardBurn() => Play(Has("card_burn") ? "card_burn" : "death");
         /// <summary>Skipping the burn cuts its sound with a short fade.</summary>
         public void StopCardBurn() => Stop("card_burn");

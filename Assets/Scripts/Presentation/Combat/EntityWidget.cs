@@ -263,7 +263,7 @@ namespace LastWish.Presentation
 
         public static IRect DrawEnemy(Canvas canvas, Art art, Glossary g, EnemyState enemy, int x, int y, bool targeted = false, bool highlighted = false,
             Sprite? sprite = null, bool framed = true, (int w, int h)? size = null, Big? intentDamage = null, bool lethal = false, float t = 0f, EntityHitboxes hitboxes = null,
-            (Big hp, Big block)? shown = null, int hudDrop = 0, StatusSet statuses = null, EnemyIntent intent = null, float intentAlpha = 1f, bool acting = false, double lag = 0)
+            (Big hp, Big block)? shown = null, int hudDrop = 0, StatusSet statuses = null, EnemyIntent intent = null, float intentAlpha = 1f, bool acting = false, double lag = 0, Big loss = default)
         {
             statuses = statuses ?? enemy.Statuses;   // a golden replay draws the statuses cast by cast
             var (w, h) = size ?? (EnemyW, EnemyH);
@@ -310,7 +310,7 @@ namespace LastWish.Presentation
                 }
             }
             var hp = new IRect(x, rect.Bottom + 4 + hudDrop, w, HpH);
-            HpBar(canvas, art, hp, hpNow, enemy.MaxHp, blockNow, 0, 0f, lag);
+            HpBar(canvas, art, hp, hpNow, enemy.MaxHp, blockNow, loss, t, lag);
             BlockBadge(canvas, art, hp.X, hp.CenterY, blockNow);
 
             var element = ElementOf(statuses);
@@ -325,6 +325,21 @@ namespace LastWish.Presentation
             if (hitboxes != null) hitboxes.Intent = intentRect;
             return rect;
         }
+
+        public const int WeakTagH = 17;
+        /// <summary>The tag of an enemy that takes more damage, standing on <paramref name="bottom"/>: the icons of what makes it weaker and how much more; it beats when the
+        /// card in question would profit from it.</summary>
+        public static IRect DrawWeakTag(Canvas canvas, Art art, int cx, int bottom, string text, List<string> icons, bool lit, float t)
+        {
+            var font = art.Fonts.Get(16); var w = font.Width(text) + 9; foreach (var name in icons) if (art.HasIcon(name)) w += art.Icon(name).W + 2;
+            var rect = new IRect(cx - w / 2, bottom - WeakTagH, w, WeakTagH); var k = lit ? 0.5 + 0.5 * Math.Sin(t * 6.0) : 0.35; if (lit) canvas.Rect(rect.Inflate(4, 4), new Rgba(255, 150, 40, (int)(50 + 60 * k)), 0, 6);
+            canvas.Rect(rect, new Rgba(52, 22, 10, 240), 0, 4); canvas.Rect(rect, new Rgba((int)(200 + 55 * k), (int)(120 + 60 * k), (int)(30 + 40 * k)), 1, 4); float x = rect.X + 4;
+            foreach (var name in icons) if (art.HasIcon(name)) { var icon = art.Icon(name); canvas.Blit(icon, x, rect.CenterY - icon.H / 2, 1); x += icon.W + 2; }
+            font.Draw(canvas, text, x + 1, rect.Y + (rect.H - font.Height) / 2 + 1, lit ? new Rgba(255, 226, 150) : CombatScene.OpenInk); return rect;
+        }
+
+        /// <summary>The middle of the element badge of the enemy at <paramref name="rect"/>, at the end of its life bar.</summary>
+        public static (float x, float y) ElementBadgeAt(IRect rect) => (rect.Right + 4, rect.Bottom + 4 + EnemyHudDrop + HpH / 2);
 
         private static Sprite ElementGlow(Art art)
         {
@@ -361,7 +376,7 @@ namespace LastWish.Presentation
                 var icon = art.Icon(iconName); var ir = IRect.AtCenter(cx, cy - 1, icon.W * 2, icon.H * 2);
                 canvas.Blit(icon, ir.X, ir.Y, 2);
             }
-            Outlined(canvas, art.Fonts.Get(16), stacks.ToString(), Anchor.MidLeft, cx + r - 6, cy + r - 6, ink);
+            Outlined(canvas, art.Fonts.Bold(16), stacks.ToString(), Anchor.MidLeft, cx + r - 7, cy + r - 6, Rgba.Lerp(ink, Rgba.White, 0.5));   // how many: the number you look for
             return new IRect(cx - r, cy - r, r * 2, r * 2);
         }
 

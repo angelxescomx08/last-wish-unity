@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Numerics;
 using LastWish.Domain;
 
@@ -57,6 +58,8 @@ namespace LastWish.Presentation
         public Big? Cost;
         /// <summary>Part of the cost will be paid with life (Moneda de Sangre): the number is red.</summary>
         public bool Blood;
+        /// <summary>The enemy it points at takes more than what the card does by itself: its damage is in that colour.</summary>
+        public bool Open;
         public static CardShow With(Big bonusDamage, Big bonusBlock) => new CardShow { BonusDamage = bonusDamage, BonusBlock = bonusBlock };
     }
 
@@ -157,6 +160,7 @@ namespace LastWish.Presentation
             if (block > 0) lines.Add(Numbers.FormatInt(block) + " de escudo.");
             if (draw > 0) lines.Add("Roba " + draw + " carta" + (draw > 1 ? "s" : "") + ".");
             if (mana > 0) lines.Add("+" + mana + " de maná.");
+            foreach (var (element, stacks, all) in ElementsUnsaid(info, info?.FaceTexts)) lines.Add("Aplica " + stacks + " de " + element + (all ? " a todos" : "") + ".");
             var anyText = false;
             if (info?.FaceTexts != null)
                 foreach (var text in info.FaceTexts)
@@ -176,6 +180,13 @@ namespace LastWish.Presentation
             if (turnLine != null) lines.Add(turnLine);
             if (lines.Count > MaxFusedLines) lines.RemoveRange(MaxFusedLines, lines.Count - MaxFusedLines);
             return lines;
+        }
+
+        /// <summary>The elements a card applies that its words do not say (user, 2026-12-25: «hay cartas que en la descripción no te salen lo que hace la carta completa»).</summary>
+        public static IEnumerable<(string element, Big stacks, bool all)> ElementsUnsaid(CardInfo info, string[] texts)
+        {
+            foreach (var chip in info?.Chips ?? Array.Empty<(string, Big, bool)>())
+                if (texts == null || !texts.Any(t => t != null && t.IndexOf("aplica " + chip.Item2 + " de " + chip.Item1, StringComparison.OrdinalIgnoreCase) >= 0)) yield return chip;
         }
 
         /// <summary>Lines a fused card may show (the explanation always has everything).</summary>
@@ -203,7 +214,7 @@ namespace LastWish.Presentation
         private struct FaceKey : IEquatable<FaceKey>
         {
             public string Id, Name, Variant; public int Rarity, PrintedCost, W, H; public Big Damage, Block, ShownCost;
-            public bool BoostD, BoostB, Affordable, Blood, Upgraded; public uint Mask; public ChromaKind Chroma;
+            public bool BoostD, BoostB, Affordable, Blood, Upgraded, Open; public uint Mask; public ChromaKind Chroma;
             /// <summary>The art window is left transparent: an animated illustration is drawn behind the face.</summary>
             public bool Hollow;
             /// <summary>Texels per layout pixel: the face is laid out at (W, H) and rendered <c>Res</c> times larger,
@@ -211,7 +222,7 @@ namespace LastWish.Presentation
             public int Res;
             public bool Equals(FaceKey o) => Id == o.Id && Name == o.Name && Variant == o.Variant && Rarity == o.Rarity && ShownCost == o.ShownCost && PrintedCost == o.PrintedCost && W == o.W && H == o.H
                 && Damage == o.Damage && Block == o.Block && BoostD == o.BoostD && BoostB == o.BoostB && Affordable == o.Affordable && Blood == o.Blood && Upgraded == o.Upgraded && Mask == o.Mask && Chroma == o.Chroma
-                && Hollow == o.Hollow && Res == o.Res;
+                && Hollow == o.Hollow && Res == o.Res && Open == o.Open;
             public override bool Equals(object obj) => obj is FaceKey o && Equals(o);
             public override int GetHashCode()
             {
@@ -219,7 +230,7 @@ namespace LastWish.Presentation
                 {
                     var h = Id.GetHashCode() * 31 + Name.GetHashCode();
                     h = h * 31 + ShownCost.GetHashCode(); h = h * 31 + W; h = h * 31 + H * 7 + Rarity; h = h * 31 + Damage.GetHashCode(); h = h * 31 + Block.GetHashCode();
-                    h = h * 31 + (int)Mask; h = h * 31 + (int)Chroma; h = h * 31 + (Affordable ? 1 : 0) + (BoostD ? 2 : 0) + (BoostB ? 4 : 0) + (Upgraded ? 8 : 0) + (Hollow ? 16 : 0) + (Blood ? 32 : 0);
+                    h = h * 31 + (int)Mask; h = h * 31 + (int)Chroma; h = h * 31 + (Affordable ? 1 : 0) + (BoostD ? 2 : 0) + (BoostB ? 4 : 0) + (Upgraded ? 8 : 0) + (Hollow ? 16 : 0) + (Blood ? 32 : 0) + (Open ? 64 : 0);
                     h = h * 31 + Res; h = h * 31 + Variant.GetHashCode();
                     return h;
                 }
@@ -242,6 +253,14 @@ namespace LastWish.Presentation
             if (ReferenceEquals(cacheOwner, canvas.Backend)) return;
             faces.Clear(); lru.Clear(); spareTargets.Clear();
             cacheOwner = canvas.Backend;
+        }
+
+        /// <summary>What was painted on the graphics card may be gone (a phone that comes back to the game): every face is painted again when it is next shown.</summary>
+        public static void ForgetFaces(Canvas canvas)
+        {
+            if (!ReferenceEquals(cacheOwner, canvas.Backend)) return;
+            foreach (var e in faces.Values) canvas.Backend.ReleaseTarget(e.Texture); foreach (var pool in spareTargets.Values) foreach (var tex in pool) canvas.Backend.ReleaseTarget(tex);
+            faces.Clear(); lru.Clear(); spareTargets.Clear();
         }
 
         private static Tex RentTarget(Canvas canvas, int w, int h)
@@ -296,7 +315,7 @@ namespace LastWish.Presentation
             {
                 Id = card.Id, Name = card.Name, Variant = GameData.VariantOf(card), Rarity = card.Rarity, ShownCost = show.Cost ?? card.Cost, PrintedCost = card.Cost, W = w, H = h, Damage = damage, Block = block,
                 BoostD = show.BonusDamage > 0 || comboDmg, BoostB = show.BonusBlock > 0 || comboBlk, Affordable = !show.Unaffordable, Blood = show.Blood, Upgraded = card.Upgraded, Mask = mask, Chroma = card.Chroma,
-                Hollow = hollow, Res = res,
+                Hollow = hollow, Res = res, Open = show.Open,
             };
             AdoptBackend(canvas);
             if (faces.TryGetValue(key, out var hit))
@@ -349,7 +368,7 @@ namespace LastWish.Presentation
             var frameKey = Json.Str(Json.Obj(Json.Obj(art.CardLayout.Get("frames")).Get(Art.RarityKey(card.Rarity))).Get("file"));
             if (card.Chroma != ChromaKind.None) frameKey += "_" + ChromaFx.Suffix(card.Chroma);
             canvas.BlitRect(new Sprite(art.Texture(frameKey)), new RectF(0, 0, w, h), Rgba.White);
-            DrawElementChips(canvas, g, info, artRect.Inflate(-4, -4));
+            DrawElementPlaques(canvas, g, card);
 
             // 4. text
             {
@@ -392,7 +411,7 @@ namespace LastWish.Presentation
                 if (value <= 0) continue;
                 var (cx, cy, r) = ZCircle(Z(art, zone), w, h);
                 var txt = Numbers.FormatInt(value); if (txt.Length > 4) txt = Numbers.Tiny(value);   // the circle holds four letters
-                var boosted = isDamage ? key.BoostD : key.BoostB; var ink = boosted ? BonusInk : isDamage ? AtkInk : DefInk;
+                var boosted = isDamage ? key.BoostD : key.BoostB; var ink = isDamage && key.Open ? CombatScene.OpenInk : boosted ? BonusInk : isDamage ? AtkInk : DefInk;
                 if (txt.Length <= 2) { var font = fonts.Bold(16); Txt.OutlinedCross(canvas, font, txt, cx - (font.Width(txt) + 2) / 2, cy - (font.Height + 2) / 2, ink); }
                 else DrawHalf(canvas, () => Txt.OutlinedCross(canvas, fonts.Card, txt, cx * 2 - fonts.Card.Width(txt) / 2 - 1, cy * 2 - CapMiddle(fonts.Card) - 1, ink));
             }
@@ -594,7 +613,7 @@ namespace LastWish.Presentation
             if (light <= 0.01f) return;
             var phase = PhaseOf(card.Id);
             var t = g.Time + phase;
-            const int bends = 6;
+            const int bends = 6; var end = Math.Min(1f, (rect.Y + (PlaqueY - 1f) * rect.H / CardH - zone.Y) / zone.H);   // it stops at the plaque of the elements
             for (var k = 1; k < n; k++)
             {
                 var step = (int)Math.Floor(t * 12);
@@ -602,7 +621,7 @@ namespace LastWish.Presentation
                 float px = 0, py = 0;
                 for (var b = 0; b <= bends; b++)
                 {
-                    var v = b / (float)bends;
+                    var v = end * b / bends;
                     var jitter = b == 0 || b == bends ? 0f : (Hash01(card.Id, k * 31 + b, step) - 0.5f) * 3 * unit;
                     var x = FusedSeamX(r, k, n, v) + jitter; var y = zone.Y + 1 + (zone.H - 2) * v;
                     if (b > 0 && Hash01(card.Id, k * 53 + b, step) > 0.22f)   // a crackle, not a laser: some bends go dark each step
@@ -615,7 +634,7 @@ namespace LastWish.Presentation
                 for (var m = 0; m < 3; m++)   // motes running down the seam
                 {
                     var u = (float)MathX.PyMod(t * 0.55 + m / 3.0 + k * 0.17, 1.0);
-                    var env = (float)Math.Sin(Math.PI * u);
+                    var env = (float)Math.Sin(Math.PI * u); u *= end;
                     var x = FusedSeamX(r, k, n, u) + (float)Math.Sin(t * 5 + m * 2) * 2 * unit; var y = zone.Y + zone.H * u;
                     canvas.Fill(new RectF((float)Math.Floor(x / unit) * unit, (float)Math.Floor(y / unit) * unit, unit, unit), Glows.Scaled(FusionSeamCore, env * light), Blend.Add);
                 }
@@ -730,53 +749,57 @@ namespace LastWish.Presentation
             return px;
         }
 
-        private static void DrawElementChips(Canvas canvas, GameContext g, CardInfo info, IRect artRect)
+        // ------------------------------------------------------------------ the element of a card
+        /// <summary>The plaque of the elements a card applies, mounted on the bar of the frame between the picture and the words (user, 2026-12-25: over the picture it covered the animation;
+        /// as a small gem of the rail it got lost among the ornaments and was not understood). It says it whole: the icon, the name and how much («Fuego +3»).</summary>
+        public const int PlaqueY = 101, PlaqueH = 14;
+
+        /// <summary>What a card surely applies of each element, in the order it says it: with its blow, with a rule of its own (Convergencia, Ventisca Eterna) or every turn (Corazón Ígneo). What
+        /// depends on a condition («Vacío: +2 de Agua») is only in its words. A fused card applies what its parts do.</summary>
+        public static List<(string element, Big stacks)> Applies(GameContext g, CardDefinition card)
         {
-            if (info?.Chips == null || info.Chips.Length == 0) return;
-            var scale = artRect.H >= 70 ? 2 : 1;
-            var sizes = new List<(int w, int h)>();
-            foreach (var chip in info.Chips) sizes.Add(ChipSize(g, chip, scale));
-            var total = 0; foreach (var s in sizes) total += s.w; total += 3 * (sizes.Count - 1);
-            var x = artRect.CenterX - total / 2;
-            for (var i = 0; i < info.Chips.Length; i++)
+            var all = new List<(string element, Big stacks)>();
+            void Add(string element, Big stacks)
             {
-                DrawChip(canvas, g, info.Chips[i], scale, x, artRect.Bottom - sizes[i].h - 1, sizes[i]);
-                x += sizes[i].w + 3;
+                if (stacks <= 0) return; var at = all.FindIndex(x => x.element == element);
+                if (at < 0) all.Add((element, stacks)); else all[at] = (element, all[at].stacks + stacks);   // the same element twice is said once
             }
+            if (card.IsFusion) { foreach (var part in CardFusion.Leaves(card)) foreach (var (element, stacks) in Applies(g, part)) Add(element, stacks); return all; }
+            foreach (var (element, stacks, _) in g.Data?.Card(card)?.Chips ?? Array.Empty<(string, Big, bool)>()) Add(element, stacks);
+            if (card.Effects != null) foreach (var layer in card.Effects)
+            {
+                if (layer.Condition != EffectCondition.Always) continue;
+                foreach (var c in layer.Commands.Concat(layer.TurnCommands))
+                    if (c.Kind == CommandKind.Convergence) foreach (var name in ElementPreview.Names) Add(name, c.Amount);
+                    else if (c.Kind == CommandKind.FireHeart || c.Kind == CommandKind.FireAll) Add(ElementPreview.Name(ElementKind.Fire), c.Amount);
+                    else if (c.Kind == CommandKind.EternalBlizzard) Add(ElementPreview.Name(ElementKind.Water), c.Amount);
+            }
+            return all;
         }
 
-        private static (int w, int h) ChipSize(GameContext g, (string element, Big stacks, bool all) chip, int scale)
+        /// <summary>The plaques of a card and their words, side by side and centred: with one element its name, with two the icon and how much, with more only the number beside each icon.</summary>
+        public static List<(string element, string said, RectF rect)> Plaques(GameContext g, CardDefinition card)
         {
-            var icon = g.Art.Icon(ElementIcon[chip.element]);
-            var iw = icon.Valid ? icon.W * scale : 0;
-            var numFont = g.Fonts.Get(scale >= 2 ? 16 : 8);
-            int nw = numFont.Width("+" + chip.stacks) + 2, nh = numFont.Height + 2;
-            var ew = chip.all && scale >= 2 ? g.Fonts.Get(8).Width("todos") + 2 : 0;
-            return (iw + nw + (ew > 0 ? ew + 2 : 0) + 8, Math.Max(iw, nh) + 4);
+            var all = Applies(g, card); var list = new List<(string, string, RectF)>(); var font = g.Fonts.Card; var gap = all.Count > 2 ? 2f : 3f; var x = 0f;
+            foreach (var (element, stacks) in all)
+            {
+                var n = stacks.ToString(); if (n.Length > 4) n = Numbers.Tiny(stacks); var said = all.Count == 1 ? element + " +" + n : all.Count == 2 ? "+" + n : n;
+                var w = (float)Math.Ceiling(font.Width(said) / 2f) + (all.Count > 2 ? 19 : 25); list.Add((element, said, new RectF(x, PlaqueY, w, PlaqueH))); x += w + gap;
+            }
+            var left = (float)Math.Round((CardW - (x - gap)) / 2); for (var k = 0; k < list.Count; k++) { var (e, t, r) = list[k]; list[k] = (e, t, new RectF(r.X + left, r.Y, r.W, r.H)); }
+            return list;
         }
 
-        private static void DrawChip(Canvas canvas, GameContext g, (string element, Big stacks, bool all) chip, int scale, int x, int y, (int w, int h) size)
+        private static void DrawElementPlaques(Canvas canvas, GameContext g, CardDefinition card)
         {
-            var ink = g.Data.Glossary.ElementColor.TryGetValue(chip.element, out var c) ? c : Rgba.White;
-            var rect = new RectF(x, y, size.w, size.h);
-            canvas.Rect(rect, new Rgba(14, 10, 18, 235), 0, 6);
-            canvas.Rect(rect, ink, 2, 6);
-            var icon = g.Art.Icon(ElementIcon[chip.element]);
-            var px = x + 3;
-            if (icon.Valid)
+            var plaques = Plaques(g, card); var pad = plaques.Count > 2 ? 1 : 3;
+            foreach (var (element, said, r) in plaques)
             {
-                int iw = icon.W * scale, ih = icon.H * scale;
-                canvas.BlitRect(icon, new RectF(px, y + (size.h - ih) / 2, iw, ih), Rgba.White);
-                px += iw + 1;
-            }
-            var numFont = g.Fonts.Get(scale >= 2 ? 16 : 8);
-            var num = "+" + chip.stacks; var nh = numFont.Height + 2;
-            Txt.OutlinedCross(canvas, numFont, num, px, y + (size.h - nh) / 2, ink);
-            px += numFont.Width(num) + 2 + 2;
-            if (chip.all && scale >= 2)
-            {
-                var f8 = g.Fonts.Get(8); var eh = f8.Height + 2;
-                Txt.OutlinedCross(canvas, f8, "todos", px, y + (size.h - eh) / 2 + 1, ink);
+                var ink = g.Data.Glossary.ElementColor.TryGetValue(element, out var c) ? c : Rgba.White; var (dark, mid, _) = ElementBackdrop[element]; var night = new Rgba(8, 6, 12);
+                canvas.Rect(new RectF(r.X - 1, r.Y - 1, r.W + 2, r.H + 2), night, 0, 5); canvas.Rect(r, ink, 0, 4);   // it stands out of any frame: ink, its colour, and a dark heart
+                canvas.Rect(new RectF(r.X + 1, r.Y + 1, r.W - 2, r.H - 2), Rgba.Lerp(dark, night, 0.25), 0, 3); canvas.Rect(new RectF(r.X + 2, r.Y + 1.5f, r.W - 4, 4), Rgba.Lerp(dark, mid, 0.55), 0, 2);
+                var icon = g.Art.Icon(ElementIcon[element]); if (icon.Valid) canvas.BlitRect(icon, new RectF(r.X + pad, r.CenterY - icon.H / 2f, icon.W, icon.H), Rgba.White);
+                DrawHalf(canvas, () => { var font = g.Fonts.Card; Txt.OutlinedCross(canvas, font, said, (int)(r.X * 2) + (pad + icon.W + (pad > 1 ? 2 : 1)) * 2, (int)(r.CenterY * 2) - CapMiddle(font) - 1, Rgba.Lerp(ink, Rgba.White, 0.45)); });
             }
         }
 
@@ -789,7 +812,7 @@ namespace LastWish.Presentation
         public static RectF Draw(Canvas canvas, GameContext g, CardDefinition card, float x, float y, in CardShow show, bool selected = false, bool hovered = false, bool calm = false)
         {
             var lift = selected || hovered ? -20 : 0;
-            var rect = new IRect((int)x, (int)y + lift, CardW, CardH);
+            var rect = new IRect((int)x, (int)y + lift, CardW, CardH); Touchables.Solid(canvas, rect);
             var anim = CardArtAnimations.For(g.Art, card.Id);
             var body = anim != null ? HollowFace(g, card, show) : Face(g, card, show);
             var t = g.Time;
@@ -843,7 +866,7 @@ namespace LastWish.Presentation
             var t = g.Time;
             var ready = ReadyMask(card, show.Ready);
             if (ready != 0) CardFx.DrawReadyBack(canvas, g.Art, card.Rarity, cx, cy, w, h, ready, t, tilt);
-            var rect = new IRect(cx - w / 2, cy - h / 2, w, h);
+            var rect = new IRect(cx - w / 2, cy - h / 2, w, h); Touchables.Solid(canvas, rect);
             if (card.Chroma != ChromaKind.None) ChromaFx.DrawCardAura(canvas, g.Art, card.Rarity, cx, cy, w, h, tilt, ChromaFx.Style(card.Chroma).Glow, t);
             if (tilt != 0) canvas.PushRotateScale(cx, cy, tilt, 1f);
             if (anim != null) DrawAnimatedArt(canvas, g, card, anim, rect, show.Unaffordable);

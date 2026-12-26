@@ -191,6 +191,7 @@ namespace LastWish.Presentation
             Txt.OutlinedAt(canvas, F.Get(12), "verde = bonus de reliquias, cartas o Pruebas", Anchor.TopRight, BarX + BarW, PanelRect.Y + 44, Dim);
             for (var i = 0; i < Sheet.Stats.Count; i++) DrawRow(canvas, i, Sheet.Stats[i]);
             DrawTiles(canvas);
+            if (Device.Touch) { Txt.OutlinedAt(canvas, F.Get(12), "Toca fuera para cerrar", Anchor.Center, PanelRect.CenterX, PanelRect.Bottom - 16, Dim); return; }
             var x = PanelRect.CenterX - 50;
             PixelUi.Keycap(canvas, art, x, PanelRect.Bottom - 16, "Esc");
             PixelUi.Keycap(canvas, art, x + 30, PanelRect.Bottom - 16, "C");

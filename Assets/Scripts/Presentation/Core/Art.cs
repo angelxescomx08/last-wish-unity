@@ -465,7 +465,19 @@ namespace LastWish.Presentation
         {
             if (id == null) return null;
             if (!enemies.TryGetValue(id, out var sheet)) enemies[id] = sheet = new EnemySheet(id, source.ReadText("Enemies/" + id + "_sheet"), Texture);
-            return sheet;
+            enemyOrder.Remove(id); enemyOrder.Add(id); return sheet;
+        }
+        private readonly List<string> enemyOrder = new List<string>();   // the last asked for, last
+        public int EnemiesLoaded => enemies.Count;
+        /// <summary>Lets go of the enemies that were asked for longest ago until only <paramref name="keep"/> are left: a phone has no room for all of them. They are read again when they come back.
+        /// Only between fights: a scene holds the sheets it draws.</summary>
+        public void TrimEnemies(int keep)
+        {
+            while (enemies.Count > keep && enemyOrder.Count > 0)
+            {
+                var id = enemyOrder[0]; enemyOrder.RemoveAt(0); if (!enemies.TryGetValue(id, out var sheet)) continue;
+                enemies.Remove(id); foreach (var tex in new[] { sheet.Texture, sheet.HaloTexture, sheet.BladeTexture }) if (tex != null) Unload(tex.Key);
+            }
         }
         public EnemySheet SheetForEnemy(string name) => name != null && EnemySheetIds.TryGetValue(name, out var id) ? EnemySheetById(id) : null;
 

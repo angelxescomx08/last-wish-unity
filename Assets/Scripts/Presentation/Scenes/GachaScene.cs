@@ -662,7 +662,7 @@ namespace LastWish.Presentation
                 if (t > 0.6f)
                 {
                     canvas.PushAlpha(Math.Min(1f, (t - 0.6f) / 0.3f) * (float)(0.78 + 0.22 * Math.Sin(time * 4)));
-                    var prompt = Text(canvas, "Haz clic para abrir", 16, Anchor.MidLeft, x - (TextWidth("Haz clic para abrir", 16) + 8 + PixelUi.KeycapWidth(Art, "Espacio")) / 2f, y + 94, Cream, true);
+                    var prompt = Text(canvas, Device.Say("Haz clic para abrir", "Toca para abrir"), 16, Anchor.MidLeft, x - (TextWidth(Device.Say("Haz clic para abrir", "Toca para abrir"), 16) + 8 + PixelUi.KeycapWidth(Art, "Espacio")) / 2f, y + 94, Cream, true);
                     PixelUi.Keycap(canvas, Art, prompt.Right + 8 + PixelUi.KeycapWidth(Art, "Espacio") / 2f - 3, y + 94, "Espacio");
                     canvas.PopAlpha();
                 }

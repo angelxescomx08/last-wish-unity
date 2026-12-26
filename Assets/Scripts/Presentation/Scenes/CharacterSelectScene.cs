@@ -79,6 +79,13 @@ namespace LastWish.Presentation
             else if (e.IsLeftDown) Click(e.Pos);
         }
 
+        /// <summary>The first tap picks a hero, the second starts.</summary>
+        public override string TapKey(float x, float y) { for (var i = 0; i < panelRects.Count; i++) if (panelRects[i].Contains(x, y)) return "hero:" + i; return null; }
+        private static readonly RectF BackRect = new RectF(20, 16, 140, 44);
+        public override (string text, bool digits)? TextBox => seedActive ? (seedText, true) : ((string, bool)?)null;
+        public override void Typed(string text, bool done)
+        { seedText = ""; foreach (var c in text) if (c >= '0' && c <= '9' && seedText.Length < 19) seedText += c; if (done) seedActive = false; }
+
         public override void Update(float dt)
         {
             idleClock = (idleClock + Math.Max(0f, dt)) % 3600.0;
@@ -93,7 +100,8 @@ namespace LastWish.Presentation
             for (var i = 0; i < Characters.All.Length; i++)
                 panelRects.Add(DrawPanel(canvas, Characters.All[i], PanelsLeft + i * (PanelW + PanelGap), PanelsTop, i == selected));
             DrawSeed(canvas, cx);
-            Txt.DrawAt(canvas, Fonts.Get(13), NavHint, Anchor.Center, cx, HintY, Colors.TextSecondary);
+            if (Device.Touch) { PixelUi.Button(canvas, Art, BackRect, "Volver", "bronze", ButtonState.Idle, null, null, (float)idleClock, 0f, 16); Touchables.Button(canvas, seedRect); }
+            Txt.DrawAt(canvas, Fonts.Get(13), Device.Say(NavHint, "Toca a tu héroe; tócalo otra vez para empezar  |  Atrás para volver"), Anchor.Center, cx, HintY, Colors.TextSecondary);
         }
 
         private RectF DrawPanel(Canvas canvas, HeroKind kind, float x, float y, bool isSelected)
@@ -151,7 +159,7 @@ namespace LastWish.Presentation
             if (seedActive && seedText.Length == 0) display = "";
             var font = Fonts.Get(12);
             font.Draw(canvas, display, seedRect.X + 6, seedRect.CenterY - font.Height / 2, Colors.TextPrimary);
-            Txt.DrawAt(canvas, Fonts.Get(10), "Haz clic para editar la semilla", Anchor.Center, cx, SeedBoxY + SeedBoxH + 12, Colors.TextSecondary);
+            Txt.DrawAt(canvas, Fonts.Get(10), Device.Say("Haz clic para editar la semilla", "Toca para escribir una semilla"), Anchor.Center, cx, SeedBoxY + SeedBoxH + 12, Colors.TextSecondary);
         }
 
         private void Move(int delta)
@@ -170,7 +178,7 @@ namespace LastWish.Presentation
         private void Click((float x, float y) pos)
         {
             if (seedRect.Contains(pos)) { if (!seedActive) Sound.PlayConfirm(); seedActive = true; return; }
-            seedActive = false;
+            seedActive = false; if (Device.Touch && BackRect.Contains(pos)) { BackToMenu = true; Sound.PlayCancel(); return; }
             for (var i = 0; i < panelRects.Count; i++)
                 if (panelRects[i].Contains(pos))
                 {

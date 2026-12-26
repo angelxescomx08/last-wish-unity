@@ -221,6 +221,7 @@ namespace LastWish.Presentation
 
         public static RectF Keycap(Canvas canvas, Art art, float cx, float cy, string text)
         {
+            if (Device.Touch) return new RectF(cx, cy, 0, 0);   // there are no keys on a phone
             var font = art.Fonts.Get(11);
             var w = Math.Max(18, font.Width(text) + 8);
             var rect = RectF.CenteredInt(cx, cy, w, 18);
@@ -231,7 +232,7 @@ namespace LastWish.Presentation
             return rect;
         }
 
-        public static int KeycapWidth(Art art, string key) => key == null ? 0 : Math.Max(18, art.Fonts.Get(11).Width(key) + 8) + 6;
+        public static int KeycapWidth(Art art, string key) => key == null || Device.Touch ? 0 : Math.Max(18, art.Fonts.Get(11).Width(key) + 8) + 6;
 
         private static void GlowRect(Canvas canvas, RectF shown, Rgba color)
         {
@@ -258,6 +259,7 @@ namespace LastWish.Presentation
         public static RectF Button(Canvas canvas, Art art, RectF rect, string label, string style = "bronze", ButtonState state = ButtonState.Idle,
             string icon = null, string key = null, float t = 0f, float glow = 0f, int size = 15)
         {
+            if (Device.Touch) { key = null; Touchables.Button(canvas, rect); }
             var shown = rect.Move(0, state == ButtonState.Press ? 2 : state == ButtonState.Hover ? -1 : 0);
             if (glow > 0 && state != ButtonState.Off) GlowRect(canvas, shown, new Rgba(255, 200, 90));
             var stateName = state == ButtonState.Press ? "press" : state == ButtonState.Hover ? "hover" : state == ButtonState.Off ? "off" : "idle";

@@ -156,7 +156,7 @@ namespace LastWish.Presentation
             var fixedW = PixelUi.InkTextWidth(Art, "Mejorar", 20) + 14 + 10 + PixelUi.KeycapWidth(Art, "Enter");
             var (label, size, width) = PriceLine(v.Price, ConfirmButton.W - 28 - fixedW);
             v.ButtonLabel = label; v.ButtonSize = size; v.ButtonWidth = fixedW + width;
-            if (phase == Phase.Upgrading) { v.Note = impacted ? "Clic para continuar" : ""; v.NoteColor = Dim; }
+            if (phase == Phase.Upgrading) { v.Note = impacted ? Device.Say("Clic para continuar", "Toca para continuar") : ""; v.NoteColor = Dim; }
             else if (v.Affordable) { v.Note = "Tienes " + Numbers.FormatGold(run.Gold) + " de oro · no se puede deshacer"; v.NoteColor = Dim; }
             else { v.Note = "Te faltan " + (v.Price - run.Gold) + " de oro"; v.NoteColor = Short; }
             return v;
@@ -279,7 +279,7 @@ namespace LastWish.Presentation
                         case Key.PageDown: ScrollTo(scroll + Viewport.H); break;
                     }
                     break;
-                case EventType.Wheel: ScrollTo(scroll - e.Wheel * 60); break;
+                case EventType.Wheel: ScrollTo(scroll - e.Travel(60)); break;
                 case EventType.MouseDown:
                     if (e.Button == 4 || e.Button == 5) { ScrollTo(scroll + (e.Button == 4 ? -60 : 60)); break; }
                     if (e.Button != 1) break;
@@ -521,7 +521,7 @@ namespace LastWish.Presentation
             if (MaxScroll > 0)
             {
                 PixelUi.PixelBox(canvas, Track, new Rgba(10, 12, 12), Ink, new Rgba(24, 28, 26));
-                var th = Thumb; var hot = dragOffset.HasValue || th.Inflate(8, 0).Contains(mouse.x, mouse.y);
+                Touchables.Grip(canvas, Thumb); var th = Thumb; var hot = dragOffset.HasValue || th.Inflate(8, 0).Contains(mouse.x, mouse.y);
                 PixelUi.PixelBox(canvas, th, hot ? new Rgba(150, 200, 120) : new Rgba(96, 140, 82), Ink, hot ? new Rgba(200, 240, 170) : new Rgba(130, 176, 108));
             }
         }
@@ -590,7 +590,8 @@ namespace LastWish.Presentation
         private void DrawBottom(Canvas canvas)
         {
             var x = 22f; const float y = 684;
-            foreach (var (key, label) in new[] { ("Clic", "elegir"), ("Rueda", "desplazar"), ("V", "ver mejoras") })
+            if (Device.Touch) PixelUi.InkText(canvas, Art, "Toca una para ver los detalles; otra vez, para elegirla", 13, Anchor.MidLeft, x, y - 1, Dim);
+            else foreach (var (key, label) in new[] { ("Clic", "elegir"), ("Rueda", "desplazar"), ("V", "ver mejoras") })
             {
                 var k = PixelUi.Keycap(canvas, Art, x + PixelUi.KeycapWidth(Art, key) / 2f, y, key);
                 var r = PixelUi.InkText(canvas, Art, label, 13, Anchor.MidLeft, k.Right + 6, y - 1, Dim);

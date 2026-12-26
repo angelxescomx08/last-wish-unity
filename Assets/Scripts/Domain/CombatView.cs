@@ -16,6 +16,8 @@ namespace LastWish.Domain
         public readonly List<int> CastDrawn = new List<int>();
         /// <summary>HP each enemy lost during each cast.</summary>
         public readonly List<Big[]> CastHits = new List<Big[]>();
+        /// <summary>Damage the weak points of each enemy (Vulnerable, Marcado, Tierra…) added during each cast.</summary>
+        public readonly List<Big[]> CastOpened = new List<Big[]>();
         public readonly List<Big[]> CastEnemyHp = new List<Big[]>();
         public readonly List<Big[]> CastEnemyBlock = new List<Big[]>();
         public readonly List<Big> CastPlayerBlock = new List<Big>();
@@ -142,11 +144,12 @@ namespace LastWish.Domain
             return lastPlay;
         }
 
-        private void RecordCast(PlayResult result, Big[] hpBefore, int drawnBefore)
+        private void RecordCast(PlayResult result, Big[] hpBefore, int drawnBefore, Big[] openedBefore = null)
         {
             var hp = enemies.Select(e => e.Hp).ToArray();
             var hits = new Big[hp.Length];
             for (var i = 0; i < hp.Length; i++) hits[i] = enemies[i].Fresh ? 0 : Num.Max(0, (i < hpBefore.Length ? hpBefore[i] : hp[i]) - hp[i]);
+            var opened = new Big[hp.Length]; for (var i = 0; i < hp.Length; i++) opened[i] = openedBefore == null ? 0 : Big.Positive(enemies[i].OpenedInAll - (i < openedBefore.Length ? openedBefore[i] : 0)); result.CastOpened.Add(opened);
             result.CastHits.Add(hits); result.CastEnemyHp.Add(hp); result.CastEnemyBlock.Add(enemies.Select(e => e.Block).ToArray());
             result.CastPlayerBlock.Add(Block); result.CastDrawn.Add(drawnToHand - drawnBefore);
             result.CastEnemyStatuses.Add(enemies.Select(e => CopyOf(e.Statuses)).ToArray());

@@ -88,7 +88,7 @@ namespace LastWish.Presentation
                     }
                     return false;
                 case EventType.Wheel:
-                    if (Rect.Contains(Mouse.x, Mouse.y)) { Scroll(-ev.Wheel * Step); return true; }
+                    if (Rect.Contains(Mouse.x, Mouse.y)) { Scroll(-ev.Travel(Step)); return true; }
                     return false;
                 case EventType.MouseDown:
                     if (ev.Button == 4 || ev.Button == 5)

@@ -134,6 +134,13 @@ namespace LastWish.Presentation
                 foreach (var c in lay.Choices) if (c.Rect.Contains(e.X, e.Y)) { Choose(c.Index); break; }
         }
 
+        /// <summary>On a phone the first tap points at the choice (and shows its cards); there is no way back from the second.</summary>
+        public override string TapKey(float x, float y)
+        {
+            var lay = Layout(); if (Session.Completed) return null; foreach (var p in lay.Choices.SelectMany(c => c.Pieces)) if (!p.Label && p.Chip.HasPreview && p.Rect.Contains(x, y)) return "piece:" + p.Rect.X + "/" + p.Rect.Y;
+            foreach (var c in lay.Choices) if (c.Rect.Contains(x, y)) return "choice:" + c.Index; return null;
+        }
+
         private void Choose(int index)
         {
             if (index < 0 || index >= Session.Stage.Choices.Count) return;
@@ -794,7 +801,8 @@ namespace LastWish.Presentation
             // key hints, right-aligned under the column
             var hints = Session.Completed ? new[] { ("Enter", "Continuar") } : new[] { ("1-" + Session.Stage.Choices.Count, "Elegir"), ("Enter", "Confirmar") };
             float x = ColX + ColW;
-            for (var i = hints.Length - 1; i >= 0; i--)
+            if (Device.Touch) Text(canvas, Session.Completed ? "" : "Toca una opción para mirarla y tócala otra vez para elegirla", 13, Anchor.MidRight, x, FooterY - 1, Dim);
+            else for (var i = hints.Length - 1; i >= 0; i--)
             {
                 var (key, label) = hints[i];
                 var t = Text(canvas, label, 13, Anchor.MidRight, x, FooterY - 1, Dim);

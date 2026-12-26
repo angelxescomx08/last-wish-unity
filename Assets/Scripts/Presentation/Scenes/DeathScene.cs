@@ -46,9 +46,9 @@ namespace LastWish.Presentation
                 var color = sel ? Colors.TextAccent : Colors.TextPrimary;
                 var rect = Txt.DrawAt(canvas, Fonts.Get(size), options[i].label, Anchor.Center, cx, OptionsY + i * OptionGap, color);
                 if (sel) { var f = Fonts.Get(size); f.Draw(canvas, ">", rect.Left - f.Width(">") - 14, rect.Top, Colors.TextAccent); }
-                rects.Add(rect);
+                rects.Add(rect); Touchables.Button(canvas, rect);
             }
-            Txt.DrawAt(canvas, Fonts.Get(13), "↑ ↓ para navegar  |  ENTER para confirmar", Anchor.Center, cx, HintY, Colors.TextSecondary);
+            if (!Device.Touch) Txt.DrawAt(canvas, Fonts.Get(13), "↑ ↓ para navegar  |  ENTER para confirmar", Anchor.Center, cx, HintY, Colors.TextSecondary);
         }
 
         public override bool ShowGoldHud => false;

@@ -138,7 +138,8 @@ Small domain additions for presentation (rules unchanged, tests green):
   or, for elemental cards, a generated element backdrop. Now every card has its own picture
   in the frame's art window: `Cards/Art/<id>.png`, listed in `Cards/layout.json` "art", so
   `CardWidget.DrawIllustration` takes its existing own-art path (cover-fit, clipped); element
-  chips are still drawn over it. The frame, text and stat zones are unchanged.
+  chips are still drawn over it (a plaque on the bar of the frame since 2026-12-25, see "The element of a card and the Fuego that burns").
+  The frame, text and stat zones are unchanged.
 * `Tools/GenerateCardArt.py` (deterministic, Pillow) writes the 176 pictures: a 44x32 recipe
   per card (the window's aspect) saved x4 like the two original status pictures (Espora, Moho,
   untouched). Recipes combine a dithered backdrop, Dungeon Crawl Stone Soup tiles (CC0, read
@@ -1418,6 +1419,57 @@ power, and power cards say they stay next to the hero.
   ones not seen for longest are let go over 90 (`CardArtAnimations.Trim`), so the whole wall is never in memory. A golden card in the wall shines without sparks (`calm`) until the
   mouse is on it, and the words of these screens have one shadow instead of a whole outline (`MenuRoom.Label`): Pruebas went from 9541 quads per frame to 3129, the golden wall
   from more than 470 batches to about 160.
+
+## On a phone (beyond the original, 2026-12-25)
+
+User: «podrías hacer la versión ya para jugar en celular». Android, ARM64, IL2CPP, landscape. The same screens, rules and canvas (1280×720, aspect-fit); what changes hangs from `Device.Touch`
+(fingers) and `Device.Small` (little memory), which `GameBootstrap` sets from `UnityEngine.Device.Application.isMobilePlatform` (the Device Simulator counts) or on the first touch.
+
+* **Fingers** (`Presentation/Core/Fingers.cs`, pure): `FingerInput` turns one finger into the mouse events the screens know. Landing = pointing; a tap = a click, but where there is an explanation
+  (`Tooltip.Shown`) or a `Scene.TapKey`, the first tap only shows it (`TapStyle`: LookFirst by default; LookAndAct in the rewards, where picking can be changed; Act in the collection, the starting deck and the
+  piles). A finger that stays only looks. Sliding sends `Wheel` events with `Pixels` (`InputEvent.Travel`), then glides; `Tooltip.Hush` meanwhile. `Touchables` collects the buttons as they are drawn, so a tap
+  up to 26 px beside one goes to it; cards are solid (never snapped away) and modal panels call `Clear`.
+* **A fight** takes the fingers itself (`Scene.OnFinger`, `CombatScene.Touch.cs`): slide along the hand to look, drag up to play, or tap an enemy / the card again; long press inspects.
+* **Reading**: explanations are drawn 1–1.5 times as large, as large as they fit beside what they explain (`Tooltip.DrawForFinger`); the card of the hand that is up is 1.5× and its explanation stays on the hero's side
+  (`DrawIn`). Key caps are not drawn and hints speak of touching (`Device.Say`). Two fingers enlarge the canvas (`Runtime/TouchBridge.cs`, `Viewport`, up to 2.5×). `Scene.TextBox` opens the phone's keyboard.
+* **Memory**: `Presentation/Data/PhoneTextures.cs` + `PixelArtImporter`, only while the active target is Android: the big sheets go in ASTC 4×4 (a quarter; mean error under 3/255), and the sheets that a PixelLab one
+  replaced are left behind (32 px). A phone keeps 8 enemies (`Art.TrimEnemies`) and 110 animated cards. `GetVersion` is not raised on purpose: nothing changes on the computer. The first APK writes the Android settings in the
+  `.meta` of every sheet and sound (they are kept in version control, so the next ones are quick).
+* **APK**: `Assets/Editor/AndroidBuild.cs` (menu, or a file `Temp/build-android.request`), icon in `Assets/Icon`. Signed with the debug key of the computer that builds it.
+* Tests: `TouchTests` (a run of three rooms played only with taps, random fingers over every screen, every card explained inside the screen, no used sheet left behind).
+* Not done: there is no saved run (the original has none), so closing the app ends it; iOS.
+
+## What a card says and what an enemy suffers (beyond the original, 2026-12-25)
+
+* User: «que cuando le vayas a infligir más daño a un enemigo por algún efecto como Vulnerable se te marque de alguna forma […] es información útil para planear sus turnos»,
+  «hay cartas que en la descripción no te salen lo que hace la carta completa», «de dónde salen los números siento que sobra» and «siempre en las cartas de elementos poner la guía».
+* **The rules know it** (`Domain/WeakPoints.cs`): an enemy says what makes every blow hurt it more (`Weaknesses`: Vulnerable, Marcado, Tierra, Cristal de Escarcha, Era Glacial), and as blows land it adds up what each
+  one gave (`Opened`; `PlayResult.CastOpened` per cast, `SideBlow.Opened`). `BlowAgainst(card, target)` is what one blow would do before the block. No rule changed.
+* **The screen** (`CombatScene.Openings`): a tag over the life bar of whoever suffers more ("+50 %", "+3", hover: why); with a card under the pointer or in the hand, over each enemy it would hit the life it would take, orange when
+  a weak point adds to it, a skull when it kills and its block when it only takes that, and the piece of the bar it would take; pointing at one, the card shows its real number and the bubble says how much each weak point adds; and the number that
+  jumps is orange with the broken shield. It is the play itself on a copy of the fight (`ElementPreview.Preview`); if it drew lots and other lots give something else (`Uncertain`), nothing is promised.
+* **The whole card**: the face and the explanation say the elements it applies, the mana it gives and its keywords (`Reacción: +1 de maná`); the box below only says what the word means. 132 faces had shorter words than the rule and now
+  carry the whole rule; the ones where it does not fit were written again (two were wrong: Moneda de Sangre said 3 of life for 2 and Contagio left out its 8 of Veneno).
+* **Guide of reactions** in the explanation of every card that applies or names an element, the ones of its own element first. It replaces the box of each reaction and the lists inside the box of each element.
+* **Where a number comes from** is an option of Ajustes, off by default (`Preferences.ShowSums`).
+* The explanation of a card of the hand stays below the life bars, in two columns and, when there is no room at its right, one on each side of the card (`Tooltip.Low`).
+* `OpeningsTests` (9 EditMode cases).
+
+## The element of a card and the Fuego that burns (beyond the original, 2026-12-25)
+
+User: "meterlo ahí y que tape la animación de la carta queda un poco extraño" and "con el fuego no se aprecia ver que el fuego es el que está infligiendo daño al final del turno".
+
+* **A plaque on the bar of the frame** (`CardWidget.DrawElementPlaques`, `Plaques`, `Applies`): each element a card applies is said on a small plaque in its colour, mounted on the bar between the picture and the
+  words: icon, name and how much ("Fuego +3"). It takes under 7 % of the picture's height, at its foot, and the words start under it. Two elements (a fused card) are two plaques with icon and "+3"; three or four, icon and number;
+  the same element twice is one with the sum. It also reads the rules that apply an element by themselves (Convergencia, Gran Conjunción, Corazón Ígneo, Ventisca Eterna, Dragón); what depends on a condition
+  ("Vacío: +2 de Agua") and "a todos" are only in the text. A first version, a small gem in the left rail, was rejected the same evening: "se sigue sin ver mucho y como que no se entiende".
+  The live light of a fused card stops at the plaque.
+* **The Fuego has a moment of its own.** The rules are the same; the film of the enemies' turn has two more moments (`TurnMoment.Burned`, `Settled`): the enemy's move ends (`Acted`), its Fuego burns it (`Burned`), then what it
+  still does (`Settled`: Rito, Cicatrización…). An enemy without Fuego has the frames of before. `CombatScene.TellBurn` plays it in 0.72 s (`BurnBeat`): the element badge flares, a spark jumps from it, flames climb
+  over the enemy (`CombatFx.Blaze`, painted by code from seven tongues, higher as the stacks double, two fires side by side under a big boss) with an ember light on the floor, and 0.2 s later the life goes, with
+  the flame icon beside the number, "Fuego −6" in its list and the `card_burn` sound instead of a weapon's. The history has one "Fuego" entry per turn with who burned.
+* The poison of an enemy is also named now ("Veneno −5", its icon beside the number), and the stacks on the element badge are bold and lighter.
+* `FuegoBurnsTests` (6 EditMode cases).
 
 ## The places of the floors (beyond the original, 2026-12-25)
 

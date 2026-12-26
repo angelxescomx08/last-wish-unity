@@ -57,6 +57,7 @@ namespace LastWish.Presentation
                 PixelUi.Button(canvas, art, buttons[i], labels[i], danger ? "bronze" : "gold", i == Selected ? ButtonState.Hover : ButtonState.Idle, icons[i], null, t,
                     i == Selected && !danger ? (float)(0.4 + 0.3 * Math.Sin(t * 4)) : 0f, 22);
             }
+            if (Device.Touch) return;
             float x = 640 - 150;
             foreach (var (key, text) in new[] { ("↑↓", "seleccionar"), ("Enter", "aceptar"), ("Esc", "volver") })
             {

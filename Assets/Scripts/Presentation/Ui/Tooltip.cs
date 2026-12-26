@@ -141,10 +141,9 @@ namespace LastWish.Presentation
             var draw = CardTotals.Draw(card, mask);
             if (draw > 0) lines.Add("[[draw]]Roba " + draw + " carta" + (draw > 1 ? "s" : "") + ".");
             var texts = info.Texts ?? Array.Empty<string>();
-            foreach (var (element, stacks, all) in info.Chips)
+            var mana = CardTotals.Mana(card, mask); if (mana > 0) lines.Add("[[mana]]Ganas " + mana + " de maná.");
+            foreach (var (element, stacks, all) in CardWidget.ElementsUnsaid(info, texts))
             {
-                var named = false; foreach (var t in texts) if (t.Contains("de " + element)) named = true;
-                if (named) continue;
                 lines.Add("[[" + g.StatusIconOf(element) + "]]Aplica " + stacks + " de " + element + (all ? " a todos los enemigos" : "") + ".");
             }
             var anyText = false;
@@ -152,6 +151,9 @@ namespace LastWish.Presentation
             // the notes go with what the card does, before the bare keywords ("Agotar."), which have a box of their own
             var tail = lines.Count; while (tail > 1 && !lines[tail - 1].Contains(' ')) tail--;
             lines.InsertRange(tail, info.Notes.Select(n => "  " + n));
+            // what it does more when its condition is met belongs to what the card does; what the word means is in its box below (user, 2026-12-25)
+            foreach (var (key, cond) in KeywordOrder)
+                if (info.KeywordText.TryGetValue(key, out var also) && g.KeywordTerms.TryGetValue(key, out var word)) lines.Insert(tail++, "[[" + word.Icon + "]]" + word.Name + ": " + also + "." + ((mask & CardTotals.Bit(cond)) != 0 ? " ¡Activo!" : ""));
             if (UniqueContent.SpendsAllMana(card)) lines.Add("  Coste X: gasta todo el maná que tengas.");
             if (card.Id == UniqueContent.Seed) lines.Add("Combates ganados: " + card.Growth + " de " + UniqueContent.SeedWins + ".");
             if (card.Id == ComboContent.Thirsty && card.Growth > 0) lines.Add("Enemigos que ha matado: " + card.Growth + " (+" + card.Growth * ComboContent.ThirstDamage + " de daño).");
@@ -171,12 +173,12 @@ namespace LastWish.Presentation
             if (type == "POWER") lines.Add("  Poder: al jugarla queda activa todo el combate, junto a tu héroe.");
             if (type == "WEAPON") lines.Add("  Arma: al jugarla queda equipada. Al equipar otra, esta va al descarte.");
 
-            if (sums.Count > 0) content.Panels.Add(new TooltipPanel(sums.Count == 1 ? "De dónde sale el número" : "De dónde salen los números", sums, null, new Rgba(188, 180, 160), "", "sums"));
+            if (sums.Count > 0 && game.Prefs.ShowSums) content.Panels.Add(new TooltipPanel(sums.Count == 1 ? "De dónde sale el número" : "De dónde salen los números", sums, null, new Rgba(188, 180, 160), "", "sums"));
             foreach (var (key, cond) in KeywordOrder)
             {
-                if (!info.KeywordText.TryGetValue(key, out var kt) || !g.KeywordTerms.TryGetValue(key, out var term)) continue;
+                if (!info.KeywordText.ContainsKey(key) || !g.KeywordTerms.TryGetValue(key, out var term)) continue;
                 var on = (mask & CardTotals.Bit(cond)) != 0;
-                content.Panels.Add(new TooltipPanel(term.Name, new[] { term.Rule, "Efecto extra: " + kt + "." }, term.Icon, on ? new Rgba(150, 240, 140) : term.Color, on ? "¡Activo!" : ""));
+                content.Panels.Add(new TooltipPanel(term.Name, new[] { term.Rule }, term.Icon, on ? new Rgba(150, 240, 140) : term.Color, on ? "¡Activo!" : ""));
             }
             if (info.Exhaust) content.Panels.Add(TermPanel(g.Exhaust));
             if (info.Unplayable) content.Panels.Add(TermPanel(g.Unplayable));
@@ -186,9 +188,32 @@ namespace LastWish.Presentation
                 var st = ChromaFx.Style(card.Chroma);
                 content.Panels.Add(new TooltipPanel(st.Name, new[] { st.CardNote }, "singular", new Rgba(255, 222, 120)));
             }
-            AddGlossary(g, content);
+            AddGlossary(g, content); ReactionGuide(g, info, content);
             return content;
         }
+
+        /// <summary>Every card that has to do with the elements carries the whole guide of the reactions (user, 2026-12-25: «siempre en las cartas de elementos poner la guía»), the ones of
+        /// its own elements first and the others dimmed. The boxes of each element and of each reaction no longer repeat them.</summary>
+        private static void ReactionGuide(Glossary g, CardInfo info, TooltipContent content)
+        {
+            var own = new List<ElementKind>(); foreach (var e in ElementPreview.Order) if (info.Chips.Any(c => c.element == ElementPreview.Name(e)) || content.Panels.Any(p => p.Title == ElementPreview.Name(e))) own.Add(e);
+            var speaks = content.Panels.Any(p => p.Title == g.ElementsRule.Name || g.ReactionTerms.Values.Any(r => r.Name == p.Title) || g.KeywordTerms.TryGetValue("reaction", out var word) && p.Title == word.Name) || content.Lines.Any(l => l.Contains("elemento") || l.Contains("ongela")); if (own.Count == 0 && !speaks) return;
+            var first = content.Panels.FindIndex(p => p.Title == g.ElementsRule.Name || own.Any(e => ElementPreview.Name(e) == p.Title) || g.ReactionTerms.Values.Any(r => r.Name == p.Title)); if (first < 0) first = content.Panels.Count;
+            content.Panels.RemoveAll(p => p.Title == g.ElementsRule.Name || g.ReactionTerms.Values.Any(r => r.Name == p.Title));
+            for (var i = 0; i < content.Panels.Count; i++) if (own.Any(e => ElementPreview.Name(e) == content.Panels[i].Title)) { var p = content.Panels[i]; content.Panels[i] = new TooltipPanel(p.Title, p.Lines.Take(1), p.Icon, p.Color, p.Tag, p.Key); }
+            var rows = new List<string> { "Dos elementos distintos en un enemigo se gastan y reaccionan con la suma de los dos:" };
+            var applied = own.Where(e => info.Chips.Any(c => c.element == ElementPreview.Name(e))).ToList(); if (applied.Count > 0) own = applied;   // the ones it applies, before the ones it only names
+            foreach (var mine in new[] { true, false }) foreach (var (a, b, reaction, does) in Guide)
+                if ((own.Count == 0 || own.Contains(a) || own.Contains(b)) == mine) rows.Add("[[" + ElementPreview.ReactionIcon(g, reaction) + "]]" + (mine ? "" : "  ") + ElementPreview.Name(a) + " + " + ElementPreview.Name(b) + " = " + CombatLog.ReactionName(g, reaction) + ": " + does + ".");
+            content.Panels.Insert(Math.Min(first, content.Panels.Count), new TooltipPanel(GuideTitle, rows, g.ElementsRule.Icon, g.ElementsRule.Color));
+        }
+        public const string GuideTitle = "Guía de reacciones";
+        private static readonly (ElementKind a, ElementKind b, ReactionKind reaction, string does)[] Guide =
+        {
+            (ElementKind.Fire, ElementKind.Water, ReactionKind.Steam, "daño igual al doble de la suma"), (ElementKind.Fire, ElementKind.Earth, ReactionKind.Magma, "pierde su escudo y recibe Vulnerable 2"),
+            (ElementKind.Fire, ElementKind.Air, ReactionKind.Wildfire, "esa suma de Fuego a todos los enemigos"), (ElementKind.Water, ElementKind.Earth, ReactionKind.Mud, "ganas el triple de la suma como escudo"),
+            (ElementKind.Water, ElementKind.Air, ReactionKind.Freeze, "pierde su próxima acción (jefes y élites: mitad de daño)"), (ElementKind.Earth, ElementKind.Air, ReactionKind.Sandstorm, "Débil 1 a todos los enemigos"),
+        };
 
         /// <summary>"12 de daño = 5 de la carta + 4 de tu Ataque + 3 de tu Fuerza".</summary>
         private static string SumLine(string icon, Big own, Big bonus, string what, IReadOnlyList<(string name, Big n)> from, string otherwise)
@@ -488,7 +513,7 @@ namespace LastWish.Presentation
         }
 
         public const int QuickMaxStatuses = 5;
-        public const string InspectHint = "  Clic derecho (o mantener pulsado): ver todo";
+        public static string InspectHint => Device.Say("  Clic derecho (o mantener pulsado): ver todo", "  Mantén el dedo encima para verlo todo");
 
         public static string IntentSummary(GameContext game, EnemyState enemy, Big? hitDamage)
         {
@@ -701,7 +726,7 @@ namespace LastWish.Presentation
         {
             if (isDraw)
             {
-                var lines = new List<string> { count + " carta(s) restantes.", "Haz clic para ver las cartas.", "", "Cuando se agota se baraja la pila de descarte y se convierte en la nueva pila." };
+                var lines = new List<string> { count + " carta(s) restantes.", Device.Say("Haz clic para ver las cartas.", "Mantén el dedo para leer esto; tócala para ver las cartas."), "", "Cuando se agota se baraja la pila de descarte y se convierte en la nueva pila." };
                 if (nextCards != null && nextCards.Count > 0)
                 {
                     lines.Add(""); lines.Add("Catalejo · próximas cartas:");
@@ -711,7 +736,7 @@ namespace LastWish.Presentation
             }
             return new TooltipContent("Pila de Descarte")
             {
-                Icon = "spoil", Lines = new List<string> { count + " carta(s) descartadas.", "Haz clic para ver las cartas.", "", "Se baraja en la pila de robo cuando ésta se queda sin cartas." },
+                Icon = "spoil", Lines = new List<string> { count + " carta(s) descartadas.", Device.Say("Haz clic para ver las cartas.", "Mantén el dedo para leer esto; tócala para ver las cartas."), "", "Se baraja en la pila de robo cuando ésta se queda sin cartas." },
             };
         }
 
@@ -729,7 +754,7 @@ namespace LastWish.Presentation
         private sealed class Head { public Sprite Icon; public bool HasIcon; public int TitleX; public string Tag; public FontFace TagFont; public List<string> Lines = new List<string>(); public FontFace Font; public Rgba Color; public int H; }
         private sealed class Block { public bool Main; public Head Head; public List<RichLine> Sub; public List<Row> Rows; public int H; public Rgba Accent; public Rgba Color; public bool Bold;
             public List<(TooltipChip chip, RectF rect)> Chips = new List<(TooltipChip, RectF)>(); public int ChipsH; }
-        private sealed class Layout { public List<List<Block>> Columns = new List<List<Block>>(); public int W, H; public List<(CardMakes.Made made, RichLine[] how, float scale)> Cards = new List<(CardMakes.Made, RichLine[], float)>(); }
+        private sealed class Layout { public List<List<Block>> Columns = new List<List<Block>>(); public int W, H; public bool Hidden; public List<(CardMakes.Made made, RichLine[] how, float scale)> Cards = new List<(CardMakes.Made, RichLine[], float)>(); }
 
         private static readonly Dictionary<string, Layout> layouts = new Dictionary<string, Layout>();
         private static readonly Queue<string> layoutOrder = new Queue<string>();
@@ -875,22 +900,40 @@ namespace LastWish.Presentation
             return b;
         }
 
-        private static Layout Build(GameContext game, TooltipContent content, int screenH)
+        /// <summary>The boxes in two columns as low as they can be, from <paramref name="room"/> px on, each one where it first fits: the explanation of a card in the hand leaves the enemies
+        /// and what the card would do to them in sight. Null: they do not fit.</summary>
+        private static List<List<Block>> Low(Block main, List<Block> panels, int room, int limit)
         {
-            var key = content.Key() + "\u0004" + screenH;
+            for (var most = room; most <= limit; most += 24)
+            {
+                var columns = new List<List<Block>> { new List<Block> { main } }; var tall = new List<int> { main.H }; if (main.H > most) continue; var fits = true;
+                foreach (var b in panels)
+                {
+                    var at = tall.FindIndex(h => h + StackGap + b.H <= most); if (at < 0 && columns.Count < 2 && b.H <= most) { columns.Add(new List<Block>()); tall.Add(-StackGap); at = 1; }
+                    if (at < 0) { fits = false; break; } columns[at].Add(b); tall[at] += StackGap + b.H;
+                }
+                if (fits) return columns;
+            }
+            return null;
+        }
+
+        private static Layout Build(GameContext game, TooltipContent content, int screenH, int room = 0)
+        {
+            var key = content.Key() + "\u0004" + screenH + "/" + room;
             if (layouts.TryGetValue(key, out var hit)) return hit;
             var main = MeasureMain(game, content);
             var layout = new Layout();
             layout.Columns.Add(new List<Block> { main });
-            var colH = main.H; var hidden = 0; var limit = screenH - 8;
-            foreach (var p in content.Panels)
+            var colH = main.H; var hidden = 0; var limit = screenH - 8; var panels = content.Panels.Select(p => MeasurePanel(game, p)).ToList();
+            var low = room > 0 ? Low(main, panels, room, limit) : null; if (low != null) { layout.Columns = low; panels.Clear(); }
+            foreach (var b in panels)
             {
-                var b = MeasurePanel(game, p);
                 if (colH + StackGap + b.H > limit && layout.Columns.Count < 2) { layout.Columns.Add(new List<Block>()); colH = -StackGap; }
                 if (colH + StackGap + b.H > limit - 30) { hidden++; continue; }
                 layout.Columns[layout.Columns.Count - 1].Add(b); colH += StackGap + b.H;
             }
-            if (hidden > 0) layout.Columns[layout.Columns.Count - 1].Add(MeasurePanel(game, new TooltipPanel("+" + hidden + " más", new[] { "Clic derecho para verlo todo." }, "unknown", new Rgba(176, 170, 160))));
+            layout.Hidden = hidden > 0;
+            if (hidden > 0) layout.Columns[layout.Columns.Count - 1].Add(MeasurePanel(game, new TooltipPanel("+" + hidden + " más", new[] { Device.Say("Clic derecho para verlo todo.", "Mantén el dedo para verlo todo.") }, "unknown", new Rgba(176, 170, 160))));
             foreach (var col in layout.Columns) { var h = 0; foreach (var b in col) h += b.H; h += StackGap * (col.Count - 1); layout.H = Math.Max(layout.H, h); }
             layout.W = MainW * layout.Columns.Count + 6 * (layout.Columns.Count - 1);
             if (content.Cards.Count > 0)
@@ -904,7 +947,7 @@ namespace LastWish.Presentation
                 layout.W += CardColumn + 6; layout.H = Math.Max(layout.H, tall);
             }
             layouts[key] = layout; layoutOrder.Enqueue(key);
-            if (layoutOrder.Count > 48) layouts.Remove(layoutOrder.Dequeue());
+            if (layoutOrder.Count > (Device.Touch ? 200 : 48)) layouts.Remove(layoutOrder.Dequeue());
             return layout;
         }
 
@@ -945,11 +988,11 @@ namespace LastWish.Presentation
             }
         }
 
-        private static void DrawLayout(Canvas canvas, GameContext game, Layout layout, int tx, int ty)
+        private static void DrawLayout(Canvas canvas, GameContext game, Layout layout, int tx, int ty, int? second = null)
         {
             for (var c = 0; c < layout.Columns.Count; c++)
             {
-                var x = tx + c * (MainW + 6); var y = ty;
+                var x = c == 1 && second.HasValue ? second.Value : tx + c * (MainW + 6); var y = ty;
                 foreach (var b in layout.Columns[c])
                 {
                     if (b.Main)
@@ -995,17 +1038,66 @@ namespace LastWish.Presentation
             }
         }
 
-        /// <summary>draw_tooltip: near the cursor or beside <paramref name="beside"/>, kept on screen; returns its rect.</summary>
-        public static RectF Draw(Canvas canvas, GameContext game, TooltipContent content, (float x, float y) mouse, RectF? beside = null)
+        /// <summary>What was explained in this frame (null: nothing). A tap on something that has an explanation shows it first (<see cref="FingerInput"/>).</summary>
+        public static string Shown { get; set; }
+        /// <summary>A list is sliding under the finger: nothing is explained meanwhile.</summary>
+        public static bool Hush { get; set; }
+        /// <summary>On a phone the letters of an explanation are up to this many times as large.</summary>
+        public const float TouchZoom = 1.5f;
+
+        /// <summary>On a phone: as large as it fits in <paramref name="area"/>, against its left or its right side and as near <paramref name="y"/> as it can be; null when it does not fit at
+        /// <paramref name="least"/> times its size.</summary>
+        private static RectF? DrawLarge(Canvas canvas, GameContext game, TooltipContent content, RectF area, bool left, float y, float least)
         {
+            for (var zoom = TouchZoom; zoom >= least - 0.001f; zoom -= 0.05f)
+            {
+                int w = (int)(area.W / zoom), h = (int)(area.H / zoom); if (w < MainW || h < 60) continue;
+                var layout = Build(game, content, h + 8, w >= MainW * 2 + 6 ? 120 : 0); if (layout.W > w || layout.H > h || layout.Hidden) continue;
+                float tw = layout.W * zoom, th = layout.H * zoom, x = left ? area.X : area.Right - tw; y = (float)Math.Floor(Math.Max(area.Y, Math.Min(y, area.Bottom - th)));
+                canvas.PushTransform(Mat2D.Scale(zoom, zoom).Then(Mat2D.Translate((float)Math.Floor(x), y))); DrawLayout(canvas, game, layout, 0, 0); canvas.PopTransform();
+                return new RectF((float)Math.Floor(x), y, tw, th);
+            }
+            return null;
+        }
+
+        /// <summary>On a phone: on the side of what it explains that has more room, and never under the finger.</summary>
+        private static RectF DrawForFinger(Canvas canvas, GameContext game, TooltipContent content, (float x, float y) finger, RectF? beside, float floor)
+        {
+            const float edge = 6f, gap = 10f; var of = beside ?? new RectF(finger.x - 44, finger.y - 44, 88, 88);
+            var tall = Math.Min(floor, Canvas.Height - edge) - edge; var left = new RectF(edge, edge, Math.Max(0, of.X - gap - edge), tall); var right = new RectF(of.Right + gap, edge, Math.Max(0, Canvas.Width - edge - of.Right - gap), tall);
+            var (first, second) = right.W >= left.W ? (right, left) : (left, right);
+            foreach (var least in new[] { 1.25f, 1f })
+                foreach (var side in new[] { first, second })
+                    if (DrawLarge(canvas, game, content, side, side.X > of.X, of.Y, least) is RectF at) return at;
+            // too much for one side (a guide and the cards it makes): over whatever is there, away from the finger
+            var whole = new RectF(edge, edge, Canvas.Width - 2 * edge, Canvas.Height - 2 * edge);
+            return DrawLarge(canvas, game, content, whole, finger.x > Canvas.Width / 2f, of.Y, 1f) ?? whole;
+        }
+
+        /// <summary>On a phone: the explanation of a card of the hand, in the part of the screen that is hers (<paramref name="area"/>), so the enemies stay in sight.</summary>
+        public static RectF DrawIn(Canvas canvas, GameContext game, TooltipContent content, RectF area)
+        {
+            if (Hush) return area; Shown = content.Key();
+            return DrawLarge(canvas, game, content, area, true, area.Y, 1.1f) ?? DrawLarge(canvas, game, content, new RectF(area.X, area.Y, area.W, Canvas.Height - 6 - area.Y), true, area.Y, 1f)
+                ?? DrawLarge(canvas, game, content, new RectF(6, 6, Canvas.Width - 12, Canvas.Height - 12), true, area.Y, 0.8f) ?? area;
+        }
+
+        /// <summary>draw_tooltip: near the cursor or beside <paramref name="beside"/>, kept on screen; returns its rect. <paramref name="floor"/>: on a phone, it stays over this line (the buttons of the screen).</summary>
+        public static RectF Draw(Canvas canvas, GameContext game, TooltipContent content, (float x, float y) mouse, RectF? beside = null, int room = 0, float floor = Canvas.Height)
+        {
+            if (Device.Touch) { if (Hush) return new RectF(mouse.x, mouse.y, 0, 0); Shown = content.Key(); return DrawForFinger(canvas, game, content, mouse, beside, floor); }
             int sw = Canvas.Width, sh = Canvas.Height;
-            var layout = Build(game, content, sh);
+            var layout = Build(game, content, sh, room);
             int tx, ty;
             if (beside.HasValue)
             {
                 var b = beside.Value;
                 tx = b.Right + 8 + layout.W <= sw - 4 ? (int)b.Right + 8 : (int)b.X - layout.W - 8;
                 ty = (int)Math.Min(b.Y, sh - 4 - layout.H);
+                if (room > 0 && layout.Columns.Count == 2 && layout.Cards.Count == 0 && b.Right + 8 + layout.W > sw - 4 && b.Right + 8 + MainW <= sw - 4 && b.X - MainW - 8 >= 4)
+                {   // there is no room for both on its right: one on each side (on the left they would cover her gold and her mana)
+                    ty = Math.Max(4, ty); DrawLayout(canvas, game, layout, (int)b.Right + 8, ty, (int)b.X - MainW - 8); return new RectF(b.Right + 8, ty, MainW, layout.H);
+                }
             }
             else
             {

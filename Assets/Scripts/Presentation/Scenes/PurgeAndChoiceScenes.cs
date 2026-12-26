@@ -71,7 +71,7 @@ namespace LastWish.Presentation
         private readonly RunState run;
         public int? Clicked;
         public override string CloseLabel => "Salir";
-        public override string HintText => "Haz clic en la carta que quieras eliminar  ·  Rueda / ↑ ↓ para desplazarte";
+        public override string HintText => Device.Say("Haz clic en la carta que quieras eliminar  ·  Rueda / ↑ ↓ para desplazarte", "Toca una carta para verla y tócala otra vez para eliminarla  ·  Desliza para ver más");
         public override bool CloseOnOutsideClick => false;
         public override string FooterText => "Solo puedes eliminar una carta en este altar  ·  Precio: " + run.PurgePrice + " de oro  ·  Siempre te queda al menos 1 carta";
         public PurgeGrid(GameContext game, RunState run) : base(game, "Altar de Purga", run.Deck, CardBonus.ForRun(run)) { this.run = run; }
@@ -148,6 +148,7 @@ namespace LastWish.Presentation
         }
 
         public void Cancel() { if (selected.HasValue) { selected = null; Sound.PlayCancel(); } }
+        public override string TapKey(float x, float y) => burn != null || selected.HasValue ? null : grid.KeyAt(x, y);
         public void SkipBurn() { if (burn != null) { burnT = CardBurn.BurnSeconds + AfterBurn; Sound.StopCardBurn(); } }
 
         public override void HandleEvent(in InputEvent e)
@@ -209,7 +210,7 @@ namespace LastWish.Presentation
             Fonts.Get(13).DrawMidTop(canvas, "Solo una carta por altar", cx, y + 52, Colors.TextSecondary);
             var by = PanelRect.Bottom - BtnH - 22;
             var ok = new IRect(cx - BtnW - 12, by, BtnW, BtnH); var no = new IRect(cx + 12, by, BtnW, BtnH);
-            confirmRect = ok; cancelRect = no;
+            confirmRect = ok; cancelRect = no; Touchables.Clear(); Touchables.Button(canvas, ok); Touchables.Button(canvas, no);
             canvas.Rect(ok, new Rgba(120, 50, 20), 0, 6); canvas.Rect(ok, Accent, 2, 6);
             canvas.Rect(no, Colors.BgDark, 0, 6); canvas.Rect(no, Colors.PanelBorder, 1, 6);
             Fonts.Get(16).DrawCentered(canvas, "Eliminar (" + price + ")", ok.CenterX, ok.CenterY, Colors.TextPrimary);
@@ -227,7 +228,7 @@ namespace LastWish.Presentation
             if (!burn.Gone(progress)) burn.Draw(canvas, BurnCx - burn.W / 2, BurnCy - burn.H / 2, progress);
             var below = BurnCy + CardWidget.CardH * BurnScale / 2;
             Fonts.Get(22).DrawMidTop(canvas, burntName + " se consume en el altar", 640, (int)(below + 24), Accent);
-            Fonts.Get(13).DrawMidTop(canvas, "Clic para continuar", 640, (int)(below + 56), Colors.TextSecondary);
+            Fonts.Get(13).DrawMidTop(canvas, Device.Say("Clic para continuar", "Toca para continuar"), 640, (int)(below + 56), Colors.TextSecondary);
         }
     }
 
@@ -239,9 +240,9 @@ namespace LastWish.Presentation
         public override string CloseLabel => "Confirmar";
         public override bool CloseOnOutsideClick => false;
         public override string HintText => "Elige hasta " + scene.Limit + " carta" + (scene.Limit != 1 ? "s" : "") + " para " + (scene.Kind == "remove" ? "eliminar" : scene.Kind == "innate" ? "marcar" : "elegir")
-            + "  ·  Clic para marcar o desmarcar  ·  Rueda / ↑ ↓";
+            + Device.Say("  ·  Clic para marcar o desmarcar  ·  Rueda / ↑ ↓", "  ·  Toca una para verla y otra vez para marcarla  ·  Desliza para ver más");
         public override string FooterText => scene.Kind == "remove"
-            ? "Elegidas: " + scene.Selected.Count + "/" + scene.Limit + "  ·  Salen de tu mazo para siempre  ·  Pulsa Confirmar"
+            ? "Elegidas: " + scene.Selected.Count + "/" + scene.Limit + "  ·  Salen de tu mazo para siempre  ·  " + Device.Say("Pulsa", "Toca") + " Confirmar"
             : "Elegidas: " + scene.Selected.Count + "/" + scene.Limit + "  ·  Empezarás cada combate con ellas en la mano";
 
         public ChoiceGrid(GameContext game, DeckChoiceScene scene, RunState run)
@@ -289,6 +290,7 @@ namespace LastWish.Presentation
             else Sound.PlayError();
         }
 
+        public override string TapKey(float x, float y) => grid.KeyAt(x, y);
         public void Confirm() { run.ApplyChoice(Kind, Selected); Cleared = true; Sound.PlayPurchase(); }
 
         public override void HandleEvent(in InputEvent e)

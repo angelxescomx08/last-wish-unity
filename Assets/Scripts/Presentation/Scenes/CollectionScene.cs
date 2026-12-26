@@ -27,6 +27,7 @@ namespace LastWish.Presentation
         /// <summary>A line of keys at the bottom: what each one does.</summary>
         public static void Keys(Canvas canvas, Art art, float x, float y, params (string key, string text)[] keys)
         {
+            if (Device.Touch) return;
             foreach (var (key, text) in keys)
             {
                 var w = PixelUi.KeycapWidth(art, key); PixelUi.Keycap(canvas, art, x + w / 2 - 3, y, key); x += w + 2;
@@ -61,6 +62,10 @@ namespace LastWish.Presentation
             cards = new CatalogView(game, Area, 7, withMade: true);
         }
 
+        /// <summary>A card opens at once (large, with everything it does); a relic has nothing to open.</summary>
+        public override TapStyle TapStyleAt(float x, float y) => showRelics ? TapStyle.LookFirst : TapStyle.Act;
+        public override (string text, bool digits)? TextBox => open < 0 && View.Writing ? (View.Query, false) : ((string, bool)?)null;
+        public override void Typed(string text, bool done) => View.Typed(text, done);
         public void ShowRelics(bool on) { if (showRelics == on) return; showRelics = on; if (relics == null) relics = new CatalogView(Game, Area, 3, relics: true); open = -1; View.ForgetMouse(); }
         public void OpenEntry(int index) { open = View.Shown.Count == 0 ? -1 : (index % View.Shown.Count + View.Shown.Count) % View.Shown.Count; }
 
@@ -117,7 +122,7 @@ namespace LastWish.Presentation
         /// <summary>One card large, as it is and upgraded, and everything it does.</summary>
         private void DrawOpen(Canvas canvas, CatalogEntry entry)
         {
-            canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(6, 4, 10, 214));
+            Touchables.Clear(); canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(6, 4, 10, 214));
             var plain = entry.CardAs(View.Finish == Finish.Plus ? Finish.Normal : View.Finish); var plus = plain.Upgrade();
             var both = !ReferenceEquals(plus, plain) && !entry.Made; var xs = both ? new[] { 214f, 480f } : new[] { 350f };
             for (var k = 0; k < xs.Length; k++)
@@ -127,7 +132,8 @@ namespace LastWish.Presentation
                 if (both) PixelUi.Ribbon(canvas, Art, xs[k], 156, k == 0 ? "Normal" : "Mejorada", 15);
             }
             var tip = Tooltip.Card(Game, plain, 0); if (entry.Made) tip.Lines.Add("  " + entry.How + ".");
-            var (w, h) = Tooltip.Size(Game, tip); Tooltip.DrawAt(canvas, Game, tip, 640, Math.Max(60, 350 - h / 2), 640);
+            if (Device.Touch) { Tooltip.DrawIn(canvas, Game, tip, new RectF(both ? 630 : 540, 150, 570, 500)); Tooltip.Shown = null; }
+            else { var (w, h) = Tooltip.Size(Game, tip); Tooltip.DrawAt(canvas, Game, tip, 640, Math.Max(60, 350 - h / 2), 640); }
             foreach (var (r, sign) in new[] { (PreviousRect, "<"), (NextRect, ">") }) PixelUi.Button(canvas, Art, r, sign, "bronze", PixelUi.StateOf(r, mouse, false), null, null, time, 0f, 20);
             MenuRoom.Label(canvas, Art, (open + 1) + " de " + View.Shown.Count, 14, Anchor.MidLeft, 24, 700, MenuRoom.Gilt);
             var keys = new[] { ("←→", "otra carta"), ("Clic", "cerrar") }; MenuRoom.Keys(canvas, Art, 1256 - MenuRoom.KeysWidth(Art, keys), 700, keys);

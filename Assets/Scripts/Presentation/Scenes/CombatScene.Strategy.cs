@@ -190,7 +190,7 @@ namespace LastWish.Presentation
     {
         private readonly Action<int> chosen; private readonly string hint;
         public override string CloseLabel => "";
-        public override string FooterText => "Haz clic en una carta" + (Items.Count > 1 ? " o pulsa su número (1-" + Math.Min(9, Items.Count) + ")" : "");
+        public override string FooterText => Device.Touch ? "Toca una carta para verla y tócala otra vez para elegirla" : "Haz clic en una carta" + (Items.Count > 1 ? " o pulsa su número (1-" + Math.Min(9, Items.Count) + ")" : "");
         public override string HintText => hint;
         public override bool CloseOnOutsideClick => false;
         /// <summary>Where each option is drawn (tests).</summary>

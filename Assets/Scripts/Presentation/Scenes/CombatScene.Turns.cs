@@ -305,7 +305,7 @@ namespace LastWish.Presentation
             {
                 var dmg = own[i];
                 if (dmg > 0 && i < enemyRects.Count)
-                { HeroStrike(enemyRects[i], delay, isAttack, false, MightOfBlow(played, ready, face, dmg)); Hold(E(i).Id, dmg, delay); EnemyHit(i, dmg, !E(i).Alive && lastAt[i] <= delay && !state.SideBlows.Any(b => b.Killed && b.EnemyId == E(i).Id), E(i).MaxHp, true, delay, true); }
+                { HeroStrike(enemyRects[i], delay, isAttack, false, MightOfBlow(played, ready, face, dmg)); Hold(E(i).Id, dmg, delay); EnemyHit(i, dmg, !E(i).Alive && lastAt[i] <= delay && !state.SideBlows.Any(b => b.Killed && b.EnemyId == E(i).Id), E(i).MaxHp, true, delay, true, null, OpenedBy(result, view[i]) > 0); }
                 else if (dmg <= 0 && lastAt[i] > delay && i < enemyRects.Count) HeroStrike(enemyRects[i], delay, isAttack, false);   // it only brought the reaction
                 else if ((isAttack || spell) && i < oldBlk.Length && E(i).Block < oldBlk[i])   // its block took it all
                 {
@@ -734,7 +734,7 @@ namespace LastWish.Presentation
                 {
                     var killed = i < hpAfter.Length && hpAfter[i] <= 0 && 0 < seq.PrevHp[i];
                     HeroStrike(enemyRects[i], delay, seq.Attack, false, MightOfBlow(seq.Card, seq.Ready, seq.Face, hits[i])); if (leads) Hold(E(i).Id, hits[i], delay);
-                    EnemyHit(i, hits[i], killed, i < EnemyCount ? E(i).MaxHp : hits[i], false, delay, true);
+                    EnemyHit(i, hits[i], killed, i < EnemyCount ? E(i).MaxHp : hits[i], false, delay, true, null, i < EnemyCount && k < result.CastOpened.Count && view[i] < result.CastOpened[k].Length && result.CastOpened[k][view[i]] > 0);
                 }
                 else if ((seq.Attack || spell) && BlockOnly(i))
                 {
@@ -964,12 +964,12 @@ namespace LastWish.Presentation
 
         /// <summary>Enemy <paramref name="i"/> (display index of the rects and animators) loses <paramref name="dmg"/> HP on the
         /// frame <paramref name="delay"/> seconds away: flash, hurt or death animation and the blow's sound, all on that frame.</summary>
-        private void EnemyHit(int i, Big dmg, bool killed, Big maxHp, bool hold = true, float delay = 0f, bool heroBlow = false, Rgba? ink = null)
+        private void EnemyHit(int i, Big dmg, bool killed, Big maxHp, bool hold = true, float delay = 0f, bool heroBlow = false, Rgba? ink = null, bool open = false, string icon = null, bool sound = true)
         {
             var rect = enemyRects[i];
             enemyAnims.TryGetValue(i, out var anim);
-            fx.AddHitFlash(rect, dmg, 0, delay, anim == null, false, ink);
-            cues.Add(heroBlow ? CombatCue.HeroAttack : CombatCue.Attack, delay, SoundPlayer.BlowWeight(dmg, maxHp));   // her card: her own weapon
+            fx.AddHitFlash(rect, dmg, 0, delay, anim == null, false, ink ?? (open ? OpenInk : (Rgba?)null), icon ?? (open && ink == null ? "vulnerable" : null));   // a weak point made it bigger
+            if (sound) cues.Add(heroBlow ? CombatCue.HeroAttack : CombatCue.Attack, delay, SoundPlayer.BlowWeight(dmg, maxHp));   // her card: her own weapon
             if (killed)
             {
                 if (anim != null) anim.Play("death", delay); else fx.AddDeathFlash(rect, delay);
@@ -1108,6 +1108,13 @@ namespace LastWish.Presentation
                 log.Effect(turn, "frozen", (names.TryGetValue(i, out var nm) ? nm : "") + " está Congelado", new[] { "Pierde su turno." },
                     e != null ? new[] { new LogTarget { Name = e.Definition.Name, Portrait = e.Definition.Name, EnemyId = e.Id } } : null);
             }
+            var burnt = new List<LogTarget>();   // the Fuego of each one, once its turn was over
+            for (var f = 1; f < state.Film.Count; f++)
+            {
+                var frame = state.Film[f]; if (frame.Moment != TurnMoment.Burned) continue; var took = BurntBy(state.Film[f - 1], frame.Actor); var e = state.Enemies[frame.Actor];
+                if (took > 0) burnt.Add(new LogTarget { Name = e.Definition.Name, Portrait = e.Definition.Name, EnemyId = e.Id, Hp = took, Died = frame.EnemyHp[frame.Actor] <= 0 });
+            }
+            if (burnt.Count > 0) log.Effect(turn, "fire", "Fuego", new[] { "Quema a quien lo lleva cuando termina su turno: pierde tanta vida como Fuego tenga." }, burnt.ToArray());
             foreach (var ev in state.Reactions)
             {
                 EnemyState e = null; foreach (var x in state.Enemies) if (x.Id == ev.EnemyId) { e = x; break; }
@@ -1200,7 +1207,7 @@ namespace LastWish.Presentation
             var film = state.Film; var exploded = new HashSet<int>();
             foreach (var a in state.EnemyLog) if (a.Exploded || a.Split) { var vi = ToBefore(a.Index); if (vi.HasValue) exploded.Add(vi.Value); }
             var blows = new List<Blow>(); Big shownSum = 0; var animsBefore = new Dictionary<int, EnemyAnimator>(enemyAnims); var actedAt = new Dictionary<string, float>();
-            banners.Clear(); cuts.Clear(); announced.Clear(); cutClock = 0f; shownFrame = null;
+            banners.Clear(); cuts.Clear(); announced.Clear(); ablaze.Clear(); cutClock = 0f; shownFrame = null;
             var T = burned > 0 || state.EmbersBurned > 0 ? emberAt + 0.4f : frost > 0 ? 0.4f : TurnOpen; var fallen = false; var last = opening;
             int? BeforeOf(string id) { var at = before.FindIndex(e => e.Id == id); return at < 0 ? (int?)null : at; }
             var told = new HashSet<int>(); var landed = film.Count > 0 ? new List<(float at, string id, Big lost)>() : null;
@@ -1220,7 +1227,8 @@ namespace LastWish.Presentation
                     var v = vi.Value; var actor = before[v]; animsBefore.TryGetValue(v, out var anim); var rect = v < enemyRects.Count ? enemyRects[v] : (IRect?)null;
                     if (frame.Moment == TurnMoment.Suffered)
                     {
-                        TellChange(last, frame, T, before, domainToView, -1, exploded, Toxic); cues.Add(CombatCue.Poison, T); if (rect.HasValue) combatFx.Rise(rect.Value, T, CombatFx.Toxic, true);
+                        TellChange(last, frame, T, before, domainToView, -1, exploded, Toxic, "poison"); cues.Add(CombatCue.Poison, T);
+                        var sick = last.EnemyHp[frame.Actor] - frame.EnemyHp[frame.Actor]; if (sick > 0 && rect.HasValue) EnemyRow(actor, rect.Value, "Veneno −" + sick, Toxic, T, "poison"); if (rect.HasValue) combatFx.Rise(rect.Value, T, CombatFx.Toxic, true);
                         cuts.Add((T, frame)); last = frame; if (frame.EnemyHp[frame.Actor] <= 0) announced[actor.Id] = (intents.TryGetValue(v, out var dead) ? dead : null, 0, 99f, T); T += 0.45f; continue;
                     }
                     if (frame.Moment == TurnMoment.Frozen)
@@ -1229,6 +1237,8 @@ namespace LastWish.Presentation
                         if (rect.HasValue) fx.AddText(rect.Value.CenterX, rect.Value.CenterY, "¡Congelado!", g.IceInk, 1.2f, T, "frozen");
                         TellChange(last, frame, T + 0.2f, before, domainToView, -1, exploded); cuts.Add((T + 0.2f, frame)); last = frame; T += 0.6f; continue;
                     }
+                    if (frame.Moment == TurnMoment.Burned) { if (rect.HasValue) T = TellBurn(last, frame, v, actor, T); else cuts.Add((T, frame)); last = frame; continue; }
+                    if (frame.Moment == TurnMoment.Settled) { if (Differ(last, frame)) { TellChange(last, frame, T, before, domainToView, frame.Actor, exploded); cuts.Add((T, frame)); T += AfterMove; } last = frame; continue; }
                     // a whole action: its blows, then what it leaves
                     var action = state.EnemyLog.FirstOrDefault(a => a.Index == frame.Actor); if (action == null) continue;
                     intents.TryGetValue(v, out var intent); intent = intent ?? actor.Intent;
