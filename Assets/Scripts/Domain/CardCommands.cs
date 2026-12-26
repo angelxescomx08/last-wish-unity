@@ -73,7 +73,7 @@ namespace LastWish.Domain
         private int pendingDraws, nextDiscount, firstFree;
         private int reactionDraw, catalyst, strongCatalyst;
         public Big GoldEarned { get; private set; }
-        private int decoys, poisonAttacks, daggersOnDraw, sharperDaggers, doubleCombo, echoFifth, echoFourth, rummages, turnStartAlive, woundedPercent;
+        private int decoys, poisonAttacks, daggersOnDraw, sharperDaggers, doubleCombo, echoFourth, echoThird, rummages, turnStartAlive, woundedPercent;
         private bool doubleComboUsed, executeWounded;
         private Big ironStrength, archmageTimes = 3;
         private bool selfDamageCap, retainBlock, comboAlways, archmage, mending;
@@ -195,7 +195,7 @@ namespace LastWish.Domain
                     case CommandKind.Rage: case CommandKind.HeavyArm: break;   // ChangePlayed, StrategyDamage
                     case CommandKind.LifeShare: if (enemy.Alive && !enemy.Sheltered && !enemy.Holding) enemy.LoseHp((enemy.MaxHp * n + 99) / 100); break;
                     case CommandKind.BoilingBlood: LoseOwnHp(2); GainStrength(Or(n, 1)); break;
-                    case CommandKind.InnerFortress: blockOnHeal = Saturate(blockOnHeal + Or(n, 2)); break;
+                    case CommandKind.InnerFortress: blockOnHeal = Saturate(blockOnHeal + Or(n, 4)); break;
                     case CommandKind.SecondSkin: blockOnLoss = Saturate(blockOnLoss + Or(n, 5)); break;
                     case CommandKind.SteelSkin: endTurnBlock = Saturate(endTurnBlock + Or(n, 10)); break;
                     case CommandKind.Berserker: strengthOnLoss = Saturate(strengthOnLoss + Or(n, 2)); break;
@@ -206,7 +206,7 @@ namespace LastWish.Domain
                     case CommandKind.CombustionAll: foreach (var other in enemies) Combust(other, Or(n, 8)); break;
                     case CommandKind.FireHeart: for (var i = 0; i < enemies.Count; i++) ApplyElement(i, ElementKind.Fire, n); break;
                     case CommandKind.RawArea: RawArea(n); break;
-                    case CommandKind.MageArea: RawArea(Saturate(n+(Hero.AttackBonus+bonusAttack)*RelicPower("archmage_cloak",2))); break;
+                    case CommandKind.MageArea: RawArea(Saturate(n+(Hero.AttackBonus+bonusAttack)*RelicPower("archmage_cloak",3))); break;
                     case CommandKind.RawHit: enemy.Damage(n); break;
                     case CommandKind.Avalanche: enemy.Damage(Or(n, 8) * enemy.Statuses[StatusKind.Earth]); break;
                     case CommandKind.GraniteSkin: reactionBlock = Saturate(reactionBlock + Or(n, 4)); break;
@@ -222,7 +222,7 @@ namespace LastWish.Domain
                     case CommandKind.DrawPileArea: RawArea(draw.Count * Or(n, 2) / 2); break;   // 1 for each card; upgraded, 3 for every 2
                     case CommandKind.ManaPerEnemy: GainMana(enemies.Count(e => e.Alive) + n); break;
                     case CommandKind.DiscardAttackArea: RawArea(discard.Count(c => c.IsAttack) * Or(n, 12)); break;
-                    case CommandKind.CheapHandHit: if (hand.All(c => c.Cost <= 1)) enemy.Damage(Or(n, 55)); break;
+                    case CommandKind.CheapHandHit: if (hand.All(c => c.Cost <= 1)) enemy.Damage(Or(n, 42)); break;
                     case CommandKind.PoisonAll: foreach (var other in enemies) if (other.Alive) { PoisonEnemy(other, Or(n, 8)); other.Statuses.Add(StatusKind.Poison, other.Statuses[StatusKind.Poison]); } break;
                     case CommandKind.RefundKill: if (!enemy.Alive) GainMana(1); break;
                     case CommandKind.NextDiscount: nextDiscount = 99; break;   // Preparación: the next card costs 0
@@ -262,7 +262,7 @@ namespace LastWish.Domain
                     case CommandKind.TwinShadow: doubleCombo++; break;
                     case CommandKind.BoldFortune: if (random.NextDouble() < .5 || UseRig()) pendingDraws++; else AddBlock(Or(n, 4)); break;
                     case CommandKind.NothingToLose: rummages++; break;
-                    case CommandKind.PerfectChain: if (n > 0) echoFourth++; else echoFifth++; break;
+                    case CommandKind.PerfectChain: if (n > 0) echoThird++; else echoFourth++; break;
                     case CommandKind.Assassin: executeWounded = true; woundedPercent = Num.Max(woundedPercent, Or(n, 35).Count()); break;
                     case CommandKind.ThousandCuts: for (var i = 0; i < discard.Count; i++) HitRandom(Or(n, 10), Thrower); break;
                     case CommandKind.ReturnToHand: ReturnToHand(); break;

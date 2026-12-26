@@ -13,12 +13,12 @@ namespace LastWish.Tests
         {
             var foes = new[] { Dummy("a"), Dummy("b") }; var state = Fight(HeroKind.Warrior, new[] { Card(StrategyContent.Spear), Card(StrategyContent.Mace), Filler("hit", 0, 10), Filler("hit", 0, 10) }, null, -1, foes);
             Play(state, StrategyContent.Spear); Assert.That(state.Equipped.Single().Id, Is.EqualTo(StrategyContent.Spear)); Assert.That(state.DiscardPile, Is.Empty); Play(state, "hit"); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 14, 7 }));
-            Play(state, StrategyContent.Mace); Assert.That(state.Equipped.Single().Id, Is.EqualTo(StrategyContent.Mace)); Assert.That(state.DiscardPile.Any(c => c.Id == StrategyContent.Spear), Is.True); Play(state, "hit"); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 14 + 14 + 4, 7 }));
+            Play(state, StrategyContent.Mace); Assert.That(state.Equipped.Single().Id, Is.EqualTo(StrategyContent.Mace)); Assert.That(state.DiscardPile.Any(c => c.Id == StrategyContent.Spear), Is.True); Play(state, "hit"); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 14 + 14 + 3, 7 }));
             state.EndTurn(); Assert.That(state.Equipped.Count, Is.EqualTo(1), "it stays");
         }
         [Test] public void TheMaceAddsTheWholeStrengthAndTheAxeWantsHeavyAttacks()
         {
-            var state = Fight(HeroKind.Warrior, new[] { Card(StrategyContent.Mace), Filler("hit", 0, 10) }); Set(state, "Strength", 5); Play(state, StrategyContent.Mace); Play(state, "hit"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(10 + 4 + 5 + 4 + 5));
+            var state = Fight(HeroKind.Warrior, new[] { Card(StrategyContent.Mace), Filler("hit", 0, 10) }); Set(state, "Strength", 5); Play(state, StrategyContent.Mace); Play(state, "hit"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(10 + 4 + 5 + 3 + 5));
             var axe = Fight(HeroKind.Warrior, new[] { Card(StrategyContent.Axe), Filler("light", 1, 10), Filler("heavy", 2, 10) }, With("combat_amulet")); Play(axe, StrategyContent.Axe); Play(axe, "light"); Assert.That(1000 - axe.EnemyHp, Is.EqualTo(14)); Play(axe, "heavy"); Assert.That(1000 - axe.EnemyHp, Is.EqualTo(14 + 22));
         }
         [Test] public void TheScytheCarriesWhatIsLeftFromOneToTheNext()
@@ -29,7 +29,7 @@ namespace LastWish.Tests
         [Test] public void SwappingThrowsTheOldWeaponAndTheMistressCarriesThemAll()
         {
             var state = Deck(HeroKind.Warrior, new[] { Card(StrategyContent.Spear).WithInnate(), Card("wr_cambiar_de_arma").WithInnate(), Card("wr_maestra_de_armas").WithInnate(), Filler().WithInnate(), Filler().WithInnate(), Card(StrategyContent.Mace), Filler("under"), Filler("under"), Filler("under"), Filler("under"), Filler("under") }, With("combat_amulet"));
-            Play(state, StrategyContent.Spear); Play(state, "wr_cambiar_de_arma"); Assert.That(state.Equipped.Single().Id, Is.EqualTo(StrategyContent.Mace), "the only one there is: nobody asks"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(15)); Assert.That(state.DiscardPile.Any(c => c.Id == StrategyContent.Spear), Is.True);
+            Play(state, StrategyContent.Spear); Play(state, "wr_cambiar_de_arma"); Assert.That(state.Equipped.Single().Id, Is.EqualTo(StrategyContent.Mace), "the only one there is: nobody asks"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(22)); Assert.That(state.DiscardPile.Any(c => c.Id == StrategyContent.Spear), Is.True);
             Play(state, "wr_maestra_de_armas"); Assert.That(state.Equipped.Count, Is.EqualTo(2 + 3), "hers and three more"); Assert.That(state.DiscardPile.Any(c => c.Id == StrategyContent.Spear), Is.False);
             var belt = Fight(HeroKind.Warrior, new[] { Card(StrategyContent.Spear), Card(StrategyContent.Mace), Card(StrategyContent.Axe) }, With("twin_scabbard")); Assert.That(belt.Equipped.Count, Is.EqualTo(1), "it starts with one"); Play(belt, StrategyContent.Spear); Play(belt, StrategyContent.Mace); Assert.That(belt.Equipped.Count, Is.EqualTo(2)); Play(belt, StrategyContent.Axe); Assert.That(belt.Equipped.Select(c => c.Id), Is.EqualTo(new[] { StrategyContent.Mace, StrategyContent.Axe }));
         }
@@ -47,9 +47,9 @@ namespace LastWish.Tests
             var state = Fight(HeroKind.Warrior, new[] { Card("wr_dolor_util"), CombatState.StatusCard(StrategyContent.Wound), CombatState.StatusCard(StrategyContent.Wound) }); Assert.That(state.PlayBlock(state.Hand[1]), Is.Not.Empty); Play(state, "wr_dolor_util"); Play(state, StrategyContent.Wound); Assert.That(1000 - state.EnemyHp, Is.EqualTo(14)); Assert.That(state.DiscardPile.Single().Id, Is.EqualTo(StrategyContent.Wound));
             var foes = new[] { Dummy("a"), Dummy("b") }; var wound = CombatState.StatusCard(StrategyContent.Wound); var end = Fight(HeroKind.Warrior, new[] { Card("wr_el_martirio"), Card("wr_golpe_imprudente"), wound, wound, wound }, null, -1, foes); Play(end, "wr_golpe_imprudente", 1); Play(end, "wr_el_martirio"); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 6 * 8, 6 * 8 + 18 }));
         }
-        [Test] public void TheOathDaggerChargesTheStrongestThreeTimes()
+        [Test] public void TheOathDaggerChargesEverybodyFiveTimes()
         {
-            var foes = new[] { Dummy("a", 100), Dummy("b", 500) }; var state = Fight(HeroKind.Warrior, new[] { Card("wr_juramento_de_sangre"), Card("wr_juramento_de_sangre") }, With("oath_dagger"), -1, foes); Play(state, "wr_juramento_de_sangre"); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 12, 12 })); Play(state, "wr_juramento_de_sangre"); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 24, 24 }), "every time");
+            var foes = new[] { Dummy("a", 100), Dummy("b", 500) }; var state = Fight(HeroKind.Warrior, new[] { Card("wr_juramento_de_sangre"), Card("wr_juramento_de_sangre") }, With("oath_dagger"), -1, foes); Play(state, "wr_juramento_de_sangre"); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 20, 20 })); Play(state, "wr_juramento_de_sangre"); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 40, 40 }), "every time");
             Assert.That(state.Soldiers, Is.EqualTo(2 + 3), "the second one with Furia");
         }
 
@@ -58,7 +58,7 @@ namespace LastWish.Tests
         {
             var foes = new[] { Dummy("a"), Dummy("b") }; var state = Fight(HeroKind.Warrior, new[] { Card("wr_contener_el_brazo"), Filler("hit", 1, 20), Card("wr_cerrar_la_guardia"), Card("wr_soltar_el_golpe") }, With("bandaged_fist"), -1, foes); Assert.That(state.ChargeNow, Is.EqualTo(20));
             Play(state, "wr_contener_el_brazo"); Assert.That(state.HoldsNextAttack, Is.True); Play(state, "hit"); Assert.That(state.EnemyHp, Is.EqualTo(1000)); Assert.That(state.ChargeNow, Is.EqualTo(44)); Assert.That(state.HoldsNextAttack, Is.False);
-            Play(state, "wr_cerrar_la_guardia"); Assert.That(state.Block, Is.EqualTo(11)); Assert.That(state.ChargeNow, Is.EqualTo(50)); Play(state, "wr_soltar_el_golpe"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(4 + 4 + 2 * 50), "twice what she kept"); Assert.That(state.ChargeNow, Is.EqualTo(0)); Assert.That(state.HeroStatuses[StatusKind.Charge], Is.EqualTo(0));
+            Play(state, "wr_cerrar_la_guardia"); Assert.That(state.Block, Is.EqualTo(20)); Assert.That(state.ChargeNow, Is.EqualTo(50)); Play(state, "wr_soltar_el_golpe"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(4 + 4 + 2 * 50), "twice what she kept"); Assert.That(state.ChargeNow, Is.EqualTo(0)); Assert.That(state.HeroStatuses[StatusKind.Charge], Is.EqualTo(0));
         }
         [Test] public void FourQuietTurnsDoubleTheChargeEachTime()
         {
@@ -132,8 +132,8 @@ namespace LastWish.Tests
         [Test] public void TheUrnTheLanternAndTheMusicBox()
         {
             var urn = Fight(HeroKind.Rogue, new[] { Card("m_acaparar"), Card("m_acaparar"), Card("m_acaparar") }, With("ash_urn")); for (var i = 0; i < 3; i++) Play(urn, "m_acaparar"); Assert.That(urn.Mana, Is.EqualTo(4), "one for every two");
-            var lamp = Fight(HeroKind.Rogue, new[] { Filler() }, With("vigil_lantern")); for (var i = 0; i < 2; i++) lamp.EndTurn(); Assert.That(lamp.Block, Is.EqualTo(0)); lamp.EndTurn(); Assert.That(lamp.Block, Is.EqualTo(14));
-            var box = Fight(HeroKind.Warrior, new[] { Filler() }, With("music_box", "scar", "war_bracer", "bandaged_fist", "recruit_drum")); Assert.That(box.Strength, Is.EqualTo(2)); box.EndTurn(); Assert.That(box.ChargeNow, Is.EqualTo(20)); box.EndTurn(); Assert.That(box.Strength, Is.EqualTo(4)); Assert.That(box.Block, Is.EqualTo(14)); Assert.That(box.ChargeNow, Is.EqualTo(40)); Assert.That(box.Soldiers, Is.GreaterThanOrEqualTo(1), "one more, unless the first one fell"); Assert.That(Told(box, "music_box"), Is.True); box.EndTurn(); Assert.That(box.Strength, Is.EqualTo(4)); box.EndTurn(); box.EndTurn(); Assert.That(box.Strength, Is.EqualTo(6), "and again on turn 6");
+            var lamp = Fight(HeroKind.Rogue, new[] { Filler() }, With("vigil_lantern")); for (var i = 0; i < 2; i++) lamp.EndTurn(); Assert.That(lamp.Block, Is.EqualTo(0)); lamp.EndTurn(); Assert.That(lamp.Block, Is.EqualTo(7));
+            var box = Fight(HeroKind.Warrior, new[] { Filler() }, With("music_box", "scar", "war_bracer", "bandaged_fist", "recruit_drum")); Assert.That(box.Strength, Is.EqualTo(2)); box.EndTurn(); Assert.That(box.ChargeNow, Is.EqualTo(20)); box.EndTurn(); Assert.That(box.Strength, Is.EqualTo(4)); Assert.That(box.Block, Is.EqualTo(20)); Assert.That(box.ChargeNow, Is.EqualTo(40)); Assert.That(box.Soldiers, Is.GreaterThanOrEqualTo(1), "one more, unless the first one fell"); Assert.That(Told(box, "music_box"), Is.True); box.EndTurn(); Assert.That(box.Strength, Is.EqualTo(4)); box.EndTurn(); box.EndTurn(); Assert.That(box.Strength, Is.EqualTo(6), "and again on turn 6");
         }
         [Test] public void TheWheelbarrowAndTheDowsingRod()
         {

@@ -34,14 +34,14 @@ namespace LastWish.Domain
             if (card.IsAttack)
             {
                 bonus += CharmDamage();   // Talismán Cosido in the hand
-                if (!attackPlayedCombat) bonus += RelicPower("whetstone", 14);
+                if (!attackPlayedCombat) bonus += RelicPower("whetstone", 22);
                 if (Turn == 3) bonus += RelicPower("war_horn", 10);
-                if (Turn % 2 == 0) bonus += RelicPower("pendulum", 6);
+                if (Turn % 2 == 0) bonus += RelicPower("pendulum", 4);
                 if (Hp * 2 < Hero.MaxHp) bonus += RelicPower("berserker_helm", 10);
                 bonus += Block * RelicPower("molten_iron");
-                if (KeywordResolved(EffectCondition.Fury) && !furyAttackDone) bonus += RelicPower("notched_axe", 16);
+                if (KeywordResolved(EffectCondition.Fury) && !furyAttackDone) bonus += RelicPower("notched_axe", 24);
             }
-            if (target >= 0 && enemies[target].Block > 0) bonus += RelicPower("breach_spear", 10);
+            if (target >= 0 && enemies[target].Block > 0) bonus += RelicPower("breach_spear", 6);
             if (card.Upgraded) bonus += RelicPower("touchstone", 9);
             if (KeywordResolved(EffectCondition.Combo))
             { bonus += RelicPower("duelist_scarf", 4); if (combosPlayed >= 2) bonus += RelicPower("harlequin_mask", 12); }
@@ -51,12 +51,12 @@ namespace LastWish.Domain
         {
             Big bonus = 0;
             if (Turn == 1) bonus += RelicPower("oil_lamp", 7);
-            if (Turn % 2 == 1) bonus += RelicPower("pendulum", 6);
+            if (Turn % 2 == 1) bonus += RelicPower("pendulum", 4);
             bonus += Num.Max(0, Hero.MaxHp - Hp) / 10 * RelicPower("dented_plate");
             bonus += Strength * RelicPower("champion_belt");
             if (resolvingCard != null)
             {
-                if (HasKeyword(resolvingCard, EffectCondition.Endure)) bonus += RelicPower("wristguard", 6);
+                if (HasKeyword(resolvingCard, EffectCondition.Endure)) bonus += RelicPower("wristguard", 9);
                 if (resolvingCard.Upgraded) bonus += RelicPower("touchstone", 9);
                 if (KeywordResolved(EffectCondition.Combo)) bonus += RelicPower("duelist_scarf", 4);
             }
@@ -79,7 +79,7 @@ namespace LastWish.Domain
                 var normals=alive.Where(e=>!e.Definition.Boss&&!e.Definition.Elite).ToArray();
                 if (HasRelic("frost_amulet")) foreach (var normal in normals) Freeze(normal,1);
                 if (HasRelic("willow_wand")) foreach (var wet in alive) ApplyElement(enemies.IndexOf(wet),ElementKind.Water,RelicPower("willow_wand",3));
-                alive.OrderBy(e=>e.Hp).First().Statuses.Add(StatusKind.Marked,RelicPower("folding_knife",5));
+                alive.OrderBy(e=>e.Hp).First().Statuses.Add(StatusKind.Marked,RelicPower("folding_knife",9));
             }
             HealHero(Hero.MaxHp * RelicPower("phoenix_feather") / 4);
             HealHero(RelicPower("antidote",4));
@@ -121,8 +121,8 @@ namespace LastWish.Domain
         { if(singularDeck) for(var i=0;i<RelicPower("singular_locket")&&hand.Count<10;i++) hand.Add(new CardDefinition("t_daga_oculta","Daga Oculta",0,0,0,kind:CardKind.Attack)); }
         private void EndTurnRelics()
         {
-            if (hand.Count == 0) AddBlock(RelicPower("spider_thread",15));
-            if (cardsPlayed >= 3) AddBlock(RelicPower("sandbag",8));
+            if (hand.Count == 0) AddBlock(RelicPower("spider_thread",24));
+            if (cardsPlayed >= 3) AddBlock(RelicPower("sandbag",5));
             if (cardsPlayed == 2) AddBlock(RelicPower("chess_piece",12));
             if (attacksPlayed > 0 && attacksPlayed == skillsPlayed) AddBlock(RelicPower("balance_bracelet",14));
             AddBlock(Mana*RelicPower("empty_bowl",6));
@@ -146,9 +146,9 @@ namespace LastWish.Domain
         {
             Mana=Saturate(Mana+storedMana); storedMana=0;
             if (Turn <= ComboContent.SandTurns) GainManaOver(RelicPower("counted_sand"));
-            if (Block == 0) turnAttackBonus=RelicPower("brazier",8);
+            if (Block == 0) turnAttackBonus=RelicPower("brazier",5);
             for (var i=0;i<RelicPower("racing_heart");i++) GainStrength(Num.Max(1,Strength/2));   // Corazón Desbocado: it beats faster every turn
-            HealHero(RelicPower("titan_heart",5));
+            HealHero(RelicPower("titan_heart",4));
             return (Turn % 3 == 0 ? RelicPower("hourglass",3) : 0) + RelicPower("upside_candle");
         }
         private bool ClearMarked(EnemyState enemy)
@@ -174,7 +174,7 @@ namespace LastWish.Domain
             CheckRelicDeaths(); SpreadPoison();
             if (card.IsAttack) { attackPlayedCombat=true; if(fury) furyAttackDone=true; }
             if (card.Kind==CardKind.Skill) { skillPlayedCombat=true; skillsPlayed++; }
-            if (combo) { if(combosPlayed==0) PoisonEnemy(enemies[target],RelicPower("poisoned_scarf",4)); combosPlayed++; }
+            if (combo) { if(combosPlayed==0) PoisonEnemy(enemies[target],RelicPower("poisoned_scarf",3)); combosPlayed++; }
             if (endure && ++enduresCombat%2==0) GainStrength(RelicPower("war_drum",2));
             if (empty)
             {

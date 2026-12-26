@@ -56,18 +56,18 @@ namespace LastWish.Tests
         }
 
         // ------------------------------------------------------------ Desbordamiento
-        [Test] public void IronFountHealsHalfTheBlockAndTitanTurnsTheOverflowIntoBlock()
+        [Test] public void IronFountHealsAQuarterOfTheBlockAndTitanTurnsTheOverflowIntoBlock()
         {
             var guard = new CardDefinition("guard", "Muro", 0, 0, 20);
             var alone = Fight(HeroKind.Warrior, new[] { guard.WithInnate() }.Concat(Fillers(9)), new[] { Owned("iron_fount") }, 60);
             alone.PlayCard(IndexOf(alone, "guard")); alone.EndTurn();
-            Assert.That(alone.Hp, Is.EqualTo(72), "20 + 4 Destreza of block heal 12");
+            Assert.That(alone.Hp, Is.EqualTo(66), "20 + 4 Destreza of block heal 6");
             var combo = Fight(HeroKind.Warrior, new[] { guard.WithInnate() }.Concat(Fillers(9)),
                 new[] { Owned("iron_fount"), Owned("titan_heart"), Owned("worn_roundel"), Owned("crimson_chalice") });
             var enemyHp = combo.EnemyHp;
             combo.PlayCard(IndexOf(combo, "guard")); combo.EndTurn();
-            Assert.That(combo.Block, Is.EqualTo(24 + 10), "24 block + 24 from the overflow, half kept by the Rodela, and the 5 the Titán heals when the turn starts");
-            Assert.That(enemyHp - combo.EnemyHp, Is.EqualTo(12 + 5), "Cáliz Carmesí: the overflow also hits");
+            Assert.That(combo.Block, Is.EqualTo(18 + 8), "24 block + 12 from the overflow, half kept by the Rodela, and the 4 the Titán heals when the turn starts");
+            Assert.That(enemyHp - combo.EnemyHp, Is.EqualTo(6 + 4), "Cáliz Carmesí: the overflow also hits");
         }
 
         // ------------------------------------------------------------ Eco elemental
@@ -117,8 +117,8 @@ namespace LastWish.Tests
             var state = Fight(HeroKind.Rogue, new[] { contagio.WithInnate() }.Concat(Fillers(9)), new OwnedRelic[0], -1, Dummy("a"), Dummy("b"));
             state.Enemies[0].Statuses.Add(StatusKind.Poison, 5);
             state.PlayCard(IndexOf(state, contagio.Id));
-            Assert.That(state.Enemies[0].Statuses[StatusKind.Poison], Is.EqualTo(5 + 8));
-            Assert.That(state.Enemies[1].Statuses[StatusKind.Poison], Is.EqualTo(5 + 8));
+            Assert.That(state.Enemies[0].Statuses[StatusKind.Poison], Is.EqualTo(5 + 6));
+            Assert.That(state.Enemies[1].Statuses[StatusKind.Poison], Is.EqualTo(5 + 6));
         }
 
         // ------------------------------------------------------------ Tormenta de dagas
@@ -136,11 +136,11 @@ namespace LastWish.Tests
             var hp = state.EnemyHp;
             state.PlayCard(IndexOf(state, "r_maestra_de_dagas"));
             state.PlayCard(IndexOf(state, "r_lanzar_la_daga"));
-            Assert.That(hp - state.EnemyHp, Is.EqualTo(10));
+            Assert.That(hp - state.EnemyHp, Is.EqualTo(9));
             state.PlayCard(IndexOf(state, "r_desenvainar"));
-            Assert.That(hp - state.EnemyHp, Is.EqualTo(10 + 12 * 6 + 11 * 12 / 2), "2 draws + 10 more, every one a dagger sharper than the one before");
+            Assert.That(hp - state.EnemyHp, Is.EqualTo(9 + 11 * 6 + 10 * 11 / 2), "1 draw + 10 more, every one a dagger sharper than the one before");
             var alone = Fight(HeroKind.Rogue, new[] { Card("r_desenvainar").WithInnate() }.Concat(Fillers(9)), new OwnedRelic[0]); var hand = alone.Hand.Count; hp = alone.EnemyHp; alone.PlayCard(IndexOf(alone, "r_desenvainar"));
-            Assert.That(hp - alone.EnemyHp, Is.EqualTo(3 * 6)); Assert.That(alone.Hand.Count, Is.EqualTo(hand + 1), "one played, two drawn");
+            Assert.That(hp - alone.EnemyHp, Is.EqualTo(3 * 6)); Assert.That(alone.Hand.Count, Is.EqualTo(hand), "one played, one drawn");
         }
 
         // ------------------------------------------------------------ El Usurero
@@ -149,9 +149,9 @@ namespace LastWish.Tests
             var soborno = Card("a_soborno");
             var state = Fight(HeroKind.Warrior, new[] { soborno.WithInnate() }.Concat(Fillers(9)), new OwnedRelic[0]);
             var purse = new Purse { Gold = 1000 }; state.UsePurse(purse);
-            Assert.That(state.PreviewDamage(soborno), Is.EqualTo((System.Numerics.BigInteger)(3 + 4 + 10)));
+            Assert.That(state.PreviewDamage(soborno), Is.EqualTo((System.Numerics.BigInteger)(9 + 4 + 10)));
             state.PlayCard(IndexOf(state, soborno.Id));
-            Assert.That(10000 - state.EnemyHp, Is.EqualTo(17));
+            Assert.That(10000 - state.EnemyHp, Is.EqualTo(23));
             Assert.That(purse.Gold, Is.EqualTo(1002));
         }
         [Test] public void EveryGoldGainOfTheFightPaysCompoundInterestAtOnce()

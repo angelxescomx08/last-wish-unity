@@ -27,6 +27,10 @@ namespace LastWish.Tests
             "r_hoja_unica", "r_maestra_de_dagas", "r_mil_cortes", "r_preparacion", "r_rafaga_de_cortes", "r_rapina", "r_rebuscar",
             "r_ritmo_letal", "r_sombra_gemela", "r_tormenta_de_acero", "wr_berserker", "wr_doblar_escudo", "wr_furia_desatada",
             "wr_martillo_sismico", "wr_muralla_infranqueable", "wr_pacto_hierro", "wr_piel_acero", "wr_represalia", "wr_segunda_piel",
+            // 2026-12-26, the general balance (docs/port-status.md)
+            "a_patada", "ep_poder_oculto", "m_grito_de_guerra", "mg_corriente", "mg_ola", "r_lanzar_la_daga", "wr_coraza_viva", "wr_embate_firme",
+            "wr_fortaleza_interior", "wr_golpe_escudo", "wr_hachazo_temerario", "wr_herida_abierta", "wr_muro_acero", "wr_sacrificio",
+            "wr_tajo_brutal",
             "r_tirar_los_dados", "r_vaciar_bolsillos", "wr_torbellino_acero", "wr_transfusion", "wr_voluntad_hierro" };
         public static bool Reborn(string id) => Cards.Contains(id);
 
@@ -49,7 +53,7 @@ namespace LastWish.Tests
             "r_stolen_watch", "r_storm_orb", "r_thief_glove", "r_thief_king_crown", "r_thorn_crown", "r_thread",
             "r_tidy_pile", "r_tinder", "r_titan", "r_touchstone", "r_twin_daggers", "r_unique_piece",
             "r_vial", "r_volcano_ember", "r_votive_candle", "r_war_drum", "r_war_horn", "r_water_clock",
-            "r_whetstone", "r_white_flag", "r_willow_wand", "r_witch_broom", "r_wristguard" };
+            "r_stone_heart", "r_whetstone", "r_white_flag", "r_willow_wand", "r_witch_broom", "r_wristguard" };
         public static bool RebornRelic(string id) => Relics.Contains(id);
 
         public static CardDefinition Card(CardDefinition card) =>

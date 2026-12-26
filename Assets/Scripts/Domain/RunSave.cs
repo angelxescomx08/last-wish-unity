@@ -33,6 +33,8 @@ namespace LastWish.Domain
     {
         /// <summary>3 adds fusions (version 2 checkpoints still load).</summary>
         public int version = 3;
+        /// <summary><see cref="Rebalance.Current"/> when it was saved (0 in older checkpoints): the cards whose numbers changed since then get the new ones.</summary>
+        public int balance;
         public int hero, floor, gold, hp, pulls, removed;
         public long seed;
         public int bonusHp, bonusLuck, freeGachaFloor, interestEarned, lastInterest;
@@ -64,7 +66,7 @@ namespace LastWish.Domain
             if (IsDead) throw new InvalidOperationException("A dead hero cannot be saved");
             var groups = FusionGroups();
             return new RunSave {
-                hero = (int)HeroKind, seed = Seed, roster = (int)Roster, floor = Floor, gold = Gold.Count(), hp = Hp.Count(), pulls = Pulls, removed = Removed,
+                balance = Rebalance.Current, hero = (int)HeroKind, seed = Seed, roster = (int)Roster, floor = Floor, gold = Gold.Count(), hp = Hp.Count(), pulls = Pulls, removed = Removed,
                 bonusHp = BonusMaxHp.Count(), bonusLuck = BonusLuck, freeGachaFloor = FreeGachaFloor, interestEarned = InterestEarned.Count(), lastInterest = LastInterest.Count(),
                 bigGold = Gold.Save(), bigHp = Hp.Save(), bigBonusHp = BonusMaxHp.Save(), bigInterest = InterestEarned.Save(), bigLastInterest = LastInterest.Save(),
                 bigStrength = CarriedStrength.Save(), bigSoldiers = CarriedSoldiers.Save(),
@@ -101,7 +103,7 @@ namespace LastWish.Domain
             var run = new RunState((HeroKind)save.hero, save.seed, (EnemyRoster)save.roster);
             run.Floor = save.floor; run.Map = run.GenerateMap();
             run.deck.Clear();
-            foreach (var card in save.cards) run.deck.Add(LoadCard(card));
+            foreach (var card in save.cards) run.deck.Add(LoadCard(card, save.balance));
             if (save.bonusHp < 0 || save.bonusLuck < 0 || save.freeGachaFloor < 0 || save.interestEarned < 0 || save.lastInterest < 0) throw new ArgumentException("Invalid saved bonuses");
             run.BonusMaxHp = Saved(save.bigBonusHp, save.bonusHp); run.BonusLuck = save.bonusLuck; run.FreeGachaFloor = save.freeGachaFloor; run.InterestEarned = Saved(save.bigInterest, save.interestEarned); run.LastInterest = Saved(save.bigLastInterest, save.lastInterest);
             foreach (var relic in save.ownedRelics)
@@ -116,8 +118,8 @@ namespace LastWish.Domain
                 foreach (var choice in save.pendingChoices) run.choices.Add(new DeckChoice(choice.kind, choice.count));
             }
             var hp = Saved(save.bigHp, save.hp);
-            if (hp > run.MaxHp) throw new ArgumentException("Invalid saved HP");
-            run.Hp = hp; run.Gold = Saved(save.bigGold, save.gold); run.Pulls = save.pulls; run.Removed = save.removed;
+            run.Hp = Num.Min(hp, run.MaxHp);   // a relic may give less life than when it was saved
+            run.Gold = Saved(save.bigGold, save.gold); run.Pulls = save.pulls; run.Removed = save.removed;
             if (!string.IsNullOrEmpty(save.currentRoom) && run.Map.Find(save.currentRoom) == null) throw new ArgumentException("Unknown current room");
             run.CurrentRoomId = string.IsNullOrEmpty(save.currentRoom) ? null : save.currentRoom;
             run.RestoreFusions(save);
@@ -133,13 +135,14 @@ namespace LastWish.Domain
         /// <summary>An amount of a checkpoint: its text when it is there and agrees with the whole number beside it, else that number.</summary>
         private static Big Saved(string text, int whole) => Big.TryParse(text, out var value) && value >= 0 && value.Count() == whole ? value : Math.Max(0, whole);
 
-        public static CardDefinition LoadCard(SavedCard card)
+        public static CardDefinition LoadCard(SavedCard card) => LoadCard(card, Rebalance.Current);
+        internal static CardDefinition LoadCard(SavedCard card, int balance)
         {
             if (card?.parts != null && card.parts.Length > 0)
             {
                 if (card.parts.Length < 2 || card.parts.Length > 10000 || card.parts.Any(p => p == null || p.parts != null && p.parts.Length > 0)
                     || !Enum.IsDefined(typeof(ChromaKind), card.chroma)) throw new ArgumentException("Invalid saved fusion");
-                return CardFusion.FromLeaves(card.parts.Select(LoadCard), (ChromaKind)card.chroma, card.innate);
+                return CardFusion.FromLeaves(card.parts.Select(p => LoadCard(p, balance)), (ChromaKind)card.chroma, card.innate);
             }
             if (card == null || string.IsNullOrWhiteSpace(card.id) || card.id.Length > 128 || string.IsNullOrWhiteSpace(card.name)
                 || card.name.Length > 160 || card.damage == null || card.damage.Length > 4096
@@ -153,7 +156,7 @@ namespace LastWish.Domain
                     || e.element < -1 || e.element > 3 || !Enum.IsDefined(typeof(EffectCondition), e.condition)) throw new ArgumentException("Invalid saved effect");
                 return new EffectLayer((EffectCondition)e.condition, value, e.block, e.draw, e.mana, e.element < 0 ? (ElementKind?)null : (ElementKind)e.element, e.stacks, e.allEnemies, LoadCommands(e.commands), LoadCommands(e.turnCommands), e.text);
             }).ToArray();
-            return CardUpgrades.Renew(new CardDefinition(card.id, card.name, card.cost, damage, card.block, card.draw, card.mana, card.upgraded, Math.Max(1, Math.Min(5, card.rarity)), card.classId ?? "neutral", card.theme ?? "acero", card.comboBlock, card.endureStrength, card.fireStacks, effects, (CardKind)card.kind, (ChromaKind)card.chroma, card.playOnDraw, card.innate).WithGrowth(card.growth));
+            return Rebalance.Renew(CardUpgrades.Renew(new CardDefinition(card.id, card.name, card.cost, damage, card.block, card.draw, card.mana, card.upgraded, Math.Max(1, Math.Min(5, card.rarity)), card.classId ?? "neutral", card.theme ?? "acero", card.comboBlock, card.endureStrength, card.fireStacks, effects, (CardKind)card.kind, (ChromaKind)card.chroma, card.playOnDraw, card.innate).WithGrowth(card.growth)), balance);
         }
     }
 }

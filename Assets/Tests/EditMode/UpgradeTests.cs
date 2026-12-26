@@ -64,8 +64,8 @@ namespace LastWish.Tests
 
         /// <summary>The numbers that are written with a word, or as the result of a sum: the card and what it must say.</summary>
         private static readonly Dictionary<string, string> InWords = new Dictionary<string, string> {
-            ["r_dagas_ocultas"] = "mete 6 en vez de 4", ["r_tirar_los_dados"] = "de 2 a 4 de maná", ["mg_avivar"] = "cuadruplica", ["r_cadena_perfecta"] = "cada cuarta carta", ["mg_sobrecarga"] = "triplica", ["mg_invocar_hechizo"] = "una estrella más",
-            ["m_precio_inflado"] = "se multiplican por 4", ["r_plancha_de_imprenta"] = "tres en tu pila de robo", ["wr_aplastar"] = "la tercera parte", ["mg_tres_dos_uno"] = "se multiplica por 4", ["wr_dolor_compartido"] = "pierden el triple" };
+            ["r_dagas_ocultas"] = "mete 6 en vez de 4", ["wr_sin_armadura"] = "el triple del", ["r_tirar_los_dados"] = "de 2 a 4 de maná", ["mg_avivar"] = "cuadruplica", ["r_cadena_perfecta"] = "cada tercera carta", ["mg_sobrecarga"] = "triplica", ["mg_invocar_hechizo"] = "una estrella más",
+            ["m_precio_inflado"] = "se multiplican por 4", ["r_plancha_de_imprenta"] = "cuatro en tu pila de robo", ["wr_aplastar"] = "la tercera parte", ["mg_tres_dos_uno"] = "se multiplica por 4", ["wr_dolor_compartido"] = "pierden el triple" };
 
         /// <summary>The card shows the numbers its rule uses, with no «mejora especial» nobody can read.</summary>
         [Test] public void AnUpgradedCardSaysItsNewNumbers()
@@ -150,7 +150,7 @@ namespace LastWish.Tests
         private static readonly Dictionary<string, (string before, string after)> Needs = new Dictionary<string, (string, string)> {
             ["wr_tajo_brutal"] = ("LoseHp:3", ""), ["wr_postura_firme"] = ("LoseHp:3", ""), ["wr_represalia"] = ("LoseHp:3", ""), ["r_tirar_y_cortar"] = ("DiscardRandom:1", ""), ["r_manto_raido"] = ("DiscardRandom:1", ""),
             ["r_hoja_unica"] = ("deck=small", ""), ["a_furia"] = ("deck=small god=1", ""), ["r_corte_afortunado"] = ("Luck:50", ""), ["wr_dolor_compartido"] = ("", "LoseHp:3"), ["r_compas"] = ("@a_tajo", "a_tajo"), ["r_carterista"] = ("enemy=9", "hit"), ["mg_catalizador"] = ("water", "fire"), ["wr_fortaleza_interior"] = ("hp=30", "Heal:3"),
-            ["ep_ejecucion"] = ("enemy=108", ""), ["r_rapina"] = ("", "DiscardRandom:1"), ["r_asesina"] = ("enemy=17", "hit"), ["a_soborno"] = ("", ""), ["r_carta_trampa"] = ("DiscardRandom:9", ""), ["r_manos_largas"] = ("strength=20", ""), ["r_numero_trece"] = ("god=1", ""),
+            ["ep_ejecucion"] = ("enemy=80", ""), ["r_rapina"] = ("", "DiscardRandom:1"), ["r_asesina"] = ("enemy=17", "hit"), ["a_soborno"] = ("", ""), ["r_carta_trampa"] = ("DiscardRandom:9", ""), ["r_manos_largas"] = ("strength=20", ""), ["r_numero_trece"] = ("god=1", ""),
             ["wr_hoja_sedienta"] = ("enemy=14 deck=small", ""), ["mg_quinto_elemento"] = ("fire water", ""), ["mg_cataclismo_perfecto"] = ("fire water earth air", ""), ["mg_supernova"] = ("mana=3", ""), ["r_ultimo_acto"] = ("deck=small", ""), ["a_decima_campanada"] = ("draw all", ""),
             ["mg_tinta_roja"] = ("@mg_pagina_en_blanco", "mg_pagina_en_blanco"), ["mg_tinta_elemental"] = ("fire @mg_pagina_en_blanco", "mg_pagina_en_blanco"), ["mg_meteoro_perezoso"] = ("god=1", ""), ["mg_hacer_anicos"] = ("frozen=1", ""), ["mg_intereses"] = ("Credit:4", ""), ["mg_embargo"] = ("Credit:4", ""),
             ["mg_numeros_rojos"] = ("@5", "mana=0 five"), ["mg_bancarrota"] = ("", "Credit:7 Credit:7"), ["wr_cambiar_de_arma"] = ("#wr_hacha_de_verdugo deck+wr_mangual", ""), ["wr_costuras"] = ("@status_herida", ""), ["wr_orgullo_de_cicatrices"] = ("deck=small SwallowPain:3", ""),

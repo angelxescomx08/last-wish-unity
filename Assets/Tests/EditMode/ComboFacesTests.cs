@@ -71,7 +71,7 @@ namespace LastWish.Tests
             EnemyState Foe() { var e = new EnemyState("a", new EnemyDefinition("fixture", "Objetivo", "wraith", 100), 1, 100); typeof(EnemyState).GetProperty("Intent").SetValue(e, new EnemyIntent(IntentKind.Attack, 40, 1, "Golpe", "hit")); return e; }
             CombatState Of(string relic, params CardDefinition[] cards) => new CombatState(HeroDefinition.OriginalFor(HeroKind.Mage), cards.Concat(Enumerable.Range(0, 10).Select(i => new CardDefinition("filler", "Carta", 0, 0, 0))), 42, -1, new[] { Foe() },
                 relics: relic == null ? new OwnedRelic[0] : new[] { new OwnedRelic(ComboContent.Relics.Single(r => r.Tag == relic)) });
-            Assert.That(Tooltip.LossFrom(Of(null), 40), Is.EqualTo(40)); Assert.That(Tooltip.LossFrom(Of("glass_heart"), 40), Is.EqualTo(80)); Assert.That(Tooltip.LossFrom(Of("counted_sand"), 400), Is.EqualTo(59), "60 of life: one stays");
+            Assert.That(Tooltip.LossFrom(Of(null), 40), Is.EqualTo(40)); Assert.That(Tooltip.LossFrom(Of("glass_heart"), 40), Is.EqualTo(80)); Assert.That(Tooltip.LossFrom(Of("counted_sand"), 400), Is.EqualTo(74), "75 of life: one stays");
         }
     }
 }

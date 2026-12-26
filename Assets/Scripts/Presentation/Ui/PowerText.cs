@@ -33,7 +33,7 @@ namespace LastWish.Presentation
             ["r_fortuna_audaz"] = (n, s) => (n == 1 ? "Al inicio de cada turno" : "Al inicio de cada turno, " + n + " tiradas") + ": 50 % roba 1 carta, 50 % gana " + V(4, 7) + " de escudo.",
             ["r_nada_que_perder"] = (n, s) => n == 1 ? "Al inicio de cada turno, tras robar: descarta una carta al azar y roba 2."
                 : "Al inicio de cada turno, tras robar, " + n + " veces: descarta una carta al azar y roba 2.",
-            ["r_cadena_perfecta"] = (n, s) => (better ? "Cada cuarta" : "Cada quinta") + " carta que juegues en un turno se lanza " + Times(n) + " más.",
+            ["r_cadena_perfecta"] = (n, s) => (better ? "Cada tercera" : "Cada cuarta") + " carta que juegues en un turno se lanza " + Times(n) + " más.",
             ["r_asesina"] = (n, s) => "Tus ataques rematan a los enemigos que queden por debajo del " + V(35, 45) + " % de vida.",
             ["mg_corazon_igneo"] = (n, s) => "Al inicio de tu turno, +" + V(4, 5) * n + " de Fuego a todos los enemigos.",
             ["mg_archimago"] = (n, s) => "Tus reacciones afectan a todos los enemigos y son " + (better ? "cuatro veces más" : "el triple de") + " fuertes.",
@@ -84,7 +84,7 @@ namespace LastWish.Presentation
             ["r_pulso_venenoso"] = (n, s) => "Cada " + V(BreakerContent.PulseCards, BreakerContent.BetterPulseCards) + " cartas que juegues, el Veneno de todos los enemigos actúa " + (n == 1 ? "" : Times(n) + " ") + "al momento, sin bajar.",
             ["r_daga_madre"] = (n, s) => "Cada 5 Dagas Ocultas que lances, la siguiente es una Daga Maestra: hace " + (n == 1 ? "el doble" : 2 * n + " veces el") + " daño de esas 5 juntas, a todos.",
             ["m_reglas_nuevas"] = (n, s) => "Al empezar cada turno " + (n == 1 ? "sale una regla al azar" : "salen " + n + " reglas al azar") + ": tus cartas cuestan 0, todo se lanza dos veces, tu Multi empieza en ×4 o tu escudo también golpea.",
-            ["wr_sin_armadura"] = (n, s) => "Ya no ganas escudo: " + (better ? "cuatro veces el" : "el triple del") + " que ganarías es daño a todos los enemigos, y te curas la mitad.",
+            ["wr_sin_armadura"] = (n, s) => "Ya no ganas escudo: " + (better ? "el triple del" : "el doble del") + " que ganarías es daño a todos los enemigos, y te curas la mitad.",
             ["mg_familiar_de_ceniza"] = (n, s) => (n == 1 ? "Al inicio de tu turno" : "Al inicio de tu turno, " + Times(n)) + ", tu familiar aplica " + V(2, 3) + " de tu último elemento a un enemigo al azar.",
             ["r_numero_trece"] = (n, s) => "Cada 13 cartas que juegues en el combate, " + V(40, 53) * n + " de daño a todos los enemigos.",
             ["r_huella_fantasma"] = (n, s) => "La última carta que juegas cada turno se repite sola " + (n == 1 ? "" : Times(n) + " ") + "al empezar el siguiente (menos los Poderes y las de Agotar).",
@@ -157,7 +157,7 @@ namespace LastWish.Presentation
                     return state.CardsPlayedThisTurn < copies ? "Listo: tu próxima carta cuesta 0." : "Ya se aplicó este turno.";
                 case "r_cadena_perfecta":
                     if (state == null) return null;
-                    var played = state.CardsPlayedThisTurn; var step = CardUpgrades.Apart(card) ? 4 : 5; var next = (played / step + 1) * step;
+                    var played = state.CardsPlayedThisTurn; var step = CardUpgrades.Apart(card) ? 3 : 4; var next = (played / step + 1) * step;
                     return "Cartas jugadas este turno: " + played + ". La carta número " + next + " se lanzará " + Times(copies) + " más.";
             }
             if (state != null && card.Id == "r_numero_trece")

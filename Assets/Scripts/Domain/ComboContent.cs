@@ -35,7 +35,7 @@ namespace LastWish.Domain
         public const int BloodPrice = 2, ThirstDamage = 4;
         /// <summary>What a Hoja Sedienta gains with each kill (more once upgraded).</summary>
         public static int ThirstOf(CardDefinition card) { var n = UniqueContent.AmountOf(card, CommandKind.Thirst); return n > 0 ? n.Count() : ThirstDamage; }
-        public const int WishDamage = 50, FifthBonus = 3, SharedPain = 2, CoinCasts = 2;
+        public const int WishDamage = 50, FifthBonus = 5, SharedPain = 2, CoinCasts = 2;
         /// <summary>Arena Contada: turns she cannot die, first turn it charges for them and its price. Embudo de Cristal: extra mana counted.</summary>
         public const int SandTurns = 5, SandDebtTurn = 10, SandDebt = 8, FunnelMana = 4, DealerMana = 3;
 
@@ -51,30 +51,30 @@ namespace LastWish.Domain
 
         public static readonly IReadOnlyList<CardDefinition> Cards = Array.AsReadOnly(new[] {
             // La Guerrera: her life is the fuel
-            Card(W, "wr_aferrarse_a_la_vida", "Aferrarse a la Vida", 1, 2, "escudo", Skill, "hasta tu próximo turno no bajas de 1 de vida. Agotar", c: Do(CommandKind.Cling)),
+            Card(W, "wr_aferrarse_a_la_vida", "Aferrarse a la Vida", 1, 2, "escudo", Skill, "hasta tu próximo turno no bajas de 1 de vida. Agotar", block: 8, c: Do(CommandKind.Cling)),
             Card(W, "wr_contrapeso", "Contrapeso", 1, 2, "escudo", Skill, "gana 1 de Fuerza por cada 8 de escudo que tengas", c: Do(CommandKind.BlockToStrength, 8)),
             Card(W, "wr_dolor_compartido", "Dolor Compartido", 0, 3, "magia", Skill, "hasta tu próximo turno, cuando pierdas vida, todos los enemigos pierden el doble", c: Do(CommandKind.SharePain, 1)),
             Card(W, "wr_hierro_en_bruto", "Hierro en Bruto", 1, 3, "acero", Attack, "mete Hoja Templada en tu pila de robo. Agotar", 6, c: Do(CommandKind.NextLink, 0)),
-            Card(W, Thirsty, "Hoja Sedienta", 1, 3, "acero", Attack, "cada vez que mata, hace 4 de daño más el resto de la partida", 9, c: Do(CommandKind.Thirst)),
+            Card(W, Thirsty, "Hoja Sedienta", 1, 3, "acero", Attack, "cada vez que mata, hace 4 de daño más el resto de la partida", 13, c: Do(CommandKind.Thirst)),
             Card(W, Edge, "Al Borde del Abismo", 0, 4, "acero", Attack, "solo con el 30 % de vida o menos: 100 de daño a todos", c: Do(CommandKind.Area, 100)),
-            Card(W, "wr_romper_el_limite", "Romper el Límite", 1, 4, "magia", Skill, "pierdes un cuarto de tu vida y duplicas tu Fuerza (al menos +5)", c: Do(CommandKind.DoubleStrength, 5)),
+            Card(W, "wr_romper_el_limite", "Romper el Límite", 1, 4, "magia", Skill, "pierdes un cuarto de tu vida y duplicas tu Fuerza (al menos +8)", c: Do(CommandKind.DoubleStrength, 8)),
             Card(W, "wr_despertar_del_coloso", "Despertar del Coloso", 7, 4, "acero", Attack, "80 de daño a todos; cuesta 1 menos por cada vez que perdiste vida en este combate", c: new[] { Do(CommandKind.Area, 80), Do(CommandKind.CheaperByPain) }),
             Card(W, "wr_moneda_de_sangre", "Moneda de Sangre", 1, 5, "epico", Power, "si te falta maná, pagas 2 de vida por cada uno", c: Do(CommandKind.BloodCoin)),
 
             // El Mago: everything he starts keeps growing
             Card(M, "mg_rosa_de_los_vientos", "Rosa de los Vientos", 0, 1, "magia", Skill, "aplica 1 del primer elemento que te falte este turno", draw: 1, c: Do(CommandKind.WindRose, 1)),
-            Card(M, "mg_quinto_elemento", "Quinto Elemento", 1, 2, "magia", Skill, "repite en ese enemigo tu última reacción, con 3 más de fuerza", c: Do(CommandKind.FifthElement, FifthBonus)),
+            Card(M, "mg_quinto_elemento", "Quinto Elemento", 1, 2, "magia", Skill, "repite en ese enemigo tu última reacción, con 5 más de fuerza", c: Do(CommandKind.FifthElement, FifthBonus)),
             Card(M, "mg_embalse_arcano", "Embalse Arcano", 1, 3, "magia", Power, "el maná que no gastes pasa a tu siguiente turno", c: Do(CommandKind.Reservoir)),
             Card(M, "mg_espiral_arcana", "Espiral Arcana", 0, 3, "acero", Attack, "cada vez que la juegas, dobla su daño y cuesta 1 más este combate", 6, c: Do(CommandKind.Spiral)),
             Card(M, Egg, "Huevo de Dragón", 0, 3, "magia", Skill, "Injugable. Se queda en tu mano y se calienta con el Fuego que apliques: con 6 nace un Dragón", c: Do(CommandKind.EggWarms, 6)),
             Card(M, Cataclysm, "Cataclismo Perfecto", 0, 4, "acero", Attack, "solo si aplicaste los 4 elementos este turno: 200 de daño a todos", c: Do(CommandKind.MageArea, 200)),
-            Card(M, "mg_deja_vu", "Déjà Vu", 1, 5, "epico", Skill, "al empezar tu próximo turno se repiten gratis todas las cartas que juegues en este. Agotar", c: Do(CommandKind.DejaVu)),
-            Card(M, "mg_supernova", "Supernova", 0, 5, "acero", Attack, "gasta tu maná: 3 de daño a todos, y se dobla por cada uno", c: Do(CommandKind.Supernova, 3)),
+            Card(M, "mg_deja_vu", "Déjà Vu", 0, 5, "epico", Skill, "al empezar tu próximo turno se repiten gratis todas las cartas que juegues en este. Agotar", c: Do(CommandKind.DejaVu)),
+            Card(M, "mg_supernova", "Supernova", 0, 5, "acero", Attack, "gasta tu maná: 4 de daño a todos, y se dobla por cada uno", c: Do(CommandKind.Supernova, 4)),
             Card(M, "mg_gran_conjuncion", "Gran Conjunción", 2, 5, "epico", Power, "aplica 2 de cada elemento a todos; cuando hayas provocado 5 reacciones distintas en este combate, ganas el combate", c: new[] { Do(CommandKind.Conjunction), Do(CommandKind.Convergence, 2) }),
 
             // La Pícara: she plays with the odds and with the deck
             Card(R, "r_cortar_la_baraja", "Cortar la Baraja", 0, 2, "magia", Skill, "cambia tu pila de robo por tu descarte", c: Do(CommandKind.CutDeck)),
-            Card(R, "r_racha", "Racha", 0, 2, "acero", Attack, "lanza una moneda: si sale cara, vuelve a tu mano con el doble de daño", 3, c: Do(CommandKind.Streak)),
+            Card(R, "r_racha", "Racha", 0, 3, "acero", Attack, "lanza una moneda: si sale cara, vuelve a tu mano con el doble de daño", 2, c: Do(CommandKind.Streak)),
             Card(R, "r_reventar_la_ampolla", "Reventar la Ampolla", 1, 2, "magia", Skill, "aplica 3 de Veneno y le hace tanto daño como Veneno tenga", c: Do(CommandKind.BurstBoil, 3)),
             Card(R, "r_moneda_al_aire", "Moneda al Aire", 0, 3, "magia", Skill, "cara: tu siguiente carta se lanza 2 veces más. Cruz: robas 1 carta", c: Do(CommandKind.CoinToss, CoinCasts)),
             Card(R, "r_mano_de_poker", "Mano de Póker", 1, 3, "acero", Attack, "daño según tu mano: pareja 12, trío 28, full 44, póker 60", c: Do(CommandKind.PokerHand)),
@@ -99,8 +99,8 @@ namespace LastWish.Domain
 
         /// <summary>The links of the chains, in order: <see cref="CommandKind.NextLink"/> names the next one by its place here.</summary>
         private static readonly CardDefinition[] Links = {
-            Card(W, "t_hoja_templada", "Hoja Templada", 1, 4, "acero", Attack, "mete La Inquebrantable en tu pila de robo. Agotar", 14, c: Do(CommandKind.NextLink, 1)),
-            Card(W, Unbreakable, "La Inquebrantable", 1, 5, "acero", Attack, "vuelve a tu mano al empezar cada turno", 30),
+            Card(W, "t_hoja_templada", "Hoja Templada", 1, 4, "acero", Attack, "mete La Inquebrantable en tu pila de robo. Agotar", 10, c: Do(CommandKind.NextLink, 1)),
+            Card(W, Unbreakable, "La Inquebrantable", 1, 5, "acero", Attack, "vuelve a tu mano al empezar cada turno", 22),
             Card(R, "t_la_infiltracion", "La Infiltración", 0, 4, "escudo", Skill, "mete El Gran Golpe en tu pila de robo. Agotar", block: 14, c: Do(CommandKind.NextLink, 3)),
             Card(R, "t_el_gran_golpe", "El Gran Golpe", 2, 5, "epico", Power, "el resto del combate, tus cartas cuestan 0", c: Do(CommandKind.AllFree)),
             Card(N, "t_segundo_deseo", "Segundo Deseo", 2, 4, "epico", Skill, "mete Último Deseo en tu pila de robo. Agotar", block: 12, c: Do(CommandKind.NextLink, 5)),
@@ -123,7 +123,7 @@ namespace LastWish.Domain
             Card(M, "mg_rosa_de_los_vientos", "Rosa de los Vientos", 0, 1, "magia", Skill, "", draw: 1, plus: true, c: Do(CommandKind.WindRose, 2)),
             Card(M, Egg, "Huevo de Dragón", 0, 3, "magia", Skill, "", plus: true, c: Do(CommandKind.EggWarms, 4)),
             Card(M, Cataclysm, "Cataclismo Perfecto", 0, 4, "acero", Attack, "", plus: true, c: Do(CommandKind.MageArea, 280)),
-            Card(M, "mg_supernova", "Supernova", 0, 5, "acero", Attack, "", plus: true, c: Do(CommandKind.Supernova, 4)),
+            Card(M, "mg_supernova", "Supernova", 0, 5, "acero", Attack, "", plus: true, c: Do(CommandKind.Supernova, 6)),
             Card(R, "r_cortar_la_baraja", "Cortar la Baraja", 0, 2, "magia", Skill, "", block: 5, plus: true, c: Do(CommandKind.CutDeck)),
             Card(R, "r_reventar_la_ampolla", "Reventar la Ampolla", 1, 2, "magia", Skill, "", plus: true, c: Do(CommandKind.BurstBoil, 6)),
             Card(R, "r_mano_de_poker", "Mano de Póker", 1, 3, "acero", Attack, "", plus: true, c: Do(CommandKind.PokerHand, 12)),
@@ -156,7 +156,7 @@ namespace LastWish.Domain
             Relic("r_black_bandage", "Vendaje Negro", "Con la mitad de la vida o menos, tus cartas cuestan 1 menos.", 4, "black_bandage", W),
             Relic("r_scar_belt", "Cinturón de Cicatrices", "Al ganar un combate guardas toda tu Fuerza para el siguiente.", 5, ScarBelt, W),
             Relic("r_elemental_atlas", "Atlas Elemental", "La primera vez que provocas cada tipo de reacción en un combate, ganas 1 de maná y robas 1 carta.", 4, "elemental_atlas", M),
-            Relic("r_quintessence", "Quintaesencia", "Al reaccionar, el enemigo conserva el elemento que ya tenía. Tus reacciones son un 50 % más fuertes.", 5, "quintessence", M),
+            Relic("r_quintessence", "Quintaesencia", "Al reaccionar, el enemigo conserva el elemento que ya tenía. Tus reacciones son el doble de fuertes.", 5, "quintessence", M),
             Relic("r_loaded_coin", "Moneda Trucada", "La primera moneda que lanzas cada turno siempre sale cara.", 3, "loaded_coin", R),
             Relic("r_dealer_gloves", "Guantes de Crupier", "La primera vez cada turno que tu pila de robo se queda vacía, ganas 3 de maná.", 4, "dealer_gloves", R),
         });

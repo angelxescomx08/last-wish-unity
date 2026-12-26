@@ -23,17 +23,17 @@ namespace LastWish.Tests
                 Assert.That(card.Effects[0].Text, Is.EqualTo("te curas la mitad del daño hecho"));
             }
         }
-        [Test] public void FifthCardEchoReusesTheNextDamageBonusOnBothCasts()
+        [Test] public void FourthCardEchoReusesTheNextDamageBonusOnBothCasts()
         {
             var hit = new CardDefinition("hit","hit",0,5,0, effects:new[]{new EffectLayer(EffectCondition.Always,5)});
             var state=State(Rule("echo",new CardCommand(CommandKind.PerfectChain)),Rule("boost",new CardCommand(CommandKind.NextDamage)),Rule("a"),Rule("b"),hit);
-            Play(state,"echo");Play(state,"boost");Play(state,"a");Play(state,"b");Play(state,"hit");
+            Play(state,"echo");Play(state,"boost");Play(state,"a");Play(state,"hit");
             Assert.That(state.EnemyHp,Is.EqualTo(970));
         }
         [Test] public void EchoedSharpeningAccumulatesBothBonusesForTheFollowingAttack()
         {
             var state=State(Rule("echo",new CardCommand(CommandKind.PerfectChain)),Rule("a"),Rule("b"),Rule("c"),Rule("boost",new CardCommand(CommandKind.NextDamage)));
-            Play(state,"echo");Play(state,"a");Play(state,"b");Play(state,"c");Play(state,"boost");
+            Play(state,"echo");Play(state,"a");Play(state,"b");Play(state,"boost");
             var bonus=(Big)typeof(CombatState).GetField("nextDamage",System.Reflection.BindingFlags.NonPublic|System.Reflection.BindingFlags.Instance).GetValue(state);
             Assert.That(bonus,Is.EqualTo(12));
         }

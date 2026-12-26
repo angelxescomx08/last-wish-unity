@@ -48,7 +48,7 @@ namespace LastWish.Domain
         private int painLessons, playedCombat, ghostSteps;
         private int extraTurns, curses, loot, dollsUsed;
         private bool bareArmor, duel, truce, farewell, stolenTurn;
-        private Big bareTimes = 3; private int cloakTimes = UniqueContent.CloakDamage / UniqueContent.CloakFire;
+        private Big bareTimes = 2; private int cloakTimes = UniqueContent.CloakDamage / UniqueContent.CloakFire;
         private Big hitBlock, fatalExcess;
         private EnemyDefinition firstFallen;
         private ElementKind? lastElement;

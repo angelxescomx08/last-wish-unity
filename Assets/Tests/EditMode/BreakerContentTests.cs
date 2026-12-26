@@ -77,13 +77,13 @@ namespace LastWish.Tests
             var all = new CardDefinition("all", "Todo", 0, 0, 5, effects: new[] { new EffectLayer(EffectCondition.Always, 0, 5, commands: new[] { new CardCommand(CommandKind.Poison, 3), new CardCommand(CommandKind.Soldiers, 2), new CardCommand(CommandKind.Charge, 4), new CardCommand(CommandKind.Heal, 6), new CardCommand(CommandKind.Bribe, 7) }) }, kind: CardKind.Skill);
             var s = Fight(HeroKind.Warrior, new[] { C("m_diapason"), C("m_diapason"), C("m_todo_cuenta"), all, all }, null, 50); Rich(s, 0); Play(s, "m_diapason"); Play(s, "m_diapason"); Play(s, "m_todo_cuenta"); Assert.That(s.EverythingLeft, Is.EqualTo(1));
             Assert.That(s.PreviewBlock(s.Hand[IndexOf(s, "all")]), Is.EqualTo(27)); Play(s, "all");
-            Assert.That((s.Block, s.Enemies[0].Statuses[StatusKind.Poison], s.Soldiers, s.ChargeNow, s.Hp, s.Gold), Is.EqualTo(((Big)27, (Big)9, (Big)6, (Big)12, (Big)68, (Big)21)));
-            Play(s, "all"); Assert.That(s.Block, Is.EqualTo(27 + 9), "only the next one");
+            Assert.That((s.Block, s.Enemies[0].Statuses[StatusKind.Poison], s.Soldiers, s.ChargeNow, s.Hp, s.Gold), Is.EqualTo(((Big)39, (Big)9, (Big)6, (Big)12, (Big)68, (Big)21)));
+            Play(s, "all"); Assert.That(s.Block, Is.EqualTo(39 + 9), "only the next one");
         }
         [Test] public void PalancaUltimoAsaltoAndCorona()
         {
             var s = Fight(HeroKind.Warrior, new[] { C("wr_palanca"), C("wr_ultimo_asalto") }, null, 20); Mana(s, 9); Strong(s, 12); Play(s, "wr_palanca"); Assert.That(s.MultiNow, Is.EqualTo(300));
-            var face = s.CardBonuses(s.Hand[IndexOf(s, "wr_ultimo_asalto")]).damage + 20; Play(s, "wr_ultimo_asalto"); Assert.That((s.MultiNow, s.MultiPeak), Is.EqualTo(((Big)600, (Big)1100))); Assert.That(Loss(s), Is.EqualTo(11 * (20 + 4 + 12))); Assert.That(face, Is.EqualTo(Loss(s)));
+            var face = s.CardBonuses(s.Hand[IndexOf(s, "wr_ultimo_asalto")]).damage + 10; Play(s, "wr_ultimo_asalto"); Assert.That((s.MultiNow, s.MultiPeak), Is.EqualTo(((Big)600, (Big)1100))); Assert.That(Loss(s), Is.EqualTo(11 * (10 + 4 + 12))); Assert.That(face, Is.EqualTo(Loss(s)));
             var w = Go(HeroKind.Warrior, C("wr_corona_de_heridas"), CombatState.StatusCard("status_herida"), CombatState.StatusCard("status_herida")); Play(w, "wr_corona_de_heridas"); Assert.That(w.MultiNow, Is.EqualTo(200)); Assert.That(Loss(w), Is.EqualTo(3 * 16));
         }
         [Test] public void EcuacionSpendsTheManaAndDoublesFromFour()
@@ -120,7 +120,7 @@ namespace LastWish.Tests
         [Test] public void CondensarFundirAndTheRelicsOfMana()
         {
             var s = Go(HeroKind.Mage, Element(ElementKind.Fire, 12), C("mg_condensar")); Play(s, "el0"); Mana(s, 0); Play(s, "mg_condensar"); Assert.That((s.Mana, s.Enemies[0].Statuses[StatusKind.Fire]), Is.EqualTo(((Big)4, (Big)0)));
-            var w = Go(HeroKind.Warrior, Guard(31), C("e_fundir_el_escudo")); Play(w, "guard"); Mana(w, 0); Play(w, "e_fundir_el_escudo"); Assert.That((w.Mana, w.Block), Is.EqualTo(((Big)3, (Big)0)));
+            var w = Go(HeroKind.Warrior, Guard(23), C("e_fundir_el_escudo")); Play(w, "guard"); Mana(w, 0); Play(w, "e_fundir_el_escudo"); Assert.That((w.Mana, w.Block), Is.EqualTo(((Big)3, (Big)0)));
             var c = Fight(HeroKind.Mage, new[] { Hit(5, 6), Hit(5, 6) }, With("copper_coil")); Mana(c, 12); Play(c, "hit"); Assert.That(c.ManaMaximum, Is.EqualTo(3)); Play(c, "hit"); Assert.That(c.ManaMaximum, Is.EqualTo(4));
             var l = Fight(HeroKind.Mage, new[] { Hit(5) }, With("lemon_cell")); l.EndTurn(); Assert.That(l.AttackBonusNow, Is.EqualTo(8 + 3));
         }
@@ -212,15 +212,15 @@ namespace LastWish.Tests
         }
         [Test] public void GlueDominoAndThePress()
         {
-            var g = Deck(HeroKind.Mage, Enumerable.Repeat(0, 5).Select(_ => Hit(4)).ToArray(), With("glue_pot")); Assert.That(g.Hand.Count(c => c.Id == "hit" && c.Damage.Value == 12), Is.EqualTo(1)); Assert.That(g.Hand.Count, Is.EqualTo(4));
+            var g = Deck(HeroKind.Mage, Enumerable.Repeat(0, 5).Select(_ => Hit(4)).ToArray(), With("glue_pot")); Assert.That(g.Hand.Count(c => c.Id == "hit" && c.Damage.Value == 8), Is.EqualTo(1)); Assert.That(g.Hand.Count, Is.EqualTo(4));
             var s = Go(HeroKind.Rogue, C(BreakerContent.Domino)); Play(s, BreakerContent.Domino); Assert.That(s.DiscardPile.Count(c => c.Id == BreakerContent.Domino), Is.EqualTo(2));
-            s = Go(HeroKind.Rogue, C("r_plancha_de_imprenta"), Hit()); Play(s, "r_plancha_de_imprenta"); if (s.Pick != null) s.Choose(s.Pick.Options.ToList().FindIndex(c => c.Id == "hit")); Assert.That((s.Hand.Count(c => c.Id == "hit"), s.DrawPile.Count(c => c.Id == "hit")), Is.EqualTo((2, 2))); Assert.That(s.DrawPile.Where(c => c.Id == "hit").All(s.IsForged), Is.True);
+            s = Go(HeroKind.Rogue, C("r_plancha_de_imprenta"), Hit()); Play(s, "r_plancha_de_imprenta"); if (s.Pick != null) s.Choose(s.Pick.Options.ToList().FindIndex(c => c.Id == "hit")); Assert.That((s.Hand.Count(c => c.Id == "hit"), s.DrawPile.Count(c => c.Id == "hit")), Is.EqualTo((2, 3))); Assert.That(s.DrawPile.Where(c => c.Id == "hit").All(s.IsForged), Is.True);
         }
 
         // ------------------------------------------------------------------ luck
         [Test] public void TheSureCritsOfTheDesign()
         {
-            var hero = HeroDefinition.OriginalFor(HeroKind.Rogue).WithBonuses(0, 0, 0, 192);   // 200 of Suerte
+            var hero = HeroDefinition.OriginalFor(HeroKind.Rogue).WithBonuses(0, 0, 0, 182);   // 190 of Suerte, and the 10 of the Dama
             CombatState With200(params string[] tags) => new CombatState(hero, new[] { C("r_dama_de_la_suerte"), Hit(4) }.Select(c => c.WithInnate()).Concat(Enumerable.Range(0, 9).Select(i => Filler())), 3, -1, new[] { Dummy() }, relics: With(tags));
             var s = With200(); Assert.That(s.CanCrit, Is.False); Play(s, "r_dama_de_la_suerte"); Assert.That(s.CritOdds, Is.EqualTo((2, 0))); Play(s, "hit"); Assert.That(Loss(s), Is.EqualTo(4 * 10)); Assert.That(s.CritsNow, Is.EqualTo(2));
             s = With200("glass_eye", "lucky_sock"); Play(s, "r_dama_de_la_suerte"); Play(s, "hit"); Assert.That(Loss(s), Is.EqualTo(9 * 10)); Assert.That(s.LuckNow, Is.EqualTo(206));
@@ -254,8 +254,8 @@ namespace LastWish.Tests
         }
         [Test] public void TheMercenaryAsksForDoubleAndLeaves()
         {
-            var s = Rich(Go(HeroKind.Rogue, C(BreakerContent.Mercenary)), 75); Play(s, BreakerContent.Mercenary); Assert.That(s.MercenaryFee, Is.EqualTo(10)); s.EndTurn(); Assert.That((Loss(s), s.Gold), Is.EqualTo(((Big)25, (Big)65))); s.EndTurn(); s.EndTurn(); Assert.That((Loss(s), s.Gold), Is.EqualTo(((Big)175, (Big)5)));
-            Assert.That(s.ActivePowerCount, Is.EqualTo(1)); s.EndTurn(); Assert.That(s.ActivePowerCount, Is.EqualTo(0)); Assert.That(Loss(s), Is.EqualTo(175));
+            var s = Rich(Go(HeroKind.Rogue, C(BreakerContent.Mercenary)), 75); Play(s, BreakerContent.Mercenary); Assert.That(s.MercenaryFee, Is.EqualTo(10)); s.EndTurn(); Assert.That((Loss(s), s.Gold), Is.EqualTo(((Big)12, (Big)65))); s.EndTurn(); s.EndTurn(); Assert.That((Loss(s), s.Gold), Is.EqualTo(((Big)84, (Big)5)));
+            Assert.That(s.ActivePowerCount, Is.EqualTo(1)); s.EndTurn(); Assert.That(s.ActivePowerCount, Is.EqualTo(0)); Assert.That(Loss(s), Is.EqualTo(84));
         }
         [Test] public void TheBlackMarketAndThePocket()
         {
@@ -289,7 +289,7 @@ namespace LastWish.Tests
         [Test] public void TheAltarAndTheShowcase()
         {
             var run = new RunState(HeroKind.Warrior, 5, EnemyRoster.Expanded); run.AcquireRelic("scar"); run.AcquireRelic("whetstone"); run.AcquireRelic("iron_heart"); run.AddCard(C(BreakerContent.Altar).WithInnate()); run.AddCard(C("a_vitrina").WithInnate()); var s = run.CreateCombat(new[] { Dummy() }); Mana(s, 5);
-            var face = 3 * 3; Play(s, "a_vitrina"); Assert.That(Loss(s), Is.EqualTo(face + 4 + 2 + 14)); Play(s, BreakerContent.Altar); Assert.That(s.Pick.Kind, Is.EqualTo(CommandKind.AltarGive)); Assert.That(s.RelicOf(s.Pick.Options[2]).Definition.Tag, Is.EqualTo("iron_heart"));
+            var face = 3 * 3; Play(s, "a_vitrina"); Assert.That(Loss(s), Is.EqualTo(face + 4 + 2 + 22)); Play(s, BreakerContent.Altar); Assert.That(s.Pick.Kind, Is.EqualTo(CommandKind.AltarGive)); Assert.That(s.RelicOf(s.Pick.Options[2]).Definition.Tag, Is.EqualTo("iron_heart"));
             s.Choose(2); Assert.That(s.Pick.Kind, Is.EqualTo(CommandKind.AltarRaise)); var up = s.Pick.Options.ToList().FindIndex(o => s.RelicOf(o).Definition.Tag == "scar"); s.Choose(up); Assert.That(s.Pick, Is.Null); run.AfterCombat(s);
             Assert.That(run.OwnedRelics.Select(r => r.Definition.Tag), Is.EqualTo(new[] { "scar", "whetstone" })); Assert.That(run.OwnedRelics[0].Chroma, Is.EqualTo(ChromaKind.Golden)); Assert.That(run.MaxHp, Is.EqualTo(100));
         }
@@ -304,23 +304,23 @@ namespace LastWish.Tests
         // ------------------------------------------------------------------ La Legión, La Carga, El Martirio, El Arsenal
         [Test] public void SixteenSoldiersStrikeTwoHundredAndFiftySixTimes()
         {
-            var s = Fight(HeroKind.Warrior, new[] { C("wr_leva_forzosa"), C("wr_todos_a_una") }, null, -1, Dummy(hp: 9000)); Mana(s, 9); s.CarrySoldiers(8); Play(s, "wr_leva_forzosa"); Assert.That(s.Soldiers, Is.EqualTo(16)); Play(s, "wr_todos_a_una"); Assert.That(Loss(s), Is.EqualTo(256 * 2));
-            s = Fight(HeroKind.Warrior, new[] { C("wr_todos_a_una") }, null, -1, Dummy("a", 50), Dummy("b", 60), Dummy("c", 9000)); s.CarrySoldiers(20); Play(s, "wr_todos_a_una"); Assert.That((s.Enemies[0].Alive, s.Enemies[1].Alive), Is.EqualTo((false, false))); Assert.That(Loss(s, 2), Is.EqualTo(800 - 110));
+            var s = Fight(HeroKind.Warrior, new[] { C("wr_leva_forzosa"), C("wr_todos_a_una") }, null, -1, Dummy(hp: 9000)); Mana(s, 9); s.CarrySoldiers(7); Play(s, "wr_leva_forzosa"); Assert.That(s.Soldiers, Is.EqualTo(14)); Play(s, "wr_todos_a_una"); Assert.That(Loss(s), Is.EqualTo(256 * 2), "two more came");
+            s = Fight(HeroKind.Warrior, new[] { C("wr_todos_a_una") }, null, -1, Dummy("a", 50), Dummy("b", 60), Dummy("c", 9000)); s.CarrySoldiers(18); Play(s, "wr_todos_a_una"); Assert.That((s.Enemies[0].Alive, s.Enemies[1].Alive), Is.EqualTo((false, false))); Assert.That(Loss(s, 2), Is.EqualTo(800 - 110));
         }
         [Test] public void CaptainsBringSoldiersAndGeneralsDoubleThem()
         {
-            var s = Go(HeroKind.Warrior, C("wr_ceremonia_de_ascenso")); s.CarrySoldiers(13); Play(s, "wr_ceremonia_de_ascenso"); Assert.That((s.Soldiers, s.Captains, s.Generals), Is.EqualTo(((Big)1, (Big)0, (Big)1))); s.EndTurn(); Assert.That(s.Soldiers, Is.EqualTo(2));
-            s = Go(HeroKind.Warrior, C("wr_ceremonia_de_ascenso")); s.CarrySoldiers(8); Play(s, "wr_ceremonia_de_ascenso"); Assert.That((s.Soldiers, s.Captains), Is.EqualTo(((Big)0, (Big)2))); s.EndTurn(); Assert.That((Loss(s), s.Soldiers), Is.EqualTo(((Big)40, (Big)2)));
+            var s = Go(HeroKind.Warrior, C("wr_ceremonia_de_ascenso")); s.CarrySoldiers(11); Play(s, "wr_ceremonia_de_ascenso"); Assert.That((s.Soldiers, s.Captains, s.Generals), Is.EqualTo(((Big)1, (Big)0, (Big)1))); s.EndTurn(); Assert.That(s.Soldiers, Is.EqualTo(2));
+            s = Go(HeroKind.Warrior, C("wr_ceremonia_de_ascenso")); s.CarrySoldiers(6); Play(s, "wr_ceremonia_de_ascenso"); Assert.That((s.Soldiers, s.Captains), Is.EqualTo(((Big)0, (Big)2))); s.EndTurn(); Assert.That((Loss(s), s.Soldiers), Is.EqualTo(((Big)40, (Big)2)));
             s = Fight(HeroKind.Warrior, new[] { Hit() }, With("marshal_baton")); s.CarrySoldiers(9); s.EndTurn(); Assert.That(s.Soldiers, Is.EqualTo(11));
         }
         [Test] public void TheSpringTheMountainAndTheOldSpring()
         {
-            var s = Go(HeroKind.Warrior, C("wr_resorte"), C("wr_cerrar_la_guardia")); Play(s, "wr_resorte"); Play(s, "wr_cerrar_la_guardia"); s.EndTurn(); Assert.That(s.ChargeNow, Is.EqualTo(9));
-            s = Fight(HeroKind.Warrior, new[] { C("wr_rompemontanas") }, With("bandaged_fist", "old_spring")); Strong(s, 15); Play(s, "wr_rompemontanas"); Assert.That((Loss(s), s.ChargeNow), Is.EqualTo(((Big)(15 * 20 + 15 + 4), (Big)10)));
+            var s = Go(HeroKind.Warrior, C("wr_resorte"), C("wr_cerrar_la_guardia")); Play(s, "wr_resorte"); Play(s, "wr_cerrar_la_guardia"); s.EndTurn(); Assert.That(s.ChargeNow, Is.EqualTo(21), "8 and 6, and half as much again");
+            s = Fight(HeroKind.Warrior, new[] { C("wr_rompemontanas") }, With("bandaged_fist", "old_spring")); Strong(s, 15); Play(s, "wr_rompemontanas"); Assert.That((Loss(s), s.ChargeNow), Is.EqualTo(((Big)(15 * 35 + 15 + 4), (Big)18)));
         }
         [Test] public void TheWholeArsenalUsesEveryWeapon()
         {
-            var s = Fight(HeroKind.Warrior, new[] { C(StrategyContent.Axe), C(StrategyContent.Mace), C("wr_todo_el_arsenal") }, null, -1, Dummy(), Dummy("b")); Mana(s, 9); Play(s, StrategyContent.Axe); Play(s, StrategyContent.Mace); Play(s, "wr_todo_el_arsenal"); Assert.That(Loss(s), Is.EqualTo(12 + 8 + 12 + 4 + 4), "the axe, the flail with its second blow, and the flail she carries");
+            var s = Fight(HeroKind.Warrior, new[] { C(StrategyContent.Axe), C(StrategyContent.Mace), C("wr_todo_el_arsenal") }, null, -1, Dummy(), Dummy("b")); Mana(s, 9); Play(s, StrategyContent.Axe); Play(s, StrategyContent.Mace); Play(s, "wr_todo_el_arsenal"); Assert.That(Loss(s), Is.EqualTo(12 + 8 + 12 + 3 + 3), "the axe, the flail with its second blow, and the flail she carries");
         }
         [Test] public void MedalsAndTheChampionBelt()
         {
@@ -338,7 +338,7 @@ namespace LastWish.Tests
         [Test] public void WinterKeepsItsAccounts()
         {
             var s = Fight(HeroKind.Mage, new[] { C(BreakerContent.Snowball), Element(ElementKind.Water), Element(ElementKind.Air), C(BreakerContent.Glacier), Hit(2) }, With("icicle"), -1, Dummy(hp: 9000)); Mana(s, 9); Play(s, BreakerContent.Glacier); Play(s, "el1"); Play(s, "el3"); Assert.That(s.Enemies[0].Statuses[StatusKind.Frozen], Is.GreaterThan(0));
-            Assert.That(s.Hand[IndexOf(s, BreakerContent.Snowball)].Damage.Value, Is.EqualTo(12)); Assert.That(Loss(s), Is.EqualTo(6), "the Carámbano"); Play(s, "hit"); Assert.That(Loss(s), Is.EqualTo(16)); Assert.That(s.Enemies[0].Statuses[StatusKind.IceStore], Is.EqualTo(16)); s.EndTurn(); Assert.That(Loss(s), Is.EqualTo(16 + 32), "it thaws and takes it again, twice"); Assert.That(s.Enemies[0].Statuses[StatusKind.IceStore], Is.EqualTo(0));
+            Assert.That(s.Hand[IndexOf(s, BreakerContent.Snowball)].Damage.Value, Is.EqualTo(12)); Assert.That(Loss(s), Is.EqualTo(10), "the Carámbano"); Play(s, "hit"); Assert.That(Loss(s), Is.EqualTo(20)); Assert.That(s.Enemies[0].Statuses[StatusKind.IceStore], Is.EqualTo(20)); s.EndTurn(); Assert.That(Loss(s), Is.EqualTo(20 + 40), "it thaws and takes it again, twice"); Assert.That(s.Enemies[0].Statuses[StatusKind.IceStore], Is.EqualTo(0));
         }
         [Test] public void AbsoluteZeroDoublesAndFreezes()
         { var s = Fight(HeroKind.Mage, new[] { Element(ElementKind.Fire, 5), C("mg_cero_absoluto") }, null, -1, Dummy(), Dummy("b")); Play(s, "el0"); Play(s, "mg_cero_absoluto"); Assert.That((s.Enemies[0].Statuses[StatusKind.Fire], s.Enemies[0].Statuses[StatusKind.Frozen] > 0, s.Enemies[1].Statuses[StatusKind.Frozen]), Is.EqualTo(((Big)10, true, (Big)0))); }
@@ -358,7 +358,7 @@ namespace LastWish.Tests
         [Test] public void CocktailPulseAndTheCobra()
         {
             var brew = new CardDefinition("brew", "B", 0, 0, 0, effects: new[] { new EffectLayer(EffectCondition.Always, 0, commands: new[] { new CardCommand(CommandKind.Poison, 5), new CardCommand(CommandKind.Mark), new CardCommand(CommandKind.WeakenAll) }) });
-            var s = Go(HeroKind.Rogue, brew, C("r_coctel"), C("r_pulso_venenoso"), Filler("a")); Play(s, "r_pulso_venenoso"); Play(s, "brew"); Play(s, "r_coctel"); Assert.That(s.Enemies[0].Statuses[StatusKind.Poison], Is.EqualTo(15)); Assert.That(Loss(s), Is.EqualTo(0)); Play(s, "a"); Assert.That((Loss(s), s.Enemies[0].Statuses[StatusKind.Poison]), Is.EqualTo(((Big)15, (Big)15)), "the fourth card");
+            var s = Go(HeroKind.Rogue, brew, C("r_coctel"), C("r_pulso_venenoso"), Filler("a")); Play(s, "r_pulso_venenoso"); Play(s, "brew"); Assert.That(Loss(s), Is.EqualTo(0)); Play(s, "r_coctel"); Assert.That((Loss(s), s.Enemies[0].Statuses[StatusKind.Poison]), Is.EqualTo(((Big)24, (Big)24)), "5 and 3 more, by three; and it is the third card"); Play(s, "a"); Assert.That(Loss(s), Is.EqualTo(24));
             s = Fight(HeroKind.Rogue, new[] { brew }, With("pocket_cobra")); Play(s, "brew"); s.EndTurn(); Assert.That((Loss(s), s.Enemies[0].Statuses[StatusKind.Poison]), Is.EqualTo(((Big)(5 + 4), (Big)4)));
         }
         [Test] public void TheMotherOfDaggers()

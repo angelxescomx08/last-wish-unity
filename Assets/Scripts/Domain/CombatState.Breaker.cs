@@ -789,7 +789,7 @@ namespace LastWish.Domain
         /// <summary>After the new hand is drawn.</summary>
         private void AfterHandBreaker()
         {
-            Hammer(); for (var k = 0; k < RelicPower("glue_pot"); k++) if (!MeltPair(BreakerContent.MeltPercent)) break;
+            Hammer(); for (var k = 0; k < RelicPower("glue_pot"); k++) if (!MeltPair(BreakerContent.GluePercent)) break;
             MeltHand();
         }
 

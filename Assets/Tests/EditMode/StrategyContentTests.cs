@@ -120,15 +120,15 @@ namespace LastWish.Tests
         [Test] public void IcePickAndIcicleBiteFrozenEnemies()
         {
             var state = Fight(HeroKind.Mage, new[] { Card("mg_picahielo"), Card("mg_picahielo"), Water, Air }, With("ice_tip")); Play(state, "mg_picahielo"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(15)); Play(state, "el1"); Play(state, "el3");
-            var hand = state.Hand.Count; var before = state.EnemyHp; Play(state, "mg_picahielo"); Assert.That(before - state.EnemyHp, Is.EqualTo(15 + 10 + 12)); Assert.That(state.Hand.Count, Is.EqualTo(hand), "one played, one drawn");
+            var hand = state.Hand.Count; var before = state.EnemyHp; Play(state, "mg_picahielo"); Assert.That(before - state.EnemyHp, Is.EqualTo(15 + 10 + 18)); Assert.That(state.Hand.Count, Is.EqualTo(hand), "one played, one drawn");
             var icicle = Fight(HeroKind.Mage, new[] { Water, Card("mg_estalactita") }); Play(icicle, "el1"); Play(icicle, "mg_estalactita"); Assert.That(1000 - icicle.EnemyHp, Is.EqualTo(30)); Assert.That(icicle.Target.Statuses[StatusKind.Frozen], Is.EqualTo(1));
         }
         [Test] public void ShatterBreaksWhatIsFrozen()
         {
-            var foes = new[] { Dummy("a", 100), Dummy("b", 100, null, true) }; var state = Fight(HeroKind.Mage, new[] { Card(StrategyContent.Shatter), Card(StrategyContent.Shatter), Water, Air, Element(ElementKind.Water, 1) }, null, -1, foes);
+            var foes = new[] { Dummy("a", 200), Dummy("b", 200, null, true) }; var state = Fight(HeroKind.Mage, new[] { Card(StrategyContent.Shatter), Card(StrategyContent.Shatter), Water, Air, Element(ElementKind.Water, 1) }, null, -1, foes);
             Assert.That(state.PlayBlock(Card(StrategyContent.Shatter)), Is.Not.Empty); Play(state, "el1"); Play(state, "el3"); Assert.That(state.Play(IndexOf(state, StrategyContent.Shatter), 1).Message, Is.EqualTo("Ese enemigo no está Congelado"));
-            Play(state, StrategyContent.Shatter); Assert.That(foes[0].Hp, Is.EqualTo(50)); Assert.That(foes[0].Statuses[StatusKind.Frozen], Is.EqualTo(0));
-            foes[1].Statuses.Add(StatusKind.Frozen, 1); Play(state, StrategyContent.Shatter, 1); Assert.That(foes[1].Hp, Is.EqualTo(75), "25 % of a boss");
+            Play(state, StrategyContent.Shatter); Assert.That(foes[0].Hp, Is.EqualTo(200 - 12 - 8 - 100), "12 and her 8, and half its life"); Assert.That(foes[0].Statuses[StatusKind.Frozen], Is.EqualTo(0));
+            foes[1].Statuses.Add(StatusKind.Frozen, 1); Play(state, StrategyContent.Shatter, 1); Assert.That(foes[1].Hp, Is.EqualTo(200 - 12 - 8 - 50), "25 % of a boss");
         }
         [Test] public void TheEternalBlizzardWetsTheOthersAndFreezesTheOnesWithAir()
         {
@@ -167,7 +167,7 @@ namespace LastWish.Tests
         {
             var state = Fight(HeroKind.Mage, new[] { Card("mg_numeros_locos"), Filler("hit", 0, 100), Filler("guard", 0, 0, 100), Card("mg_embargo") }); Play(state, "mg_numeros_locos");
             var hit = state.Hand.Single(c => c.Id == "hit"); Assert.That(hit.Damage.Value.Count(), Is.InRange(100, 300)); Assert.That(hit.Damage.Value.Count(), Is.EqualTo(hit.NumberScale)); Assert.That(state.Hand.Single(c => c.Id == "guard").Block, Is.InRange((Big)100, (Big)300));
-            var seize = state.Hand.Single(c => c.Id == "mg_embargo"); Assert.That(seize.Effects[0].Commands[0].Amount, Is.EqualTo(CardDefinition.ScaleNumber(16, seize.NumberScale))); Assert.That(state.HandChanges.Count, Is.GreaterThan(3));
+            var seize = state.Hand.Single(c => c.Id == "mg_embargo"); Assert.That(seize.Effects[0].Commands[0].Amount, Is.EqualTo(CardDefinition.ScaleNumber(22, seize.NumberScale))); Assert.That(state.HandChanges.Count, Is.GreaterThan(3));
         }
         [Test] public void WildMagicTurnsWhatIsPlayedIntoAnotherCardOfTheClass()
         {
@@ -194,7 +194,7 @@ namespace LastWish.Tests
         [Test] public void SeizureTurnsTheDebtIntoDamage()
         {
             var foes = new[] { Dummy("a"), Dummy("b") }; var state = Fight(HeroKind.Mage, new[] { Card("mg_fiado"), Card("mg_fiado"), Card("mg_embargo") }, null, -1, foes); Play(state, "mg_fiado"); Play(state, "mg_fiado"); Play(state, "mg_embargo");
-            Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 64, 64 })); Assert.That(state.ManaOwed, Is.EqualTo(0)); Assert.That(state.ExhaustPile.Single().Id, Is.EqualTo("mg_embargo"));
+            Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 88, 88 })); Assert.That(state.ManaOwed, Is.EqualTo(0)); Assert.That(state.ExhaustPile.Single().Id, Is.EqualTo("mg_embargo"));
         }
         [Test] public void BankruptcyLendsEverythingAndKillsPastTwelve()
         {

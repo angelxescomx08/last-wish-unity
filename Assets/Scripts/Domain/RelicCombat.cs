@@ -62,7 +62,7 @@ namespace LastWish.Domain
         }
         private void StartingRelics()
         {
-            GainStrength(RelicPower("scar", 2)); AddBlock(RelicPower("war_bracer", 14)); AddBlock(RelicPower("anchor", 10));
+            GainStrength(RelicPower("scar", 2)); AddBlock(RelicPower("war_bracer", 20)); AddBlock(RelicPower("anchor", 10));
         }
         private bool BlocksDebuff(StatusKind kind, Big amount, EnemyState from) => DollTakes(from, new StatusAmount(kind, amount)) || BlocksDebuff(kind);
         private bool BlocksDebuff(StatusKind status)

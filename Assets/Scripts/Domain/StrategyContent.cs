@@ -39,7 +39,7 @@ namespace LastWish.Domain
         public const int BigShatterPercent = 25;
         /// <summary>Números Rojos: mana she may spend without having it, each turn. Bancarrota: owing more than this at the end of a turn kills.</summary>
         public const int BankruptcyLimit = 12, CreditGift = 1;
-        public const int SpearShare = 2, AxeDamage = 8, AxeCost = 2, MaceDamage = 4, BetterAxe = 12, BetterMace = 7;
+        public const int SpearShare = 2, AxeDamage = 8, AxeCost = 2, MaceDamage = 3, BetterAxe = 12, BetterMace = 5;
         /// <summary>The number of the Hacha de Verdugo or the Mangual (0: the other Armas have none).</summary>
         public static int ArmNumber(CardDefinition arm) => arm.Id == Axe ? arm.Upgraded ? BetterAxe : AxeDamage : arm.Id == Mace ? arm.Upgraded ? BetterMace : MaceDamage : 0;
         /// <summary>Soldados: what each one strikes for at the end of the turn, what it stops when it steps in, and the most she can lead.</summary>
@@ -47,7 +47,7 @@ namespace LastWish.Domain
         /// <summary>La Bestia: pieces that make the attacks hit again, pieces that wake her whole.</summary>
         public const int BeastWakes = 3, BeastWhole = 5;
         public const int LibraryMax = 5, WildEffects = 3;
-        public const int CuckooTurns = 1, FistCharge = 20, PlannerBlock = 10, IceTip = 12, TabDraw = 2, StudentBlock = 12, LanternTurn = 4, LanternBlock = 14, MortarBlock = 10, AshCards = 2, MusicTurn = 3;
+        public const int CuckooTurns = 1, FistCharge = 20, PlannerBlock = 10, IceTip = 18, TabDraw = 2, StudentBlock = 12, LanternTurn = 4, LanternBlock = 7, MortarBlock = 10, AshCards = 2, MusicTurn = 3;
 
         // ------------------------------------------------------------------ cards
         private static CardCommand Do(CommandKind kind, int amount = 0, int times = 1) => new CardCommand(kind, amount, times);
@@ -65,10 +65,10 @@ namespace LastWish.Domain
             // El Mago · El Grimorio: the inks leave the deck and stay written
             Card(M, Page, "Página en Blanco", 1, 3, "magia", Attack, "está vacía: las cartas de Tinta escriben en ella", 8, c: Do(CommandKind.ReadPage)),
             Card(M, "mg_tinta_roja", "Tinta Roja", 1, 1, "acero", Skill, "escribe en tu Página en Blanco: 6 de daño", c: Do(CommandKind.Ink, (int)PageLine.Red)),
-            Card(M, "mg_tinta_elemental", "Tinta Elemental", 1, 1, "magia", Skill, "escribe en tu Página en Blanco: aplica 2 de tu último elemento", c: Do(CommandKind.Ink, (int)PageLine.Fire)),
+            Card(M, "mg_tinta_elemental", "Tinta Elemental", 1, 1, "magia", Skill, "escribe en tu Página en Blanco: aplica 2 de tu último elemento", block: 5, c: Do(CommandKind.Ink, (int)PageLine.Fire)),
             Card(M, "mg_tinta_de_plata", "Tinta de Plata", 1, 2, "magia", Skill, "escribe en tu Página en Blanco: roba 1 carta", c: Do(CommandKind.Ink, (int)PageLine.Silver)),
             Card(M, "mg_tinta_invisible", "Tinta Invisible", 0, 3, "magia", Skill, "escribe en tu Página en Blanco: cuesta 1 menos", c: Do(CommandKind.Ink, (int)PageLine.Invisible)),
-            Card(M, "mg_tinta_de_eco", "Tinta de Eco", 0, 4, "epico", Skill, "escribe en tu Página en Blanco: repite todo lo que hay encima de esta línea", c: Do(CommandKind.Ink, (int)PageLine.Echo)),
+            Card(M, "mg_tinta_de_eco", "Tinta de Eco", 0, 4, "epico", Skill, "escribe en tu Página en Blanco: repite todo lo que hay encima de esta línea", block: 6, c: Do(CommandKind.Ink, (int)PageLine.Echo)),
             Card(M, "mg_grimorio_viviente", "Grimorio Viviente", 2, 5, "epico", Power, "si no tienes Página, te da una; cada vez que juegas otra carta de 1 de maná o más, tu Página se lee sola y gratis", c: Do(CommandKind.LivingGrimoire)),
             // El Mago · Relojería: Citas, effects with a date
             Card(M, "mg_carta_al_futuro", "Carta al Futuro", 1, 1, "magia", Skill, "Cita en 2 turnos: +3 de maná y roba 3", c: Do(CommandKind.DateMana, 3, 2)),
@@ -82,7 +82,7 @@ namespace LastWish.Domain
                 new EffectLayer(EffectCondition.Always, 7, element: ElementKind.Water, stacks: 2, commands: new[] { Do(CommandKind.IceBite, 10) }, text: "aplica 2 de Agua; si está Congelado, 10 de daño más y roba 1")),
             Layered(M, "mg_estalactita", "Estalactita", 2, 2, "acero", Attack, false,
                 new EffectLayer(EffectCondition.Always, 11, element: ElementKind.Air, stacks: 2, text: "aplica 2 de Aire"), new EffectLayer(EffectCondition.Reaction, 11, text: "+11 de daño")),
-            Card(M, Shatter, "Hacer Añicos", 1, 3, "acero", Attack, "solo si está Congelado: pierde el 50 % de su vida máxima (jefes y élites, el 25 %) y se descongela", c: Do(CommandKind.Shatter, 50)),
+            Card(M, Shatter, "Hacer Añicos", 1, 3, "acero", Attack, "solo si está Congelado: pierde el 50 % de su vida máxima (jefes y élites, el 25 %) y se descongela", 12, c: Do(CommandKind.Shatter, 50)),
             Card(M, "mg_ventisca_eterna", "Ventisca Eterna", 0, 4, "magia", Power, "cada vez que congelas a un enemigo, los demás reciben 4 de Agua. Al jugarla, 4 de Agua a todos", c: Do(CommandKind.EternalBlizzard, 4)),
             Card(M, "mg_era_glacial", "Era Glacial", 1, 5, "epico", Power, "congela a todos; los enemigos normales Congelados no despiertan hasta que los golpees, y jefes y élites Congelados reciben el doble de daño", c: Do(CommandKind.IceAge)),
             // El Mago · Magia Salvaje: nothing stays what it was
@@ -94,15 +94,15 @@ namespace LastWish.Domain
             Card(M, "mg_fiado", "Fiado", 0, 1, "magia", Skill, "+3 de maná; debes 2 de maná", c: Do(CommandKind.Credit, 2)),
             Card(M, "mg_intereses", "Intereses", 1, 2, "acero", Attack, "6 de daño más por cada maná que debas", 8, c: Do(CommandKind.Interest, 6)),
             Card(M, "mg_numeros_rojos", "Números Rojos", 1, 3, "magia", Power, "cada turno puedes gastar hasta 4 de maná que no tienes: lo quedas a deber. Mientras debas, Vacío siempre se activa", c: Do(CommandKind.RedNumbers, 4)),
-            Card(M, "mg_embargo", "Embargo", 0, 4, "acero", Skill, "inflige a todos 16 de daño por cada maná que debas y dejas de deber. Agotar", c: Do(CommandKind.Seize, 16)),
+            Card(M, "mg_embargo", "Embargo", 0, 4, "acero", Skill, "inflige a todos 22 de daño por cada maná que debas y dejas de deber. Agotar", c: Do(CommandKind.Seize, 22)),
             Card(M, "mg_bancarrota", "Bancarrota", 0, 5, "epico", Power, "puedes deber todo el maná que quieras; si terminas un turno debiendo más de 12, mueres", draw: 3, c: Do(CommandKind.Bankruptcy)),
 
             // La Guerrera · El Arsenal: a weapon stays equipped until another one takes its place
             Card(W, Spear, "Lanza Larga", 1, 1, "acero", Skill, "tus Ataques a un enemigo le hacen la mitad de su daño a otro", draw: 1, c: Do(CommandKind.Equip)),
             Card(W, Axe, "Hacha de Verdugo", 1, 1, "acero", Skill, "tus Ataques de 2 de maná o más hacen 8 de daño más", draw: 1, c: Do(CommandKind.Equip)),
-            Card(W, Mace, "Mangual", 1, 2, "acero", Skill, "tus Ataques golpean una vez más por 4", draw: 1, c: Do(CommandKind.Equip)),
+            Card(W, Mace, "Mangual", 1, 2, "acero", Skill, "tus Ataques golpean una vez más por 3", draw: 1, c: Do(CommandKind.Equip)),
             Card(W, Scythe, "Guadaña", 1, 3, "acero", Skill, "cuando un Ataque mata, el daño que sobra pasa a otro enemigo y robas 1", draw: 1, c: Do(CommandKind.Equip)),
-            Card(W, "wr_cambiar_de_arma", "Cambiar de Arma", 0, 3, "acero", Skill, "equipa gratis un Arma de tu robo o descarte; la que sueltas sale volando: 15 de daño", c: Do(CommandKind.SwapWeapon, 15)),
+            Card(W, "wr_cambiar_de_arma", "Cambiar de Arma", 0, 3, "acero", Skill, "equipa gratis un Arma de tu robo o descarte; la que sueltas sale volando: 22 de daño", c: Do(CommandKind.SwapWeapon, 22)),
             Card(W, "wr_maestra_de_armas", "Maestra de Armas", 1, 5, "epico", Power, "equipas 3 Armas al azar y llevas a la vez todas las que hayas equipado en este combate", c: Do(CommandKind.ArmsMistress, 3)),
             // La Guerrera · El Martirio: her Heridas are the fuel
             Card(W, "wr_golpe_imprudente", "Golpe Imprudente", 1, 1, "acero", Attack, "mete 1 Herida en tu descarte", 14, c: Do(CommandKind.Wound, 1)),
@@ -112,7 +112,7 @@ namespace LastWish.Domain
             Card(W, "wr_dolor_util", "Dolor Útil", 1, 4, "epico", Power, "tus Heridas se pueden jugar: cuestan 0 y hacen 14 de daño a un enemigo al azar. Mete 2 en tu pila de robo", c: new[] { Do(CommandKind.UsefulPain, 14), Do(CommandKind.SwallowPain, 2) }),
             Card(W, "wr_el_martirio", "El Martirio", 1, 5, "acero", Attack, "mete 2 Heridas en tu descarte; 8 de daño a todos por cada Herida de tu pila de robo, tu mano y tu descarte", c: new[] { Do(CommandKind.Wound, 2), Do(CommandKind.Martyrdom, 8) }),
             // La Guerrera · La Carga: the blow she keeps
-            Card(W, "wr_contener_el_brazo", "Contener el Brazo", 0, 1, "acero", Skill, "tu siguiente Ataque de este turno no golpea: su daño se guarda como Carga", c: Do(CommandKind.HoldArm)),
+            Card(W, "wr_contener_el_brazo", "Contener el Brazo", 0, 1, "acero", Skill, "tu siguiente Ataque de este turno no golpea: su daño se guarda como Carga", block: 5, c: Do(CommandKind.HoldArm)),
             Card(W, "wr_cerrar_la_guardia", "Cerrar la Guardia", 1, 1, "escudo", Skill, "6 de Carga", block: 7, c: Do(CommandKind.Charge, 6)),
             Card(W, "wr_soltar_el_golpe", "Soltar el Golpe", 1, 2, "acero", Attack, "suma el doble de tu Carga y la gasta", 4, c: Do(CommandKind.ReleaseCharge)),
             Card(W, "wr_aguantar_la_respiracion", "Aguantar la Respiración", 0, 4, "magia", Power, "12 de Carga; si terminas tu turno sin haber golpeado a nadie, tu Carga se duplica", draw: 1, c: new[] { Do(CommandKind.Charge, 12), Do(CommandKind.HoldBreath) }),
@@ -122,7 +122,7 @@ namespace LastWish.Domain
             Card(W, "wr_muro_de_escudos", "Muro de Escudos", 1, 2, "escudo", Skill, "3 de escudo más por cada Soldado", block: 5, c: Do(CommandKind.ShieldWall, 3)),
             Layered(W, "wr_juramento_de_sangre", "Juramento de Sangre", 0, 2, "magia", Skill, false,
                 Base("pierdes 4 de vida y llegan 2 Soldados", c: new[] { Do(CommandKind.LoseHp, 4), Do(CommandKind.Soldiers, 2) }), new EffectLayer(EffectCondition.Fury, 0, commands: new[] { Do(CommandKind.Soldiers, 1) }, text: "llega 1 más")),
-            Card(W, "wr_a_la_carga", "¡A la Carga!", 1, 3, "acero", Attack, "cada Soldado golpea ahora por 7 más tu Fuerza", c: Do(CommandKind.SoldiersCharge, 7)),
+            Card(W, "wr_a_la_carga", "¡A la Carga!", 1, 3, "acero", Attack, "cada Soldado golpea ahora por 7 más tu Fuerza", 6, c: Do(CommandKind.SoldiersCharge, 7)),
             Card(W, "wr_la_ultima_reina", "La Última Reina", 1, 5, "epico", Power, "llegan 4 Soldados; tus Soldados golpean con tu Fuerza, cada enemigo que muere se levanta como uno más y los que sigan vivos te acompañan al siguiente combate", c: new[] { Do(CommandKind.Soldiers, 4), Do(CommandKind.LastQueen) }),
 
             // La Pícara · La Falsificadora: a false copy leaves the fight when played
@@ -144,7 +144,7 @@ namespace LastWish.Domain
             Card(N, "m_biblioteca_infinita", "Biblioteca Infinita", 1, 5, "epico", Power, "cada turno robas 1 carta más por cada 10 cartas de tu mazo (máximo 5)", c: Do(CommandKind.InfiniteLibrary, 10)),
             // Neutral · support
             Card(N, "m_nudo_en_el_panuelo", "Nudo en el Pañuelo", 0, 1, "magia", Skill, "guarda una carta de tu mano: vuelve en tu siguiente turno y cuesta 1 menos", c: Do(CommandKind.Knot, 1)),
-            Card(N, "m_brujula_vieja", "Brújula Vieja", 1, 2, "magia", Skill, "elige 1 de 4 cartas al azar de tu pila de robo: va a tu mano", c: Do(CommandKind.Compass, 4)),
+            Card(N, "m_brujula_vieja", "Brújula Vieja", 0, 2, "magia", Skill, "elige 1 de 4 cartas al azar de tu pila de robo: va a tu mano", c: Do(CommandKind.Compass, 4)),
             Card(N, "m_revolver_la_ceniza", "Revolver la Ceniza", 0, 4, "magia", Skill, "devuelve a tu mano una carta agotada. Agotar", draw: 1, c: Do(CommandKind.StirAshes)),
         });
 
@@ -153,12 +153,12 @@ namespace LastWish.Domain
             Card(M, "mg_escudo_de_manana", "Escudo de Mañana", 1, 1, "escudo", Skill, "", plus: true, c: new[] { Do(CommandKind.DateBlock, 14, 1), Do(CommandKind.DateBlock, 14, 2) }),
             Card(M, "mg_meteoro_perezoso", "Meteoro Perezoso", 1, 2, "acero", Attack, "", plus: true, c: Do(CommandKind.DateMeteor, 40, 3)),
             Card(M, BrokenSpell, "Hechizo Roto", 1, 2, "magia", Skill, "", plus: true, c: Do(CommandKind.BrokenSpell, WildEffects + 1)),
-            Card(M, "mg_embargo", "Embargo", 0, 4, "acero", Skill, "", plus: true, c: Do(CommandKind.Seize, 24)),
+            Card(M, "mg_embargo", "Embargo", 0, 4, "acero", Skill, "", plus: true, c: Do(CommandKind.Seize, 32)),
             Card(W, "wr_llamar_a_filas", "Llamar a Filas", 1, 1, "escudo", Skill, "", plus: true, c: Do(CommandKind.Soldiers, 3)),
             Card(W, "wr_el_martirio", "El Martirio", 1, 5, "acero", Attack, "", plus: true, c: new[] { Do(CommandKind.Wound, 2), Do(CommandKind.Martyrdom, 11) }),
-            Card(W, "wr_a_la_carga", "¡A la Carga!", 1, 3, "acero", Attack, "", plus: true, c: Do(CommandKind.SoldiersCharge, 10)),
+            Card(W, "wr_a_la_carga", "¡A la Carga!", 1, 3, "acero", Attack, "", 9, plus: true, c: Do(CommandKind.SoldiersCharge, 10)),
             Card(N, "e_corazon_de_la_bestia", "Corazón de la Bestia", 1, 4, "epico", Skill, "", plus: true, c: Do(CommandKind.Heal, 24)),
-            Card(N, "m_brujula_vieja", "Brújula Vieja", 1, 2, "magia", Skill, "", plus: true, c: Do(CommandKind.Compass, 6)),
+            Card(N, "m_brujula_vieja", "Brújula Vieja", 0, 2, "magia", Skill, "", plus: true, c: Do(CommandKind.Compass, 6)),
         }.ToDictionary(c => c.Id);
 
         /// <summary>The upgraded card, or null when the generic rule applies.</summary>
@@ -174,7 +174,7 @@ namespace LastWish.Domain
             Relic("r_double_inkwell", "Tintero Doble", "La primera Tinta que juegas cada turno escribe su línea dos veces.", 4, "double_inkwell", M),
             Relic("r_stained_planner", "Agenda Manchada", "Cada vez que se cumple una Cita, ganas 10 de escudo.", 2, "stained_planner", M),
             Relic("r_cuckoo_clock", "Reloj de Cuco", "Al empezar cada combate, una carta al azar de tu mano se juega gratis como Cita para tu próximo turno y robas otra.", 3, "cuckoo_clock", M),
-            Relic("r_ice_tip", "Punta de Hielo", "Tus Ataques contra enemigos Congelados hacen 12 de daño más.", 1, "ice_tip", M),
+            Relic("r_ice_tip", "Punta de Hielo", "Tus Ataques contra enemigos Congelados hacen 18 de daño más.", 1, "ice_tip", M),
             Relic("r_snowman", "Muñeco de Nieve", "La primera vez cada turno que un enemigo pierde su acción por estar Congelado, robas 2 cartas.", 3, "snowman", M),
             Relic("r_crooked_wand", "Varita Torcida", "Las cartas que se transforman en combate cuestan 0 la primera vez que las juegas.", 3, "crooked_wand", M),
             Relic("r_funhouse_mirror", "Espejo de Feria", "Al empezar cada combate, los números de 2 cartas al azar de tu mazo se triplican hasta que acabe.", 5, "funhouse_mirror", M),
@@ -192,7 +192,7 @@ namespace LastWish.Domain
             Relic("r_roll_of_fallen", "Lista de Caídos", "Cada vez que cae un Soldado, ganas 2 de Fuerza ese combate.", 4, "roll_of_fallen", W),
             Relic("r_lead_knuckles", "Nudillos de Plomo", "Tu Fuerza cuenta el triple en tu primer Ataque de cada turno.", 3, "lead_knuckles", W),
             Relic("r_mortar", "Argamasa", "La primera vez cada turno que ganas 10 de escudo o más de una vez, robas 1 carta.", 2, "mortar", W),
-            Relic("r_oath_dagger", "Daga del Juramento", "Cada vez que pierdes vida por tus cartas, todos los enemigos pierden el triple.", 5, "oath_dagger", W),
+            Relic("r_oath_dagger", "Daga del Juramento", "Cada vez que pierdes vida por tus cartas, todos los enemigos pierden 5 veces eso.", 5, "oath_dagger", W),
 
             Relic("r_fake_bill", "Billete Falso", "Al empezar cada combate, mete en tu mano una copia falsa de una carta al azar de tu mazo, que cuesta 0.", 2, "fake_bill", R),
             Relic("r_pocket_press", "Imprenta de Bolsillo", "Tus copias falsas ya no se agotan al jugarlas: van a tu descarte.", 4, "pocket_press", R),
@@ -200,7 +200,7 @@ namespace LastWish.Domain
             Relic("r_beast_collar", "Collar de la Bestia", "Cuenta como una Pieza de la Bestia.", 4, "beast_collar"),
             Relic("r_wheelbarrow", "Carretilla", "Cada vez que añades una carta a tu mazo, ganas 10 de oro y 2 de vida máxima.", 3, Wheelbarrow),
             Relic("r_ash_urn", "Urna de Cenizas", "Cada 2 cartas que se agotan en un combate, ganas 1 de maná y robas 1 carta.", 3, "ash_urn"),
-            Relic("r_vigil_lantern", "Farol de Vigilia", "Desde el turno 4 de cada combate, empiezas tu turno con 14 de escudo.", 2, "vigil_lantern"),
+            Relic("r_vigil_lantern", "Farol de Vigilia", "Desde el turno 4 de cada combate, empiezas tu turno con 7 de escudo.", 2, "vigil_lantern"),
             Relic("r_dowsing_rod", "Vara de Zahorí", "Tus recompensas traen más cartas de la estrategia que más llevas en el mazo.", 4, DowsingRod),
             Relic("r_music_box", "Caja de Música", "Tus reliquias que actúan al empezar el combate actúan otra vez cada 3 turnos.", 5, "music_box"),
         });

@@ -14,7 +14,7 @@ namespace LastWish.Domain
         private static readonly Dictionary<CommandKind, int> Grows = new Dictionary<CommandKind, int> {
             [CommandKind.Strike] = 3, [CommandKind.Area] = 3, [CommandKind.RawArea] = 3, [CommandKind.MageArea] = 3, [CommandKind.RawHit] = 3, [CommandKind.RandomHit] = 3, [CommandKind.ArcaneLink] = 3,
             [CommandKind.DoubleStrength] = 3, [CommandKind.Rage] = 3, [CommandKind.Thirteen] = 3, [CommandKind.DateMeteor] = 3, [CommandKind.IceBite] = 3, [CommandKind.SwapWeapon] = 3, [CommandKind.UsefulPain] = 3,
-            [CommandKind.Heal] = 2, [CommandKind.Poison] = 2, [CommandKind.ShatterArmor] = 2, [CommandKind.StealStrength] = 2, [CommandKind.FifthElement] = 2, [CommandKind.Interest] = 2, [CommandKind.RedNumbers] = 2,
+            [CommandKind.Heal] = 2, [CommandKind.Luck] = 5, [CommandKind.Poison] = 2, [CommandKind.ShatterArmor] = 2, [CommandKind.StealStrength] = 2, [CommandKind.FifthElement] = 2, [CommandKind.Interest] = 2, [CommandKind.RedNumbers] = 2,
             [CommandKind.StitchWounds] = 2, [CommandKind.Charge] = 2, [CommandKind.Twins] = 2, [CommandKind.Bribe] = 2, [CommandKind.Feast] = 2,
             [CommandKind.Strength] = 1, [CommandKind.HeavyArm] = 1, [CommandKind.HealArea] = 1, [CommandKind.HideDaggers] = 1, [CommandKind.DrawBlades] = 1, [CommandKind.ElementSwing] = 1, [CommandKind.LifeShare] = 1,
             [CommandKind.Execution] = 1, [CommandKind.FamiliarAct] = 1, [CommandKind.LeftHand] = 1, [CommandKind.CurseDeck] = 1, [CommandKind.EternalPlague] = 1, [CommandKind.Convergence] = 1, [CommandKind.FireHeart] = 1,
@@ -29,12 +29,12 @@ namespace LastWish.Domain
         private static readonly Dictionary<CommandKind, int> Hidden = new Dictionary<CommandKind, int> {
             [CommandKind.HandDamage] = 3, [CommandKind.TwoRandomHits] = 14, [CommandKind.Flurry] = 6, [CommandKind.LuckyCut] = 20, [CommandKind.WeakenAll] = 2, [CommandKind.ManaBlock] = 7, [CommandKind.DiscardBlock] = 3,
             [CommandKind.Counter] = 5, [CommandKind.GraniteSkin] = 6, [CommandKind.LivingArmor] = 3, [CommandKind.SecondSkin] = 7, [CommandKind.Poison] = 5, [CommandKind.DrawPileArea] = 3, [CommandKind.ManaPerEnemy] = 1,
-            [CommandKind.DiscardAttackArea] = 16, [CommandKind.CheapHandHit] = 75, [CommandKind.PoisonAll] = 11, [CommandKind.NextDamage] = 9, [CommandKind.Dexterity] = 2, [CommandKind.Pickpocket] = 15,
-            [CommandKind.PoisonBlade] = 4, [CommandKind.RollDice] = 1, [CommandKind.Mark] = 5, [CommandKind.FanFlames] = 4, [CommandKind.Catalyst] = 4, [CommandKind.BoilingBlood] = 2, [CommandKind.InnerFortress] = 3,
-            [CommandKind.TurnBlades] = 10, [CommandKind.Scavenge] = 11, [CommandKind.DaggerMaster] = 2, [CommandKind.BoldFortune] = 7, [CommandKind.PerfectChain] = 4, [CommandKind.Assassin] = 45, [CommandKind.ThousandCuts] = 14,
+            [CommandKind.DiscardAttackArea] = 16, [CommandKind.CheapHandHit] = 58, [CommandKind.PoisonAll] = 11, [CommandKind.NextDamage] = 9, [CommandKind.Dexterity] = 2, [CommandKind.Pickpocket] = 15,
+            [CommandKind.PoisonBlade] = 4, [CommandKind.RollDice] = 1, [CommandKind.Mark] = 5, [CommandKind.FanFlames] = 4, [CommandKind.Catalyst] = 4, [CommandKind.BoilingBlood] = 2, [CommandKind.InnerFortress] = 6,
+            [CommandKind.TurnBlades] = 10, [CommandKind.Scavenge] = 11, [CommandKind.DaggerMaster] = 2, [CommandKind.BoldFortune] = 7, [CommandKind.PerfectChain] = 3, [CommandKind.Assassin] = 45, [CommandKind.ThousandCuts] = 14,
             [CommandKind.Combustion] = 11, [CommandKind.CombustionAll] = 11, [CommandKind.Avalanche] = 11, [CommandKind.Archmage] = 4, [CommandKind.SteelSkin] = 14, [CommandKind.Berserker] = 3, [CommandKind.IronWill] = 3,
-            [CommandKind.PoisonDouble] = 3, [CommandKind.Retaliation] = 4, [CommandKind.PlantBanner] = 30, [CommandKind.BareArmor] = 4, [CommandKind.Thirst] = 6, [CommandKind.CrazyNumbers] = 4, [CommandKind.AwaitDawn] = 4,
-            [CommandKind.CardTower] = 3, [CommandKind.Bankruptcy] = 16, [CommandKind.TitanBeat] = 20, [CommandKind.PoisonPulse] = 3, [CommandKind.Beat] = 2, [CommandKind.DestinyDie] = 12 };
+            [CommandKind.PoisonDouble] = 3, [CommandKind.Retaliation] = 4, [CommandKind.PlantBanner] = 30, [CommandKind.BareArmor] = 3, [CommandKind.Thirst] = 6, [CommandKind.CrazyNumbers] = 4, [CommandKind.AwaitDawn] = 4,
+            [CommandKind.CardTower] = 3, [CommandKind.Bankruptcy] = 16, [CommandKind.TitanBeat] = 20, [CommandKind.PoisonPulse] = 2, [CommandKind.Beat] = 2, [CommandKind.DestinyDie] = 12 };
 
         /// <summary>What a power goes on doing with its number after it is played.</summary>
         private static readonly HashSet<CommandKind> Lasting = new HashSet<CommandKind> {

@@ -168,7 +168,7 @@ namespace LastWish.Domain
         private void OathDagger(Big lost)
         {
             if (!HasRelic("oath_dagger")) return;
-            foreach (var enemy in enemies.Where(e => e.Alive && !e.Sheltered).ToArray()) Tell("oath_dagger", enemy, enemy.LoseHp(Saturate(lost * 3 * RelicPower("oath_dagger"))));
+            foreach (var enemy in enemies.Where(e => e.Alive && !e.Sheltered).ToArray()) Tell("oath_dagger", enemy, enemy.LoseHp(Saturate(lost * 5 * RelicPower("oath_dagger"))));
         }
 
         // ------------------------------------------------------------------ La Carga

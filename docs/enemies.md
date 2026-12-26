@@ -20,33 +20,55 @@ Con `Expanded` solo cambian las tiradas de enemigos (`EnemyCatalog.RosterFloor` 
 
 Regla del usuario: cada piso tiene que costar más que el anterior, cada vez más deprisa y sin un último piso. `Domain/FloorCurve.cs`:
 
-- **Pisos 1-4** (`EarlyLife`, `EarlyBlow`): vida ×1,35, ×1,75, ×2,25 y ×2,9; golpes ×1,25, ×1,6, ×1,95 y ×2,4 (hasta el 26-12-2026, ×1,6, ×1,8 y ×2,05 de vida y
-  ×1,5, ×1,65 y ×1,85 de golpes en los pisos 2 a 4: ver «Pisos 2 en adelante»). Hasta el 24-12-2026 eran ×1, ×1,15, ×1,3 y
-  ×1,45: con 2.000 de oro inicial, casi un tercio de los combates del primer piso acababa en un turno («los primeros pisos» se sentían «muy fáciles»).
+- **Pisos 1-4** (`EarlyLife`, `EarlyBlow`): vida ×1,3, ×1,45, ×1,8 y ×2,4; golpes ×1,2, ×1,4, ×1,65 y ×2 (ver «Cada jugador, su piso»). Hasta el 24-12-2026 eran ×1, ×1,15, ×1,3 y
+  ×1,45: con 2.000 de oro inicial, casi un tercio de los combates del primer piso acababa en un turno («los primeros pisos» se sentían «muy fáciles»). El 26-12-2026, durante unas horas, los pisos 2 a 4
+  fueron más duros (×1,75, ×2,25 y ×2,9 de vida; ×1,6, ×1,95 y ×2,4 de golpes: ver «Pisos 2 en adelante»).
 - **Los combates normales de los primeros pisos** (`FightLife`, `FightBlow`, desde el 25-12-2026) llevan un extra sobre lo anterior: vida +10, +5, +5, +10, +5 y +2 % en
   los pisos 1 a 6; golpes +30, +15, +15, +20, +15 y +10 %. Ni las élites ni los jefes lo llevan. Lo pone `FloorCurve.Toughen` al sortear el combate; el golpe anunciado ya lo
   incluye (`EnemyState.Blow`). Ver «Primeros pisos», más abajo.
 - **Desde el piso 5** cada piso multiplica al anterior y los ceros que añade crecen en proporción: la **vida** (con el escudo y las curas,
-  `EnemyCatalog.ScaleLife`) sube un 23 % en el piso 5 y el paso siguiente es siempre un 12 % mayor (en potencias de diez); los **golpes**
-  (`EnemyCatalog.Scale`), un 14 % y un 12 %. Así, hasta un mazo cuyo daño se multiplica solo acaba alcanzado. La vida va por delante a propósito:
+  `EnemyCatalog.ScaleLife`) sube un 28 % en el piso 5 y el paso siguiente es siempre un 12 % mayor (en potencias de diez); los **golpes**
+  (`EnemyCatalog.Scale`), un 16 % y un 12 %. Así, hasta un mazo cuyo daño se multiplica solo acaba alcanzado. La vida va por delante a propósito:
   un piso hondo pide un mazo mejor, no mata sin más en un turno.
 - **El oro:** cada enemigo paga 20 más un octavo de su vida (`RunState.GoldPerEnemy`, `LifePerGold`), así que desde el primer combate se nota y bajar más
   siempre paga más. Se empieza con 150 (`Tuning.DefaultStartingGold`): una reliquia de las que se ven en el gachapón, dos sobres o tres cartas comunes.
 
 | Piso | Vida | Golpes |
 |---:|---:|---:|
-| 1 | ×1,35 | ×1,25 |
-| 4 | ×2,9 | ×2,4 |
-| 8 | ×7,8 | ×4,49 |
-| 12 | ×37 | ×12 |
-| 16 | ×429 | ×56,7 |
-| 20 | ×20.200 | ×650 |
-| 25 | ×6,4e7 | ×107.000 |
-| 30 | ×9,5e13 | ×8,6e8 |
-| 40 | ×1,0e44 | ×8,9e27 |
-| 50 | ×2,1e137 | ×1,0e87 |
+| 1 | ×1,3 | ×1,2 |
+| 4 | ×2,4 | ×2 |
+| 8 | ×7,8 | ×4,1 |
+| 12 | ×50 | ×12,4 |
+| 16 | ×928 | ×71,9 |
+| 20 | ×92.000 | ×1.140 |
+| 25 | ×1,4e9 | ×369.000 |
+| 30 | ×3,1e16 | ×9,8e9 |
+| 40 | ×2,1e52 | ×3,4e31 |
+| 50 | ×3,8e163 | ×2,6e98 |
 
-### Pisos 2 en adelante (2026-12-26)
+### Cada jugador, su piso (2026-12-26, tarde)
+
+El usuario: «que se nivele el juego con el nivel de los jugadores […] los primeros 3 pisos […] deberían costarle [a los novatos] relativamente. O sea, no que sea imposible para ellos ganar, pero que les cueste. […] Jugadores
+medios deberían llegar relativamente cómodos o morirse en los terceros pisos, y ya los maestros se deberían de poder ser capaces de llegar sólidamente la mayoría de partidas». La curva se calibró con tres bots **después** del
+balance general de cartas y reliquias (`docs/port-status.md`), con el Mago a 75 de vida:
+
+- **Novato:** mira una carta por delante y elige por rareza. 300 partidas (±3 puntos).
+- **Medio** (nuevo): piensa el turno, pero tres de cada diez jugadas las hace como el novato; elige por rareza y por lo que encaja, y evita las élites si va herido. 72 partidas (±6).
+- **Maestro:** piensa el turno entero y planea el mazo. 42 partidas (±7), con una curva un 4-8 % más suave en los pisos 1 a 3.
+
+| Supera el piso | Novato antes → ahora | Medio antes → ahora | Maestro ahora |
+|---:|---:|---:|---:|
+| 1 | 50 → 63 % | 72 → 89 % | 98 % |
+| 2 | 9 → 28 % | 43 → 68 % | 98 % |
+| 3 | 3 → 15 % | 25 → 47 % | 90 % |
+| 5 | 1 → 6 % | 19 → 40 % | 83 % |
+| 8 | 0 → 4 % | 15 → 38 % | 74 % |
+
+El maestro de antes superaba el piso 8 el 73 % de las veces. Con la Guerrera, que es la más fuerte, el de ahora supera el 12 en 14 de 20 partidas; con el Mago y la Pícara no se midió tan abajo. Por héroe, el
+medio supera el piso 3 el 54 % (Guerrera), 29 % (Mago) y 58 % (Pícara): el Mago sigue siendo el difícil. Un novato de verdad juega mejor que este bot (ve lo que el enemigo va a hacer y se defiende), así que estos
+porcentajes sirven para comparar versiones, no para predecir a una persona.
+
+### Pisos 2 en adelante (2026-12-26, mediodía; ya no está)
 
 El usuario: «sí hay que o subirle el poder a los enemigos o algo así, porque sí hay cartas que están algo fuertes». Los dos últimos lotes de cartas y las mejoras que suben los números de
 dentro hicieron más fuerte a la heroína: el bot normal pasaba del piso 4 en adelante sin perder vida, y en las partidas guardadas de los pisos 2 y 3 el usuario tampoco pierde casi nada. El

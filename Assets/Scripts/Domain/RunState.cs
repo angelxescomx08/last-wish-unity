@@ -119,7 +119,7 @@ namespace LastWish.Domain
             return Clamp(total);
         }
         public bool HasRelic(string tag) => RelicEffect(tag) > 0;
-        public int RelicMaxHpBonus => Clamp((long)RelicEffect("iron_heart", 35) + RelicEffect("vitality_amulet", 20) + RelicEffect("wild_fruit", 15) + RelicEffect("stone_heart", 120) + Tuning.Current.ExtraMaxHp);
+        public int RelicMaxHpBonus => Clamp((long)RelicEffect("iron_heart", 35) + RelicEffect("vitality_amulet", 20) + RelicEffect("wild_fruit", 15) + RelicEffect("stone_heart", 60) + Tuning.Current.ExtraMaxHp);
         public Big MaxHp => Num.Max(1, Hero.MaxHp + RelicMaxHpBonus + BonusMaxHp - eventMaxHpPenalty);
         public int RelicLuck => Clamp((long)RelicEffect("seven_leaf_clover", 100) + RelicEffect("silver_horseshoe", 50) + RelicEffect("rabbit_foot", 25));
         /// <summary>run_manager.run_luck: character + Pruebas + relics + what the run won.</summary>

@@ -1621,6 +1621,31 @@ todo el turno […] y aparte hay cartas que cuestan 0», «sí hay que o subirle
 * Measured with the bots, see `docs/enemies.md`. Tests: `ShopLayoutTests` (both rooms), `MerchantTests`, `TouchTests`, `BreakerContentTests`, `GuideTests`, `UpgradeTests`. Verified outside Unity with .NET and the
   software renderer.
 
+## A general balance and floors for each kind of player (beyond the original, 2026-12-26)
+
+User: «haz un análisis […] de lo que está fuerte, de lo que está débil […] sí va tocando aplicar nerfeos y tal vez buffos […] reliquias y cartas» and «que se nivele el juego con el nivel de los
+jugadores […] los primeros 3 pisos […] que les cueste [a los novatos] […] jugadores medios deberían llegar relativamente cómodos o morirse en los terceros pisos, y ya los maestros […] llegar sólidamente la mayoría de
+partidas». So this once strong things were made weaker; from here on the rule of «Numbers without a ceiling» stands (raise what is weak).
+
+* **Measured first**: every card (396) and relic (255) alone, plain and upgraded or golden, in the small deck of the first floors, 60 fights each at the height where that deck starts to lose, played by a novice (one card
+  ahead) and by a master (whole turns, a planned deck). Epic and legendary ones stood out little over the rest: the mean of a Rara was that of a Común. The ones that came out weak were measured again among six cards of their own
+  strategy (40 fights): what is good there was left alone (Quemar las Naves, Pira, Todo el Arsenal, Nota Sostenida, Corazón de la Bestia…).
+* **What was made weaker**: only what was far above its rarity for *both* players. What only a master makes shine stays (Colada de Acero, Los Cinco Sellos, Números Locos, Esperar al Alba). Nothing of the mage, the one who
+  falls first. Mercenario (Épica now; 12, was 25), Maestra de Dagas (costs 2, hides 2), Último Asalto 10 (20), the chain of Hierro en Bruto 10 and 22 (14 and 30), Racha (Rara now; 2, was 3), Verdugo Impaciente 34 (42), Desenvainar
+  draws 1 (2), Contagio 6 (8), Mangual 3 (4), Ficha de Dominó and Lanzar la Daga 3 (4), Sin Armadura ×2 (×3), Ejecución 40 and 25 % (50 and 30 %), Mazo Impecable 42 (55).
+  Relics: Corazón de Piedra +60 (+120), Fuente de Hierro a quarter (half), Bote de Pegamento ×2 (×3), Farol de Vigilia 7 (14), Frasco de Veneno 2 (3), Saco de Arena 5 (8), Brasero 5 (8), Lanza de Ruptura 6 (10), Péndulo 4 (6),
+  Pañuelo Envenenado 3 (4), Corazón de Titán 4 (5).
+* **What was made stronger**: some seventy cards weak alone and weak in their strategy, above all Raras and Épicas, with a higher number, a little block or one mana less, never with more draw («ya hay bastante robo»). Cards that
+  did nothing without another piece now bring a little of it: Ceremonia de Ascenso and Todos a Una bring 2 Soldados, Rompemontañas 15 de Carga, Resorte 8, Cóctel 3 de Veneno, Dama de la Suerte 10 de Suerte. Thirteen relics too
+  (Quintaesencia ×2, Daga del Juramento ×5, Hilo de Araña 24…). El Mago begins with 75 of life (60).
+* **The floors** (`FloorCurve`): life ×1,3, ×1,45, ×1,8, ×2,4 and blows ×1,2, ×1,4, ×1,65, ×2 on floors 1 to 4; from the fifth +28 % and +16 % a floor that keep growing (they were 23 and 14). The first three came down a little
+  because what carried a new player through them is weaker now; the climb after them is steeper.
+* **How far each one gets** is in `docs/enemies.md` («Cada jugador, su piso»).
+* **Saved games**: `RunSave.balance` says under which numbers a checkpoint was made; an older one gets the new numbers of the cards in `Domain/Rebalance.cs`, so that they do what they say (chroma, growth and being upgraded stay), and
+  a relic that gives less life than before no longer makes the checkpoint invalid. The next time the numbers of a card change: raise `Rebalance.Current` and add its id to `Changed`.
+* Fixed on the way: the page of an active Cadena Perfecta and the note of an upgraded Palanca counted with the numbers of the plain card.
+* Tests: `RebalanceTests`; the numbers of a good many tests; `PythonOriginal` leaves out of the parity fixtures what changed. Verified outside Unity with .NET and the software renderer.
+
 ## Power telemetry (beyond the original)
 
 Tracks the power of cards, relics and encounters from real runs and stores it in Supabase

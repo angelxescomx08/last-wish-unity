@@ -130,7 +130,7 @@ namespace LastWish.Tests
             Play(state, "combo");
             Assert.That(PowerText.State(twin, 2, state), Does.Contain("Ya lo usaste"));
             Assert.That(PowerText.State(Run("r_cadena_perfecta"), 1, state), Does.Contain("Cartas jugadas este turno: 2"));
-            Assert.That(PowerText.State(Run("r_cadena_perfecta"), 1, state), Does.Contain("número 5"));
+            Assert.That(PowerText.State(Run("r_cadena_perfecta"), 1, state), Does.Contain("número 4"));
             Assert.That(PowerText.State(Run("r_tormenta_de_acero"), 1, state), Does.Contain("inicio de cada turno"));
             Assert.That(PowerText.State(Run("wr_piel_acero"), 1, state), Does.Contain("final de cada turno"));
             Assert.That(PowerText.State(Run("r_rapina"), 1, state), Does.Contain("todo el combate"));

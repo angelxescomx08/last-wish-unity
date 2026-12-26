@@ -94,7 +94,7 @@ namespace LastWish.Tests
         {
             var g = Game(); string[] Numbers(IEnumerable<string> lines) => System.Text.RegularExpressions.Regex.Matches(string.Join(" ", lines), @"\d+").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value).Distinct().ToArray();
             foreach (var card in RunContent.Cards) foreach (var c in new[] { card, card.Upgrade() }) { var info = g.Data.Card(c); if (info.Short == null) continue; foreach (var n in Numbers(info.Short)) Assert.That(Numbers(info.Texts).Concat(new[] { "1", "2" }), Does.Contain(n), c.Name + " says a number that is not its own"); }
-            Assert.That(CardWidget.AbilityLines(g, Card("wr_moneda_de_sangre"), 0, 0, 0)[0], Does.Contain("2 de vida")); Assert.That(string.Join(" ", CardWidget.AbilityLines(g, Card("r_contagio"), 0, 0, 0)), Does.Contain("8 de Veneno"));
+            Assert.That(CardWidget.AbilityLines(g, Card("wr_moneda_de_sangre"), 0, 0, 0)[0], Does.Contain("2 de vida")); Assert.That(string.Join(" ", CardWidget.AbilityLines(g, Card("r_contagio"), 0, 0, 0)), Does.Contain("6 de Veneno"));
         }
 
         [Test] public void EveryCardOfElementsHasTheGuide()

@@ -32,9 +32,9 @@ namespace LastWish.Domain
         public const int LeastMulti = 110;
         public const int LeverStrength = 5, AssaultLife = 10, EquationMana = 4, ChainPercent = 200, MotherTimes = 2; public const double TwinLife = 0.4; public const int CreditMana = 2, VaultGold = 200, EmptyPurse = 3;
         public const int DollSteps = 7, PupKills = 3, WolfKills = 5, FenrirDamage = 12, WolfDamage = 25, WiseCasts = 20;
-        public const int MeltPercent = 300, DevourLayers = 24;
-        public const int MasterDaggers = 5, PulseCards = 4, BetterPulseCards = 3, CoilMana = 10, SpareHeartPercent = 5, SpareHeartLeast = 3;
-        public const int CaptainSoldiers = 4, CaptainDamage = 20, GeneralCaptains = 3, LoopTurns = 2, DateGrowth = 50, IcicleDamage = 6, PencilStep = 2, MarshalSoldiers = 4;
+        public const int MeltPercent = 300, GluePercent = 200, DevourLayers = 24;
+        public const int MasterDaggers = 5, PulseCards = 3, BetterPulseCards = 2, CoilMana = 10, SpareHeartPercent = 5, SpareHeartLeast = 3;
+        public const int CaptainSoldiers = 4, CaptainDamage = 20, GeneralCaptains = 3, LoopTurns = 2, DateGrowth = 50, IcicleDamage = 10, PencilStep = 2, MarshalSoldiers = 4;
         public const int MercenaryFee = 10, BossPrice = 3, GreatFeast = 20, HeartStep = 25, BetterHeartStep = 20, SizeStep = 20, EdgeFloors = 2, RuleMulti = 4, IvoryLuck = 15, SockLuck = 3, BillGold = 5, MedalStrength = 2;
 
         // ------------------------------------------------------------------ cards
@@ -55,11 +55,11 @@ namespace LastWish.Domain
             Card(N, "a_crescendo", "Crescendo", 1, 2, Steel, Attack, "después, +1 Multi por cada Ataque que hayas jugado este turno, contando este", 8, c: Do(CommandKind.Crescendo, 1)),
             Card(N, "m_al_cuadrado", "Al Cuadrado", 2, 5, Epic, Skill, "tu Multi se multiplica por sí mismo. Agotar", c: Do(CommandKind.SquareMulti)),
             Card(N, "m_nota_sostenida", "Nota Sostenida", 1, 4, Magic, Power, "tus Ataques no gastan tu Multi, y al terminar tu turno solo pierde la mitad", c: Do(CommandKind.SustainMulti)),
-            Card(N, "m_todo_cuenta", "Todo Cuenta", 1, 4, Magic, Skill, "la próxima carta que juegues usa tu Multi en todo: escudo, cura, Veneno, elementos, Soldados, Carga y oro", c: Do(CommandKind.EverythingCounts)),
-            Card(W, "wr_palanca", "Palanca", 1, 3, Steel, Skill, "+1 Multi por cada 5 de Fuerza que tengas", c: Do(CommandKind.Lever, LeverStrength)),
-            Card(W, "wr_ultimo_asalto", "Último Asalto", 2, 4, Steel, Attack, "antes, +1 Multi por cada 10 % de vida que te falte", 20, c: Do(CommandKind.LastAssault, 1)),
+            Card(N, "m_todo_cuenta", "Todo Cuenta", 1, 4, Magic, Skill, "la próxima carta que juegues usa tu Multi en todo: escudo, cura, Veneno, elementos, Soldados, Carga y oro", block: 8, c: Do(CommandKind.EverythingCounts)),
+            Card(W, "wr_palanca", "Palanca", 1, 3, Steel, Skill, "+1 Multi por cada 5 de Fuerza que tengas", block: 7, c: Do(CommandKind.Lever, LeverStrength)),
+            Card(W, "wr_ultimo_asalto", "Último Asalto", 2, 4, Steel, Attack, "antes, +1 Multi por cada 10 % de vida que te falte", 10, c: Do(CommandKind.LastAssault, 1)),
             Card(M, "mg_ecuacion", "Ecuación", 0, 3, Magic, Skill, "gasta todo tu maná: +1 Multi por cada uno; si gastaste 4 o más, tu Multi además se duplica", c: Do(CommandKind.Equation, EquationMana)),
-            Card(M, "mg_reaccion_en_cadena", "Reacción en Cadena", 1, 5, Epic, Power, "cada reacción duplica tu Multi ese turno; tu Multi también vale para el daño de las reacciones", c: Do(CommandKind.ChainReaction)),
+            Card(M, "mg_reaccion_en_cadena", "Reacción en Cadena", 1, 5, Epic, Power, "cada reacción duplica tu Multi ese turno; tu Multi también vale para el daño de las reacciones", block: 10, c: Do(CommandKind.ChainReaction)),
             Card(R, "r_compas", "Compás", 1, 3, Magic, Power, "cada Combo que actives da +1 Multi", c: Do(CommandKind.Beat)),
             Layered(R, "r_remate", "Remate", 1, 4, Steel, Attack, false, Base("", 10), Combo("tu Multi cuenta dos veces", Do(CommandKind.Finisher))),
 
@@ -67,15 +67,15 @@ namespace LastWish.Domain
             Card(M, "mg_sobrecarga", "Sobrecarga", 0, 4, Magic, Skill, "duplica el maná que te queda. Agotar", c: Do(CommandKind.DoubleMana, 2)),
             Card(M, "mg_rayo_de_mana", "Rayo de Maná", 1, 3, Steel, Attack, "8 de daño por cada maná que te quede", c: Do(CommandKind.ManaBolt, 8)),
             Card(M, "mg_reactor", "Reactor", 1, 5, Epic, Power, "al terminar tu turno, el maná que no gastaste se duplica y pasa al siguiente", c: Do(CommandKind.Reactor)),
-            Card(M, "mg_condensar", "Condensar", 0, 2, Magic, Skill, "quita todo un elemento a un enemigo: +1 de maná por cada 3 que tuviera", c: Do(CommandKind.Condense, 3)),
+            Card(M, "mg_condensar", "Condensar", 0, 2, Magic, Skill, "quita todo un elemento a un enemigo: +1 de maná por cada 3 que tuviera", block: 5, c: Do(CommandKind.Condense, 3)),
             Card(M, "mg_invocar_hechizo", "Invocar Hechizo", 0, 3, Magic, Skill, "gasta todo tu maná: crea una carta de Mago al azar de tantas estrellas como maná gastes, que este turno cuesta 0; con 6 o más, sale dorada", c: Do(CommandKind.Invoke)),
             Card(M, "mg_multi_a_credito", "Multi a Crédito", 1, 4, Magic, Power, "empiezas cada turno con +1 Multi por cada 2 de maná que debas", c: Do(CommandKind.CreditMulti)),
             Card(N, "m_precio_inflado", "Precio Inflado", 0, 3, Magic, Skill, "elige una carta de tu mano: cuesta el doble y sus números se triplican este combate", c: Do(CommandKind.InflatePrice, 300)),
-            Card(N, "e_fundir_el_escudo", "Fundir el Escudo", 0, 3, Shield, Skill, "pierdes todo tu escudo: +1 de maná por cada 10", c: Do(CommandKind.MeltShield, 10)),
+            Card(N, "e_fundir_el_escudo", "Fundir el Escudo", 0, 3, Shield, Skill, "pierdes todo tu escudo: +1 de maná por cada 8", c: Do(CommandKind.MeltShield, 8)),
 
             // Cartas que se hacen mejores
             Card(N, Doll, "Matrioska", 1, 3, Shield, Skill, "pone en tu mano otra Matrioska con el doble de escudo, que se va si no la juegas; la séptima duplica todo tu escudo", block: 5, c: Do(CommandKind.Nest)),
-            Card(N, Pup, "Cachorro de Lobo", 1, 3, Steel, Attack, "al matar a 3 enemigos se convierte para siempre en Lobo Negro y, con 5 más, en Fenrir", 9, c: Do(CommandKind.Hunt)),
+            Card(N, Pup, "Cachorro de Lobo", 1, 3, Steel, Attack, "al matar a 3 enemigos se convierte para siempre en Lobo Negro y, con 5 más, en Fenrir", 12, c: Do(CommandKind.Hunt)),
             Card(M, Spark, "Chispa Estudiosa", 0, 1, Steel, Attack, "cada vez que la juegas hace 1 más para siempre; a la vez número 20 es Chispa Sabia", 3, c: Do(CommandKind.Study)),
             Card(W, "wr_herreria_ambulante", "Herrería Ambulante", 1, 4, Steel, Power, "al empezar tu turno, la carta más a la izquierda de tu mano sube un nivel de mejora este combate, sin máximo", c: Do(CommandKind.Smithy)),
             Card(N, "m_ascension", "Ascensión", 1, 4, Epic, Skill, "cada carta de tu mano se convierte en otra al azar con una estrella más este combate; las Legendarias se vuelven doradas. Agotar", c: Do(CommandKind.Ascend)),
@@ -84,26 +84,26 @@ namespace LastWish.Domain
 
             // Dos en Una: equal cards of the hand melt together
             Card(R, "r_dos_en_una", "Dos en Una", 1, 5, Epic, Power, "cuando tienes dos cartas iguales en la mano, se funden en una con el triple de números y el coste de la más barata", c: Do(CommandKind.TwoInOne)),
-            Card(R, Domino, "Ficha de Dominó", 0, 1, Steel, Attack, "pone otra Ficha de Dominó en tu descarte este combate", 4, c: Do(CommandKind.DominoCopy)),
-            Card(R, "r_plancha_de_imprenta", "Plancha de Imprenta", 1, 3, Magic, Skill, "elige una carta de tu mano: pone una copia falsa en tu mano y dos en tu pila de robo", c: Do(CommandKind.PrintingPlate, 2)),
+            Card(R, Domino, "Ficha de Dominó", 0, 1, Steel, Attack, "pone otra Ficha de Dominó en tu descarte este combate", 3, c: Do(CommandKind.DominoCopy)),
+            Card(R, "r_plancha_de_imprenta", "Plancha de Imprenta", 1, 3, Magic, Skill, "elige una carta de tu mano: pone una copia falsa en tu mano y tres en tu pila de robo", c: Do(CommandKind.PrintingPlate, 3)),
 
             // Suerte y Críticos
-            Card(R, "r_dama_de_la_suerte", "Dama de la Suerte", 1, 4, Magic, Power, "tus Ataques pueden ser Críticos: hacen el doble. La probabilidad es tu Suerte", c: Do(CommandKind.LadyLuck)),
+            Card(R, "r_dama_de_la_suerte", "Dama de la Suerte", 1, 4, Magic, Power, "+10 de Suerte este combate; tus Ataques pueden ser Críticos: hacen el doble. La probabilidad es tu Suerte", c: new[] { Do(CommandKind.Luck, 10), Do(CommandKind.LadyLuck) }),
             Layered(R, "r_tentar_a_la_suerte", "Tentar a la Suerte", 0, 1, Magic, Skill, false, Base("+10 de Suerte este combate", c: Do(CommandKind.Luck, 10)), Combo("10 más", Do(CommandKind.Luck, 10))),
             Card(R, "r_ruleta_del_verdugo", "Ruleta del Verdugo", 0, 4, Magic, Skill, "cinco de cada seis veces, tu Multi se triplica; la otra, pierdes la mitad de tu vida", c: Do(CommandKind.Roulette, 3)),
-            Card(R, "r_amano", "Amaño", 1, 3, Magic, Skill, "la próxima moneda, tirada o Crítico de este turno sale a tu favor", c: Do(CommandKind.Rig)),
+            Card(R, "r_amano", "Amaño", 1, 3, Magic, Skill, "la próxima moneda, tirada o Crítico de este turno sale a tu favor", block: 8, c: Do(CommandKind.Rig)),
             Card(R, "r_todo_o_nada", "Todo o Nada", 0, 4, Steel, Skill, "tu próximo Ataque hace cuatro veces su daño si con eso mata; si no, no hace nada", c: Do(CommandKind.AllOrNothing, 4)),
 
             // El oro como arma
             Card(N, Check, "Cheque en Blanco", 0, 4, Magic, Skill, "paga el oro que quieras: +1 Multi por cada 50. Agotar", c: Do(CommandKind.BlankCheck, 50)),
             Card(R, "r_moneda_con_filo", "Moneda con Filo", 1, 4, Steel, Power, "cada vez que ganas oro en combate, un enemigo al azar recibe ese mismo daño", c: Do(CommandKind.CoinBlade)),
             Card(N, Victory, "Comprar la Victoria", 0, 5, Epic, Skill, "paga 500 de oro y ganas el combate; cada vez que la usas, el precio se duplica para toda la partida, y contra jefes cuesta el triple", c: Do(CommandKind.BuyVictory, 500)),
-            Card(N, Mercenary, "Mercenario", 1, 3, Steel, Power, "al terminar tu turno cobra 10 de oro y hace 25 de daño a un enemigo; cada turno cobra y pega el doble, y si no puedes pagarle se va", c: Do(CommandKind.Mercenary, 25)),
+            Card(N, Mercenary, "Mercenario", 1, 4, Steel, Power, "al terminar tu turno cobra 10 de oro y hace 12 de daño a un enemigo; cada turno cobra y pega el doble, y si no puedes pagarle se va", c: Do(CommandKind.Mercenary, 12)),
             Card(R, "r_mercado_negro", "Mercado Negro", 0, 3, Magic, Skill, "vende una carta de tu mano, que sale de tu mazo para siempre: 15 de oro y +1 Multi por cada estrella que tenga", c: Do(CommandKind.BlackMarket, 15)),
             Layered(R, "r_bolsillo_ajeno", "Bolsillo Ajeno", 1, 1, Steel, Attack, false, Base("", 8), Combo("3 de oro por cada carta que hayas jugado este turno, contando esta", Do(CommandKind.PocketGold, 3))),
 
             // El Titán: her maximum life is the weapon
-            Card(W, "wr_comer_bien", "Comer Bien", 1, 1, Shield, Skill, "te curas 5; si ya tienes la vida llena, +1 de vida máxima para siempre", c: Do(CommandKind.EatWell, 5)),
+            Card(W, "wr_comer_bien", "Comer Bien", 1, 1, Shield, Skill, "te curas 7; si ya tienes la vida llena, +1 de vida máxima para siempre", c: Do(CommandKind.EatWell, 7)),
             Card(W, "wr_aplastar", "Aplastar", 2, 2, Steel, Attack, "hace de daño la cuarta parte de tu vida máxima", c: Do(CommandKind.Crush, 4)),
             Card(W, "wr_banquete", "Banquete", 1, 3, Steel, Attack, "si mata, +4 de vida máxima para siempre; si era una élite o un jefe, +20", 14, c: Do(CommandKind.Feast, 4)),
             Card(W, "wr_corazon_gigante", "Corazón Gigante", 2, 5, Epic, Power, "duplica tu vida y tu vida máxima hasta que acabe el combate", c: Do(CommandKind.GiantHeart)),
@@ -118,30 +118,30 @@ namespace LastWish.Domain
 
             // Refuerzos: La Legión, La Carga, El Martirio, El Arsenal
             Card(W, "wr_leva_forzosa", "Leva Forzosa", 2, 3, Shield, Skill, "duplica tus Soldados", c: Do(CommandKind.Levy)),
-            Card(W, "wr_ceremonia_de_ascenso", "Ceremonia de Ascenso", 1, 4, Shield, Skill, "cada 4 Soldados se vuelven 1 Capitán, que golpea por 20 y trae 1 Soldado cada turno; cada 3 Capitanes, 1 General, que duplica tus Soldados cada turno", c: Do(CommandKind.Promotion)),
-            Card(W, "wr_todos_a_una", "Todos a Una", 2, 5, Epic, Attack, "cada Soldado golpea tantas veces como Soldados tengas", c: Do(CommandKind.AllAtOnce)),
-            Card(W, "wr_resorte", "Resorte", 1, 3, Steel, Power, "al terminar tu turno, tu Carga crece la mitad de la que tengas", c: Do(CommandKind.ChargeSpring)),
-            Card(W, "wr_rompemontanas", "Rompemontañas", 3, 5, Steel, Attack, "hace de daño tu Fuerza multiplicada por tu Carga y gasta la Carga", c: Do(CommandKind.MountainBreaker)),
+            Card(W, "wr_ceremonia_de_ascenso", "Ceremonia de Ascenso", 1, 4, Shield, Skill, "llegan 2 Soldados; cada 4 Soldados se vuelven 1 Capitán, que golpea por 20 y trae 1 Soldado cada turno; cada 3 Capitanes, 1 General, que duplica tus Soldados cada turno", c: new[] { Do(CommandKind.Soldiers, 2), Do(CommandKind.Promotion) }),
+            Card(W, "wr_todos_a_una", "Todos a Una", 2, 5, Epic, Attack, "llegan 2 Soldados; cada Soldado golpea tantas veces como Soldados tengas", c: new[] { Do(CommandKind.Soldiers, 2), Do(CommandKind.AllAtOnce) }),
+            Card(W, "wr_resorte", "Resorte", 1, 3, Steel, Power, "8 de Carga; al terminar tu turno, tu Carga crece la mitad de la que tengas", c: new[] { Do(CommandKind.Charge, 8), Do(CommandKind.ChargeSpring) }),
+            Card(W, "wr_rompemontanas", "Rompemontañas", 2, 5, Steel, Attack, "15 de Carga; hace de daño tu Fuerza multiplicada por tu Carga y gasta la Carga", c: new[] { Do(CommandKind.Charge, 15), Do(CommandKind.MountainBreaker) }),
             Card(W, "wr_corona_de_heridas", "Corona de Heridas", 1, 4, Steel, Attack, "antes, +1 Multi por cada Herida en tu mano y en tu descarte", 12, c: Do(CommandKind.WoundCrown, 1)),
             Card(W, "wr_todo_el_arsenal", "Todo el Arsenal", 2, 4, Steel, Attack, "golpea una vez con cada Arma que hayas equipado este combate: 12 de daño y el efecto de cada una", c: Do(CommandKind.WholeArsenal, 12)),
             // Refuerzos: Relojería, Invierno, El Grimorio
-            Card(M, "mg_bucle_temporal", "Bucle Temporal", 2, 5, Epic, Power, "cuando se cumple una Cita, se vuelve a poner para dentro de 2 turnos", c: Do(CommandKind.TimeLoop)),
+            Card(M, "mg_bucle_temporal", "Bucle Temporal", 1, 5, Epic, Power, "cuando se cumple una Cita, se vuelve a poner para dentro de 2 turnos", c: Do(CommandKind.TimeLoop)),
             Card(M, "mg_tres_dos_uno", "Tres, Dos, Uno", 1, 2, Magic, Skill, "Cita en 2 turnos: ese turno tu Multi se multiplica por 3", c: Do(CommandKind.DateMulti, 300, 2)),
             Card(M, Snowball, "Bola de Nieve", 1, 2, Steel, Attack, "cada vez que un enemigo se congela, dobla su daño hasta que acabe el combate", 6, c: Do(CommandKind.Snowball)),
             Card(M, Glacier, "Corazón de Glaciar", 1, 4, Magic, Power, "el daño que hagas a un enemigo Congelado se acumula: al descongelarse, lo recibe otra vez, al doble", c: Do(CommandKind.GlacierHeart)),
             Card(M, "mg_cero_absoluto", "Cero Absoluto", 2, 5, Epic, Skill, "duplica todos los elementos de todos los enemigos; después se congela quien tenga 6 o más de alguno", c: Do(CommandKind.AbsoluteZero, 6)),
             Card(M, GoldInk, "Tinta de Oro", 1, 5, Epic, Skill, "escribe en tu Página en Blanco: la vuelve dorada para siempre; si ya lo es, de diamante", c: Do(CommandKind.GoldenInk)),
             // Refuerzos: Veneno, Dagas, La Falsificadora
-            Card(R, "r_coctel", "Cóctel", 1, 3, Magic, Skill, "el Veneno de un enemigo se multiplica por el número de estados malos distintos que tenga", c: Do(CommandKind.Cocktail)),
-            Card(R, "r_pulso_venenoso", "Pulso Venenoso", 1, 4, Magic, Power, "cada 4 cartas que juegues, el Veneno de todos los enemigos actúa al momento, sin bajar", c: Do(CommandKind.PoisonPulse)),
+            Card(R, "r_coctel", "Cóctel", 1, 3, Magic, Skill, "aplica 3 de Veneno; luego el Veneno de ese enemigo se multiplica por el número de estados malos distintos que tenga", c: new[] { Do(CommandKind.Poison, 3), Do(CommandKind.Cocktail) }),
+            Card(R, "r_pulso_venenoso", "Pulso Venenoso", 1, 4, Magic, Power, "cada 3 cartas que juegues, el Veneno de todos los enemigos actúa al momento, sin bajar", c: Do(CommandKind.PoisonPulse)),
             Card(R, "r_daga_madre", "Daga Madre", 1, 5, Epic, Power, "cada 5 Dagas Ocultas que lances, la siguiente es una Daga Maestra: hace el doble del daño de esas 5 juntas, a todos", c: Do(CommandKind.MotherDagger)),
             Card(R, Certificate, "Certificado de Autenticidad", 1, 4, Magic, Skill, "elige una copia falsa de tu mano: pasa a ser auténtica y se queda en tu mazo para siempre. Agotar", c: Do(CommandKind.Certify)),
 
             // Locuras sueltas
             Card(N, "m_igualar", "Igualar", 2, 5, Epic, Skill, "tu Fuerza, tu Destreza y tu Suerte pasan a valer lo que la más alta de las tres hasta que acabe el combate. Agotar", c: Do(CommandKind.Equalize)),
             Card(N, "m_reglas_nuevas", "Reglas Nuevas", 1, 5, Epic, Power, "al empezar cada turno sale una regla al azar: tus cartas cuestan 0, todo se lanza dos veces, tu Multi empieza en ×4 o tu escudo también golpea", c: Do(CommandKind.NewRules)),
-            Card(N, "m_tabla_de_multiplicar", "Tabla de Multiplicar", 1, 4, Magic, Skill, "duplica todos los estados malos de un enemigo", c: Do(CommandKind.TimesTable)),
-            Card(N, "m_espejo_de_males", "Espejo de Males", 1, 3, Magic, Skill, "los estados malos que tengas pasan a un enemigo, duplicados", c: Do(CommandKind.MirrorOfEvils)),
+            Card(N, "m_tabla_de_multiplicar", "Tabla de Multiplicar", 1, 4, Magic, Skill, "duplica todos los estados malos de un enemigo", block: 7, c: Do(CommandKind.TimesTable)),
+            Card(N, "m_espejo_de_males", "Espejo de Males", 1, 3, Magic, Skill, "los estados malos que tengas pasan a un enemigo, duplicados", block: 8, c: Do(CommandKind.MirrorOfEvils)),
             Card(N, Edge, "Filo de las Profundidades", 1, 2, Steel, Attack, "se duplica cada 2 pisos que bajas", 7, c: Do(CommandKind.DeepEdge)),
         });
 
@@ -151,18 +151,18 @@ namespace LastWish.Domain
             Card(M, "mg_ecuacion", "Ecuación", 0, 3, Magic, Skill, "", plus: true, c: Do(CommandKind.Equation, 3)),
             Card(M, "mg_rayo_de_mana", "Rayo de Maná", 1, 3, Steel, Attack, "", plus: true, c: Do(CommandKind.ManaBolt, 12)),
             Card(M, "mg_sobrecarga", "Sobrecarga", 0, 4, Magic, Skill, "", plus: true, c: Do(CommandKind.DoubleMana, 3)),
-            Card(M, "mg_condensar", "Condensar", 0, 2, Magic, Skill, "", plus: true, c: Do(CommandKind.Condense, 2)),
+            Card(M, "mg_condensar", "Condensar", 0, 2, Magic, Skill, "", block: 8, plus: true, c: Do(CommandKind.Condense, 2)),
             Card(M, "mg_invocar_hechizo", "Invocar Hechizo", 0, 3, Magic, Skill, "", plus: true, c: Do(CommandKind.Invoke, 1)),
             Card(N, "m_precio_inflado", "Precio Inflado", 0, 3, Magic, Skill, "", plus: true, c: Do(CommandKind.InflatePrice, 400)),
-            Card(N, "e_fundir_el_escudo", "Fundir el Escudo", 0, 3, Shield, Skill, "", plus: true, c: Do(CommandKind.MeltShield, 7)),
+            Card(N, "e_fundir_el_escudo", "Fundir el Escudo", 0, 3, Shield, Skill, "", plus: true, c: Do(CommandKind.MeltShield, 5)),
             Layered(R, "r_tentar_a_la_suerte", "Tentar a la Suerte", 0, 1, Magic, Skill, true, Base("", c: Do(CommandKind.Luck, 15)), Combo("", Do(CommandKind.Luck, 15))),
             Card(R, "r_ruleta_del_verdugo", "Ruleta del Verdugo", 0, 4, Magic, Skill, "", plus: true, c: Do(CommandKind.Roulette, 4)),
             Card(R, "r_todo_o_nada", "Todo o Nada", 0, 4, Steel, Skill, "", plus: true, c: Do(CommandKind.AllOrNothing, 6)),
             Card(N, Check, "Cheque en Blanco", 0, 4, Magic, Skill, "", plus: true, c: Do(CommandKind.BlankCheck, 35)),
             Card(N, Victory, "Comprar la Victoria", 0, 5, Epic, Skill, "", plus: true, c: Do(CommandKind.BuyVictory, 350)),
-            Card(N, Mercenary, "Mercenario", 1, 3, Steel, Power, "", plus: true, c: Do(CommandKind.Mercenary, 40)),
+            Card(N, Mercenary, "Mercenario", 1, 4, Steel, Power, "", plus: true, c: Do(CommandKind.Mercenary, 18)),
             Card(R, "r_mercado_negro", "Mercado Negro", 0, 3, Magic, Skill, "", plus: true, c: Do(CommandKind.BlackMarket, 25)),
-            Card(W, "wr_comer_bien", "Comer Bien", 1, 1, Shield, Skill, "", plus: true, c: Do(CommandKind.EatWell, 9)),
+            Card(W, "wr_comer_bien", "Comer Bien", 1, 1, Shield, Skill, "", plus: true, c: Do(CommandKind.EatWell, 12)),
             Card(W, "wr_aplastar", "Aplastar", 2, 2, Steel, Attack, "", plus: true, c: Do(CommandKind.Crush, 3)),
             Card(N, "a_vitrina", "Vitrina", 1, 2, Steel, Attack, "", plus: true, c: Do(CommandKind.Showcase, 4)),
             Card(W, "wr_todo_el_arsenal", "Todo el Arsenal", 2, 4, Steel, Attack, "", plus: true, c: Do(CommandKind.WholeArsenal, 17)),
@@ -237,7 +237,7 @@ namespace LastWish.Domain
             Relic("r_cuckoo_egg", "Huevo de Cuco", "Las cartas que se crean en combate nacen doradas.", 5, "cuckoo_egg"),
             Relic("r_exercise_book", "Cuaderno de Prácticas", "Cada combate que ganas, tus cartas básicas hacen 1 de daño y dan 1 de escudo más, para siempre.", 3, ExerciseBook),
             Relic("r_pet_book", "Libro de Mascotas", "Las cartas que crecen o se transforman piden la mitad.", 3, PetBook),
-            Relic("r_glue_pot", "Bote de Pegamento", "Al empezar tu turno, la primera pareja de cartas iguales de tu mano se funde en una con el triple de números.", 4, "glue_pot"),
+            Relic("r_glue_pot", "Bote de Pegamento", "Al empezar tu turno, la primera pareja de cartas iguales de tu mano se funde en una con el doble de números.", 4, "glue_pot"),
             Relic("r_ivory_die", "Dado de Marfil", "Tus Ataques pueden ser Críticos. Empiezas cada combate con 15 más de Suerte.", 3, "ivory_die", R),
             Relic("r_glass_eye", "Ojo de Vidrio", "Tus Críticos hacen el triple en lugar del doble.", 4, "glass_eye", R),
             Relic("r_lucky_sock", "Calcetín de la Suerte", "Cada Crítico te da 3 de Suerte hasta que acabe el combate.", 2, "lucky_sock", R),
@@ -252,7 +252,7 @@ namespace LastWish.Domain
             Relic("r_champion_belt", "Cinturón de Campeón", "Tu Fuerza también se suma a tus cartas de escudo y a tus curas.", 4, "champion_belt", W),
             Relic("r_blood_medals", "Medallas de Sangre", "Empiezas cada combate con 2 de Fuerza por cada Herida que haya en tu mazo.", 2, "blood_medals", W),
             Relic("r_second_hand", "Segunda Manecilla", "Cada Cita que se cumple hace un 50 % más fuertes las siguientes, hasta que acabe el combate.", 3, "second_hand", M),
-            Relic("r_icicle", "Carámbano", "Cada vez que congelas a alguien, todos los enemigos reciben 6 de daño, y 6 más cada vez.", 2, "icicle", M),
+            Relic("r_icicle", "Carámbano", "Cada vez que congelas a alguien, todos los enemigos reciben 10 de daño, y 10 más cada vez.", 2, "icicle", M),
             Relic("r_magic_pencil", "Lápiz Mágico", "Cada línea escrita en tu Página suma 2 al daño y a los elementos de todas las demás.", 3, "magic_pencil", M),
             Relic("r_element_wheel", "Rueda de los Elementos", "Cada reacción distinta de un mismo turno es el doble de fuerte que la anterior: ×1, ×2, ×4 y así hasta ×32.", 5, "element_wheel", M),
             Relic("r_pocket_cobra", "Cobra de Bolsillo", "El Veneno de los enemigos actúa también al empezar tu turno, sin bajar.", 3, "pocket_cobra", R),

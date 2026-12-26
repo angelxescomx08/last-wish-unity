@@ -44,7 +44,7 @@ namespace LastWish.Domain
             switch (kind)
             {
                 case HeroKind.Warrior: return new HeroDefinition(kind, "La Guerrera", 100, 3, 4, 4, 2);
-                case HeroKind.Mage: return new HeroDefinition(kind, "El Mago", 60, 3, 8, 1, 5);
+                case HeroKind.Mage: return new HeroDefinition(kind, "El Mago", 75, 3, 8, 1, 5);
                 case HeroKind.Rogue: return new HeroDefinition(kind, "La Pícara", 80, 3, 6, 3, 8);
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }

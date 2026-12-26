@@ -717,7 +717,7 @@ namespace LastWish.Presentation
             if (card.Id == StrategyContent.CheapCopy) content.Lines.Add(state.LastForgeable != null ? "Ahora copiaría " + state.LastForgeable.Name + "." : "Aún no has jugado ninguna carta que copiar.");
             if (card.Id == BreakerContent.Victory) content.Lines.Add("Ahora cuesta " + state.VictoryPrice(card) + " de oro.");
             if (card.Id == "a_vitrina") content.Lines.Add("Tienes " + state.RelicCount + (state.RelicCount == 1 ? " reliquia." : " reliquias."));
-            if (card.Id == "wr_palanca") content.Lines.Add("Ahora daría +" + state.Strength / BreakerContent.LeverStrength + " Multi.");
+            if (card.Id == "wr_palanca") content.Lines.Add("Ahora daría +" + state.Strength / (card.Upgraded ? BreakerContent.LeverStrength - 1 : BreakerContent.LeverStrength) + " Multi.");
             if (card.IsAttack && state.CanCrit) content.Lines.Add("[[crit]]Crítico: " + PowerText.CritText(state));
             if (BreakerContent.IsWolf(card.Id)) content.Lines.Add("Ha matado a " + card.Growth + (card.Growth == 1 ? " enemigo." : " enemigos."));
             if (card.Id == BreakerContent.Spark || card.Id == BreakerContent.WiseSpark) content.Lines.Add("La has jugado " + card.Growth + (card.Growth == 1 ? " vez." : " veces."));

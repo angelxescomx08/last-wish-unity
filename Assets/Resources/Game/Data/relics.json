@@ -194,7 +194,7 @@
  "poison_vial": {
   "id": "r_vial",
   "name": "Frasco de Veneno",
-  "description": "Tu primer ataque de cada turno aplica 3 de Veneno.",
+  "description": "Tu primer ataque de cada turno aplica 2 de Veneno.",
   "rarity": 2,
   "class": "rogue",
   "sprite": "Frasco de Veneno"
@@ -250,7 +250,7 @@
  "spider_thread": {
   "id": "r_thread",
   "name": "Hilo de Araña",
-  "description": "Si terminas el turno sin cartas en la mano, ganas 15 de escudo.",
+  "description": "Si terminas el turno sin cartas en la mano, ganas 24 de escudo.",
   "rarity": 4,
   "class": "neutral",
   "sprite": "Hilo de Araña"
@@ -290,7 +290,7 @@
  "war_bracer": {
   "id": "r_bracer",
   "name": "Brazal de Guerra",
-  "description": "Al empezar cada combate ganas 14 de escudo.",
+  "description": "Al empezar cada combate ganas 20 de escudo.",
   "rarity": 1,
   "class": "neutral",
   "sprite": "Brazal de Guerra"
@@ -330,7 +330,7 @@
  "titan_heart": {
   "id": "r_titan",
   "name": "Corazón de Titán",
-  "description": "Al empezar tu turno te curas 5. La curación que sobrepasa tu vida máxima te da el doble de escudo.",
+  "description": "Al empezar tu turno te curas 4. La curación que sobrepasa tu vida máxima te da el doble de escudo.",
   "rarity": 5,
   "class": "warrior",
   "sprite": "Corazón de Titán"
@@ -386,7 +386,7 @@
  "whetstone": {
   "id": "r_whetstone",
   "name": "Piedra de Afilar",
-  "description": "Tu primer ataque de cada combate hace +14 de daño.",
+  "description": "Tu primer ataque de cada combate hace +22 de daño.",
   "rarity": 1,
   "class": "neutral",
   "sprite": "Piedra de Afilar"
@@ -458,7 +458,7 @@
  "sandbag": {
   "id": "r_sandbag",
   "name": "Saco de Arena",
-  "description": "Si terminas el turno habiendo jugado 3 cartas o más, ganas 8 de escudo.",
+  "description": "Si terminas el turno habiendo jugado 3 cartas o más, ganas 5 de escudo.",
   "rarity": 2,
   "class": "neutral",
   "sprite": "Saco de Arena"
@@ -530,7 +530,7 @@
  "breach_spear": {
   "id": "r_breach_spear",
   "name": "Lanza de Ruptura",
-  "description": "Tus Ataques atraviesan el escudo de los enemigos, y hacen +10 de daño a quien lo tenga.",
+  "description": "Tus Ataques atraviesan el escudo de los enemigos, y hacen +6 de daño a quien lo tenga.",
   "rarity": 3,
   "class": "neutral",
   "sprite": "Lanza de Ruptura"
@@ -538,7 +538,7 @@
  "pendulum": {
   "id": "r_pendulum",
   "name": "Péndulo",
-  "description": "En turnos pares tus ataques hacen +6 de daño; en turnos impares tus cartas de escudo dan +6.",
+  "description": "En turnos pares tus ataques hacen +4 de daño; en turnos impares tus cartas de escudo dan +4.",
   "rarity": 3,
   "class": "neutral",
   "sprite": "Péndulo"
@@ -642,7 +642,7 @@
  "stone_heart": {
   "id": "r_stone_heart",
   "name": "Corazón de Piedra",
-  "description": "+120 de vida máxima, pero no puedes curarte durante los combates.",
+  "description": "+60 de vida máxima, pero no puedes curarte durante los combates.",
   "rarity": 4,
   "class": "neutral",
   "sprite": "Corazón de Piedra"
@@ -826,7 +826,7 @@
  "wristguard": {
   "id": "r_wristguard",
   "name": "Muñequera",
-  "description": "Tus cartas con Aguante dan +6 de escudo.",
+  "description": "Tus cartas con Aguante dan +9 de escudo.",
   "rarity": 1,
   "class": "warrior",
   "sprite": "Muñequera"
@@ -858,7 +858,7 @@
  "notched_axe": {
   "id": "r_notched_axe",
   "name": "Hacha Mellada",
-  "description": "Tu primer ataque con Furia de cada turno hace +16 de daño.",
+  "description": "Tu primer ataque con Furia de cada turno hace +24 de daño.",
   "rarity": 2,
   "class": "warrior",
   "sprite": "Hacha Mellada"
@@ -906,7 +906,7 @@
  "brazier": {
   "id": "r_brazier",
   "name": "Brasero",
-  "description": "Si empiezas tu turno sin escudo, tus ataques hacen +8 de daño ese turno.",
+  "description": "Si empiezas tu turno sin escudo, tus ataques hacen +5 de daño ese turno.",
   "rarity": 3,
   "class": "warrior",
   "sprite": "Brasero"
@@ -1018,7 +1018,7 @@
  "lava_stone": {
   "id": "r_lava_stone",
   "name": "Piedra de Lava",
-  "description": "Incendio extiende 3 de Fuego más a cada enemigo.",
+  "description": "Incendio extiende 5 de Fuego más a cada enemigo.",
   "rarity": 2,
   "class": "mage",
   "sprite": "Piedra de Lava"
@@ -1050,7 +1050,7 @@
  "storm_orb": {
   "id": "r_storm_orb",
   "name": "Orbe de Tormenta",
-  "description": "Cada reacción que provocas hace 8 de daño a un enemigo al azar.",
+  "description": "Cada reacción que provocas hace 12 de daño a un enemigo al azar.",
   "rarity": 3,
   "class": "mage",
   "sprite": "Orbe de Tormenta"
@@ -1090,7 +1090,7 @@
  "archmage_cloak": {
   "id": "r_archmage_cloak",
   "name": "Capa del Archimago",
-  "description": "El doble del Daño del héroe se suma al daño en área de tus cartas.",
+  "description": "El triple del Daño del héroe se suma al daño en área de tus cartas.",
   "rarity": 4,
   "class": "mage",
   "sprite": "Capa del Archimago"
@@ -1114,7 +1114,7 @@
  "folding_knife": {
   "id": "r_folding_knife",
   "name": "Navaja Plegable",
-  "description": "Al empezar cada combate, el enemigo con menos vida queda con 5 de Marcado.",
+  "description": "Al empezar cada combate, el enemigo con menos vida queda con 9 de Marcado.",
   "rarity": 1,
   "class": "rogue",
   "sprite": "Navaja Plegable"
@@ -1202,7 +1202,7 @@
  "poisoned_scarf": {
   "id": "r_poisoned_scarf",
   "name": "Pañuelo Envenenado",
-  "description": "Tu primer Combo de cada turno aplica 4 de Veneno al objetivo.",
+  "description": "Tu primer Combo de cada turno aplica 3 de Veneno al objetivo.",
   "rarity": 3,
   "class": "rogue",
   "sprite": "Pañuelo Envenenado"

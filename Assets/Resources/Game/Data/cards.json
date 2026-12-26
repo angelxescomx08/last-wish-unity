@@ -1027,7 +1027,7 @@
   "class": "mage",
   "theme": "acero",
   "texts": [
-   "6 de daño a todos"
+   "9 de daño a todos"
   ],
   "combo": null,
   "singular": null,
@@ -1441,7 +1441,7 @@
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   "inflige tanto daño como escudo tengas"
+   "y otro golpe con tanto daño como escudo tengas"
   ],
   "combo": null,
   "singular": null,
@@ -1655,7 +1655,7 @@
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   "inflige el triple de la vida que perdiste este turno"
+   "y el triple de la vida que perdiste este turno"
   ],
   "combo": null,
   "singular": null,
@@ -2783,7 +2783,7 @@
   "name": "Coraza Viva",
   "type": "SKILL",
   "rarity": 3,
-  "cost": 2,
+  "cost": 1,
   "class": "warrior",
   "theme": "escudo",
   "texts": [
@@ -3881,7 +3881,7 @@
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "pierdes 3 de vida"
+   "pierdes 2 de vida"
   ],
   "combo": null,
   "singular": null,
@@ -4037,7 +4037,7 @@
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "pierdes 2 de vida"
+   "pierdes 3 de vida"
   ],
   "combo": null,
   "singular": null,
@@ -4067,7 +4067,7 @@
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "pierdes todo tu escudo y te curas esa cantidad"
+   "luego pierdes todo tu escudo y te curas esa cantidad"
   ],
   "combo": null,
   "singular": null,
@@ -4127,7 +4127,7 @@
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "cada vez que te curas, ganas 2 de escudo"
+   "te curas 4; cada vez que te curas, ganas 4 de escudo"
   ],
   "combo": null,
   "singular": null,
@@ -4309,7 +4309,7 @@
   "class": "warrior",
   "theme": "epico",
   "texts": [
-   "remata si queda por debajo del 30 % de vida",
+   "remata si queda por debajo del 25 % de vida",
    "si muere, te curas 20"
   ],
   "combo": null,
@@ -4330,7 +4330,9 @@
   "play_on_draw": false,
   "power_turn": false,
   "keywords": [],
-  "short": ["remata por debajo del 30 % de vida; si muere, te curas 20"]
+  "short": [
+   "remata por debajo del 25 % de vida; si muere, te curas 20"
+  ]
  },
  "ep_bastion": {
   "id": "ep_bastion",
@@ -4461,7 +4463,7 @@
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "inflige 55 de daño si toda tu mano cuesta 1 o menos"
+   "inflige 42 de daño si toda tu mano cuesta 1 o menos"
   ],
   "combo": "+12 de daño",
   "singular": null,
@@ -4615,11 +4617,11 @@
   "name": "Maestra de Dagas",
   "type": "POWER",
   "rarity": 4,
-  "cost": 1,
+  "cost": 2,
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "mete 3 Dagas Ocultas en tu pila de robo; cada una que robes mete otra, y todas hacen 1 de daño más"
+   "mete 2 Dagas Ocultas en tu pila de robo; cada una que robes mete otra, y todas hacen 1 de daño más"
   ],
   "combo": null,
   "singular": null,
@@ -4638,9 +4640,13 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "notes": ["Son cartas aparte: cuando robas una, se lanza sola a un enemigo al azar y robas otra carta."],
+  "notes": [
+   "Son cartas aparte: cuando robas una, se lanza sola a un enemigo al azar y robas otra carta."
+  ],
   "keywords": [],
-  "short": ["mete 3 Dagas Ocultas; cada una mete otra y todas hacen 1 más"]
+  "short": [
+   "mete 2 Dagas Ocultas; cada una mete otra y todas hacen 1 más"
+  ]
  },
  "r_sombra_gemela": {
   "id": "r_sombra_gemela",
@@ -4741,7 +4747,7 @@
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "cada quinta carta que juegues en un turno se lanza una vez más"
+   "cada cuarta carta que juegues en un turno se lanza una vez más"
   ],
   "combo": null,
   "singular": null,
@@ -4944,7 +4950,7 @@
   "class": "mage",
   "theme": "epico",
   "texts": [
-   "aplica 5 de Fuego, Agua, Tierra y Aire, en orden, a todos"
+   "aplica 7 de Fuego, Agua, Tierra y Aire, en orden, a todos"
   ],
   "combo": null,
   "singular": null,

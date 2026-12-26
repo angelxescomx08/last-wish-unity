@@ -123,7 +123,7 @@ namespace LastWish.Domain
             if (card.Chroma != ChromaKind.None) crucibleCharges = Few(crucibleCharges + RelicPower("crucible"));   // Crisol: the next card drawn turns golden
             var extraCombo = card.Effects != null && (mask & 1u << (int)EffectCondition.Combo) != 0 && card.Effects.Any(e => e.Condition == EffectCondition.Combo) && !doubleComboUsed ? ComboMultiplier - 1 : 0;
             if (extraCombo > 0) doubleComboUsed = true;
-            var casts = card.CastCount + (echoFifth > 0 && (cardsPlayed + 1) % 5 == 0 ? echoFifth : 0) + (echoFourth > 0 && (cardsPlayed + 1) % 4 == 0 ? echoFourth : 0) + CrownCasts() + EncoreCasts() + BreakerCasts(card) + (card.Kind == CardKind.Skill && !skillPlayedCombat ? RelicPower("old_scroll") : 0);   // Pergamino Viejo: the first Habilidad, twice
+            var casts = card.CastCount + (echoFourth > 0 && (cardsPlayed + 1) % 4 == 0 ? echoFourth : 0) + (echoThird > 0 && (cardsPlayed + 1) % 3 == 0 ? echoThird : 0) + CrownCasts() + EncoreCasts() + BreakerCasts(card) + (card.Kind == CardKind.Skill && !skillPlayedCombat ? RelicPower("old_scroll") : 0);   // Pergamino Viejo: the first Habilidad, twice
             var printedDamage = card.Damage.Value;
             if (card.Effects != null) { printedDamage = 0; foreach (var layer in card.Effects) if (Active(layer, mask)) printedDamage += layer.Damage; }
             var damageBonus = printedDamage > 0 ? Saturate(nextDamage + GoldDamage(card) + placeDamage) : 0; if (printedDamage > 0) nextDamage = 0;
@@ -152,7 +152,7 @@ namespace LastWish.Domain
                 FollowUps(aimed, attack);   // La Bestia, the Armas
                 if (card.IsAttack && (poisonAttacks > 0 || attacksPlayed == 0 && HasRelic("poison_vial")))
                 {
-                    var poisonStacks = attacksPlayed == 0 ? RelicPower("poison_vial", 3) : 0;
+                    var poisonStacks = attacksPlayed == 0 ? RelicPower("poison_vial", 2) : 0;
                     if (poisonAttacks > 0) { poisonAttacks--; poisonStacks += 2; }
                     var poisoned = enemies[target].Alive ? enemies[target] : enemies.FirstOrDefault(e => e.Alive);
                     PoisonEnemy(poisoned, poisonStacks);
@@ -363,19 +363,19 @@ namespace LastWish.Domain
         {
             var index = enemies.IndexOf(enemy); var hpWas = Filming ? enemies.Select(e => e.Hp).ToArray() : null; var blockWas = Block; var nested = reactions.Count; var thrown = sideBlows.Count;
             var a = Num.Min((int)previous, (int)incoming); var b = Num.Max((int)previous, (int)incoming); var wheel = ReactionWheel(a, b); var was = SetForce(chains > 0 ? multi : BreakerContent.One);
-            ReactionKind reaction; var strong = ((archmage ? total * archmageTimes : total) + total * RelicPower("quintessence") / 2) * wheel;   // Archimago: three times as strong, on everybody
+            ReactionKind reaction; var strong = ((archmage ? total * archmageTimes : total) + total * RelicPower("quintessence")) * wheel;   // Archimago: three times as strong, on everybody
             if (a == (int)StatusKind.Fire && b == (int)StatusKind.Water) { reaction = ReactionKind.Steam; foreach (var other in enemies) if (other == enemy || archmage && other.Alive) { other.Damage(2 * strong + RelicPower("cauldron", 8) * wheel); other.Statuses.Add(StatusKind.Weak, RelicPower("cauldron", 2) * wheel); } }
             else if (a == (int)StatusKind.Fire && b == (int)StatusKind.Earth) { reaction = ReactionKind.Magma; foreach (var other in enemies) if (other == enemy || archmage && other.Alive) { other.ClearBlock(); other.Statuses.Add(StatusKind.Vulnerable, 2 * wheel); other.Damage(RelicPower("volcano_ember", 14) * wheel); } }
             else if (a == (int)StatusKind.Fire && b == (int)StatusKind.Air)
             {
                 reaction = ReactionKind.Wildfire; enemy.Statuses.Add(StatusKind.Fire, strong);
-                if (spread) for (var i = 0; i < enemies.Count; i++) if (i != index) ApplyElement(i, ElementKind.Fire, Saturate(strong + RelicPower("lava_stone", 3)), false);
+                if (spread) for (var i = 0; i < enemies.Count; i++) if (i != index) ApplyElement(i, ElementKind.Fire, Saturate(strong + RelicPower("lava_stone", 5)), false);
             }
             else if (a == (int)StatusKind.Water && b == (int)StatusKind.Earth) { reaction = ReactionKind.Mud; AddBlock(3 * strong); }
             else if (a == (int)StatusKind.Water && b == (int)StatusKind.Air) { reaction = ReactionKind.Freeze; foreach (var other in enemies) if ((other == enemy || archmage && other.Alive) && other.Statuses[StatusKind.Frozen] == 0) Freeze(other, 1 + (other.Definition.Boss || other.Definition.Elite ? 0 : RelicPower("frost_crystal"))); }
             else { reaction = ReactionKind.Sandstorm; foreach (var other in enemies) if (other.Alive) { other.Statuses.Add(StatusKind.Weak, (1 + RelicPower("witch_broom", 2)) * wheel); other.Damage(RelicPower("witch_broom", 8) * wheel); } }
             SetForce(was); NoteReaction(reaction, previous, incoming, total);
-            HitRandom(RelicPower("storm_orb", 8), "storm_orb");
+            HitRandom(RelicPower("storm_orb", 12), "storm_orb");
             AddBlock(reactionBlock); pendingDraws = Few(pendingDraws + reactionDraw);
             reactions.Add(new ReactionEvent(enemy.Id, reaction, total, (ElementKind)((int)previous - (int)StatusKind.Fire), (ElementKind)((int)incoming - (int)StatusKind.Fire), strong, TookNow(hpWas, nested, thrown), Big.Positive(Block - blockWas))); EnemyPatterns.ReactToDeaths(enemies);
         }

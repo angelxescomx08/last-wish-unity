@@ -13,10 +13,10 @@ namespace LastWish.Tests
 
         [Test] public void TheCommonOnesAreFeltFromTheFirstFight()
         {
-            Assert.That(Bare(HeroKind.Warrior, "war_bracer").Block, Is.EqualTo(14)); Assert.That(Bare(HeroKind.Warrior, "scar").Strength, Is.EqualTo(2)); Assert.That(Bare(HeroKind.Warrior, "recruit_drum").Soldiers, Is.EqualTo(2));
-            Assert.That(Bare(HeroKind.Warrior, "votive_candle").Target.Statuses[StatusKind.Weak], Is.EqualTo(3)); Assert.That(Bare(HeroKind.Rogue, "folding_knife").Target.Statuses[StatusKind.Marked], Is.EqualTo(5));
+            Assert.That(Bare(HeroKind.Warrior, "war_bracer").Block, Is.EqualTo(20)); Assert.That(Bare(HeroKind.Warrior, "scar").Strength, Is.EqualTo(2)); Assert.That(Bare(HeroKind.Warrior, "recruit_drum").Soldiers, Is.EqualTo(2));
+            Assert.That(Bare(HeroKind.Warrior, "votive_candle").Target.Statuses[StatusKind.Weak], Is.EqualTo(3)); Assert.That(Bare(HeroKind.Rogue, "folding_knife").Target.Statuses[StatusKind.Marked], Is.EqualTo(9));
             Assert.That(Bare(HeroKind.Warrior, "antidote", 50).Hp, Is.EqualTo(54));
-            var stone = Deck(HeroKind.Warrior, new[] { Filler("hit", 1, 10), Filler("hit", 1, 10) }, With("whetstone")); Play(stone, "hit"); Assert.That(1000 - stone.EnemyHp, Is.EqualTo(10 + 4 + 14)); Play(stone, "hit"); Assert.That(1000 - stone.EnemyHp, Is.EqualTo(28 + 14), "only the first");
+            var stone = Deck(HeroKind.Warrior, new[] { Filler("hit", 1, 10), Filler("hit", 1, 10) }, With("whetstone")); Play(stone, "hit"); Assert.That(1000 - stone.EnemyHp, Is.EqualTo(10 + 4 + 22)); Play(stone, "hit"); Assert.That(1000 - stone.EnemyHp, Is.EqualTo(36 + 14), "only the first");
             var foes = new[] { Dummy("a"), Dummy("b") }; Bare(HeroKind.Mage, "willow_wand", -1, foes); Assert.That(foes.Select(f => f.Statuses[StatusKind.Water]), Is.EqualTo(new Big[] { 3, 3 }), "all of them");
             var run = new RunState(HeroKind.Warrior, 7, EnemyRoster.Expanded); var hp = run.MaxHp; foreach (var tag in new[] { "vitality_amulet", "wild_fruit", "iron_heart" }) run.AcquireRelic(tag); Assert.That(run.MaxHp, Is.EqualTo(hp + 20 + 15 + 35));
         }
@@ -40,11 +40,11 @@ namespace LastWish.Tests
         {
             var heart = Bare(HeroKind.Warrior, "racing_heart"); Set(heart, "Strength", 10); heart.EndTurn(); Assert.That(heart.Strength, Is.EqualTo(15)); heart.EndTurn(); Assert.That(heart.Strength, Is.EqualTo(22));
             var weak = Bare(HeroKind.Warrior, "racing_heart"); weak.EndTurn(); Assert.That(weak.Strength, Is.EqualTo(1), "at least one");
-            var titan = Bare(HeroKind.Warrior, "titan_heart", 98); titan.EndTurn(); Assert.That((titan.Hp, titan.Block), Is.EqualTo(((Big)100, (Big)6)), "2 to heal and 3 left over, twice");
+            var titan = Bare(HeroKind.Warrior, "titan_heart", 98); titan.EndTurn(); Assert.That((titan.Hp, titan.Block), Is.EqualTo(((Big)100, (Big)4)), "2 to heal and 2 left over, twice");
             var pact = Bare(HeroKind.Warrior, "cursed_contract"); Assert.That(pact.ManaMaximum, Is.EqualTo(5)); Assert.That(pact.WoundCount, Is.EqualTo(1));
             var rust = Bare(HeroKind.Warrior, "panacea"); Plan(rust.Target, new EnemyIntent(IntentKind.Debuff, debuffs: new[] { new StatusAmount(StatusKind.Weak, 2) }, id: "rust")); rust.EndTurn(); Assert.That(rust.HeroStatuses[StatusKind.Weak], Is.EqualTo(0)); Assert.That(rust.Strength, Is.EqualTo(2));
             var d20 = Bare(HeroKind.Warrior, "d20"); Assert.That(d20.Hand.Count(c => c.Chroma == ChromaKind.Golden), Is.EqualTo(3));
-            var oath = Fight(HeroKind.Warrior, new[] { Card("wr_herida_abierta"), Card("wr_herida_abierta") }, With("oath_dagger")); Play(oath, "wr_herida_abierta"); Play(oath, "wr_herida_abierta"); Assert.That(1000 - oath.EnemyHp, Is.EqualTo(2 * 3 * 3), "every time");
+            var oath = Fight(HeroKind.Warrior, new[] { Card("wr_herida_abierta"), Card("wr_herida_abierta") }, With("oath_dagger")); Play(oath, "wr_herida_abierta"); Play(oath, "wr_herida_abierta"); Assert.That(1000 - oath.EnemyHp, Is.EqualTo(2 * 2 * 5), "every time");
         }
 
         [Test] public void TheSpectralShieldComesBackAfterEveryFight()
@@ -67,7 +67,7 @@ namespace LastWish.Tests
             var banner = Deck(HeroKind.Warrior, Enumerable.Range(0, 5).Select(i => Filler("wall", 0, 0, 30)).ToArray(), With("legion_banner"), Dummy(intent: Hit(20))); banner.EndTurn(); Assert.That(banner.Strength, Is.EqualTo(0), "she was open"); Plan(banner.Target, Hit(20)); Play(banner, "wall"); banner.EndTurn(); Assert.That(banner.Strength, Is.EqualTo(3));
             var phoenix = Bare(HeroKind.Warrior, "phoenix_feather", 60); Assert.That(phoenix.Hp, Is.EqualTo(85));
             var breath = Bare(HeroKind.Warrior, "last_breath", 60, Dummy(intent: Hit(20))); breath.EndTurn(); Assert.That(breath.Hp, Is.EqualTo(40)); Assert.That(Bare(HeroKind.Warrior, "last_breath", 60).Block, Is.EqualTo(0));
-            var spear = Fight(HeroKind.Rogue, new[] { Filler("hit", 0, 5) }, With("breach_spear")); spear.Target.GainBlock(50); Play(spear, "hit"); Assert.That((1000 - spear.EnemyHp, spear.Target.Block), Is.EqualTo(((Big)21, (Big)50)), "past the block, and 10 more");
+            var spear = Fight(HeroKind.Rogue, new[] { Filler("hit", 0, 5) }, With("breach_spear")); spear.Target.GainBlock(50); Play(spear, "hit"); Assert.That((1000 - spear.EnemyHp, spear.Target.Block), Is.EqualTo(((Big)17, (Big)50)), "past the block, and 6 more");
             var candle = Deck(HeroKind.Warrior, Enumerable.Range(0, 12).Select(i => Filler("c" + i)).ToArray(), With("upside_candle")); candle.EndTurn(); Assert.That(candle.Hand.Count, Is.EqualTo(10), "the 5 she kept, the 5 of the turn and 1 more, up to the size of the hand");
             var boots = Deck(HeroKind.Warrior, Enumerable.Range(0, 12).Select(i => Filler("c" + i)).ToArray(), With("silent_boots")); Assert.That((boots.Mana, boots.Hand.Count), Is.EqualTo(((Big)5, 8)));
             var ice = Fight(HeroKind.Mage, new[] { Filler("hit", 0, 5) }, With("frost_crystal")); ice.ApplyElement(0, ElementKind.Water, 1); ice.ApplyElement(0, ElementKind.Air, 1); var hp = ice.EnemyHp; Play(ice, "hit"); Assert.That((hp - ice.EnemyHp).Count() % 2, Is.EqualTo(0), "twice as much");

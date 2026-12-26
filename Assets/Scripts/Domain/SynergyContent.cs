@@ -32,18 +32,18 @@ namespace LastWish.Domain
             new CardDefinition("r_toxina_madura", "Toxina Madura", 1, 0, 0, 0, 0, false, 3, "rogue", "magia", effects: new[] {
                 new EffectLayer(EffectCondition.Always, 0, commands: new[] { new CardCommand(CommandKind.PoisonDouble) }, text: "aplica tanto Veneno como ya tenga el objetivo") }, kind: CardKind.Skill),
             new CardDefinition("r_contagio", "Contagio", 1, 0, 0, 0, 0, false, 3, "rogue", "magia", effects: new[] {
-                new EffectLayer(EffectCondition.Always, 0, commands: new[] { new CardCommand(CommandKind.Poison, 8), new CardCommand(CommandKind.Contagion) }, text: "aplica 8 de Veneno; luego copia su Veneno a otro enemigo al azar") }, kind: CardKind.Skill),
-            new CardDefinition("r_desenvainar", "Desenvainar", 1, 0, 0, 2, 0, false, 3, "rogue", "magia", effects: new[] {
-                new EffectLayer(EffectCondition.Always, 0, 0, 2, commands: new[] { new CardCommand(CommandKind.DrawBlades, 3) }, text: "lanza 3 Dagas Ocultas") }, kind: CardKind.Skill),
-            new CardDefinition("a_soborno", "Soborno", 1, 3, 0, 0, 0, false, 3, "neutral", "acero", effects: new[] {
-                new EffectLayer(EffectCondition.Always, 3, commands: new[] { new CardCommand(CommandKind.Bribe, 2) }, text: "+1 de daño por cada 100 de oro que tengas; ganas 2 de oro") }, kind: CardKind.Attack),
+                new EffectLayer(EffectCondition.Always, 0, commands: new[] { new CardCommand(CommandKind.Poison, 6), new CardCommand(CommandKind.Contagion) }, text: "aplica 6 de Veneno; luego copia su Veneno a otro enemigo al azar") }, kind: CardKind.Skill),
+            new CardDefinition("r_desenvainar", "Desenvainar", 1, 0, 0, 1, 0, false, 3, "rogue", "magia", effects: new[] {
+                new EffectLayer(EffectCondition.Always, 0, 0, 1, commands: new[] { new CardCommand(CommandKind.DrawBlades, 3) }, text: "lanza 3 Dagas Ocultas") }, kind: CardKind.Skill),
+            new CardDefinition("a_soborno", "Soborno", 1, 9, 0, 0, 0, false, 3, "neutral", "acero", effects: new[] {
+                new EffectLayer(EffectCondition.Always, 9, commands: new[] { new CardCommand(CommandKind.Bribe, 2) }, text: "+1 de daño por cada 100 de oro que tengas; ganas 2 de oro") }, kind: CardKind.Attack),
             new CardDefinition("m_bano_de_oro", "Baño de Oro", 0, 0, 0, 0, 0, false, 4, "neutral", "magia", effects: new[] {
                 new EffectLayer(EffectCondition.Always, 0, commands: new[] { new CardCommand(CommandKind.Gild) }, text: "la carta más cara de tu mano se vuelve dorada este combate") }, kind: CardKind.Skill),
         });
 
         public static readonly IReadOnlyList<RelicDefinition> Relics = Array.AsReadOnly(new[] {
             new RelicDefinition("r_leech", "Sanguijuela", "Cada vez que pierdes vida por tus cartas, te curas 6.", 4, "leech", "warrior", Array.Empty<string>()),
-            new RelicDefinition("r_iron_fount", "Fuente de Hierro", "Al final de tu turno, te curas la mitad de tu escudo.", 4, "iron_fount", "warrior", Array.Empty<string>()),
+            new RelicDefinition("r_iron_fount", "Fuente de Hierro", "Al final de tu turno, te curas la cuarta parte de tu escudo.", 4, "iron_fount", "warrior", Array.Empty<string>()),
             new RelicDefinition("r_echo_stone", "Piedra de Eco", "Cuando provocas una reacción, el enemigo se queda con 3 del elemento que la provocó.", 4, "echo_stone", "mage", Array.Empty<string>()),
             new RelicDefinition("r_juggler_sheath", "Funda de Malabarista", "Al empezar cada combate, mete 4 Dagas Ocultas en tu pila de robo. Tus Dagas Ocultas cuentan como carta jugada.", 4, "juggler_sheath", "rogue", Array.Empty<string>()),
             new RelicDefinition("r_leather_purse", "Monedero de Cuero", "Al final de cada turno de combate, ganas 8 de oro.", 2, "leather_purse", "neutral", Array.Empty<string>()),

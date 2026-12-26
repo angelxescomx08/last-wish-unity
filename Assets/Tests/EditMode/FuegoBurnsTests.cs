@@ -101,7 +101,7 @@ namespace LastWish.Tests
             Assert.That(Said(CardFusion.Fuse(C("mg_bola_fuego"), C("mg_lengua_fuego"))), Is.EqualTo(new[] { "Fuego +4" }), "the same element twice is said once"); Assert.That(Said(CardFusion.Fuse(C("mg_bola_fuego"), C("mg_ola"))), Is.EqualTo(new[] { "+3", "+1" }));
             Assert.That(Said(CardFusion.Fuse(CardFusion.Fuse(C("mg_bola_fuego"), C("mg_ola")), CardFusion.Fuse(C("mg_piedra"), C("mg_rafaga")))), Is.EqualTo(new[] { "3", "1", "2", "1" }));
             // the ones that apply it with a rule of their own; what depends on a condition is not promised
-            Assert.That(Said(C("mg_convergencia")), Is.EqualTo(new[] { "5", "5", "5", "5" })); Assert.That(Said(C("mg_gran_conjuncion")), Is.EqualTo(new[] { "2", "2", "2", "2" })); Assert.That(Said(C("mg_corazon_igneo")), Is.EqualTo(new[] { "Fuego +4" })); Assert.That(Said(C("mg_ventisca_eterna")), Is.EqualTo(new[] { "Agua +4" }));
+            Assert.That(Said(C("mg_convergencia")), Is.EqualTo(new[] { "7", "7", "7", "7" })); Assert.That(Said(C("mg_gran_conjuncion")), Is.EqualTo(new[] { "2", "2", "2", "2" })); Assert.That(Said(C("mg_corazon_igneo")), Is.EqualTo(new[] { "Fuego +4" })); Assert.That(Said(C("mg_ventisca_eterna")), Is.EqualTo(new[] { "Agua +4" }));
             Assert.That(Said(ComboContent.Tokens.First(c => c.Id == ComboContent.Dragon)), Is.EqualTo(new[] { "Fuego +3" })); Assert.That(Said(C("mg_chispa_arcana")), Is.EqualTo(new[] { "Fuego +2" })); Assert.That(Said(C("a_furia")), Is.Empty);
         }
 

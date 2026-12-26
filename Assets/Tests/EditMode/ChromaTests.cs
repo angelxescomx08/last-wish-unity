@@ -121,7 +121,7 @@ namespace LastWish.Tests
             // Vaivén swings: Fuego, then Agua that reacts with it and clears it, then Fuego again
             [("mg_vaiven", StatusKind.Fire)] = (1, 0, 1),
             // Contagio copies what the target already has: 8+8, then 16+(8+16), then 24+(8+16+24)
-            [("r_contagio", StatusKind.Poison)] = (16, 40, 72),
+            [("r_contagio", StatusKind.Poison)] = (12, 30, 54), [("wr_ceremonia_de_ascenso", StatusKind.Soldiers)] = (2, 0, 2), [("wr_ceremonia_de_ascenso", StatusKind.Captains)] = (0, 1, 1),   // four of them are a Captain
             // Gran Conjunción makes its own two reactions once
             [("mg_gran_conjuncion", StatusKind.Conjunction)] = (2, 2, 2),
             // Golpe del Juicio doubles the Carga with its 10 on every cast
@@ -141,7 +141,7 @@ namespace LastWish.Tests
             // Acaparar: the reward is all hers or it is not
             [("m_acaparar", StatusKind.Hoarding)] = (1, 1, 1),
             // Romper el Límite doubles what the cast before left
-            [("wr_romper_el_limite", StatusKind.Strength)] = (5, 10, 20),
+            [("wr_romper_el_limite", StatusKind.Strength)] = (8, 16, 32),
             // Rosa de los Vientos: Fuego, then Agua that reacts with it, then Tierra
             [("mg_rosa_de_los_vientos", StatusKind.Fire)] = (1, 0, 0),
             [("mg_rosa_de_los_vientos", StatusKind.Earth)] = (0, 0, 1),

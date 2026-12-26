@@ -38,13 +38,13 @@ namespace LastWish.Tests
         [Test] public void ACoupleOfHeroNumbersWentUp()
         {
             Assert.That(HeroDefinition.OriginalFor(HeroKind.Rogue).MaxHp, Is.EqualTo(80)); Assert.That(HeroDefinition.OriginalFor(HeroKind.Rogue).Dexterity, Is.EqualTo(3));
-            var run = new RunState(HeroKind.Warrior, 3); var before = run.MaxHp; run.AcquireRelic("stone_heart"); Assert.That(run.MaxHp - before, Is.EqualTo(120));
+            var run = new RunState(HeroKind.Warrior, 3); var before = run.MaxHp; run.AcquireRelic("stone_heart"); Assert.That(run.MaxHp - before, Is.EqualTo(60));
         }
 
         [Test] public void TheHeaviestBlowsNeverGetOld()
         {
             var deadly = Fight(HeroKind.Warrior, new[] { Card("ep_golpe_mortal") }, null, -1, Dummy(hp: 1000000)); Play(deadly, "ep_golpe_mortal"); Assert.That(1000000 - deadly.EnemyHp, Is.EqualTo(40 + 4 + 150000), "and 15 % of its life");
-            var end = Fight(HeroKind.Warrior, new[] { Card("ep_ejecucion") }, null, 50, Dummy(hp: 75)); Play(end, "ep_ejecucion"); Assert.That(end.Victory, Is.True, "21 left of 75: under 30 %"); Assert.That(end.Hp, Is.EqualTo(70));
+            var end = Fight(HeroKind.Warrior, new[] { Card("ep_ejecucion") }, null, 50, Dummy(hp: 57)); Play(end, "ep_ejecucion"); Assert.That(end.Victory, Is.True, "13 left of 57: under 25 %"); Assert.That(end.Hp, Is.EqualTo(70));
             var arm = Fight(HeroKind.Warrior, new[] { Card("a_gran_golpe") }); Set(arm, "Strength", 100); Play(arm, "a_gran_golpe"); Assert.That(1000 - arm.EnemyHp, Is.EqualTo(46 + 4 + 500), "her Strength five times");
             var rage = Deck(HeroKind.Mage, new[] { Card("a_furia") }); for (var i = 0; i < 3; i++) { var before = rage.EnemyHp; Play(rage, "a_furia"); Assert.That(before - rage.EnemyHp, Is.EqualTo(32 + 8 + 24 * i), "use " + i); rage.EndTurn(); }
         }
