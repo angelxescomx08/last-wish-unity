@@ -441,7 +441,7 @@ namespace LastWish.Presentation
                 case HordeAim.Reap: lines.Add("[[lethal]]Con un " + s[StatusKind.Reaping] + " % de vida o menos, te hará el triple."); break;
                 case HordeAim.Drift: lines.Add("[[frozen]]Suma " + x.AimPer + " por cada Nevada" + Now(s[StatusKind.Drift] * x.AimPer)); break;
                 case HordeAim.Boil: lines.Add("[[steam]]Suma " + x.AimPer + " por cada Hervor" + Now(s[StatusKind.Boil] * x.AimPer)); break;
-                case HordeAim.Held: lines.Add("[[cards]]Suma " + x.AimPer + " por cada carta tuya que tenga dentro" + Now(enemy.Stomach.Count * x.AimPer)); break;
+                case HordeAim.Held: lines.Add("[[cards]]Suma " + x.AimPer + " por cada carta tuya que tenga dentro" + Now(enemy.SwallowedCards.Count * x.AimPer)); break;
                 case HordeAim.HeroPoison: lines.Add("[[poison]]Suma a su golpe el Veneno que tengas" + Now((player?.HeroStatuses[StatusKind.Poison] ?? 0) * x.AimPer)); break;
                 case HordeAim.HeldHits: lines.Add("[[cards]]Un golpe más por cada carta tuya que tenga agarrada."); break;
                 case HordeAim.Parts: lines.Add("[[sandstorm]]Cuanta más vida le quites, menos veces golpeará."); break;
@@ -450,7 +450,7 @@ namespace LastWish.Presentation
             if (x.Toll > 0) lines.Add("[[coin]]Se quedará " + x.Toll + " de oro y te pegará la mitad" + (player == null ? "." : player.Gold >= x.Toll ? " (llevas " + player.Gold + ")." : ". Llevas " + player.Gold + ": te pegará entero."));
             if (x.DoublePoison) lines.Add("[[poison]]Doblará el Veneno que tengas" + Now(player?.HeroStatuses[StatusKind.Poison] ?? 0));
             if (x.HealPerPoison > 0) lines.Add("[[heal]]Se curará " + x.HealPerPoison + " por cada Veneno que tengas" + Now((player?.HeroStatuses[StatusKind.Poison] ?? 0) * x.HealPerPoison));
-            if (x.Spit && enemy.Stomach.Count > 0) lines.Add("[[cards]]Después escupirá tus cartas en tu descarte.");
+            if (x.Spit && enemy.SwallowedCards.Count > 0) lines.Add("[[cards]]Después escupirá tus cartas en tu descarte.");
             if (x.CopyBlock) lines.Add("[[block]]Ganará tanto escudo como tengas tú" + Now(player?.Block ?? 0));
             if (x.GiveStrength > 0) lines.Add("[[strength]]Te dará " + x.GiveStrength + " de Fuerza para todo el combate.");
             if (x.HealHero > 0) lines.Add("[[heal]]Te curará " + x.HealHero + " de vida.");

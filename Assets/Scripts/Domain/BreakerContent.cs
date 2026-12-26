@@ -290,7 +290,7 @@ namespace LastWish.Domain
         internal static bool HasNumber(CommandKind kind) => Numbers.Contains(kind);
 
         /// <summary>Al Cuadrado at the end of a chain of additions… : the strategies of the Vara de Zahorí.</summary>
-        internal static readonly IReadOnlyDictionary<string, string[]> Named = new Dictionary<string, string[]> {
+        public static readonly IReadOnlyDictionary<string, string[]> Named = new Dictionary<string, string[]> {
             ["multi"] = new[] { "m_diapason", "a_crescendo", "m_al_cuadrado", "m_nota_sostenida", "m_todo_cuenta", "wr_palanca", "wr_ultimo_asalto", "mg_ecuacion", "mg_reaccion_en_cadena", "r_compas", "r_remate", "r_ruleta_del_verdugo", Check, "m_pira", "wr_corona_de_heridas", "mg_tres_dos_uno" },
             ["mana"] = new[] { "mg_sobrecarga", "mg_rayo_de_mana", "mg_reactor", "mg_condensar", "mg_invocar_hechizo", "e_fundir_el_escudo", "m_precio_inflado", "mg_desbordar", "mg_supernova", "mg_embalse_arcano" },
             ["crecer"] = new[] { Doll, Pup, Wolf, Fenrir, Spark, WiseSpark, "wr_herreria_ambulante", "m_ascension", Chimera, "wr_colada_de_acero", ComboContent.Egg, ComboContent.Thirsty, "mg_espiral_arcana", UniqueContent.Seed },

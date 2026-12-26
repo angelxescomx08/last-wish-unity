@@ -21,6 +21,7 @@ Compiler notes: Unity compiles against .NET Standard 2.1, so .NET 6+ APIs (e.g. 
 fail in Unity even if a net8/net9 build passes; check new code against netstandard2.1. Code that uses a Unity module
 (UnityWebRequest, Physics, ...) also needs that module in `Packages/manifest.json` (`com.unity.modules.*`).
 Unity's real compiler output is in `Library/Bee/tundra.log.json`.
+Domain, Presentation and the tests are separate assemblies in Unity (`.asmdef`): an `internal` member of Domain does not exist for the screens (the tests see it through `Domain/AssemblyInfo.cs`). A build outside Unity must compile them as separate projects that reference each other, or it passes while Unity fails (it happened from 11bdcee to e9574dd, 2026-12-26).
 
 ## Numbers without a ceiling — 2026-12-24
 
