@@ -372,13 +372,13 @@ namespace LastWish.Domain
             return cards;
         }
 
-        public List<OfferedCard> PickPackCards(PackTheme theme, int count = PackSize, int reroll = 0)
+        public List<OfferedCard> PickPackCards(PackTheme theme, int count = PackSize, int reroll = 0, string strategy = null)
         {
             var themeId = RunContent.Pack(theme).Id;
             var seed = RewardSeed("pack_" + themeId + "_" + Floor + (reroll != 0 ? "_r" + reroll : ""));
             var rng = new PyRandom(seed);
             var allowed = AllowedCardClasses();
-            var chosen = PickCards(RunContent.Cards.Where(c => c.Theme == themeId && allowed.Contains(c.ClassId) && Offers(c.Id)), count, rng, Luck);
+            var chosen = PickCards(PoolForClasses(allowed).Where(InPack(theme, strategy)), count, rng, Luck);
             if (chosen.Count < count)
             {
                 var extra = PoolForClasses(allowed).Where(c => c.Theme != themeId && !chosen.Contains(c));
@@ -452,18 +452,19 @@ namespace LastWish.Domain
             return Num.Max(1, value.Times(1.0 - discount));
         }
 
-        /// <summary>run_manager.pick_shop_stock: three packs and three relics, stable for this room.</summary>
+        /// <summary>run_manager.pick_shop_stock: three packs and three relics, stable for this room. The room of the machine shows these relics (<see cref="PickShowcase"/>); what the
+        /// shop sells now is <see cref="PickTraderStock"/>.</summary>
         public (List<PackOffer> packs, List<RelicOffer> relics) PickShopStock()
         {
             var rng = new PyRandom("shop:" + Seed + ":" + Floor + ":" + (CurrentRoomId ?? "None"));
             var pool = RelicPool(3);
-            var packs = rng.Sample(RunContent.Packs, 3);
+            var packs = rng.Sample(RunContent.Packs.Take(RunContent.OriginalPacks).ToList(), 3);
             var relics = WithRelicChroma(PickRelics(pool, 3, rng, Luck), rng, Luck);
             var packOffers = packs.Select(p => new PackOffer(p, RollChroma(rng, "pack", Luck))).ToList();
             return (packOffers, relics);
         }
 
-        /// <summary>Shop price now: Máscara del Ladrón, Tarjeta de Socio (first purchase half), Vale de Descuento.</summary>
+        /// <summary>The price now of something sold for a fixed amount, in the shop or in the showcase of relics: Máscara del Ladrón, Tarjeta de Socio (first purchase half), Vale de Descuento.</summary>
         public Big ShopOfferPrice(int basePrice, bool relic, int purchases)
         {
             if (relic && HasRelic("voucher")) return 0;

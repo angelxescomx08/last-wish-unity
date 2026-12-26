@@ -26,6 +26,8 @@ namespace LastWish.Presentation
         public MapPeek MapPeek { get; private set; }
         /// <summary>The pages that explain the game, over whatever is open.</summary>
         public GuideOverlay Guide { get; private set; }
+        /// <summary>A card of the deck that has just become another one, shown big until it is read.</summary>
+        public ChangedCardOverlay Changed { get; private set; }
         public GoldHud GoldHud { get; }
         private (float x, float y) mouse = (-1, -1);
         private bool mouseDown;
@@ -117,7 +119,7 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ fingers
         /// <summary>Frames drawn so far.</summary>
         public int Frames { get; private set; }
-        private bool Covered => HeroSheet != null || MapPeek != null || Pause != null || Guide != null;
+        private bool Covered => HeroSheet != null || MapPeek != null || Pause != null || Guide != null || Changed != null;
         /// <summary>A finger for the screen on top; false: it is turned into the mouse (<see cref="FingerInput"/>).</summary>
         public bool OnFinger(FingerPhase phase, float x, float y) => !Covered && Top.OnFinger(phase, x, y);
         public string TapKey(float x, float y) => MapPeek != null ? MapPeek.Map.TapKey(x, y) : Covered ? null : Top.TapKey(x, y);
@@ -137,6 +139,12 @@ namespace LastWish.Presentation
             {
                 Guide.HandleEvent(e);
                 if (Guide.Dismissed) { Guide = null; Sound.PlayConfirm(); }
+                return;
+            }
+            if (Changed != null)
+            {
+                Changed.HandleEvent(e);
+                if (Changed.Dismissed) { Changed = null; Sound.PlayConfirm(); }
                 return;
             }
             if (HeroSheet != null)
@@ -188,6 +196,7 @@ namespace LastWish.Presentation
             Sound.Update();
             uiTime += dt;
             if (Guide != null) { Guide.Update(dt); return; }
+            if (Changed != null) { Changed.Update(dt); return; }
             if (HeroSheet != null) { HeroSheet.Update(dt); return; }
             if (MapPeek != null) { MapPeek.Update(dt); return; }
             if (Pause != null) { Pause.Update(dt); return; }
@@ -242,6 +251,7 @@ namespace LastWish.Presentation
             }
             if (Covered) { Touchables.Clear(); Tooltip.Shown = null; }   // what is under it is not for the finger
             Pause?.Draw(canvas);
+            Changed?.Draw(canvas);
             Guide?.Draw(canvas);
             HeroSheet?.Draw(canvas);
             if (MapPeek != null) { MapPeek.Draw(canvas); if (!MapPeek.Map.HasOverlay) GoldHud.Draw(canvas, MapPeek.Map.GoldHudPos); }
@@ -416,13 +426,13 @@ namespace LastWish.Presentation
         /// <summary>What a won fight leaves on the run (seeds that bloom, the captive, the wounds), with a note by the gold.</summary>
         private void AfterCombat(RunState run, CombatState state)
         {
-            var caged = run.CagedAi; var cagedFloor = run.CageFloor;
+            var caged = run.CagedAi; var cagedFloor = run.CageFloor; var deck = run.Deck.ToList();
             run.AfterCombat(state);
-            if (run.LastBloom != null) GoldHud.Note("Tu semilla florece: " + run.LastBloom.Name);
+            if ((run.LastBloom ?? run.LastGrown) is CardDefinition now) Changed = new ChangedCardOverlay(game, run.LastBloom != null ? deck.FirstOrDefault(c => c.Id == UniqueContent.Seed) : deck.FirstOrDefault(c => BreakerContent.GrowsInto(c.Id) == now.Id), now);
             if (run.CagedAi != "" && (run.CagedAi != caged || run.CageFloor != cagedFloor)) GoldHud.Note("Jaula: " + EnemyCatalog.Definition(run.CagedAi).Name);
             if (state.SpentInks.Count > 0 && state.WrittenLines.Count > 0) GoldHud.Note("Tu Página gana " + state.WrittenLines.Count + (state.WrittenLines.Count == 1 ? " línea" : " líneas"));
             if (run.CarriedSoldiers > 0) GoldHud.Note(run.CarriedSoldiers == 1 ? "1 Soldado te sigue" : run.CarriedSoldiers + " Soldados te siguen");
-            if (run.LastGrown != null) GoldHud.Note("¡Ahora es " + run.LastGrown.Name + "!");
+            if (run.LastGrown != null && run.LastBloom != null) GoldHud.Note("¡Ahora es " + run.LastGrown.Name + "!");
             if (state.MaxHpWon > 0) GoldHud.Note("+" + state.MaxHpWon + " de vida máxima");
             foreach (var card in state.CertifiedCards) GoldHud.Note("Auténtica: " + card.Name);
             if (state.GoneForever.Count > 0) GoldHud.Note(state.GoneForever.Count == 1 ? "1 carta sale de tu mazo" : state.GoneForever.Count + " cartas salen de tu mazo");
@@ -463,13 +473,13 @@ namespace LastWish.Presentation
             Pop();
         }
 
-        private Func<List<OfferedCard>> PackReroll(PackTheme theme)
+        private Func<List<OfferedCard>> PackReroll(PackTheme theme, string strategy = null)
         {
             var run = Run;
             if (run == null || !run.HasRelic("loaded_die")) return null;
             return () =>
             {
-                var cards = run.PickPackCards(theme, reroll: 1);
+                var cards = run.PickPackCards(theme, reroll: 1, strategy: strategy);
                 var choice = cardChoice; game.Track(p => p.ReplaceOffer(choice, cards.Select(c => c.Card)));
                 return cards;
             };
@@ -477,15 +487,13 @@ namespace LastWish.Presentation
 
         private void TShop(ShopScene scene)
         {
-            if (scene.SelectedPack.HasValue)
+            if (scene.SelectedPack != null)
             {
-                var theme = scene.SelectedPack.Value; var chroma = scene.SelectedPackChroma;
-                scene.SelectedPack = null; scene.SelectedPackChroma = ChromaKind.None;
+                var pack = scene.SelectedPack; scene.SelectedPack = null; var theme = pack.Definition.Theme;
                 var run = Run;
-                var cards = run.PickPackCards(theme);
+                var cards = run.PickPackCards(theme, strategy: pack.Strategy);
                 cardChoice = game.Track(p => p.OfferCards(run, "pack", cards.Select(c => c.Card)));
-                var name = ChromaFx.Title(RunContent.Pack(theme).Name, chroma, true);
-                Push(new PackOpeningScene(game, cards, name, theme, run.Floor, chroma, CardBonus.ForRun(run), LuckReport.For(run), run.PackPicks(chroma), PackReroll(theme)));
+                Push(new PackOpeningScene(game, cards, ChromaFx.Title(pack.Definition.Name, pack.Chroma, true), theme, run.Floor, pack.Chroma, CardBonus.ForRun(run), LuckReport.For(run), run.PackPicks(pack.Chroma), PackReroll(theme, pack.Strategy)));
             }
             else if (scene.Cleared) { scene.Cleared = false; Pop(); }
         }

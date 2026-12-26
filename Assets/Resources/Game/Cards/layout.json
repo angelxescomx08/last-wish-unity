@@ -99,7 +99,10 @@
   "acero": "Cards/Packs/pack_acero",
   "escudo": "Cards/Packs/pack_escudo",
   "magia": "Cards/Packs/pack_magia",
-  "epico": "Cards/Packs/pack_epico"
+  "epico": "Cards/Packs/pack_epico",
+  "poderes": "Cards/Packs/pack_poderes",
+  "heroe": "Cards/Packs/pack_heroe",
+  "medida": "Cards/Packs/pack_medida"
  },
  "art": [
   "a_arremetida",

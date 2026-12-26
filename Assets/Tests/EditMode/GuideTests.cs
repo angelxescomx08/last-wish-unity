@@ -99,6 +99,17 @@ namespace LastWish.Tests
             }
         }
 
+        /// <summary>User, 2026-12-26: «creo que se me metió una en el mazo porque creo que nada más tenía una». A seed that blooms (or a wolf that grows) is shown, with what it was, before anything else.</summary>
+        [Test] public void ACardThatTurnsIntoAnotherIsShown()
+        {
+            var g = Game(false); var m = new SceneManager(g, new MainMenuScene(g)); var run = new RunState(HeroKind.Mage, 42, EnemyRoster.Expanded); run.AddCard(RunContent.CardById(UniqueContent.Seed).WithGrowth(UniqueContent.SeedWins - 1)); m.StartRun(run); Frames(m, g, 2);
+            var cards = run.Deck.Count; var state = run.CreateCombat(new[] { EnemyCatalog.Create("rata", 1, "r") }); var scene = new CombatScene(g, state, run.OwnedRelics); m.Push(scene); Frames(m, g, 30);
+            state.Enemies[0].LoseHp(state.Enemies[0].Hp); for (var i = 0; i < 80 && m.Changed == null; i++) { if (i % 8 == 7 && !scene.CombatWon) Press(m, Key.E); Frames(m, g, 10); }
+            Assert.That(m.Changed, Is.Not.Null); Assert.That((m.Changed.Before.Id, m.Changed.Now), Is.EqualTo((UniqueContent.Seed, run.LastBloom))); Assert.That(run.Deck.Count, Is.EqualTo(cards), "it takes the place of the seed");
+            Assert.That(run.Deck.Any(c => c.Id == UniqueContent.Seed), Is.False); Frames(m, g, 60); Assert.That(m.Changed, Is.Not.Null, "until it is read"); Press(m, Key.Return); Assert.That(m.Changed, Is.Null); Assert.That(m.Top, Is.InstanceOf<CombatRewardScene>());
+            foreach (var (young, grown) in new[] { (BreakerContent.Pup, BreakerContent.Wolf), (BreakerContent.Wolf, BreakerContent.Fenrir), (BreakerContent.Spark, BreakerContent.WiseSpark) }) Assert.That(BreakerContent.GrowsInto(young), Is.EqualTo(grown)); Assert.That(BreakerContent.GrowsInto(BreakerContent.Fenrir), Is.Null);
+        }
+
         /// <summary>The page of the reward waits until there is something to choose.</summary>
         [Test] public void TheRewardIsExplainedWhenTheCardsAreOut()
         {

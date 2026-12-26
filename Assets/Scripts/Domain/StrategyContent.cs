@@ -354,12 +354,19 @@ namespace LastWish.Domain
         }
 
         /// <summary>The strategy a deck holds the most cards of (at least two; "" when it has none). Ties: the first by name.</summary>
-        public static string MainStrategy(IEnumerable<CardDefinition> deck)
-        {
-            var counts = deck.SelectMany(StrategiesOf).GroupBy(s => s).Select(g => (name: g.Key, count: g.Count())).Where(g => g.count >= 2)
-                .OrderByDescending(g => g.count).ThenBy(g => g.name, StringComparer.Ordinal).ToList();
-            return counts.Count == 0 ? "" : counts[0].name;
-        }
+        public static string MainStrategy(IEnumerable<CardDefinition> deck) => StrategiesIn(deck).FirstOrDefault() ?? "";
+
+        /// <summary>The strategies a deck holds at least two cards of, the ones with most cards first.</summary>
+        public static List<string> StrategiesIn(IEnumerable<CardDefinition> deck) => deck.SelectMany(StrategiesOf).GroupBy(s => s).Select(g => (name: g.Key, count: g.Count())).Where(g => g.count >= 2)
+            .OrderByDescending(g => g.count).ThenBy(g => g.name, StringComparer.Ordinal).Select(g => g.name).ToList();
+
+        /// <summary>The strategies a Sobre a Medida can be made for, by the word the player reads on their cards.</summary>
+        public static readonly IReadOnlyDictionary<string, string> StrategyNames = new Dictionary<string, string> {
+            ["grimorio"] = "Página y Tintas", ["relojeria"] = "Citas", ["invierno"] = "Hielo", ["salvaje"] = "Magia Salvaje", ["deuda"] = "Maná a Deber", ["arsenal"] = "Armas", ["martirio"] = "Heridas",
+            ["carga"] = "Carga", ["legion"] = "Soldados", ["falsificadora"] = "Copias", ["bestia"] = "La Bestia", ["multi"] = "Multi", ["mana"] = "Mucho Maná", ["crecer"] = "Cartas que crecen", ["suerte"] = "Suerte",
+            ["oro"] = "Oro", ["titan"] = "Vida Máxima", ["sacrificio"] = "Sacrificio", ["veneno"] = "Veneno", ["dagas"] = "Dagas", ["elementos"] = "Elementos", ["fury"] = "Furia", ["endure"] = "Aguante",
+            ["spoil"] = "Despojo", ["combo"] = "Combo", ["singular"] = "Singular", ["void"] = "Vacío",
+        };
 
         // ------------------------------------------------------------------ statuses of these rules
         public static readonly IReadOnlyDictionary<StatusKind, string> StatusNames = new Dictionary<StatusKind, string> {

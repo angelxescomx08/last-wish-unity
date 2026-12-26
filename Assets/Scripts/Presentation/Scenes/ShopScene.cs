@@ -33,68 +33,60 @@ namespace LastWish.Presentation
     }
 
     /// <summary>
-    /// The traveller's shop (interface redesigned 2026-11-04): the dungeon room behind a warm focus, a title band, a striped
-    /// awning and two wooden shelves drawn by code (<see cref="ShopStall"/>), with three relics and three packs on them.
-    /// Every offer is an iron card: the relic in a lit niche (or the pack art), its name, rarity / theme and chroma tags,
-    /// the price as a kit button and the rule text colour-coded underneath. Each offer sells once; a bought relic flies to the
-    /// relic counter, a bought pack rises and opens. Prices, stock and rules are the domain's (<see cref="RunState"/>).
+    /// The traveller's shop (interface redesigned 2026-11-04; since 2026-12-26 it sells cards and packs, and the relics are in the room of the machine, <see cref="RelicShowcase"/>): the
+    /// dungeon room behind a warm focus, a title band, a striped awning and two wooden shelves drawn by code (<see cref="ShopStall"/>): five loose cards above, as they are, and five
+    /// packs below, each with its price as a kit button. Each offer sells once; a bought card flies to the deck, a bought pack rises and opens. Prices, stock and rules are the domain's
+    /// (<see cref="RunState.PickTraderStock"/>).
     /// </summary>
     public sealed class ShopScene : Scene
     {
         // ------------------------------------------------------------------ layout
-        public const int RelicCost = 150, CardW = 312, CardH = 212, Gap = 16, RowX = 272, RelicRowY = 152, PackRowY = 402;
-        public const int StallX = 256, StallW = 1000, AwningY = 98, Niche = 76, NicheH = 88, Inset = 16, ButtonH = 36, DescTop = 122, DescLine = 20;
-        public const float FlyT = 0.6f, PackRiseT = 0.5f;
-        public static readonly IRect ExitButton = new IRect(1102, 658, 150, 36), RelicCounter = new IRect(24, 16, 196, 36);
+        public const int SlotW = 184, Gap = 12, RowX = 272, CardRowY = 146, CardRowH = 236, PackRowY = 406, PackRowH = 220, ButtonH = 32;
+        public const int StallX = 256, StallW = 1000, AwningY = 98;
+        public const float FlyT = 0.55f, PackRiseT = 0.5f;
+        public static readonly IRect ExitButton = new IRect(1102, 662, 150, 36), DeckCounter = new IRect(24, 16, 196, 36);
         /// <summary>Where El Mercader stands: his feet, left of the stall, over the luck badge.</summary>
         public const int MerchantX = 150, MerchantGround = 636, BubbleMaxW = 200, BubbleLine = 20;
-        public static IRect RelicRect(int i) => new IRect(RowX + i * (CardW + Gap), RelicRowY, CardW, CardH);
-        public static IRect PackRect(int i) => new IRect(RowX + i * (CardW + Gap), PackRowY, CardW, CardH);
-        /// <summary>The top of the shelf under a row (the cards stand on it).</summary>
-        public static int ShelfY(int rowY) => rowY + CardH - 2;
+        public static IRect CardRect(int i) => new IRect(RowX + i * (SlotW + Gap), CardRowY, SlotW, CardRowH);
+        public static IRect PackRect(int i) => new IRect(RowX + i * (SlotW + Gap), PackRowY, SlotW, PackRowH);
+        /// <summary>The top of the shelf under a row (what is for sale stands on it).</summary>
+        public static int ShelfY(IRect row) => row.Bottom - 4;
 
-        private static readonly Rgba Ink = Colors.Ink, Cream = Colors.Cream, Dim = new Rgba(186, 176, 160), Gilt = new Rgba(255, 214, 120),
-            Short = new Rgba(255, 140, 118), Warm = new Rgba(255, 196, 120);
-
-        /// <summary>One offer's card: what it shows and where (tests: every relic and pack fits).</summary>
-        public sealed class OfferView
-        {
-            public IRect Rect; public RectF Art, Name, Button; public string Title; public List<(string text, Rgba color, int gem, RectF rect)> Tags = new List<(string, Rgba, int, RectF)>();
-            public List<RichLine> Lines = new List<RichLine>(); public List<string> Plain = new List<string>(); public RectF Text;
-            public Big Price, BasePrice; public bool Sold, Affordable, Golden;
-        }
+        private static readonly Rgba Cream = Colors.Cream, Dim = OfferPanel.Dim, Gilt = OfferPanel.Gilt, Short = OfferPanel.Short;
 
         private readonly RunState run;
-        private readonly List<PackOffer> packs; private readonly List<RelicOffer> relics;
-        private readonly HashSet<int> soldPacks = new HashSet<int>(), soldRelics = new HashSet<int>();
+        private readonly List<CardDefinition> cards; private readonly List<PackOffer> packs;
+        private readonly HashSet<int> soldPacks = new HashSet<int>(), soldCards = new HashSet<int>();
         private int purchases;
-        private ChoiceRecord relicChoice;     // power telemetry: the three relics on sale
+        private readonly CardBonus bonus;
+        private ChoiceRecord cardChoice;     // power telemetry: the loose cards on sale
+        private readonly OfferPanel panel;
         private readonly IBackdrop backdrop;
         private readonly NpcSheet merchant;
         private readonly MerchantSpeech speech;
         private readonly MerchantPose pose;
         private readonly BurstParticles fx = new BurstParticles(500, 29);
-        private (string kind, int i)? hovered;
+        private (string kind, int i)? hovered; private (float x, float y) mouse;
         private bool exitHovered;
         private float time, feedbackTime, counterPulse;
         private string feedbackText = ""; private Rgba feedbackColor = Gilt;
-        // a relic flying to the counter, a pack rising to be opened
-        private int flyingRelic = -1, risingPack = -1; private float flyT, riseT;
-        public PackTheme? SelectedPack { get; set; }
-        public ChromaKind SelectedPackChroma { get; set; }
+        // a card flying to the deck, a pack rising to be opened
+        private int flyingCard = -1, risingPack = -1; private float flyT, riseT;
+        /// <summary>The pack that has just been bought and is to be opened (null: none).</summary>
+        public PackOffer SelectedPack { get; set; }
         public bool Cleared { get; set; }
         public bool Busy => risingPack >= 0;
 
         public ShopScene(GameContext game, RunState run) : this(game, run, null, null) { }
 
         /// <summary>A shop with a given stock (tests and tools); null = the room's own stock.</summary>
-        public ShopScene(GameContext game, RunState run, IList<PackOffer> packStock, IList<RelicOffer> relicStock) : base(game)
+        public ShopScene(GameContext game, RunState run, IList<PackOffer> packStock, IList<CardDefinition> cardStock) : base(game)
         {
-            this.run = run;
-            (packs, relics) = run.PickShopStock();
+            this.run = run; panel = new OfferPanel(game); bonus = CardBonus.ForRun(run);
+            (cards, packs) = run.PickTraderStock();
             if (packStock != null) packs = packStock.ToList();
-            if (relicStock != null) relics = relicStock.ToList();
-            relicChoice = game.Track(p => p.OfferRelics(run, "shop", relics.Select(r => r.Definition)));
+            if (cardStock != null) cards = cardStock.ToList();
+            cardChoice = game.Track(p => p.OfferCards(run, "shop", cards));
             backdrop = Backdrops.ForRoom(Art, run, 41);
             merchant = MerchantSheet.Load(Art);
             var seed = (int)(run.Seed % 100003) * 31 + run.Floor * 7 + (run.CurrentRoomId ?? "").Length;
@@ -105,32 +97,34 @@ namespace LastWish.Presentation
         public MerchantSpeech Speech => speech;
         public NpcSheet Merchant => merchant;
         public MerchantPose Pose => pose;
+        public OfferPanel Panel => panel;
 
-        public IReadOnlyList<RelicOffer> Relics => relics;
+        public IReadOnlyList<CardDefinition> Cards => cards;
         public IReadOnlyList<PackOffer> Packs => packs;
-        public bool RelicSold(int i) => soldRelics.Contains(i);
+        public bool CardSold(int i) => soldCards.Contains(i);
         public bool PackSold(int i) => soldPacks.Contains(i);
 
         // ------------------------------------------------------------------ input
         public override void HandleEvent(in InputEvent e)
         {
             if (e.Type == EventType.MouseMove) UpdateHover(e.X, e.Y);
-            else if (e.IsLeftDown) Click(e.X, e.Y);
+            else if (e.IsLeftDown) { mouse = e.Pos; Click(e.X, e.Y); }
         }
 
         /// <summary>On a phone the first tap only picks the offer up to look at it: what is bought is bought.</summary>
         public override bool Slides(float x, float y) => false;
-        public override string TapKey(float x, float y)
+        public override string TapKey(float x, float y) => Busy ? null : At(x, y) is (string kind, int i) ? kind + ":" + i : null;
+
+        private (string kind, int i)? At(float x, float y)
         {
-            if (Busy) return null; for (var i = 0; i < relics.Count; i++) if (RelicRect(i).Contains(x, y)) return "relic:" + i;
-            for (var i = 0; i < packs.Count; i++) if (PackRect(i).Contains(x, y)) return "pack:" + i; return null;
+            for (var i = 0; i < cards.Count; i++) if (CardRect(i).Contains(x, y)) return ("card", i);
+            for (var i = 0; i < packs.Count; i++) if (PackRect(i).Contains(x, y)) return ("pack", i);
+            return null;
         }
 
         private void UpdateHover(float x, float y)
         {
-            var previous = hovered; var wasExit = exitHovered; hovered = null; exitHovered = ExitButton.Contains(x, y);
-            for (var i = 0; i < relics.Count; i++) if (RelicRect(i).Contains(x, y)) hovered = ("relic", i);
-            for (var i = 0; i < packs.Count; i++) if (PackRect(i).Contains(x, y)) hovered = ("pack", i);
+            mouse = (x, y); var previous = hovered; var wasExit = exitHovered; exitHovered = ExitButton.Contains(x, y); hovered = At(x, y);
             if (hovered.HasValue && hovered != previous || exitHovered && !wasExit) Sound.PlayNav();
             if (hovered.HasValue && hovered != previous && !Busy) Comment(hovered.Value.kind, hovered.Value.i);
         }
@@ -138,60 +132,44 @@ namespace LastWish.Presentation
         /// <summary>The shopkeeper may say something about the offer under the mouse.</summary>
         private void Comment(string kind, int i)
         {
-            var relic = kind == "relic"; var v = relic ? RelicView(i) : PackView(i);
+            var card = kind == "card"; var v = card ? CardView(i) : PackView(i);
             if (v.Sold) return;
-            var cue = !v.Affordable ? MerchantCue.HoverPoor : v.Golden ? MerchantCue.HoverGolden : relic ? MerchantCue.HoverRelic : MerchantCue.HoverPack;
+            var cue = !v.Affordable ? MerchantCue.HoverPoor : v.Golden ? MerchantCue.HoverGolden : card ? MerchantCue.HoverCard : MerchantCue.HoverPack;
             speech.Hover(kind + i, cue, v.Title, Big.Positive(v.Price - run.Gold));
         }
 
-        private bool AllSold => soldRelics.Count >= relics.Count && soldPacks.Count >= packs.Count;
+        private bool AllSold => soldCards.Count >= cards.Count && soldPacks.Count >= packs.Count;
 
-        private Big Price(int basePrice, bool relic) => run.ShopOfferPrice(basePrice, relic, purchases);
-        public Big RelicPrice => Price(RelicCost, true);
-        public Big PackPrice(int i) => Price(packs[i].Definition.Cost, false);
+        public Big CardPrice(int i) => run.ShopOfferPrice(RunState.CardPrice(cards[i]), false, purchases);
+        public Big PackPrice(int i) => run.ShopOfferPrice(packs[i].Definition.Cost, false, purchases);
 
         private void Click(float x, float y)
         {
-            if (SelectedPack.HasValue || Cleared || Busy) return;
-            for (var i = 0; i < packs.Count; i++)
+            if (SelectedPack != null || Cleared || Busy) return;
+            if (At(x, y) is (string kind, int i))
             {
-                if (!PackRect(i).Contains(x, y)) continue;
-                var pack = packs[i]; var price = PackPrice(i);
-                if (!PurchaseAllowed(soldPacks.Contains(i), price)) { Shake(PackRect(i)); return; }
-                run.Spend(price); purchases++; soldPacks.Add(i);
-                risingPack = i; riseT = 0;
-                Sound.PlayPurchase(); ShowFeedback(pack.Definition.Name + " comprado");
-                speech.Say(AllSold ? MerchantCue.SoldOut : pack.Chroma != ChromaKind.None ? MerchantCue.BuyGolden : MerchantCue.BuyPack, pack.Definition.Name);
-                Coins(PackRect(i));
-                return;
-            }
-            for (var i = 0; i < relics.Count; i++)
-            {
-                if (!RelicRect(i).Contains(x, y)) continue;
-                var price = RelicPrice;
-                if (!PurchaseAllowed(soldRelics.Contains(i), price)) { Shake(RelicRect(i)); return; }
-                if (price == 0) run.UseVoucher();
-                run.Spend(price); purchases++; soldRelics.Add(i);
-                run.AcquireRelic(relics[i]);
-                var bought = relics[i].Definition;
-                Game.Track(p => { p.Pick(relicChoice, bought.Id); p.RelicGained(run, bought, "shop"); });
-                flyingRelic = i; flyT = 0;
-                Sound.PlayPurchase(); ShowFeedback(bought.Name + " obtenida");
-                speech.Say(AllSold ? MerchantCue.SoldOut : price == 0 ? MerchantCue.BuyFree : relics[i].Chroma != ChromaKind.None ? MerchantCue.BuyGolden : MerchantCue.BuyRelic, bought.Name);
-                Coins(RelicRect(i));
+                var card = kind == "card"; var slot = card ? CardRect(i) : PackRect(i); var price = card ? CardPrice(i) : PackPrice(i);
+                if (!PurchaseAllowed(card ? soldCards.Contains(i) : soldPacks.Contains(i), price)) { shakeAt = (slot.X, slot.Y, 0.35f); return; }
+                run.Spend(price); purchases++; Sound.PlayPurchase(); Coins(slot); var golden = false; string name;
+                if (card)
+                {
+                    var bought = cards[i]; soldCards.Add(i); run.AddCard(bought); Game.Track(p => p.Pick(cardChoice, bought.Id)); flyingCard = i; flyT = 0;
+                    name = bought.Name; golden = bought.Chroma != ChromaKind.None; ShowFeedback(name + ": ya está en tu mazo");
+                }
+                else
+                {
+                    soldPacks.Add(i); risingPack = i; riseT = 0; name = packs[i].Definition.Name; golden = packs[i].Chroma != ChromaKind.None; ShowFeedback(name + " comprado");
+                }
+                speech.Say(AllSold ? MerchantCue.SoldOut : golden ? MerchantCue.BuyGolden : card ? MerchantCue.BuyCard : MerchantCue.BuyPack, name);
                 return;
             }
             if (ExitButton.Contains(x, y)) { Cleared = true; Sound.PlayCancel(); }
         }
 
         private (float x, float y, float t)? shakeAt;
-        private void Shake(IRect r) => shakeAt = (r.X, r.Y, 0.35f);
 
-        private void Coins(IRect r)
-        {
-            var (bx, by) = (r.X + r.W - 120f, r.Y + Inset + 52 + ButtonH / 2f);
-            fx.Burst(bx, by, 22, new[] { Rgba.White, Gilt, new Rgba(230, 150, 30) }, (80f, 260f), ((float)Math.PI * 1.1f, (float)Math.PI * 1.9f), (0.35f, 0.7f), (2f, 3.5f), ParticleStyle.Square, 2.4f, 380f);
-        }
+        private void Coins(IRect r) =>
+            fx.Burst(r.CenterX, r.Bottom - ButtonH, 22, new[] { Rgba.White, Gilt, new Rgba(230, 150, 30) }, (80f, 260f), ((float)Math.PI * 1.1f, (float)Math.PI * 1.9f), (0.35f, 0.7f), (2f, 3.5f), ParticleStyle.Square, 2.4f, 380f);
 
         private void ShowFeedback(string text, bool error = false)
         { feedbackText = text; feedbackTime = 2f; feedbackColor = error ? Short : Gilt; }
@@ -216,121 +194,57 @@ namespace LastWish.Presentation
             backdrop.Update(dt);
             speech.Update(dt);
             pose.Update(dt, speech, merchant);
-            if (flyingRelic >= 0)
+            if (flyingCard >= 0 && (flyT += dt) >= FlyT)
             {
-                flyT += dt;
-                if (flyT >= FlyT)
-                {
-                    fx.Burst(RelicCounter.X + 22, RelicCounter.CenterY, 18, Palette(relics[flyingRelic].Definition.Rarity), (60f, 200f), null, (0.3f, 0.6f), (1.5f, 3f), ParticleStyle.Spark, 3f);
-                    counterPulse = 1f; flyingRelic = -1;
-                }
+                var c = CardWidget.RarityColor(cards[flyingCard].Rarity); fx.Burst(DeckCounter.X + 22, DeckCounter.CenterY, 18, new[] { Rgba.White, Glows.Scaled(c, 1.3), c }, (60f, 200f), null, (0.3f, 0.6f), (1.5f, 3f), ParticleStyle.Spark, 3f);
+                counterPulse = 1f; flyingCard = -1;
             }
-            if (risingPack >= 0)
-            {
-                riseT += dt;
-                if (riseT >= PackRiseT)
-                {
-                    var pack = packs[risingPack]; risingPack = -1;
-                    SelectedPack = pack.Definition.Theme; SelectedPackChroma = pack.Chroma;
-                }
-            }
+            if (risingPack >= 0 && (riseT += dt) >= PackRiseT) { SelectedPack = packs[risingPack]; risingPack = -1; }
             fx.Update(dt);
         }
 
-        private static Rgba[] Palette(int rarity) { var c = CardWidget.RarityColor(rarity); return new[] { Rgba.White, Glows.Scaled(c, 1.3), c }; }
-
         // ------------------------------------------------------------------ offers
-        private static readonly Dictionary<PackTheme, (string tag, string noun, Rgba color)> Themes = new Dictionary<PackTheme, (string, string, Rgba)>
+        private static readonly Dictionary<PackTheme, (string noun, Rgba color)> Themes = new Dictionary<PackTheme, (string, Rgba)>
         {
-            [PackTheme.Acero] = ("Ataque", "de ataque", new Rgba(236, 104, 92)),
-            [PackTheme.Escudo] = ("Defensa", "defensivas", new Rgba(100, 172, 255)),
-            [PackTheme.Magia] = ("Magia", "de magia", new Rgba(190, 128, 255)),
-            [PackTheme.Epico] = ("Épico", "poderosas", new Rgba(255, 200, 90)),
+            [PackTheme.Acero] = ("de ataque", new Rgba(236, 104, 92)), [PackTheme.Escudo] = ("defensivas", new Rgba(96, 214, 130)), [PackTheme.Magia] = ("de magia", new Rgba(100, 172, 255)), [PackTheme.Epico] = ("poderosas", new Rgba(200, 128, 255)),
+            [PackTheme.Poderes] = ("", new Rgba(255, 176, 84)), [PackTheme.Heroe] = ("de tu clase, sin neutrales,", new Rgba(255, 128, 178)), [PackTheme.Medida] = ("de una misma estrategia", new Rgba(92, 224, 206)),
         };
-
-        /// <summary>"Dorada ×2" / "Diamante ×3": short enough to share a row with the rarity tag.</summary>
-        public static string ChromaTag(ChromaKind chroma) => ChromaFx.Style(chroma).Name + " ×" + ((int)chroma + 1);
-
-        /// <summary>The card of relic <paramref name="i"/>: niche, name, tags, price button and rule text.</summary>
-        public OfferView RelicView(int i)
+        /// <summary>What a pack is, under its name: three words at most.</summary>
+        private static string Kind(PackOffer offer)
         {
-            var offer = relics[i]; var def = offer.Definition; var r = RelicRect(i);
-            var v = new OfferView { Rect = r, Title = def.Name, Price = RelicPrice, BasePrice = RelicCost, Sold = soldRelics.Contains(i), Golden = offer.Chroma != ChromaKind.None };
-            v.Affordable = run.Gold >= v.Price;
-            v.Art = new RectF(r.X + Inset, r.Y + Inset, Niche, NicheH);
-            var rx = r.X + Inset + Niche + 12; var rw = r.Right - Inset - rx;
-            v.Name = Txt.Place(PixelUi.InkTextWidth(Art, def.Name, 16, true), Fonts.Bold(16).Height + 2, Anchor.MidLeft, rx, r.Y + Inset + 10);
-            var rarity = Math.Max(1, Math.Min(5, def.Rarity));
-            var tags = new List<(string, Rgba, int)> { (RunContent.RarityLabel(rarity), CardWidget.RarityColor(rarity), rarity) };
-            if (offer.Chroma != ChromaKind.None)
+            switch (offer.Definition.Theme)
             {
-                // "Dorada ×2" when it shares the row with the rarity, else just "Dorada"
-                var full = ChromaTag(offer.Chroma); var st = ChromaFx.Style(offer.Chroma);
-                tags.Add((TagWidth(tags[0].Item1, rarity) + 6 + TagWidth(full, 0) <= rw ? full : st.Name, st.Main, 0));
+                case PackTheme.Acero: return "Ataque"; case PackTheme.Escudo: return "Defensa"; case PackTheme.Magia: return "Magia"; case PackTheme.Epico: return "Épico"; case PackTheme.Poderes: return "Poderes"; case PackTheme.Heroe: return "Tu clase";
+                default: return StrategyContent.StrategyNames.TryGetValue(offer.Strategy, out var name) ? name : "Estrategia";
             }
-            PlaceTags(v, tags, rx, r.Y + Inset + 24, rw);
-            v.Button = new RectF(rx, r.Y + Inset + NicheH - ButtonH, rw, ButtonH);
-            v.Text = new RectF(r.X + Inset, r.Y + DescTop, r.W - 2 * Inset, r.Bottom - 10 - (r.Y + DescTop));
-            Describe(v, def.Description);
+        }
+
+        /// <summary>What a pack gives, in a sentence.</summary>
+        public string PackText(PackOffer offer)
+        {
+            var picks = run.PackPicks(offer.Chroma); var tailored = offer.Definition.Theme == PackTheme.Medida && StrategyContent.StrategyNames.ContainsKey(offer.Strategy);
+            if (offer.Definition.Theme == PackTheme.Poderes) return "Abre " + RunState.PackSize + " Poderes y te quedas con " + picks + ".";
+            return "Abre " + RunState.PackSize + " cartas " + (tailored ? "de " + StrategyContent.StrategyNames[offer.Strategy] + (StrategyContent.StrategiesIn(run.Deck).Contains(offer.Strategy) ? ", que combinan con tu mazo," : ", una misma estrategia,") : Themes[offer.Definition.Theme].noun) + " y te quedas con " + picks + ".";
+        }
+
+        /// <summary>The slot of a loose card: the card as it is and its price under it.</summary>
+        public OfferView CardView(int i)
+        {
+            var card = cards[i]; var r = CardRect(i); var v = new OfferView { Rect = r, Title = card.Name, Price = CardPrice(i), BasePrice = RunState.CardPrice(card), Sold = soldCards.Contains(i), Golden = card.Chroma != ChromaKind.None };
+            v.Affordable = run.Gold >= v.Price; v.Art = new RectF(r.X + (SlotW - CardWidget.CardW) / 2, r.Y + 2, CardWidget.CardW, CardWidget.CardH); v.Button = new RectF(r.X + 6, r.Bottom - 4 - ButtonH, SlotW - 12, ButtonH);
             return v;
         }
 
-        /// <summary>The card of pack <paramref name="i"/>: art, name, theme and chroma tags, price button and what it gives.</summary>
+        /// <summary>The slot of a pack: its art, its name, what it is of and its price.</summary>
         public OfferView PackView(int i)
         {
-            var offer = packs[i]; var def = offer.Definition; var r = PackRect(i); var theme = Themes[def.Theme];
-            var v = new OfferView { Rect = r, Title = def.Name, Price = PackPrice(i), BasePrice = def.Cost, Sold = soldPacks.Contains(i), Golden = offer.Chroma != ChromaKind.None };
-            v.Affordable = run.Gold >= v.Price;
-            var (aw, ah) = PackArt.Fit(Art, def.Theme, CardH - 2 * Inset - 4);
-            v.Art = new RectF(r.X + Inset + 2, r.Y + (CardH - ah) / 2, Math.Max(aw, 98), ah);
-            var rx = (int)v.Art.Right + 12; var rw = r.Right - Inset - rx;
-            v.Name = Txt.Place(PixelUi.InkTextWidth(Art, def.Name, 16, true), Fonts.Bold(16).Height + 2, Anchor.MidLeft, rx, r.Y + Inset + 10);
-            var tags = new List<(string, Rgba, int)> { (theme.tag, theme.color, 0) };
-            if (offer.Chroma != ChromaKind.None) tags.Add((ChromaFx.Style(offer.Chroma).NameMasc, ChromaFx.Style(offer.Chroma).Main, 0));
-            PlaceTags(v, tags, rx, r.Y + Inset + 24, rw);
-            v.Button = new RectF(rx, r.Y + Inset + NicheH - ButtonH, rw, ButtonH);
-            v.Text = new RectF(rx, r.Y + DescTop, rw, r.Bottom - 10 - (r.Y + DescTop));
-            var picks = run.PackPicks(offer.Chroma);
-            Describe(v, "Abre " + RunState.PackSize + " cartas " + theme.noun + " y te quedas con " + picks + ".");
+            var offer = packs[i]; var def = offer.Definition; var r = PackRect(i);
+            var v = new OfferView { Rect = r, Title = def.Name, Price = PackPrice(i), BasePrice = def.Cost, Sold = soldPacks.Contains(i), Golden = offer.Chroma != ChromaKind.None }; v.Affordable = run.Gold >= v.Price;
+            var (aw, ah) = PackArt.Fit(Art, def.Theme, 160); v.Art = new RectF(r.X + (SlotW - aw) / 2, r.Y + 2, aw, ah);
+            v.Button = new RectF(r.X + 6, r.Bottom - 4 - ButtonH, SlotW - 12, ButtonH);
+            v.Name = Txt.Place(PixelUi.InkTextWidth(Art, def.Name, 16, true), Fonts.Bold(16).Height + 2, Anchor.Center, r.CenterX, v.Button.Y - 12);
+            var kind = Kind(offer); var w = panel.TagWidth(kind, 0); v.Tags.Add((kind, Themes[def.Theme].color, 0, new RectF((float)Math.Floor(r.CenterX - w / 2f), v.Name.Y - 24, w, 24))); v.Plain.Add(PackText(offer));
             return v;
-        }
-
-        private int TagWidth(string text, int gem) => PixelUi.InkTextWidth(Art, text, 13) + 16 + (gem > 0 ? 12 : 0);
-
-        private void PlaceTags(OfferView v, List<(string text, Rgba color, int gem)> tags, float x, float y, float width)
-        {
-            float cx = x;
-            foreach (var (text, color, gem) in tags)
-            {
-                var w = TagWidth(text, gem);
-                if (cx > x && cx + w > x + width) { cx = x; y += 28; }
-                v.Tags.Add((text, color, gem, new RectF(cx, y, Math.Min(w, width), 24)));
-                cx += w + 6;
-            }
-        }
-
-        private void Describe(OfferView v, string text)
-        {
-            var font = Fonts.Get(13);
-            if (Game.Data != null) v.Lines = RichText.Lines(Game.Data.Glossary, text, font, (int)v.Text.W, Cream).ToList();
-            else v.Plain = TextFit.Wrap(font, text, (int)v.Text.W);
-        }
-
-        /// <summary>What the price button says: "150 oro" in the chunky face (+ "faltan N" when short of gold), shrinking so it
-        /// never leaves the button; the undiscounted price, struck through, when a relic lowered it.</summary>
-        public (string label, int size, string shortBy, string was, int width) PriceLine(Big price, Big basePrice, Big gold, float room)
-        {
-            string Num(Big n) => Numbers.FormatGold(n);
-            var shortBy = gold >= price ? null : "faltan " + Num(price - gold);
-            var was = price < basePrice ? Num(basePrice) : null;
-            foreach (var (label, size, extra, old) in new[] { (Num(price) + " oro", 20, shortBy, was), (Num(price), 20, shortBy, was), (Num(price), 20, shortBy, (string)null), (Num(price), 16, shortBy, (string)null), (Num(price), 16, (string)null, (string)null) })
-            {
-                var text = price == 0 ? "¡Gratis!" : label;
-                var w = (price == 0 ? 0 : 32) + PixelUi.InkTextWidth(Art, text, size) + (extra != null ? 8 + PixelUi.InkTextWidth(Art, extra, 13) : 0) + (old != null ? PixelUi.InkTextWidth(Art, old, 13) + 8 : 0);
-                if (w <= room) return (text, size, extra, old, w);
-            }
-            var cut = TextFit.Fit(Fonts.Get(16), Num(price), (int)room - 34);
-            return (cut, 16, null, null, 32 + PixelUi.InkTextWidth(Art, cut, 16));
         }
 
         // ------------------------------------------------------------------ drawing
@@ -340,11 +254,11 @@ namespace LastWish.Presentation
             canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(12, 6, 4, 140));
             canvas.BlitRect(Vignette(), new RectF(0, 0, Canvas.Width, Canvas.Height), Rgba.White);
             DrawBand(canvas);
-            DrawRelicCounter(canvas);
+            DrawDeckCounter(canvas);
             DrawStall(canvas);
             DrawMerchant(canvas);
-            for (var i = 0; i < relics.Count; i++) DrawOffer(canvas, RelicView(i), "relic", i);
-            for (var i = 0; i < packs.Count; i++) DrawOffer(canvas, PackView(i), "pack", i);
+            for (var i = 0; i < cards.Count; i++) DrawCard(canvas, i);
+            for (var i = 0; i < packs.Count; i++) DrawPack(canvas, i);
             DrawBubble(canvas);
             DrawFlights(canvas);
             fx.Draw(canvas, Art);
@@ -355,23 +269,23 @@ namespace LastWish.Presentation
             {
                 canvas.PushAlpha(Math.Min(1f, feedbackTime / 0.3f));
                 var w = PixelUi.InkTextWidth(Art, feedbackText, 16) + 48;
-                var box = RectF.CenteredInt(640, 676, w, 40);
+                var box = RectF.CenteredInt(740, 680, w, 40);
                 PixelUi.Panel(canvas, Art, box);
                 PixelUi.InkText(canvas, Art, feedbackText, 16, Anchor.Center, box.CenterX, box.CenterY - 1, feedbackColor);
                 canvas.PopAlpha();
             }
-            if (Device.Touch) DrawLooked(canvas);
+            DrawLooked(canvas);
         }
 
-        /// <summary>On a phone: what the offer she has tapped is, large, and that a second tap buys it.</summary>
+        /// <summary>What the offer under the pointer is; on a phone, also that a second tap buys it. It goes over the other shelf: what is beside it stays in sight, and so does what a tap is for.</summary>
         private void DrawLooked(Canvas canvas)
         {
-            if (!hovered.HasValue || Busy || Game.Data == null) return; var (kind, i) = hovered.Value; var relic = kind == "relic"; var v = relic ? RelicView(i) : PackView(i); if (v.Sold) return;
-            var content = relic ? CatalogView.RelicTip(Game, relics[i].Definition, relics[i].Chroma) : new TooltipContent(v.Title) { Accent = Gilt, Lines = { string.Join(" ", v.Plain) } };
-            content.Lines.Add(v.Affordable ? "[[coin]]" + (relic ? "Tócala otra vez para comprarla: " : "Tócalo otra vez para comprarlo: ") + (v.Price == 0 ? "gratis" : v.Price + " de oro") + "." : "[[coin]]Te faltan " + (v.Price - run.Gold) + " de oro.");
-            // over the other shelf: the offers beside it stay in sight, and what a tap is for
-            var clear = relic ? new RectF(8, v.Rect.Bottom + 14, Canvas.Width - 16, ExitButton.Y - 10 - v.Rect.Bottom - 14) : new RectF(8, 60, Canvas.Width - 16, v.Rect.Y - 14 - 60);
-            Tooltip.Draw(canvas, Game, content, mouse: (v.Rect.CenterX, v.Rect.CenterY), beside: (RectF)v.Rect, clear: clear);
+            if (!hovered.HasValue || Busy || Game.Data == null) return; var (kind, i) = hovered.Value; var card = kind == "card"; var v = card ? CardView(i) : PackView(i); if (v.Sold) return;
+            TooltipContent content;
+            if (card) { var s = bonus.For(cards[i]); content = Tooltip.Card(Game, cards[i], s.BonusDamage, s.BonusBlock); } else content = new TooltipContent(ChromaFx.Title(v.Title, packs[i].Chroma, true)) { Accent = Gilt, Lines = { v.Plain[0] } };
+            if (Device.Touch) content.Lines.Add("[[coin]]" + (v.Affordable ? (card ? "Tócala otra vez para comprarla: " : "Tócalo otra vez para comprarlo: ") + v.Price + " de oro." : "Te faltan " + (v.Price - run.Gold) + " de oro."));
+            var clear = card ? new RectF(8, PackRowY, Canvas.Width - 16, ExitButton.Y - 8 - PackRowY) : new RectF(8, 60, Canvas.Width - 16, PackRowY - 14 - 60);
+            if (Device.Touch) Tooltip.Draw(canvas, Game, content, (v.Rect.CenterX, v.Rect.CenterY), (RectF)v.Rect, clear: clear); else Tooltip.Draw(canvas, Game, content, mouse, card ? v.Art : (RectF)v.Rect);
         }
 
         private Sprite Vignette() => new Sprite(Art.Procedural("shop_vignette", 160, 90, () =>
@@ -398,20 +312,19 @@ namespace LastWish.Presentation
             canvas.BlitRect(Band(), new RectF(0, 0, Canvas.Width, 96), Rgba.White);
             Glows.Draw(canvas, Art, 640, 40, 150, new Rgba(80, 52, 18));
             PixelUi.InkText(canvas, Art, "Tienda del Viajero", 30, Anchor.Center, 640, 38, Gilt, true, true);
-            PixelUi.Ribbon(canvas, Art, 640, 80, "Cada objeto se vende una sola vez", 13);
+            PixelUi.Ribbon(canvas, Art, 640, 80, "Cartas y sobres · cada uno se vende una sola vez", 13);
         }
 
-        /// <summary>Where bought relics land: an iron plate with the bag and the number of relics.</summary>
-        private void DrawRelicCounter(Canvas canvas)
+        /// <summary>Where bought cards land: an iron plate with how many the deck has.</summary>
+        private void DrawDeckCounter(Canvas canvas)
         {
-            var plate = (RectF)RelicCounter;
+            var plate = (RectF)DeckCounter;
             if (counterPulse > 0) { plate = plate.Move(0, counterPulse > 0.5f ? -2 : 0); PixelUi.Frame2(canvas, plate, Glows.Scaled(Gilt, 0.6 + 0.6 * counterPulse)); }
             PixelUi.Panel(canvas, Art, plate);
-            var bag = Art.Icon("bag");
-            if (bag.Valid) canvas.BlitRect(bag, new RectF(plate.X + 10, plate.CenterY - bag.H, bag.W * 2, bag.H * 2), Rgba.White);
-            PixelUi.InkText(canvas, Art, "Reliquias", 13, Anchor.MidLeft, plate.X + 44, plate.CenterY - 1, Dim);
-            var count = run.RelicSlots.Count - (flyingRelic >= 0 ? 1 : 0);
-            PixelUi.InkText(canvas, Art, count.ToString(), 20, Anchor.MidRight, plate.Right - 12, plate.CenterY - 1, Gilt);
+            var deck = Art.Icon("deck");
+            if (deck.Valid) canvas.BlitRect(deck, new RectF(plate.X + 10, plate.CenterY - deck.H, deck.W * 2, deck.H * 2), Rgba.White);
+            PixelUi.InkText(canvas, Art, "Mazo", 13, Anchor.MidLeft, plate.X + 44, plate.CenterY - 1, Dim);
+            PixelUi.InkText(canvas, Art, (run.Deck.Count - (flyingCard >= 0 ? 1 : 0)).ToString(), 20, Anchor.MidRight, plate.Right - 12, plate.CenterY - 1, Gilt);
         }
 
         public RectF MerchantRect => merchant.Rect(MerchantX, MerchantGround);
@@ -445,11 +358,12 @@ namespace LastWish.Presentation
         {
             // warm light from the stall lamps on the wall behind the shelves
             Glows.Draw(canvas, Art, 640, 300, 420, new Rgba(58, 34, 12));
+            canvas.Fill(new RectF(StallX + 8, CardRowY - 6, StallW - 16, ShelfY(PackRect(0)) - CardRowY + 6), new Rgba(10, 6, 10, 150));
             var awning = ShopStall.AwningSprite(Art);
             canvas.Fill(new RectF(StallX + 8, AwningY + awning.H * 2 - 6, StallW - 16, 10), new Rgba(6, 3, 2, 90));
             canvas.BlitRect(awning, new RectF(StallX, AwningY, awning.W * 2, awning.H * 2), Rgba.White);
             var plank = ShopStall.PlankSprite(Art);
-            foreach (var row in new[] { RelicRowY, PackRowY })
+            foreach (var row in new[] { CardRect(0), PackRect(0) })
             {
                 var y = ShelfY(row);
                 canvas.Fill(new RectF(StallX + 6, y + 20, StallW - 12, 10), new Rgba(6, 3, 2, 110));
@@ -457,124 +371,42 @@ namespace LastWish.Presentation
             }
         }
 
-        private void DrawOffer(Canvas canvas, OfferView v, string kind, int i)
+        private float ShakeOf(IRect r) => shakeAt.HasValue && shakeAt.Value.x == r.X && shakeAt.Value.y == r.Y ? (float)Math.Round(Math.Sin(shakeAt.Value.t * 60) * 3 * shakeAt.Value.t / 0.35f) * 2 : 0f;
+
+        private void DrawCard(Canvas canvas, int i)
         {
-            var isHovered = hovered == (kind, i) && !Busy && !v.Sold;
-            var ok = !v.Sold && v.Affordable;
-            var dx = shakeAt.HasValue && shakeAt.Value.x == v.Rect.X && shakeAt.Value.y == v.Rect.Y ? (float)Math.Round(Math.Sin(shakeAt.Value.t * 60) * 3 * shakeAt.Value.t / 0.35f) * 2 : 0f;
-            var lift = isHovered && ok ? -2 : 0;
-            var r = ((RectF)v.Rect).Move(dx, lift);
-            RectF M(RectF q) => q.Move(dx, lift);
-            ChromaKind chroma = kind == "relic" ? relics[i].Chroma : packs[i].Chroma;
-            if (chroma != ChromaKind.None && !v.Sold) ChromaFx.DrawHalo(canvas, Art, r.CenterX, r.CenterY, r.W, r.H, chroma, Game.Time, false, 8);
-            if (isHovered) PixelUi.Frame2(canvas, r, ok ? new Rgba(255, 222, 140) : new Rgba(200, 140, 120));
-            PixelUi.Panel(canvas, Art, r);
-            canvas.Fill(r.Inflate(-16, -16), isHovered && ok ? new Rgba(120, 80, 30, 46) : new Rgba(60, 40, 20, 26));
-            // the item: a relic on a velvet cushion in a lit niche, or the pack art
-            if (kind == "relic") DrawNiche(canvas, M(v.Art), relics[i], v.Sold || flyingRelic == i);
-            else if (risingPack != i) PackArt.Draw(canvas, Art, packs[i].Definition.Theme, (int)v.Art.H, M(v.Art).CenterX, M(v.Art).CenterY, packs[i].Chroma, Game.Time, v.Sold ? 0.35f : 1f, v.Art.W);
-            // name and tags
-            PixelUi.InkText(canvas, Art, v.Title, 16, Anchor.MidLeft, M(v.Name).X, M(v.Name).CenterY - 1, v.Sold ? Dim : chroma != ChromaKind.None ? new Rgba(255, 226, 140) : Cream, false, true);
-            foreach (var (text, color, gem, rect) in v.Tags)
-            {
-                var t = M(rect);
-                PixelUi.PixelBox(canvas, t, Glows.Scaled(color, 0.2).WithAlpha(235), Glows.Scaled(color, 0.82), Glows.Scaled(color, 0.34).WithAlpha(235));
-                var tx = t.X + 8;
-                if (gem > 0) { Gem(canvas, tx + 3, t.CenterY, color); tx += 12; }
-                PixelUi.InkText(canvas, Art, text, 13, Anchor.MidLeft, tx, t.CenterY - 1, Glows.Scaled(color, 1.32));
-            }
-            // rule text, colour-coded
-            DitherRule(canvas, r.X + Inset, r.Y + DescTop - 8, r.W - 2 * Inset, new Rgba(110, 88, 60));
-            var y = M(v.Text).Y;
-            foreach (var line in v.Lines) { line.Draw(canvas, M(v.Text).X, y, v.Sold ? 0.45f : 1f); y += DescLine; }
-            foreach (var line in v.Plain) { Fonts.Get(13).Draw(canvas, line, M(v.Text).X, y, v.Sold ? Dim : Cream); y += DescLine; }
-            if (chroma != ChromaKind.None && !v.Sold)
-            {
-                var st = ChromaFx.Style(chroma); var pulse = 0.5 + 0.5 * Math.Sin(Game.Time * 2.2);
-                PixelUi.Frame2(canvas, r.Inflate(-8, -8), Glows.Scaled(st.Main, 0.75 + 0.3 * pulse));
-                FrameTwinkles(canvas, r, st.Bright, Game.Time + i * 1.3f);
-            }
-            // the price is the button
-            if (v.Sold)
-            {
-                canvas.Fill(r.Inflate(-8, -8), new Rgba(8, 6, 12, 120));
-                PixelUi.Ribbon(canvas, Art, M(v.Button).CenterX, M(v.Button).CenterY, "¡Vendido!", 16);
-                return;
-            }
-            var b = M(v.Button);
-            var state = !ok || Busy ? ButtonState.Off : isHovered ? ButtonState.Hover : ButtonState.Idle;
-            PixelUi.Button(canvas, Art, b, "", chroma != ChromaKind.None ? "gold" : "bronze", state, null, null, time + i * 0.7f);
-            var shown = b.Move(0, state == ButtonState.Hover ? -1 : 0);
-            var (label, size, shortBy, was, width) = PriceLine(v.Price, v.BasePrice, run.Gold, b.W - 20);
-            var x = (float)Math.Floor(shown.CenterX - width / 2f); var cy = shown.CenterY - 1;
-            if (was != null)
-            {
-                var wr = PixelUi.InkText(canvas, Art, was, 13, Anchor.MidLeft, x, cy, new Rgba(170, 150, 130));
-                canvas.Fill(new RectF(wr.X + 2, (float)Math.Floor(wr.CenterY), wr.W - 4, 2), Short);
-                x = wr.Right + 8;
-            }
-            var coin = Art.Icon("coin");
-            if (coin.Valid && v.Price > 0) { canvas.BlitRect(coin, new RectF(x, (float)Math.Floor(cy) - coin.H, coin.W * 2, coin.H * 2), state == ButtonState.Off ? new Rgba(150, 150, 150) : Rgba.White); x += 32; }
-            var pr = PixelUi.InkText(canvas, Art, label, size, Anchor.MidLeft, x, cy, state == ButtonState.Off ? new Rgba(196, 190, 184) : Cream);
-            if (shortBy != null) PixelUi.InkText(canvas, Art, shortBy, 13, Anchor.MidLeft, pr.Right + 8, cy, Short);
+            var v = CardView(i); var isHovered = hovered == ("card", i) && !Busy && !v.Sold; var dx = ShakeOf(v.Rect); var art = v.Art.Move(dx, 0); var card = cards[i];
+            if (v.Sold) canvas.PushTint(new Rgba(86, 80, 92));
+            if (flyingCard != i) CardWidget.DrawAt(canvas, Game, card, art.CenterX, art.CenterY, bonus.For(card), 1f, 0f, isHovered ? v.Affordable ? new Rgba(255, 222, 140) : new Rgba(200, 140, 120) : (Rgba?)null);
+            if (v.Sold) canvas.PopTint();
+            panel.Price(canvas, v, v.Button.Move(dx, 0), isHovered, Busy, run.Gold, i * 0.7f, "¡Vendida!");
         }
 
-        private static readonly (float u, float v, float ph)[] FrameStars = { (0f, 0f, 0f), (1f, 0.3f, 1.7f), (0.32f, 1f, 3.1f), (0f, 0.72f, 4.4f), (0.74f, 0f, 2.3f), (1f, 1f, 5.2f) };
-
-        /// <summary>Four-point stars that come and go on the frame of golden offers (never over the text).</summary>
-        private static void FrameTwinkles(Canvas canvas, RectF r, Rgba color, float t)
+        private void DrawPack(Canvas canvas, int i)
         {
-            foreach (var (u, v, ph) in FrameStars)
+            var v = PackView(i); var offer = packs[i]; var isHovered = hovered == ("pack", i) && !Busy && !v.Sold; var dx = ShakeOf(v.Rect); var art = v.Art.Move(dx, isHovered && v.Affordable ? -2 : 0); var tone = Themes[offer.Definition.Theme].color;
+            if (!v.Sold) Glows.Draw(canvas, Art, art.CenterX, art.CenterY, 96, Glows.Scaled(tone, isHovered ? 0.42 : 0.2));
+            if (risingPack != i) PackArt.Draw(canvas, Art, offer.Definition.Theme, (int)v.Art.H, art.CenterX, art.CenterY, offer.Chroma, Game.Time, v.Sold ? 0.35f : 1f, v.Art.W);
+            if (!v.Sold)
             {
-                var k = Math.Sin(t * 2.4 + ph); if (k < 0.2) continue;
-                var arm = 2 * (1 + (int)(k * 2.5));
-                var cx = (float)Math.Floor((r.X + 1 + (r.W - 4) * u) / 2) * 2; var cy = (float)Math.Floor((r.Y + 1 + (r.H - 4) * v) / 2) * 2;
-                canvas.Fill(new RectF(cx - arm, cy, 2 * arm + 2, 2), color); canvas.Fill(new RectF(cx, cy - arm, 2, 2 * arm + 2), color);
-                canvas.Fill(new RectF(cx, cy, 2, 2), Rgba.White);
+                // the foot of the pack darkens so that its name reads over it
+                canvas.Fill(new RectF(v.Rect.X + 6 + dx, v.Name.Y - 2, v.Rect.W - 12, v.Name.H + 4), new Rgba(8, 5, 12, 214));
+                var tag = v.Tags[0]; panel.Tag(canvas, tag.text, tag.color, 0, tag.rect.Move(dx, 0));
             }
-        }
-
-        private static void DitherRule(Canvas canvas, float x, float y, float w, Rgba color)
-        {
-            for (var px = (int)x; px < x + w - 1; px += 4) canvas.Fill(new RectF(px, (float)Math.Floor(y / 2) * 2, 2, 2), color);
-        }
-
-        private static void Gem(Canvas canvas, float cx, float cy, Rgba c)
-        {
-            float x = (float)Math.Floor(cx / 2) * 2 - 4, y = (float)Math.Floor(cy / 2) * 2 - 4;
-            canvas.Fill(new RectF(x + 2, y, 4, 8), Ink); canvas.Fill(new RectF(x, y + 2, 8, 4), Ink);
-            canvas.Fill(new RectF(x + 2, y + 2, 4, 4), c); canvas.Fill(new RectF(x + 2, y + 2, 2, 2), Glows.Scaled(c, 1.5));
-        }
-
-        /// <summary>The lit niche of a relic: dark box, rarity-coloured light, a velvet cushion, the relic bobbing on it.</summary>
-        private void DrawNiche(Canvas canvas, RectF n, RelicOffer offer, bool empty)
-        {
-            var rarity = Math.Max(1, Math.Min(5, offer.Definition.Rarity)); var rc = CardWidget.RarityColor(rarity);
-            PixelUi.PixelBox(canvas, n, new Rgba(14, 10, 18), Ink, new Rgba(34, 26, 40));
-            canvas.PushClip(n.Inflate(-4, -4));
-            Glows.Draw(canvas, Art, n.CenterX, n.CenterY + 4, 46, Glows.Scaled(rc, empty ? 0.12 : 0.38 + 0.08 * Math.Sin(time * 2.0)));
-            canvas.PopClip();
-            var cushion = ShopStall.CushionSprite(Art);
-            canvas.BlitRect(cushion, new RectF((float)Math.Floor(n.CenterX - cushion.W), n.Bottom - 6 - cushion.H * 2, cushion.W * 2, cushion.H * 2), empty ? new Rgba(120, 120, 120) : Rgba.White);
-            if (empty) return;
-            var bob = (float)Math.Round(Math.Sin(time * 1.8 + n.X * 0.01) * 1.2) * 2;
-            RelicViewer.DrawRelicIcon(canvas, Art, offer.Definition.Name, 64, n.CenterX, n.CenterY - 6 + bob, 1f, offer.Chroma);
-            if (offer.Chroma != ChromaKind.None) ChromaFx.Sheen(canvas, n.Inflate(-4, -4), offer.Chroma, Game.Time);
+            PixelUi.InkText(canvas, Art, v.Title, 16, Anchor.Center, v.Name.CenterX + dx, v.Name.CenterY - 1, v.Sold ? Dim : v.Golden ? new Rgba(255, 226, 140) : Cream, false, true);
+            panel.Price(canvas, v, v.Button.Move(dx, 0), isHovered, Busy, run.Gold, i * 0.7f);
         }
 
         private static float Ease(float t) { t = t < 0 ? 0 : t > 1 ? 1 : t; return 1 - (1 - t) * (1 - t) * (1 - t); }
 
-        /// <summary>A bought relic flying to the counter; a bought pack rising to the middle of the screen before it opens.</summary>
+        /// <summary>A bought card flying to the deck; a bought pack rising to the middle of the screen before it opens.</summary>
         private void DrawFlights(Canvas canvas)
         {
-            if (flyingRelic >= 0)
+            if (flyingCard >= 0)
             {
-                var from = RelicView(flyingRelic).Art; var u = Ease(flyT / FlyT);
-                float x0 = from.CenterX, y0 = from.CenterY - 6, x1 = RelicCounter.X + 22, y1 = RelicCounter.CenterY;
-                var x = x0 + (x1 - x0) * u; var y = y0 + (y1 - y0) * u - 90 * (float)Math.Sin(Math.PI * u);
-                var size = (int)Math.Round((64 - 34 * u) / 2) * 2;
-                Glows.Draw(canvas, Art, x, y, 40, Glows.Scaled(CardWidget.RarityColor(relics[flyingRelic].Definition.Rarity), 0.6));
-                RelicViewer.DrawRelicIcon(canvas, Art, relics[flyingRelic].Definition.Name, size, x, y, 1f, relics[flyingRelic].Chroma);
+                var from = CardView(flyingCard).Art; var u = Ease(flyT / FlyT); var card = cards[flyingCard];
+                var x = from.CenterX + (DeckCounter.X + 22 - from.CenterX) * u; var y = from.CenterY + (DeckCounter.CenterY - from.CenterY) * u - 40 * (float)Math.Sin(Math.PI * u);
+                Glows.Draw(canvas, Art, x, y, 90 * (1 - 0.7f * u), Glows.Scaled(CardWidget.RarityColor(card.Rarity), 0.6)); CardWidget.DrawAt(canvas, Game, card, x, y, bonus.For(card), 1f - 0.8f * u);
             }
             if (risingPack >= 0)
             {
@@ -591,7 +423,7 @@ namespace LastWish.Presentation
     /// <summary>
     /// The stall of the shop, drawn by code in native pixels (shown ×2, docs/art-style.md): a crimson and bone striped awning
     /// on a wooden rod with a scalloped, gold-hemmed edge; oak shelves with a lit top face, grain, nails and iron brackets; and
-    /// the small velvet cushion the relics rest on. Light from the upper left, Bayer dither, one ink outline.
+    /// the small velvet cushion the relics of the showcase rest on (<see cref="OfferPanel"/>). Light from the upper left, Bayer dither, one ink outline.
     /// </summary>
     public static class ShopStall
     {

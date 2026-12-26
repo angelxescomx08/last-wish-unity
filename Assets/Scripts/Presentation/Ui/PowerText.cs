@@ -65,7 +65,7 @@ namespace LastWish.Presentation
             [StrategyContent.Axe] = (n, s) => "Tus Ataques de 2 de maná o más hacen " + V(StrategyContent.AxeDamage, StrategyContent.BetterAxe) * n + " de daño más.",
             [StrategyContent.Mace] = (n, s) => "Tus Ataques golpean " + (n == 1 ? "una vez" : Times(n)) + " más por " + V(StrategyContent.MaceDamage, StrategyContent.BetterMace) + ", y cada golpe suma tu Fuerza.",
             [StrategyContent.Scythe] = (n, s) => "Cuando un Ataque mata, el daño que sobra pasa a otro enemigo" + (n > 1 ? " multiplicado por " + n : "") + " y robas " + Cards(n) + ".",
-            ["m_nota_sostenida"] = (n, s) => "Al terminar tu turno, tu Multi solo pierde " + (n == 1 ? "la mitad." : "una de cada " + Big.PowerOfTwo(n) + " partes."),
+            ["m_nota_sostenida"] = (n, s) => "Tus Ataques no gastan tu Multi. Al terminar tu turno solo pierde " + (n == 1 ? "la mitad." : "una de cada " + Big.PowerOfTwo(n) + " partes."),
             ["mg_reaccion_en_cadena"] = (n, s) => "Cada reacción que provoques multiplica tu Multi por " + Big.PowerOfTwo(n) + " ese turno. Tu Multi también vale para el daño de tus reacciones.",
             ["r_compas"] = (n, s) => "Cada Combo que actives da +" + V(1, 2) * n + " Multi este turno.",
             ["mg_reactor"] = (n, s) => "Al terminar tu turno, el maná que no gastaste se multiplica por " + Big.PowerOfTwo(n) + " y pasa al siguiente" + (s != null && s.Mana > 0 ? " (ahora " + s.Mana * Big.PowerOfTwo(n) + ")." : "."),

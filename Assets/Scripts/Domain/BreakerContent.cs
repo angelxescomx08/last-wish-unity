@@ -8,7 +8,7 @@ namespace LastWish.Domain
     /// The second lot of cards and relics made to break the game (user, 2026-12-25: «recuerda que son para romper el juego. Haz unos que multipliquen cosas como stats […]
     /// cartas que generan otras cartas que sean más poderosas […] ya hay bastante robo, entonces ir tirando por otro lado como multiplicadores»). None of them draws cards.
     /// <list type="bullet">
-    /// <item>the Multi: a counter that multiplies the damage of her Ataques. It begins every turn at ×1; what adds goes first, what multiplies after;</item>
+    /// <item>the Multi: a counter that multiplies the damage of her Ataques. It begins every turn at ×1 and each Ataque spends half of what it passes ×1 by; what adds goes first, what multiplies after;</item>
     /// <item>mana without a ceiling; cards that get better (Matrioska, the wolf, Quimera…); Dos en Una (equal cards melt into one three times as strong);</item>
     /// <item>luck and Críticos; gold as a weapon; El Titán (maximum life as a weapon); relics and cards given up;</item>
     /// <item>the big card that each older strategy was missing, and a few that change whatever strategy she has.</item>
@@ -28,6 +28,8 @@ namespace LastWish.Domain
         // ------------------------------------------------------------------ numbers
         /// <summary>The Multi and everything that multiplies are kept in hundredths: 100 is ×1.</summary>
         public const int One = 100;
+        /// <summary>A Multi an Ataque leaves under this is ×1: the counter shows tenths.</summary>
+        public const int LeastMulti = 110;
         public const int LeverStrength = 5, AssaultLife = 10, EquationMana = 4, ChainPercent = 200, MotherTimes = 2; public const double TwinLife = 0.4; public const int CreditMana = 2, VaultGold = 200, EmptyPurse = 3;
         public const int DollSteps = 7, PupKills = 3, WolfKills = 5, FenrirDamage = 12, WolfDamage = 25, WiseCasts = 20;
         public const int MeltPercent = 300, DevourLayers = 24;
@@ -52,13 +54,13 @@ namespace LastWish.Domain
             Card(N, "m_diapason", "Diapasón", 0, 1, Magic, Skill, "+1 Multi", c: Do(CommandKind.Multi, 1)),
             Card(N, "a_crescendo", "Crescendo", 1, 2, Steel, Attack, "después, +1 Multi por cada Ataque que hayas jugado este turno, contando este", 8, c: Do(CommandKind.Crescendo, 1)),
             Card(N, "m_al_cuadrado", "Al Cuadrado", 2, 5, Epic, Skill, "tu Multi se multiplica por sí mismo. Agotar", c: Do(CommandKind.SquareMulti)),
-            Card(N, "m_nota_sostenida", "Nota Sostenida", 1, 4, Magic, Power, "al terminar tu turno, tu Multi solo pierde la mitad", c: Do(CommandKind.SustainMulti)),
+            Card(N, "m_nota_sostenida", "Nota Sostenida", 1, 4, Magic, Power, "tus Ataques no gastan tu Multi, y al terminar tu turno solo pierde la mitad", c: Do(CommandKind.SustainMulti)),
             Card(N, "m_todo_cuenta", "Todo Cuenta", 1, 4, Magic, Skill, "la próxima carta que juegues usa tu Multi en todo: escudo, cura, Veneno, elementos, Soldados, Carga y oro", c: Do(CommandKind.EverythingCounts)),
             Card(W, "wr_palanca", "Palanca", 1, 3, Steel, Skill, "+1 Multi por cada 5 de Fuerza que tengas", c: Do(CommandKind.Lever, LeverStrength)),
             Card(W, "wr_ultimo_asalto", "Último Asalto", 2, 4, Steel, Attack, "antes, +1 Multi por cada 10 % de vida que te falte", 20, c: Do(CommandKind.LastAssault, 1)),
             Card(M, "mg_ecuacion", "Ecuación", 0, 3, Magic, Skill, "gasta todo tu maná: +1 Multi por cada uno; si gastaste 4 o más, tu Multi además se duplica", c: Do(CommandKind.Equation, EquationMana)),
             Card(M, "mg_reaccion_en_cadena", "Reacción en Cadena", 1, 5, Epic, Power, "cada reacción duplica tu Multi ese turno; tu Multi también vale para el daño de las reacciones", c: Do(CommandKind.ChainReaction)),
-            Card(R, "r_compas", "Compás", 1, 3, Magic, Power, "cada Combo que actives da +1 Multi ese turno", c: Do(CommandKind.Beat)),
+            Card(R, "r_compas", "Compás", 1, 3, Magic, Power, "cada Combo que actives da +1 Multi", c: Do(CommandKind.Beat)),
             Layered(R, "r_remate", "Remate", 1, 4, Steel, Attack, false, Base("", 10), Combo("tu Multi cuenta dos veces", Do(CommandKind.Finisher))),
 
             // Maná sin techo
@@ -219,6 +221,8 @@ namespace LastWish.Domain
             return wise.WithExtraDamage(printed + casts - has).WithGrowth(total);
         }
         public static bool IsWolf(string id) => id == Pup || id == Wolf || id == Fenrir;
+        /// <summary>What a card that grows for the whole run turns into (null: it does not).</summary>
+        public static string GrowsInto(string id) => id == Pup ? Wolf : id == Wolf ? Fenrir : id == Spark ? WiseSpark : null;
 
         // ------------------------------------------------------------------ relics
         private static RelicDefinition Relic(string id, string name, string description, int rarity, string tag, string classId = N) => new RelicDefinition(id, name, description, rarity, tag, classId);

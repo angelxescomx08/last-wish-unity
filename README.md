@@ -533,8 +533,8 @@ en EditMode; `StrategyCardTests` en PlayMode (se reparten y juegan en pantalla, 
 ofrece la partida del menú.
 
 - **El Multi:** un contador junto al maná que multiplica el daño de los Ataques. Empieza cada turno en ×1; primero se suma todo y después se
-  multiplica. Lo suben Diapasón, Crescendo, Palanca, Ecuación, Compás, Cheque en Blanco, Pira…; Al Cuadrado lo multiplica por sí mismo, Todo Cuenta
-  lo lleva al escudo, las curas, el Veneno, los elementos, los Soldados, la Carga y el oro, y Nota Sostenida solo deja que pierda la mitad.
+  multiplica. Cada Ataque gasta la mitad de lo que pase de ×1 (de ×3 pasa a ×2), así que el que más pega va primero. Lo suben Diapasón, Crescendo, Palanca, Ecuación, Compás, Cheque en Blanco, Pira…; Al Cuadrado lo multiplica por sí mismo, Todo Cuenta
+  lo lleva al escudo, las curas, el Veneno, los elementos, los Soldados, la Carga y el oro, y con Nota Sostenida los Ataques no lo gastan y al terminar el turno solo pierde la mitad.
 - **Maná sin techo:** Sobrecarga, Reactor, Rayo de Maná, Condensar, Invocar Hechizo, Fundir el Escudo, Multi a Crédito.
 - **Cartas que crecen y cartas que crean otras mejores:** Matrioska, Cachorro de Lobo → Lobo Negro → Fenrir, Chispa Estudiosa → Chispa Sabia,
   Herrería Ambulante, Ascensión, La Quimera (se come otra carta para siempre), Colada de Acero → La Devastadora, Dos en Una, Precio Inflado.

@@ -14,7 +14,7 @@ namespace LastWish.Tests
         /// <summary>User, 2026-12-24: «el juego al inicio sí se siente como muy fácil los primeros pisos».</summary>
         [Test] public void TheFirstFloorsAskForMoreThanTheyWereDesignedWith()
         {
-            foreach (var (floor, life, blow) in new[] { (0, 135, 125), (1, 135, 125), (2, 160, 150), (3, 180, 165), (4, 204, 185) })
+            foreach (var (floor, life, blow) in new[] { (0, 135, 125), (1, 135, 125), (2, 175, 160), (3, 225, 195), (4, 290, 240) })
             { Assert.That(EnemyCatalog.ScaleLife(100, floor), Is.EqualTo((Big)life)); Assert.That(EnemyCatalog.Scale(100, floor), Is.EqualTo((Big)blow)); }
             Assert.That(EnemyCatalog.Scale(11, 1), Is.EqualTo((Big)13), "the fraction is dropped");
         }

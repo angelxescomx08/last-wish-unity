@@ -18,7 +18,7 @@ namespace LastWish.Presentation
             switch (e.Kind)
             {
                 // el Multi, luck
-                case "multi": return ("Multi {1}", MultiInk, "multi", "Multi", "Tu Multi es ahora {1}: tus Ataques hacen ese daño.");
+                case "multi": return ("Multi {1}", MultiInk, "multi", "Multi", "Tu Multi es ahora {1}: multiplica tu próximo Ataque.");
                 case "crit": return ("¡CRÍTICO! {1}", MultiHot, "crit", "Crítico", e.Text == "1" ? "Un Crítico: el Ataque hace {1} de daño." : "{2} Críticos en un golpe: el Ataque hace {1} de daño.");
                 case "gamble_won": return ("¡TODO! ×{1}", GoldText, "crit", "Todo o Nada", "Con ×{1} mata: todo.");
                 case "gamble_lost": return ("Nada…", DebuffText, "crit", "Todo o Nada", "Ni con ×{1} mataría a nadie: el Ataque no hace daño.");
@@ -169,7 +169,7 @@ namespace LastWish.Presentation
         {
             if (!MultiShows || !MultiRect.Contains(mouse.x, mouse.y)) return null;
             var lines = new List<string> { "Tus Ataques hacen su daño " + (ShownMulti > BreakerContent.One ? "multiplicado por " + Numbers.Times(ShownMulti).Substring(1) : "normal") + ".", "Primero se suma todo (tu Fuerza, reliquias…) y después se multiplica: juega antes lo que suma.",
-                state.ActivePowers.Any(p => CardFusion.Leaves(p).Any(l => l.Id == "m_nota_sostenida")) ? "Al terminar tu turno solo pierde la mitad." : "Al terminar tu turno vuelve a ×1." };
+                state.MultiHeld ? "Nota Sostenida: tus Ataques no lo gastan y al terminar tu turno solo pierde la mitad." : state.MultiAfterAttack < ShownMulti ? "Cada Ataque gasta la mitad: el siguiente lo deja en " + Numbers.Times(state.MultiAfterAttack) + ". Al terminar tu turno vuelve a ×1." : "Cada Ataque gasta la mitad de lo que pase de ×1. Al terminar tu turno vuelve a ×1." };
             if (state.MultiPeak > BreakerContent.One) { lines.Add(""); lines.Add("El más alto de este combate: " + Numbers.Times(state.MultiPeak) + "."); }
             return new TooltipContent("Multi " + Numbers.Times(ShownMulti)) { Icon = "multi", Accent = MultiInk, Lines = lines };
         }

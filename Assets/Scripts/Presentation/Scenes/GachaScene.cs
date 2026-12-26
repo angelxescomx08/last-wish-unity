@@ -5,7 +5,8 @@ using LastWish.Domain;
 
 namespace LastWish.Presentation
 {
-    /// <summary>scenes/gacha_scene.py: pay gold, turn the crank, open a capsule, keep or decline a random relic.</summary>
+    /// <summary>scenes/gacha_scene.py: pay gold, turn the crank, open a capsule, keep or decline a random relic. Beside the machine, while it is still, three relics in sight that are
+    /// bought as they are (<see cref="RelicShowcase"/>): it is the room where relics are sold.</summary>
     public sealed class GachaScene : Scene
     {
         private const int MachineX = 272, MachineY = 132, FloorY = 548, PanelX = 960, BtnW = 292, BtnH = 112;
@@ -29,6 +30,7 @@ namespace LastWish.Presentation
         public static string DescText(RelicOffer r) => r.Chroma == ChromaKind.None ? r.Definition.Description : r.Definition.Description + " " + ChromaFx.Style(r.Chroma).ShortNote + ".";
 
         private readonly RunState run;
+        private readonly RelicShowcase showcase; private float shelf = 1f;
         private readonly IBackdrop backdrop;
         private readonly PyRandom rng;
         private readonly BurstParticles fx;
@@ -57,9 +59,12 @@ namespace LastWish.Presentation
         /// <summary>Room for the price on a pull button (the button minus its edges).</summary>
         public const int PriceRoom = BtnW - 48;
 
-        public GachaScene(GameContext game, RunState run, int seed = 3) : base(game)
+        /// <summary>The relics in sight beside the machine.</summary>
+        public RelicShowcase Showcase => showcase;
+
+        public GachaScene(GameContext game, RunState run, int seed = 3, IList<RelicOffer> stock = null) : base(game)
         {
-            this.run = run; rng = new PyRandom(seed); fx = new BurstParticles(900, seed);
+            showcase = new RelicShowcase(game, run, stock); this.run = run; rng = new PyRandom(seed); fx = new BurstParticles(900, seed);
             backdrop = Backdrops.ForRoom(Art, run, seed + 11);
             meta = Art.Gacha; scale = Json.Int(meta.Get("scale"), 2);
             pile = MakePile();
@@ -137,6 +142,7 @@ namespace LastWish.Presentation
             if (phase == "reveal") return btnKeep.Contains(x, y) ? "keep" : btnDecline.Contains(x, y) ? "decline" : null;
             if (BtnNormal.Contains(x, y)) return "normal";
             if (BtnStellar.Contains(x, y)) return "stellar";
+            if (phase == "idle" && showcase.At(x, y) is int at && at >= 0) return "relic:" + at;
             return Exit.Contains(x, y) ? "exit" : null;
         }
 
@@ -148,11 +154,16 @@ namespace LastWish.Presentation
                 if (hit == "normal") StartPull(PullKind.Normal);
                 else if (hit == "stellar") StartPull(PullKind.Stellar);
                 else if (hit == "exit") { Sound.PlayCancel(); Cleared = true; }
+                else if (hit != null && hit.StartsWith("relic:", StringComparison.Ordinal)) { var why = showcase.Buy(hit[6] - '0'); if (why != null) { feedback = why; feedbackT = 2f; } }
                 return;
             }
             if (phase == "reveal") { if (hit == "keep") Keep(); else if (hit == "decline") Decline(); return; }
             Advance();
         }
+
+        /// <summary>On a phone the first tap on a relic in sight explains it and the second buys it; the machine's own buttons act at once.</summary>
+        public override string TapKey(float x, float y) { var hit = Hit(x, y); return hit != null && hit.StartsWith("relic:", StringComparison.Ordinal) ? hit : null; }
+        private int Looked => phase == "idle" && hoveredKey != null && hoveredKey.StartsWith("relic:", StringComparison.Ordinal) ? hoveredKey[6] - '0' : -1;
 
         public bool StartPull(PullKind kind)
         {
@@ -208,6 +219,8 @@ namespace LastWish.Presentation
         {
             dt = Math.Min(0.1f, Math.Max(0f, dt));
             time += dt; t += dt;
+            shelf = phase == "idle" ? Math.Min(1f, shelf + dt * 4f) : Math.Max(0f, shelf - dt * 6f);
+            if (showcase.Update(dt)) { fx.Burst(RelicCounterX, RelicCounterY, 16, Gold, (60f, 200f), null, (0.3f, 0.6f), (1.5f, 3f), ParticleStyle.Spark, 3f); counterPulse = 1f; }
             backdrop.Update(dt);
             feedbackT = Math.Max(0f, feedbackT - dt); shake = Math.Max(0f, shake - dt * 30); flash = Math.Max(0f, flash - dt * 3.2f);
             pulse = Math.Max(0f, pulse - dt * 5f); counterPulse = Math.Max(0f, counterPulse - dt * 2.2f); jump = Math.Max(0f, jump - dt * 3.5f); bulbFlash = Math.Max(0f, bulbFlash - dt * 2f);
@@ -468,8 +481,10 @@ namespace LastWish.Presentation
             int ox = 0, oy = 0;
             if (shake > 0) { ox = (int)rng.Uniform(-shake, shake); oy = (int)rng.Uniform(-shake, shake); }
             DrawBeams(canvas, ox, oy); DrawMachine(canvas, ox, oy); DrawBolts(canvas, ox, oy); DrawRings(canvas, ox, oy); DrawPrize(canvas, ox, oy);
+            if (shelf > 0) { canvas.PushAlpha(shelf); showcase.Draw(canvas, Looked, phase != "idle"); canvas.PopAlpha(); }
             fx.Draw(canvas, Art);
-            DrawPanel(canvas); DrawRevealText(canvas);
+            DrawPanel(canvas); DrawRevealText(canvas); showcase.DrawFlight(canvas, RelicCounterX, RelicCounterY);
+            if (Device.Touch) showcase.DrawLooked(canvas, Looked);
             if (flash > 0) canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), Glows.Scaled(White, 0.8 * Math.Min(1f, flash)), Blend.Add);
         }
 
@@ -933,8 +948,8 @@ namespace LastWish.Presentation
             canvas.BlitRect(Band(), new RectF(0, 0, Canvas.Width, 92), Rgba.White);
             // title: glowing pink outlined letters over a crimson ribbon with the rule of the room
             Glows.Draw(canvas, Art, 640, 40, 120, new Rgba(70, 20, 60));
-            Text(canvas, "Gachapón", 30, Anchor.Center, 640, 38, Pink, true, true);
-            PixelUi.Ribbon(canvas, Art, 640, 78, "Cada tirada sube el precio de las siguientes", 13);
+            Text(canvas, "Gachapón de Reliquias", 30, Anchor.Center, 640, 38, Pink, true, true);
+            PixelUi.Ribbon(canvas, Art, 640, 78, "Compra una de las que ves o prueba suerte en la máquina", 13);
             DrawRelicCounter(canvas);
             var busy = phase != "idle";
             DrawPullCard(canvas, PullKind.Normal, BtnNormal, hoveredKey == "normal" && !busy, busy);
@@ -965,7 +980,7 @@ namespace LastWish.Presentation
             if (bag.Valid) canvas.BlitRect(bag, new RectF(plate.X + 10, plate.CenterY - bag.H, bag.W * 2, bag.H * 2), Rgba.White);
             Text(canvas, "Reliquias", 13, Anchor.MidLeft, plate.X + 44, plate.CenterY - 1, Dim);
             // the kept relic counts once it lands
-            var count = run.RelicSlots.Count - (phase == "collect" && result != null && result.Accepted ? 1 : 0);
+            var count = run.RelicSlots.Count - (phase == "collect" && result != null && result.Accepted ? 1 : 0) - (showcase.Flying >= 0 ? 1 : 0);
             Text(canvas, count.ToString(), 20, Anchor.MidRight, plate.Right - 12, plate.CenterY - 1, Gilt);
         }
 

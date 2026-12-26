@@ -751,6 +751,7 @@ namespace LastWish.Domain
 
         private void AfterPlayBreaker(CardDefinition card, PlayResult result, bool forged)
         {
+            SpendMulti(card);
             if (beats > 0 && result.Combo) AddMulti((Big)beats * result.Casts * result.ComboTimes);
             if (forged) { var bills = RelicPower("bill_machine", BreakerContent.BillGold); if (bills > 0) { Tell("bill_machine", null, bills); GainGold(bills); } }
             if (boughtNow > 0 && !Finished && UniqueContent.Has(card, CommandKind.BuyVictory)) { Tell("win_bought"); foreach (var enemy in enemies) if (enemy.Alive) enemy.Vanquish(); }

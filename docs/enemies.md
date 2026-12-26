@@ -20,30 +20,51 @@ Con `Expanded` solo cambian las tiradas de enemigos (`EnemyCatalog.RosterFloor` 
 
 Regla del usuario: cada piso tiene que costar más que el anterior, cada vez más deprisa y sin un último piso. `Domain/FloorCurve.cs`:
 
-- **Pisos 1-4** (`EarlyLife`, `EarlyBlow`): vida ×1,35, ×1,6, ×1,8 y ×2,05; golpes ×1,25, ×1,5, ×1,65 y ×1,85. Hasta el 24-12-2026 eran ×1, ×1,15, ×1,3 y
+- **Pisos 1-4** (`EarlyLife`, `EarlyBlow`): vida ×1,35, ×1,75, ×2,25 y ×2,9; golpes ×1,25, ×1,6, ×1,95 y ×2,4 (hasta el 26-12-2026, ×1,6, ×1,8 y ×2,05 de vida y
+  ×1,5, ×1,65 y ×1,85 de golpes en los pisos 2 a 4: ver «Pisos 2 en adelante»). Hasta el 24-12-2026 eran ×1, ×1,15, ×1,3 y
   ×1,45: con 2.000 de oro inicial, casi un tercio de los combates del primer piso acababa en un turno («los primeros pisos» se sentían «muy fáciles»).
 - **Los combates normales de los primeros pisos** (`FightLife`, `FightBlow`, desde el 25-12-2026) llevan un extra sobre lo anterior: vida +10, +5, +5, +10, +5 y +2 % en
   los pisos 1 a 6; golpes +30, +15, +15, +20, +15 y +10 %. Ni las élites ni los jefes lo llevan. Lo pone `FloorCurve.Toughen` al sortear el combate; el golpe anunciado ya lo
   incluye (`EnemyState.Blow`). Ver «Primeros pisos», más abajo.
 - **Desde el piso 5** cada piso multiplica al anterior y los ceros que añade crecen en proporción: la **vida** (con el escudo y las curas,
-  `EnemyCatalog.ScaleLife`) sube un 20 % en el piso 5 y el paso siguiente es siempre un 12 % mayor (en potencias de diez); los **golpes**
-  (`EnemyCatalog.Scale`), un 12 % y un 12 %. Así, hasta un mazo cuyo daño se multiplica solo acaba alcanzado. La vida va por delante a propósito:
+  `EnemyCatalog.ScaleLife`) sube un 23 % en el piso 5 y el paso siguiente es siempre un 12 % mayor (en potencias de diez); los **golpes**
+  (`EnemyCatalog.Scale`), un 14 % y un 12 %. Así, hasta un mazo cuyo daño se multiplica solo acaba alcanzado. La vida va por delante a propósito:
   un piso hondo pide un mazo mejor, no mata sin más en un turno.
 - **El oro:** cada enemigo paga 20 más un octavo de su vida (`RunState.GoldPerEnemy`, `LifePerGold`), así que desde el primer combate se nota y bajar más
-  siempre paga más. Se empieza con 150 (`Tuning.DefaultStartingGold`): una reliquia de la tienda o dos sobres.
+  siempre paga más. Se empieza con 150 (`Tuning.DefaultStartingGold`): una reliquia de las que se ven en el gachapón, dos sobres o tres cartas comunes.
 
 | Piso | Vida | Golpes |
 |---:|---:|---:|
 | 1 | ×1,35 | ×1,25 |
-| 4 | ×2,05 | ×1,85 |
-| 8 | ×4,9 | ×3,18 |
-| 12 | ×19,3 | ×7,46 |
-| 16 | ×167 | ×28,5 |
-| 20 | ×4.980 | ×235 |
-| 25 | ×6,0e6 | ×19.400 |
-| 30 | ×1,6e12 | ×4,6e7 |
-| 40 | ×4,7e38 | ×1,3e24 |
-| 50 | ×7,0e120 | ×1,5e75 |
+| 4 | ×2,9 | ×2,4 |
+| 8 | ×7,8 | ×4,49 |
+| 12 | ×37 | ×12 |
+| 16 | ×429 | ×56,7 |
+| 20 | ×20.200 | ×650 |
+| 25 | ×6,4e7 | ×107.000 |
+| 30 | ×9,5e13 | ×8,6e8 |
+| 40 | ×1,0e44 | ×8,9e27 |
+| 50 | ×2,1e137 | ×1,0e87 |
+
+### Pisos 2 en adelante (2026-12-26)
+
+El usuario: «sí hay que o subirle el poder a los enemigos o algo así, porque sí hay cartas que están algo fuertes». Los dos últimos lotes de cartas y las mejoras que suben los números de
+dentro hicieron más fuerte a la heroína: el bot normal pasaba del piso 4 en adelante sin perder vida, y en las partidas guardadas de los pisos 2 y 3 el usuario tampoco pierde casi nada. El
+piso 1 no cambia: ya se subió el día 25 y el novato solo lo supera la mitad de las veces.
+
+Medido con el bot de partidas enteras (red `n1`, 25 partidas por héroe el normal y 60 el novato; ±5 y ±3 puntos), con el Multi ya gastándose. La curva de la prueba subía un poco más que la
+definitiva desde el piso 5 (26 y 16 %):
+
+| | Antes | Ahora |
+|---|---:|---:|
+| Normal: supera el piso 4 | 85 % | 84 % |
+| Normal: supera el piso 8 | 80 % | 73 % |
+| Novato: supera el piso 1 | 54 % | 54 % |
+| Novato: supera el piso 3 | 16 % | 10 % |
+| Turnos de un combate normal en los pisos 3 a 6 | 2,3 | 2,7 |
+| Turnos del jefe del piso 3 | 4,2 | 5,3 |
+
+La Guerrera del bot casi no lo nota (92 % en los dos casos); el Mago es quien más (84 → 64 %).
 
 ### Primeros pisos (2026-12-25)
 

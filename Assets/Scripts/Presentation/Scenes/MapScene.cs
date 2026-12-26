@@ -26,10 +26,10 @@ namespace LastWish.Presentation
             [RoomKind.Elite] = "Enemigos más duros. Si ganas: oro, una carta y una reliquia.",
             [RoomKind.Boss] = "El guardián del piso. Derrótalo para pasar al siguiente.",
             [RoomKind.Treasure] = "Un cofre: elige una de sus reliquias.",
-            [RoomKind.Shop] = "Reliquias y sobres a cambio de oro.",
+            [RoomKind.Shop] = "Cartas sueltas y sobres a cambio de oro.",
             [RoomKind.Event] = "Encuentros, tratos y sacrificios. Tus decisiones pueden abrir nuevas historias.",
             [RoomKind.Warlock] = "El Brujo mejora tus cartas a cambio de oro.",
-            [RoomKind.Gacha] = "Paga, gira la manivela y abre una cápsula con una reliquia.",
+            [RoomKind.Gacha] = "Reliquias a cambio de oro: las que ves o la que salga de la máquina.",
             [RoomKind.Purge] = "Un altar donde quemar una carta de tu mazo.",
             [RoomKind.Fusion] = "La Alquimista fusiona dos cartas o dos reliquias en una a cambio de oro.",
         };

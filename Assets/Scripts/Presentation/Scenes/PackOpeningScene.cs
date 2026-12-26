@@ -22,6 +22,9 @@ namespace LastWish.Presentation
             ["escudo"] = (new Rgba(40, 170, 85), new[] { new Rgba(240, 255, 240), new Rgba(125, 240, 155), new Rgba(40, 165, 80), new Rgba(15, 65, 30) }, Silver),
             ["magia"] = (new Rgba(50, 120, 240), new[] { new Rgba(235, 250, 255), new Rgba(125, 205, 255), new Rgba(50, 115, 235), new Rgba(20, 40, 115) }, Silver),
             ["epico"] = (new Rgba(155, 60, 225), new[] { new Rgba(255, 245, 255), new Rgba(220, 150, 255), new Rgba(150, 60, 220), new Rgba(60, 20, 100) }, GoldPal),
+            ["poderes"] = (new Rgba(220, 110, 30), new[] { new Rgba(255, 248, 214), new Rgba(255, 184, 56), new Rgba(226, 104, 24), new Rgba(96, 40, 10) }, Silver),
+            ["heroe"] = (new Rgba(214, 40, 124), new[] { new Rgba(255, 236, 246), new Rgba(255, 128, 184), new Rgba(204, 40, 120), new Rgba(84, 14, 50) }, Silver),
+            ["medida"] = (new Rgba(26, 160, 140), new[] { new Rgba(232, 255, 248), new Rgba(98, 226, 202), new Rgba(24, 148, 132), new Rgba(10, 62, 58) }, Silver),
         };
         public static readonly Rgba[][] RarityPalette =
         {

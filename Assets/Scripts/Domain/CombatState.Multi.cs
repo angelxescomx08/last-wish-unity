@@ -5,7 +5,8 @@ using System.Linq;
 namespace LastWish.Domain
 {
     /// <summary>
-    /// The Multi of <see cref="BreakerContent"/>: what the damage of her Ataques is multiplied by. It begins every turn at ×1 and goes back to it when the turn ends; it is
+    /// The Multi of <see cref="BreakerContent"/>: what the damage of her Ataques is multiplied by. It begins every turn at ×1 and goes back to it when the turn ends, and every
+    /// Ataque spends half of what it passed ×1 by (user, 2026-12-26: "está rotísimo… que dure todo el turno"), so the first blow after raising it is the big one; it is
     /// kept in hundredths (100 is ×1). First everything a blow adds is added (Strength, relics, Marcado…) and then it is multiplied, by the Multi and by the Críticos. What
     /// something else throws while an Ataque resolves (a relic, a power) does not carry it. <see cref="EnemyState.Force"/> is what the enemies apply.
     /// </summary>
@@ -24,6 +25,10 @@ namespace LastWish.Domain
         // ------------------------------------------------------------------ what the screen reads
         /// <summary>The Multi now, in hundredths (100: ×1).</summary>
         public Big MultiNow => multi;
+        /// <summary>Her Ataques do not spend it (Nota Sostenida).</summary>
+        public bool MultiHeld => sustains > 0;
+        /// <summary>What an Ataque that does not raise it would leave of it, in hundredths.</summary>
+        public Big MultiAfterAttack => MultiHeld || multi <= BreakerContent.One ? multi : Spent(multi, multi);
         /// <summary>The highest Multi of this fight, in hundredths.</summary>
         public Big MultiPeak => multiPeak;
         /// <summary>Suerte in this fight: the run's and what the fight has added.</summary>
@@ -116,9 +121,9 @@ namespace LastWish.Domain
         private Big SetForce(Big now) { var before = force; if (before == now) return before; force = now; foreach (var enemy in enemies) enemy.Force = now; return before; }
 
         /// <summary>The state of a play that another one interrupts (a card played for free in the middle of it).</summary>
-        private (CardDefinition card, bool all, Big crit, Big gamble, Big force) SaveStrike() => (striking, strikingAll, critForce, gambleForce, force);
-        private void RestoreStrike((CardDefinition card, bool all, Big crit, Big gamble, Big force) was)
-        { striking = was.card; strikingAll = was.all; critForce = was.crit; gambleForce = was.gamble; SetForce(was.card == null ? BreakerContent.One : was.force); }
+        private (CardDefinition card, bool all, Big crit, Big gamble, Big force, Big spending) SaveStrike() => (striking, strikingAll, critForce, gambleForce, force, spending);
+        private void RestoreStrike((CardDefinition card, bool all, Big crit, Big gamble, Big force, Big spending) was)
+        { striking = was.card; strikingAll = was.all; critForce = was.crit; gambleForce = was.gamble; spending = was.spending; SetForce(was.card == null ? BreakerContent.One : was.force); }
 
         /// <summary>From here on the blows are this card's (null: nobody's).</summary>
         private void BeginStrike(CardDefinition card, bool fromHand = false)
@@ -151,8 +156,19 @@ namespace LastWish.Domain
             AddMulti(MultiBefore(resolvingCard));
             critForce = BreakerContent.One; if (striking == null) return;
             if (resolvingCard.IsAttack) critForce = RollCrit();
-            SetForce(StrikingForce());
+            SetForce(StrikingForce()); if (resolvingCard.IsAttack) spending = multi;
         }
+
+        /// <summary>The Multi the last cast of the Ataque that resolves struck with (hundredths; 0: none did).</summary>
+        private Big spending;
+        /// <summary>An Ataque has been played: it takes half of what the Multi it used passed ×1 by. What it raised itself stays whole; the Nota Sostenida spares it all.</summary>
+        private void SpendMulti(CardDefinition card)
+        {
+            var used = spending; spending = 0;
+            if (MultiHeld || used <= BreakerContent.One || card == null || !card.IsAttack) return;
+            multi = Spent(multi, used); EffectVersion++;
+        }
+        private static Big Spent(Big now, Big used) { var over = used - BreakerContent.One; var left = now - (over - over / 2); return left < BreakerContent.LeastMulti ? BreakerContent.One : left; }
 
         /// <summary>The factor of one Ataque: the sure Críticos and, with luck, one more.</summary>
         private Big RollCrit()

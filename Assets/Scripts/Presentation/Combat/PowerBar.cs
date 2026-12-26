@@ -26,6 +26,9 @@ namespace LastWish.Presentation
         private readonly Dictionary<string, int> gained = new Dictionary<string, int>();
         public IReadOnlyList<Badge> Badges => badges;
 
+        /// <summary>One that does something else once upgraded has its own badge, with its own count.</summary>
+        private static string KeyOf(CardDefinition power) => CardUpgrades.Apart(power) ? power.Id + "+" : power.Id;
+
         /// <summary>Powers grouped by card in play order: the best chroma represents them; copies = casts (golden 2, diamond 3).</summary>
         public static List<(CardDefinition card, int copies)> Group(IReadOnlyList<CardDefinition> powers)
         {
@@ -33,7 +36,7 @@ namespace LastWish.Presentation
             foreach (var power in powers ?? Array.Empty<CardDefinition>())
             {
                 if (power == null) continue;
-                var id = CardUpgrades.Apart(power) ? power.Id + "+" : power.Id;   // one that does something else has its own badge
+                var id = KeyOf(power);
                 if (!shown.TryGetValue(id, out var best)) { order.Add(id); shown[id] = power; copies[id] = 0; }
                 else if (power.Chroma > best.Chroma) shown[id] = power;
                 copies[id] = (int)Math.Min(int.MaxValue, (long)copies[id] + power.CastCount);
@@ -49,9 +52,9 @@ namespace LastWish.Presentation
             foreach (var (card, copies) in Group(powers))
             {
                 badges.Add(new Badge(card, copies, new IRect(x + i % perRow * Step, y + i / perRow * Step, Size, Size))); i++;
-                var before = known.TryGetValue(card.Id, out var b) ? b : 0;
-                if (copies > before) { pops[card.Id] = PopT; gained[card.Id] = copies - before; }
-                known[card.Id] = copies;
+                var key = KeyOf(card); var before = known.TryGetValue(key, out var b) ? b : 0;
+                if (copies > before) { pops[key] = PopT; gained[key] = copies - before; }
+                known[key] = copies;
             }
         }
 
@@ -102,8 +105,8 @@ namespace LastWish.Presentation
                 Txt.OutlinedAt(canvas, art.Fonts.Get(10), "PODERES", Anchor.MidRight, badges[0].Rect.X - 8, badges[0].Rect.CenterY, new Rgba(200, 160, 250), Ink);
             for (var i = 0; i < badges.Count; i++)
             {
-                var b = badges[i]; var id = b.Card.Id;
-                var pop = Pop(id); var flash = Glow(id); var hot = hovered == i;
+                var b = badges[i]; var id = b.Card.Id; var key = KeyOf(b.Card);
+                var pop = Pop(key); var flash = Glow(id); var hot = hovered == i;
                 var grow = 1f + .45f * pop * pop + (hot ? .08f : 0f);
                 int size = (int)Math.Round(Size * grow), cx = b.Rect.CenterX, cy = b.Rect.CenterY;
                 var r = IRect.AtCenter(cx, cy, size, size);
@@ -144,7 +147,7 @@ namespace LastWish.Presentation
                 }
                 if (b.Copies > 1)
                     Txt.OutlinedAt(canvas, art.Fonts.Get(13), "×" + b.Copies, Anchor.BottomRight, r.Right + 4, r.Bottom + 4, chroma?.Bright ?? new Rgba(236, 220, 255), Ink);
-                if (pop > 0 && gained.TryGetValue(id, out var plus))
+                if (pop > 0 && gained.TryGetValue(key, out var plus))
                 {
                     var drop = (1f - pop) * 10f;
                     Txt.OutlinedAt(canvas, art.Fonts.Get(13), "+" + plus, Anchor.MidTop, cx, b.Rect.Bottom + 4 + drop, new Rgba(200, 255, 190).WithAlpha((int)(255 * Math.Min(1f, pop * 2))), Ink);

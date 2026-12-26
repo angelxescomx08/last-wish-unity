@@ -217,6 +217,10 @@ namespace LastWish.Tests
             var strong = All.First(c => c.Effects != null && c.Effects[0].Commands.Any(k => k.Kind == CommandKind.GraniteSkin));
             Assert.That(CardUpgrades.Apart(strong), Is.False); Assert.That(CardUpgrades.Apart(strong.Upgrade()), Is.True);
             Assert.That(CardUpgrades.Apart(C("wr_leccion_de_dolor").Upgrade()), Is.False);
+            // each has its own count: with both in play neither goes on announcing itself for ever
+            var bar = new PowerBar(); var both = new[] { C("mg_archimago").WithChroma(ChromaKind.Golden), C("mg_archimago").Upgrade() }; Assert.That(PowerBar.Group(both).Select(g => g.copies), Is.EqualTo(new[] { 2, 1 }));
+            bar.Sync(both, 0, 0, 400); Assert.That(bar.Pop("mg_archimago"), Is.GreaterThan(0)); for (var i = 0; i < 60; i++) { bar.Update(1 / 60f); bar.Sync(both, 0, 0, 400); }
+            Assert.That(bar.Pop("mg_archimago") + bar.Pop("mg_archimago+"), Is.EqualTo(0));
         }
     }
 }

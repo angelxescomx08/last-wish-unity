@@ -26,8 +26,8 @@ namespace LastWish.Presentation
     /// </summary>
     public static class Guide
     {
-        public const string Fight = "combate", Cards = "cartas", Words = "palabras", Enemies = "enemigos", Elements = "elementos", Fusion = "fusion", Page = "pagina", Multi = "multi",
-            Route = "mapa", Spoils = "recompensa", Treasure = "tesoro", Upgrade = "mejorar", Shop = "tienda", Event = "evento", Gacha = "gachapon", Purge = "purga";
+        public const string Fight = "combate", Cards = "cartas", Words = "palabras", Enemies = "enemigos", Elements = "elementos", Fusion = "fusion", Page = "pagina", Multi = "multi_2",
+            Route = "mapa", Spoils = "recompensa", Treasure = "tesoro", Upgrade = "mejorar", Shop = "tienda_2", Event = "evento", Gacha = "gachapon_2", Purge = "purga";
         private static readonly Rgba Gold = new Rgba(246, 204, 92), Pink = new Rgba(255, 150, 206), Violet = new Rgba(199, 170, 255), Sky = new Rgba(150, 214, 255), Coral = new Rgba(255, 150, 120), Green = new Rgba(150, 226, 150);
 
         public static readonly IReadOnlyList<Lesson> Lessons = new[] {
@@ -64,13 +64,14 @@ namespace LastWish.Presentation
             new Lesson { Id = Multi, Title = "El Multi", Icon = "multi", Ink = Gold, Lead = "Multiplica el daño de tus Ataques. Empieza en ×1 y lo ves junto a tu maná.",
                 Points = new[] {
                     ("multi", "Primero súbelo y después pega: con ×3, un Ataque de 8 hace 24."),
-                    ("endure", "Al terminar tu turno vuelve a ×1. Algunos poderes y reliquias te dejan empezar más arriba."),
-                    ("crit", "Un Crítico hace el doble, y eso se multiplica por tu Multi. La probabilidad es tu Suerte."),
+                    ("attack_1", "Cada Ataque gasta la mitad: de ×3 pasa a ×2, y de ×2 a ×1,5. Juega primero el que más pega."),
+                    ("endure", "Al terminar tu turno vuelve a ×1. Algunas cartas y reliquias lo suben cada turno."),
                     ("ritual", "Los poderes y las reliquias que pegan por su cuenta no lo usan."),
                 } },
-            new Lesson { Id = Route, Room = true, Title = "El mapa", Icon = "banner", Ink = Sky, Lead = "Empiezas abajo y el jefe del piso espera arriba. El camino lo eliges tú.",
+            new Lesson { Id = Route, Room = true, Title = "El mapa", Icon = "banner", Ink = Sky, Lead = "Empiezas abajo y el jefe del piso espera arriba. Tú eliges por dónde ir y cuándo enfrentarte a él.",
                 Points = new[] {
-                    ("combo", "Solo puedes pasar a las salas iluminadas. Al entrar en una dejas atrás las demás de esa altura."),
+                    ("combo", "Puedes entrar en cualquier sala iluminada, y volver más tarde a por las que dejaste. Cada sala que visitas ilumina las que están unidas a ella."),
+                    ("lethal", "Vencer al jefe te lleva al piso siguiente, y las salas que no visitaste se pierden."),
                     ("heal", "La vida no se recupera al ganar: llegas al siguiente combate con la que te quede. Las élites son más duras, pero dan una reliquia."),
                     ("unknown", "Pon el ratón sobre una sala para ver qué hay dentro y haz clic para entrar.|Toca una sala para ver qué hay dentro. Tócala otra vez para entrar."),
                 } },
@@ -86,10 +87,11 @@ namespace LastWish.Presentation
                     ("crit", "Si sale Dorada hace el doble, y si es de Diamante, el triple."),
                     ("fist", "Haz clic en una para marcarla y otra vez para llevártela. Las que ya tienes se ven arriba en el combate y en el mapa.|Un toque la explica y dos seguidos se la llevan. Las que ya tienes se ven arriba en el combate y en el mapa."),
                 } },
-            new Lesson { Id = Shop, Room = true, Title = "La tienda y los sobres", Icon = "coin", Ink = Gold, Lead = "Cambia tu oro por reliquias o por sobres de cartas. Cada cosa se vende una sola vez.",
+            new Lesson { Id = Shop, Room = true, Title = "La tienda", Icon = "coin", Ink = Gold, Lead = "Cambia tu oro por cartas sueltas o por sobres. Cada cosa se vende una sola vez.",
                 Points = new[] {
                     ("cards", "Un sobre abre " + RunState.PackSize + " cartas de su tema y te quedas con 1. De un sobre dorado te quedas con 2."),
-                    ("bag", "Una reliquia comprada es como las del cofre: funciona sola el resto de la partida."),
+                    ("deck", "Una carta suelta es justo la que ves. Cuanto más rara es, más cuesta."),
+                    ("singular", "El Sobre a Medida trae cartas de la estrategia que más lleva tu mazo: sirve para completar un combo."),
                     ("coin", "El oro que no gastes sigue contigo en el siguiente piso. No hace falta comprar algo cada vez."),
                 } },
             new Lesson { Id = Upgrade, Room = true, Title = "Mejorar cartas", Icon = "forged", Ink = Green, Lead = "El Brujo mejora tus cartas a cambio de oro. La mejora dura toda la partida.",
@@ -111,7 +113,7 @@ namespace LastWish.Presentation
                     ("spoil", "«Sigue la historia» quiere decir que lo que hagas volverá en otro suceso, a veces varios pisos después."),
                     ("exhaust", "Algunas piden vida, oro o una carta. Pon el ratón sobre una ficha para ver de qué carta o reliquia habla.|Algunas piden vida, oro o una carta. Toca una ficha para ver de qué carta o reliquia habla."),
                 } },
-            new Lesson { Id = Gacha, Room = true, Title = "El gachapón", Icon = "dice", Ink = Pink, Lead = "Pagas, giras la manivela y sale una cápsula con una reliquia al azar.",
+            new Lesson { Id = Gacha, Room = true, Title = "El gachapón y las reliquias", Icon = "dice", Ink = Pink, Lead = "Aquí se compran reliquias: una de las tres que ves o la que salga de la máquina, al azar.",
                 Points = new[] {
                     ("clover", "Cuanta más Suerte tengas, más fácil es que salga una rara. Las probabilidades de ahora se ven en la sala."),
                     ("coin", "Cada tirada sube el precio de todas las siguientes, también en los próximos pisos."),
@@ -328,7 +330,7 @@ namespace LastWish.Presentation
                     PackArt.Draw(canvas, game.Art, PackTheme.Magia, 150, cx - 250, cy, ChromaKind.None, t); Arrow(canvas, cx - 140, cy, lesson.Ink);
                     for (var i = 0; i < RunState.PackSize; i++) { var x = cx - 68 + i * 52; var up = i == 2; canvas.Fill(new RectF(x - 21, cy - 32 - (up ? 14 : 0), 42, 62), new Rgba(10, 8, 16)); canvas.Fill(new RectF(x - 19, cy - 30 - (up ? 14 : 0), 38, 58), up ? new Rgba(214, 164, 62) : new Rgba(72, 58, 92)); canvas.Fill(new RectF(x - 15, cy - 26 - (up ? 14 : 0), 30, 24), up ? new Rgba(96, 62, 24) : new Rgba(44, 36, 60)); }
                     Label(canvas, RunState.PackSize + " cartas", cx + 36, cy - 76, Cream); Label(canvas, "te quedas con 1", cx + 36, cy + 56, lesson.Ink);
-                    { var s = game.Art.Relic(Shown.Name); canvas.Blit(s, (float)Math.Floor(cx + 278 - s.W * 1.5f), (float)Math.Floor(cy - 18 - s.H * 1.5f), 3); Label(canvas, "o una reliquia", cx + 278, cy + 56, Cream); }
+                    Card(canvas, Three()[1], cx + 278, cy - 14, 0.72f); Label(canvas, "o una carta suelta", cx + 278, cy + 76, Cream);
                     break;
                 case Guide.Upgrade:
                 {
@@ -398,7 +400,7 @@ namespace LastWish.Presentation
                 var s = icons.Icon(name); canvas.Blit(s, x - s.W, y - s.H, 2);
             }
             var marker = icons.Icon(MapIcons.Marker); canvas.Blit(marker, cx - 60 - marker.W, low - 50 - (float)Math.Floor(3 * Math.Sin(t * 4)), 2);
-            Label(canvas, "Estás aquí", cx - 176, low, new Rgba(255, 208, 96)); Label(canvas, "Puedes ir a una de estas", cx - 268, mid, lit); Label(canvas, "El jefe del piso", cx + 118, top, new Rgba(255, 140, 120));
+            Label(canvas, "Estás aquí", cx - 176, low, new Rgba(255, 208, 96)); Label(canvas, "Puedes ir a cualquiera", cx - 268, mid, lit); Label(canvas, "El jefe del piso", cx + 118, top, new Rgba(255, 140, 120));
         }
         private MapIcons roomIcons;
 

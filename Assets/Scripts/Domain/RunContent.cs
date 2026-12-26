@@ -17,7 +17,7 @@ namespace LastWish.Domain
         { Id = id; Name = name; Description = description; Rarity = rarity; Tag = tag; ClassId = classId; CardClasses = Array.AsReadOnly(cardClasses ?? Array.Empty<string>()); }
     }
 
-    public enum PackTheme { Acero, Escudo, Magia, Epico }
+    public enum PackTheme { Acero, Escudo, Magia, Epico, Poderes, Heroe, Medida }
 
     public sealed class PackDefinition
     {
@@ -50,7 +50,9 @@ namespace LastWish.Domain
     {
         public PackDefinition Definition { get; }
         public ChromaKind Chroma { get; }
-        public PackOffer(PackDefinition definition, ChromaKind chroma = ChromaKind.None) { Definition = definition; Chroma = chroma; }
+        /// <summary>The strategy its cards come from (Sobre a Medida; "" for the others).</summary>
+        public string Strategy { get; }
+        public PackOffer(PackDefinition definition, ChromaKind chroma = ChromaKind.None, string strategy = "") { Definition = definition; Chroma = chroma; Strategy = strategy ?? ""; }
     }
 
     public static class RunContent
@@ -65,7 +67,13 @@ namespace LastWish.Domain
             new PackDefinition(PackTheme.Escudo, "escudo", "Sobre de Escudo", "Cartas defensivas", 75),
             new PackDefinition(PackTheme.Magia, "magia", "Sobre de Magia", "Cartas de magia mixta", 75),
             new PackDefinition(PackTheme.Epico, "epico", "Sobre Épico", "Cartas poderosas", 150),
+            // only in Unity (user, 2026-12-26: «que ofrezcan una variedad de sobres, unos 5»)
+            new PackDefinition(PackTheme.Poderes, "poderes", "Sobre de Poderes", "Solo Poderes", 100),
+            new PackDefinition(PackTheme.Heroe, "heroe", "Sobre del Héroe", "Cartas de tu clase", 90),
+            new PackDefinition(PackTheme.Medida, "medida", "Sobre a Medida", "Cartas de una estrategia", 120),
         });
+        /// <summary>How many of <see cref="Packs"/> the original game had: the first ones.</summary>
+        public const int OriginalPacks = 4;
         public static readonly string[] ClassIds = { "neutral", "warrior", "mage", "rogue" };
         public static PackDefinition Pack(PackTheme theme) => Packs[(int)theme];
         public static string ClassOf(HeroKind kind) => kind.ToString().ToLowerInvariant();

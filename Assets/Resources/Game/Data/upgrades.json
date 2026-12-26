@@ -77,7 +77,7 @@
  "r_bolsillo_ajeno": {"combo": "4 de oro por cada carta jugada este turno"},
  "r_cadena_perfecta": {"texts": ["cada cuarta carta que juegues en un turno se lanza una vez más"]},
  "r_carterista": {"texts": ["si un enemigo muere este turno, ganas 15 de oro"]},
- "r_compas": {"texts": ["cada Combo que actives da +2 Multi hasta que acabe el turno"], "short": ["cada Combo que actives: +2 Multi este turno"]},
+ "r_compas": {"texts": ["cada Combo que actives da +2 Multi"], "short": ["cada Combo que actives: +2 Multi"]},
  "r_contagio": {"texts": ["aplica 10 de Veneno", "luego copia su Veneno a otro enemigo al azar"]},
  "r_contraataque": {"texts": ["cada golpe que bloquees por completo este turno le hace 5 de daño al atacante"], "short": ["cada golpe que bloquees este turno devuelve 5 de daño"]},
  "r_corte_afortunado": {"texts": ["crítico según tu Suerte: inflige 20 de daño más"]},

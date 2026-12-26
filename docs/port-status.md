@@ -678,6 +678,8 @@ now draws the room with the game's look; the event rules, the domain session and
 
 ## Shop interface (beyond the original, 2026-11-04)
 
+(The relics left for the room of the machine and the shop has cards and packs since 2026-12-26: «Two rooms that sell…». The room, the stall and El Mercader are the ones described here.)
+
 User: improve the shop's interface (after the event room). `ShopScene` now draws the room with the game's look; stock,
 prices (Máscara del Ladrón, Tarjeta de Socio, Vale de Descuento), purchases, telemetry and the scene manager's pack flow
 are unchanged, except that a bought pack first rises for `PackRiseT` (0.5 s) before `SelectedPack` is set and the pack
@@ -1594,6 +1596,30 @@ hagan 3 […] y así con todas».
 * **Saved games**: a card upgraded before this gets the new numbers when it is loaded (`CardUpgrades.Renew`), so it does what it says.
 * Tests: `UpgradeTests` (the card says its numbers, they fit, nothing gets worse, and each rule is played with the old and the new number and must end differently), `GuideTests`, `TouchTests`, `TreasureLayoutTests`,
   `CardHoverAndTooltipTests`. Verified outside Unity: 1483 EditMode tests in .NET, the netstandard2.1 build and the software renderer. **Not done**: opened in the editor, a real phone, balance with the bots.
+
+## Two rooms that sell, a Multi that is spent and harder floors (beyond the original, 2026-12-26)
+
+User: «una tienda aparte que venda cartas y sobres […] y el otro que sería de puras reliquias, que serían los gachapones […] una variedad de sobres, unos 5 y unas cartas», «multi está rotísimo […] que dure
+todo el turno […] y aparte hay cartas que cuestan 0», «sí hay que o subirle el poder a los enemigos» and «como que se mete otra carta».
+
+* **The shop** (`RunState.PickTraderStock`, `ShopScene`): five loose cards of the hero (all different, the last one Rara or better) and five packs, all different. A card costs 40, 60, 110, 180 or 300 by its
+  stars, twice as much golden and three times diamond (`RunState.CardPrice`); it goes to the deck at once. Máscara del Ladrón and Tarjeta de Socio count as before.
+* **Three new packs** (`PackTheme`): Sobre de Poderes (only Poderes, 100), Sobre del Héroe (no neutral cards, 90) and Sobre a Medida (120): cards of one strategy, the one the deck holds the most cards of, or
+  any if it has none (`RunState.TailoredStrategy`, `StrategyContent.StrategyNames`). `PackOffer.Strategy` carries it to `PickPackCards`. Their art is made by `Tools/VfxLab/export_shop_packs.py [--check]` from the
+  Sobre de Magia. The original roster keeps its four packs (`RunContent.OriginalPacks`) and `PickShopStock` keeps parity with Python.
+* **The room of the machine sells the relics** (`RelicShowcase`, inside `GachaScene`): the three that were in the shop, in sight, at 150. They go away while the machine turns. The Vale de Descuento and the Tarjeta
+  de Socio say so. What draws a thing for sale is shared (`OfferPanel`).
+* **The Multi is spent** (`CombatState.SpendMulti`): every Ataque takes half of what the Multi it struck with passed ×1 by; under ×1,1 it is ×1. A card cast twice spends once, and what the card itself raises stays.
+  **Nota Sostenida** now also keeps the Ataques from spending it (`MultiHeld`). The counter says where the next Ataque leaves it (`MultiAfterAttack`), and the page of the guide has a new id so that it is shown again.
+* **Harder floors** (`FloorCurve`): the first is as it was; life ×1,75, ×2,25 and ×2,9 on floors 2 to 4 (×1,6, ×1,8, ×2,05), blows ×1,6, ×1,95 and ×2,4 (×1,5, ×1,65, ×1,85), and from the fifth +23 % and +14 % a floor
+  that keep growing (20 and 12).
+* **A card that turns into another is told** (`ChangedCardOverlay`): the Semilla Dormida, the wolf and the Chispa Estudiosa open a notice with the old card and the new one after the fight; it was a small line one
+  could miss, and an unknown Legendaria was in the deck.
+* **Fixed**: two copies of the same power, one of them upgraded, shared a counter in the bar and the «+N» of one kept jumping (`PowerBar.KeyOf`); the page of the map said that the rooms one does not choose are lost
+  when leaving them: they are lost when the boss falls.
+* **No card is duplicated**: 290,000 random plays (every card, plain, upgraded and golden, with random relics) never left a card in two places nor made one that its text does not say. A golden Poder is cast twice.
+* Measured with the bots, see `docs/enemies.md`. Tests: `ShopLayoutTests` (both rooms), `MerchantTests`, `TouchTests`, `BreakerContentTests`, `GuideTests`, `UpgradeTests`. Verified outside Unity with .NET and the
+  software renderer.
 
 ## Power telemetry (beyond the original)
 

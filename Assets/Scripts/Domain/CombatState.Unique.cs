@@ -461,7 +461,7 @@ namespace LastWish.Domain
                     if (card.Effects != null) ResolveNumeric(card, target, mask, GoldDamage(card)); else ResolvePlain(card, target, 0, Block > 0);
                     FollowUps(target, attack);
                 }
-                playedAt = place;
+                SpendMulti(card); playedAt = place;
             }
             finally { if (held) KeepBlows(); autoPicks--; playDepth--; Glass(playDepth > 0 ? savedCard : null); resolvingCard = savedCard; resolvingMask = savedMask; spentMana = savedMana; LastHit = savedHit; if (playDepth > 0) RestoreStrike(strike); }
             FlushWounds(); NoteRepeats(card.CastCount); cardsPlayed = Few(cardsPlayed + 1); if (card.IsAttack) attacksPlayed++; else if (card.Kind == CardKind.Skill) skillsPlayed++;

@@ -31,7 +31,7 @@ namespace LastWish.Tests
             Play(s, "m_diapason"); Play(s, "m_diapason"); Assert.That(s.MultiNow, Is.EqualTo(300)); Play(s, "m_al_cuadrado"); Assert.That(s.MultiNow, Is.EqualTo(900));
             Assert.That(s.CardBonuses(s.Hand[IndexOf(s, "hit")]).damage + 16, Is.EqualTo(180), "the card says what it will do"); Assert.That(s.BlowAgainst(s.Hand[IndexOf(s, "hit")], 0), Is.EqualTo(180));
             Play(s, "hit"); Assert.That(Loss(s), Is.EqualTo(180), "16 and the 4 of the Guerrera, by nine: the example of the design");
-            Assert.That(s.LastPlay.CastMulti, Is.EqualTo(new[] { (Big)900 })); s.EndTurn(); Assert.That(s.MultiNow, Is.EqualTo(100)); Assert.That(s.MultiPeak, Is.EqualTo(900));
+            Assert.That(s.LastPlay.CastMulti, Is.EqualTo(new[] { (Big)500 }), "it struck with ×9 and spent half of the 8 it passed ×1 by"); s.EndTurn(); Assert.That(s.MultiNow, Is.EqualTo(100)); Assert.That(s.MultiPeak, Is.EqualTo(900));
         }
         [Test] public void AlCuadradoDeDiamanteIsTheSixThousandOfTheDesign()
         {
@@ -51,6 +51,25 @@ namespace LastWish.Tests
         }
         [Test] public void CrescendoCountsItselfAndTheAttacksBefore()
         { var s = Go(HeroKind.Rogue, Hit(1), Hit(1), C("a_crescendo")); Play(s, "hit"); Play(s, "hit"); Play(s, "a_crescendo"); Assert.That(s.MultiNow, Is.EqualTo(400)); }
+        [Test] public void EveryAtaqueSpendsHalfOfTheMulti()
+        {
+            var s = Go(HeroKind.Warrior, C("m_diapason").Upgrade(), Hit(8), Hit(8), Hit(8), Guard()); Play(s, "m_diapason"); Assert.That((s.MultiNow, s.MultiAfterAttack), Is.EqualTo(((Big)300, (Big)200)));
+            Play(s, "guard"); Assert.That(s.MultiNow, Is.EqualTo(300), "only the Ataques do"); var bare = Go(HeroKind.Warrior, Hit(8)); var blow = bare.BlowAgainst(bare.Hand[IndexOf(bare, "hit")], 0); var lost = (Big)0;
+            foreach (var (force, left) in new[] { (300, 200), (200, 150), (150, 125) })
+            {
+                Assert.That(s.BlowAgainst(s.Hand[IndexOf(s, "hit")], 0), Is.EqualTo(blow * force / 100), "the card says what it will do"); Play(s, "hit"); lost += blow * force / 100;
+                Assert.That((Loss(s), s.MultiNow), Is.EqualTo((lost, (Big)left)));
+            }
+            s = Go(HeroKind.Warrior, C("m_diapason"), Hit(), Hit(), Hit(), Hit()); Play(s, "m_diapason"); foreach (var left in new[] { 150, 125, 112, 100 }) { Play(s, "hit"); Assert.That(s.MultiNow, Is.EqualTo((Big)left)); }
+        }
+        [Test] public void ACardThatIsCastTwiceSpendsItOnceAndWhatItRaisesStays()
+        {
+            var s = Go(HeroKind.Warrior, C("m_diapason"), C("m_diapason"), Hit(8).WithChroma(ChromaKind.Golden)); Play(s, "m_diapason"); Play(s, "m_diapason"); Play(s, "hit"); Assert.That(s.LastPlay.Casts, Is.EqualTo(2));
+            var bare = Go(HeroKind.Warrior, Hit(8).WithChroma(ChromaKind.Golden)); Play(bare, "hit"); Assert.That((Loss(s), s.MultiNow), Is.EqualTo((Loss(bare) * 3, (Big)200)));
+            s = Go(HeroKind.Warrior, C("m_diapason"), C("m_diapason"), C("a_crescendo")); Play(s, "m_diapason"); Play(s, "m_diapason"); Play(s, "a_crescendo"); Assert.That(s.MultiNow, Is.EqualTo((Big)300), "×3 leaves ×2, and the one it adds afterwards");
+        }
+        [Test] public void WithTheHeldNoteTheAtaquesDoNotSpendIt()
+        { var s = Go(HeroKind.Warrior, C("m_nota_sostenida"), C("m_diapason"), Hit(), Hit()); foreach (var id in new[] { "m_nota_sostenida", "m_diapason", "hit", "hit" }) Play(s, id); Assert.That((s.MultiNow, s.MultiAfterAttack), Is.EqualTo(((Big)200, (Big)200))); }
         [Test] public void TheHeldNoteOnlyLosesHalf()
         { var s = Go(HeroKind.Warrior, C("m_nota_sostenida"), C("m_diapason"), C("m_diapason"), C("m_diapason")); foreach (var id in new[] { "m_nota_sostenida", "m_diapason", "m_diapason", "m_diapason" }) Play(s, id); s.EndTurn(); Assert.That(s.MultiNow, Is.EqualTo(200)); s.EndTurn(); Assert.That(s.MultiNow, Is.EqualTo(100)); }
         [Test] public void EverythingCountsForOneCard()
@@ -64,8 +83,8 @@ namespace LastWish.Tests
         [Test] public void PalancaUltimoAsaltoAndCorona()
         {
             var s = Fight(HeroKind.Warrior, new[] { C("wr_palanca"), C("wr_ultimo_asalto") }, null, 20); Mana(s, 9); Strong(s, 12); Play(s, "wr_palanca"); Assert.That(s.MultiNow, Is.EqualTo(300));
-            var face = s.CardBonuses(s.Hand[IndexOf(s, "wr_ultimo_asalto")]).damage + 20; Play(s, "wr_ultimo_asalto"); Assert.That(s.MultiNow, Is.EqualTo(1100)); Assert.That(Loss(s), Is.EqualTo(11 * (20 + 4 + 12))); Assert.That(face, Is.EqualTo(Loss(s)));
-            var w = Go(HeroKind.Warrior, C("wr_corona_de_heridas"), CombatState.StatusCard("status_herida"), CombatState.StatusCard("status_herida")); Play(w, "wr_corona_de_heridas"); Assert.That(w.MultiNow, Is.EqualTo(300)); Assert.That(Loss(w), Is.EqualTo(3 * 16));
+            var face = s.CardBonuses(s.Hand[IndexOf(s, "wr_ultimo_asalto")]).damage + 20; Play(s, "wr_ultimo_asalto"); Assert.That((s.MultiNow, s.MultiPeak), Is.EqualTo(((Big)600, (Big)1100))); Assert.That(Loss(s), Is.EqualTo(11 * (20 + 4 + 12))); Assert.That(face, Is.EqualTo(Loss(s)));
+            var w = Go(HeroKind.Warrior, C("wr_corona_de_heridas"), CombatState.StatusCard("status_herida"), CombatState.StatusCard("status_herida")); Play(w, "wr_corona_de_heridas"); Assert.That(w.MultiNow, Is.EqualTo(200)); Assert.That(Loss(w), Is.EqualTo(3 * 16));
         }
         [Test] public void EcuacionSpendsTheManaAndDoublesFromFour()
         { var s = Go(HeroKind.Mage, C("mg_ecuacion")); Mana(s, 3); Play(s, "mg_ecuacion"); Assert.That((s.MultiNow, s.Mana), Is.EqualTo(((Big)400, (Big)0))); s = Go(HeroKind.Mage, C("mg_ecuacion")); Mana(s, 5); Play(s, "mg_ecuacion"); Assert.That(s.MultiNow, Is.EqualTo(1200)); }
@@ -78,7 +97,7 @@ namespace LastWish.Tests
         [Test] public void CompasCountsCombosAndRemateSquaresTheMulti()
         {
             var combo = C("r_remate"); var s = Go(HeroKind.Rogue, C("r_compas"), C("m_diapason"), C("m_diapason"), combo); Play(s, "r_compas"); Play(s, "m_diapason"); Play(s, "m_diapason");
-            Assert.That(s.BlowAgainst(s.Hand[IndexOf(s, "r_remate")], 0), Is.EqualTo(9 * 16)); Play(s, "r_remate"); Assert.That(Loss(s), Is.EqualTo(9 * 16)); Assert.That(s.MultiNow, Is.EqualTo(400), "and Compás adds one for the Combo");
+            Assert.That(s.BlowAgainst(s.Hand[IndexOf(s, "r_remate")], 0), Is.EqualTo(9 * 16)); Play(s, "r_remate"); Assert.That(Loss(s), Is.EqualTo(9 * 16)); Assert.That(s.MultiNow, Is.EqualTo(300), "×3 leaves ×2, and Compás adds one for the Combo");
         }
         [Test] public void TheRelicsOfTheMulti()
         {

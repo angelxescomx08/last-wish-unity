@@ -108,9 +108,9 @@ namespace LastWish.Tests
         {
             On(); var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded); Rich(run, 5000); run.EnterRoom(run.Map.AvailableNodes().First().Id);
             var shop = new ShopScene(game, run); man.StartRun(run); man.Push(shop); Wait(1); var gold = run.Gold;
-            Tap(ShopScene.RelicRect(0)); Assert.That(run.Gold, Is.EqualTo(gold)); Assert.That(Tooltip.Shown, Does.Contain("Tócala otra vez para comprarla"));
-            var other = ShopScene.RelicRect(1); Tap(other); Assert.That(run.Gold, Is.EqualTo(gold), "another one is only looked at"); Tap(other); Assert.That(run.Gold, Is.LessThan(gold)); Assert.That(shop.RelicSold(1), Is.True); Assert.That(shop.RelicSold(0), Is.False);
-            man.Pop(); var ev = new EventScene(game, run, run.CurrentRoomId); man.Push(ev); Wait(1.5f); var choice = ev.Layout().Choices[0].Rect; var stage = ev.Session.Stage; Tap(choice.X + 12, choice.Bottom - 6); Assert.That(ev.Session.Stage, Is.SameAs(stage)); Assert.That(ev.Session.Completed, Is.False);
+            Tap(ShopScene.CardRect(0)); Assert.That(run.Gold, Is.EqualTo(gold)); Assert.That(Tooltip.Shown, Does.Contain("Tócala otra vez para comprarla"));
+            var other = ShopScene.CardRect(1); Tap(other); Assert.That(run.Gold, Is.EqualTo(gold), "another one is only looked at"); Tap(other); Assert.That(run.Gold, Is.LessThan(gold)); Assert.That(shop.CardSold(1), Is.True); Assert.That(shop.CardSold(0), Is.False);
+            man.Pop(); var machine = new GachaScene(game, run); man.Push(machine); Wait(1); gold = run.Gold; Tap(RelicShowcase.RectOf(1)); Assert.That(run.Gold, Is.EqualTo(gold)); Assert.That(Tooltip.Shown, Does.Contain("Tócala otra vez para comprarla")); Tap(RelicShowcase.RectOf(1)); Assert.That(run.Gold, Is.LessThan(gold)); Assert.That(machine.Showcase.Sold(1), Is.True); man.Pop(); var ev = new EventScene(game, run, run.CurrentRoomId); man.Push(ev); Wait(1.5f); var choice = ev.Layout().Choices[0].Rect; var stage = ev.Session.Stage; Tap(choice.X + 12, choice.Bottom - 6); Assert.That(ev.Session.Stage, Is.SameAs(stage)); Assert.That(ev.Session.Completed, Is.False);
         }
 
         private static RelicOffer Relic(string id) => new RelicOffer(RunContent.RelicById(id), ChromaKind.None);
@@ -144,15 +144,15 @@ namespace LastWish.Tests
         [Test] public void TwoQuickTapsActEvenIfTheFingerSlips()
         {
             var pack = Pack(); fingers.Down(480, 220); Frame(); fingers.Move(500, 236); Frame(); fingers.Up(500, 236); Frame(); fingers.Down(545, 250); Frame(); fingers.Up(545, 250); Wait(0.05f); Assert.That(pack.ChosenCards.Count, Is.EqualTo(1), "between two cards, for the first"); Assert.That(pack.ChosenCard.Id, Is.EqualTo(man.Run.PickPackCards(PackTheme.Magia)[1].Card.Id));
-            On(); var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded); Rich(run, 5000); run.EnterRoom(run.Map.AvailableNodes().First().Id); var shop = new ShopScene(game, run); man.StartRun(run); man.Push(shop); Wait(1); var at = ShopScene.RelicRect(1);
-            fingers.Down(at.CenterX, at.CenterY); fingers.Up(at.CenterX, at.CenterY); fingers.Down(at.CenterX + 9, at.CenterY - 6); fingers.Up(at.CenterX + 9, at.CenterY - 6); Wait(0.05f); Assert.That(shop.RelicSold(1), Is.True, "with no frame between them");
+            On(); var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded); Rich(run, 5000); run.EnterRoom(run.Map.AvailableNodes().First().Id); var shop = new ShopScene(game, run); man.StartRun(run); man.Push(shop); Wait(1); var at = ShopScene.CardRect(1);
+            fingers.Down(at.CenterX, at.CenterY); fingers.Up(at.CenterX, at.CenterY); fingers.Down(at.CenterX + 9, at.CenterY - 6); fingers.Up(at.CenterX + 9, at.CenterY - 6); Wait(0.05f); Assert.That(shop.CardSold(1), Is.True, "with no frame between them");
         }
 
         /// <summary>«La ayuda del clic como que interfiere con las acciones a veces»: what is under an explanation is not what the finger wants.</summary>
         [Test] public void ATapOnTheExplanationOnlyClosesIt()
         {
             On(); var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded); Rich(run, 5000); run.EnterRoom(run.Map.AvailableNodes().First().Id); var shop = new ShopScene(game, run); man.StartRun(run); man.Push(shop); Wait(1); var gold = run.Gold;
-            Tap(ShopScene.RelicRect(1)); Wait(0.5f); var help = Tooltip.Boxes[0]; Assert.That(help.Intersects(ShopScene.PackRect(1)), Is.True, "over the packs"); Tap(ShopScene.PackRect(1).CenterX, help.CenterY); Assert.That(Tooltip.Shown, Is.Null, "closed"); Assert.That(run.Gold, Is.EqualTo(gold)); Assert.That(shop.PackSold(1), Is.False);
+            Tap(ShopScene.CardRect(1)); Wait(0.5f); var help = Tooltip.Boxes[0]; Assert.That(help.Intersects(ShopScene.PackRect(1)), Is.True, "over the packs"); Tap(ShopScene.PackRect(1).CenterX, help.CenterY); Assert.That(Tooltip.Shown, Is.Null, "closed"); Assert.That(run.Gold, Is.EqualTo(gold)); Assert.That(shop.PackSold(1), Is.False);
             var s = Fight(new[] { "a_golpe_pesado" }, Foe("rata", 0)); var guard = s.State.Hand.First(c => c.Block > 0); var (x, y) = InHand(s, guard.Id); Tap(x, y); Assert.That(s.LookedCard, Is.SameAs(guard)); Wait(0.5f); help = Tooltip.Boxes[0]; var block = s.State.Block; Tap(help.CenterX, help.CenterY); Assert.That(s.State.Block, Is.EqualTo(block), "the hero under it is not touched"); Assert.That(Tooltip.Shown, Is.Null); Assert.That(s.LookedCard, Is.Null);
         }
 
