@@ -247,6 +247,13 @@ namespace LastWish.Domain
             return EnemyTraits.Give(rng, new List<EnemyState> { Create(ai, floor, roomId + "_e0") }, floor);
         }
 
+        /// <summary>Gemelo Malvado: another enemy of the floor joins a plain fight.</summary>
+        internal static void AddTwin(PyRandom rng, List<EnemyState> enemies, int floor, string id)
+        {
+            var twin = Create(rng.Choice(TrioPool(Math.Max(1, floor), enemies.Select(e => e.Definition.Ai).ToArray())), floor, id, BreakerContent.TwinLife);
+            FloorCurve.Toughen(new List<EnemyState> { twin }, floor); enemies.Add(twin);
+        }
+
         public static List<EnemyState> RollElite(PyRandom rng, int floor, string roomId, int forced, EnemyRoster roster)
         {
             if (Check(roster) == EnemyRoster.Original || floor < 1) return RollElite(rng, floor, roomId, forced);

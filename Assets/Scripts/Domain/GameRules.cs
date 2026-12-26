@@ -99,6 +99,8 @@ namespace LastWish.Domain
         /// again adds its parts, so the list is always flat.</summary>
         public IReadOnlyList<CardDefinition> Parts => parts;
         public bool IsFusion => parts != null;
+        /// <summary>The parts with the numbers this fused card has now (Precio Inflado, Dos en Una).</summary>
+        public IReadOnlyList<CardDefinition> PartsNow => parts == null || NumberScale == 100 ? parts : parts.Select(p => p.Scaled(NumberScale)).ToArray();
         /// <summary>A power fused with attacks or skills: those parts, as one card that resolves on a random enemy when the
         /// power is played and again at the start of each turn (null otherwise).</summary>
         public CardDefinition TurnPart => turnPart;
@@ -122,9 +124,9 @@ namespace LastWish.Domain
         {
             if (Upgraded) return this;
             if (upgradedMemo != null) return upgradedMemo;   // the card never changes, so neither does its upgrade
-            var unique = UniqueContent.UpgradeOf(this) ?? ComboContent.UpgradeOf(this) ?? StrategyContent.UpgradeOf(this);   // the number is in its rule: its own upgrade
+            var unique = UniqueContent.UpgradeOf(this) ?? ComboContent.UpgradeOf(this) ?? StrategyContent.UpgradeOf(this) ?? BreakerContent.UpgradeOf(this);   // the number is in its rule: its own upgrade
             if (unique != null) return upgradedMemo = unique;
-            return upgradedMemo = parts != null ? CardFusion.Upgrade(this) : new CardDefinition(Id, Name + "+", Damage.Value == 0 && Block == 0 && Cost > 0 ? Cost - 1 : Cost,
+            return upgradedMemo = parts != null ? CardFusion.Upgrade(this).Scaled(NumberScale) : new CardDefinition(Id, Name + "+", Damage.Value == 0 && Block == 0 && Cost > 0 ? Cost - 1 : Cost,
                 Damage.Value > 0 ? Damage.Value + Num.Max(3, Damage.Value / 3) : Damage.Value,
                 Block > 0 ? (Block + Num.Max(3, Block / 3)) : 0,
                 Draw + (Damage.Value == 0 && Block == 0 && Cost == 0 ? 1 : 0), ManaGain, true, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, UpgradedEffects(), Kind, Chroma, PlayOnDraw, Innate) { Growth = Growth, Origin = Origin, NumberScale = NumberScale };
@@ -170,6 +172,20 @@ namespace LastWish.Domain
             return copy;
         }
 
+        /// <summary>The same card with <paramref name="extra"/> more printed block (Cuaderno de Prácticas).</summary>
+        internal CardDefinition WithExtraBlock(Big extra)
+        {
+            if (extra <= 0) return this;
+            var copy = Copy(); copy.upgradedMemo = null; copy.byCondition = null; copy.Block = Block + extra;
+            if (Effects != null)
+            {
+                var layers = Effects.ToArray(); var at = Array.FindIndex(layers, l => l.Condition == EffectCondition.Always && l.Block > 0);
+                if (at >= 0) layers[at] = layers[at].WithExtraBlock(extra);
+                copy.Effects = new List<EffectLayer>(layers).AsReadOnly();
+            }
+            return copy;
+        }
+
         /// <summary>The same card at another cost (Atajo, Espiral Arcana).</summary>
         internal CardDefinition WithCost(int cost)
         { var copy = Copy(); copy.Cost = Num.Max(0, cost); copy.upgradedMemo = null; return copy; }
@@ -177,12 +193,13 @@ namespace LastWish.Domain
         /// <summary>The same card with every number of its effects at <paramref name="percent"/> of what it is now (never below 1).</summary>
         internal CardDefinition Scaled(Big percent)
         {
-            if (percent == 100 || parts != null) return this;
+            if (percent == 100) return this;
             var copy = Copy(); copy.upgradedMemo = null; copy.byCondition = null;
             copy.NumberScale = Num.Max(1, NumberScale * percent / 100);
             copy.Damage = new BigValue(ScaleNumber(Damage.Value, percent)); copy.Block = ScaleNumber(Block, percent);
             copy.Draw = ScaleNumber(Draw, percent).Count(1000); copy.ManaGain = ScaleNumber(ManaGain, percent);
             if (Effects != null) copy.Effects = new List<EffectLayer>(Effects.Select(l => l.Scaled(percent))).AsReadOnly();
+            if (turnPart != null) copy.turnPart = turnPart.Scaled(percent);
             return copy;
         }
         public static Big ScaleNumber(Big n, Big percent) => n <= 0 ? n : Num.Max(1, (n * percent + 50) / 100);

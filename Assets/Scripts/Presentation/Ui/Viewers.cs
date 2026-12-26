@@ -161,7 +161,7 @@ namespace LastWish.Presentation
     public class PileViewer : CollectionViewer<CardDefinition>
     {
         protected readonly CardBonus Bonus;
-        public PileViewer(GameContext game, string title, IEnumerable<CardDefinition> cards, CardBonus bonus = default) : base(game, title, cards, "cartas") { Bonus = bonus; }
+        public PileViewer(GameContext game, string title, IEnumerable<CardDefinition> cards, CardBonus bonus = default, string noun = "cartas") : base(game, title, cards, noun) { Bonus = bonus; }
         protected override void DrawItem(Canvas canvas, CardDefinition item, IRect rect, int index) => CardWidget.Draw(canvas, Game, item, rect.X + 20, rect.Y + 44, Bonus.For(item));
         protected override TooltipContent TooltipOf(CardDefinition item) { var s = Bonus.For(item); return Tooltip.Card(Game, item, s.BonusDamage, s.BonusBlock); }
     }

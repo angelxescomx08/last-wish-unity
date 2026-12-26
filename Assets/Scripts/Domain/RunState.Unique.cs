@@ -45,18 +45,19 @@ namespace LastWish.Domain
             foreach (var fed in state.ThirstKills)   // Hoja Sedienta: what it killed stays in it
                 if (fed.Key < deck.Count && deck[fed.Key].Id == ComboContent.Thirsty)
                     deck[fed.Key] = deck[fed.Key].WithExtraDamage((Big)ComboContent.ThirstDamage * fed.Value).WithGrowth(deck[fed.Key].Growth + fed.Value);
-            BindInks(state); CarriedSoldiers = state.SoldiersThatStay;
+            AfterCombatBreaker(state); BindInks(state); CarriedSoldiers = state.SoldiersThatStay;
             var belt = RelicEffect(ComboContent.ScarBelt);   // Cinturón de Cicatrices
             CarriedStrength = state.Strength * belt;
             foreach (var r in ownedRelics) if (r.Definition.Tag == "spectral_shield") r.Restore(true, 0);   // Escudo Espectral: once per fight
-            for (var i = 0; i < state.CursesForDeck; i++) deck.Add(CombatState.StatusCard("status_herida"));
             LastBloom = null;
             for (var i = 0; i < deck.Count; i++)
             {
                 if (deck[i].Id != UniqueContent.Seed) continue;
                 var grown = deck[i].WithGrowth(deck[i].Growth + 1);
-                deck[i] = grown.Growth < UniqueContent.SeedWins ? grown : LastBloom = Bloom(grown, i);
+                deck[i] = grown.Growth < (HasRelic(BreakerContent.PetBook) ? (UniqueContent.SeedWins + 1) / 2 : UniqueContent.SeedWins) ? grown : LastBloom = Bloom(grown, i);
             }
+            for (var i = 0; i < state.CursesForDeck; i++) deck.Add(CombatState.StatusCard("status_herida"));
+            SettleDeck(state);   // last: until here the places are the ones of the fight
         }
 
         /// <summary>El Grimorio: what the inks wrote stays on every Página of the deck, and those inks are gone from it.</summary>
@@ -65,7 +66,6 @@ namespace LastWish.Domain
             if (state.WrittenLines.Count == 0 || deck.All(c => c.Id != StrategyContent.Page)) return;
             for (var i = 0; i < deck.Count; i++)
                 if (deck[i].Id == StrategyContent.Page) foreach (var line in state.WrittenLines) deck[i] = StrategyContent.Write(deck[i], line);
-            foreach (var place in state.SpentInks.Where(p => p < deck.Count && StrategyContent.IsInk(deck[p].Id)).OrderByDescending(p => p)) deck.RemoveAt(place);
         }
 
         /// <summary>Vara de Zahorí: the first cards of a reward come from the strategy the deck holds the most cards of.</summary>

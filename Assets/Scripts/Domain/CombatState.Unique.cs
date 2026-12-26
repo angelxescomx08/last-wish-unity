@@ -101,6 +101,7 @@ namespace LastWish.Domain
             if (card.Id == "status_moho" || card.Id == "status_herida" && !WoundsPlayable || UniqueContent.Unplayable(card.Id)) return "Esta carta no se puede jugar";
             if (card.Id == UniqueContent.Joker) return "Juega antes otra carta: el Comodín la copiará";
             if (HeroStatuses[StatusKind.Still] > 0 && card.IsAttack) return "Este turno no puedes jugar Ataques";
+            if (BreakerBlock(card) is var broke && broke != "") return broke;
             if (!KeyReady) { var unmet = UnmetCondition(card); if (unmet != "") return unmet; }   // "solo si…" (Llave Falsa opens one)
             if (UniqueContent.Has(card, CommandKind.SwapLife) && enemies.All(e => !e.Alive || e.Definition.Boss)) return "No funciona con jefes";
             if (UniqueContent.Has(card, CommandKind.Polymorph) && enemies.All(e => !e.Alive || e.Definition.Boss || e.Definition.Elite)) return "No funciona con jefes ni élites";
@@ -445,7 +446,7 @@ namespace LastWish.Domain
         private void PlayFree(CardDefinition card, Big x)
         {
             if (freePlays >= MaxFreePlays || Finished) return;
-            freePlays++; autoPicks++; var held = HoldBlows(card);
+            freePlays++; autoPicks++; var strike = SaveStrike(); playDepth++; var held = HoldBlows(card);
             var savedCard = resolvingCard; var savedMask = resolvingMask; var savedMana = spentMana; var savedHit = LastHit;
             try
             {
@@ -461,7 +462,7 @@ namespace LastWish.Domain
                 }
                 playedAt = place;
             }
-            finally { if (held) KeepBlows(); autoPicks--; Glass(savedCard); resolvingCard = savedCard; resolvingMask = savedMask; spentMana = savedMana; LastHit = savedHit; }
+            finally { if (held) KeepBlows(); autoPicks--; playDepth--; Glass(playDepth > 0 ? savedCard : null); resolvingCard = savedCard; resolvingMask = savedMask; spentMana = savedMana; LastHit = savedHit; if (playDepth > 0) RestoreStrike(strike); }
             FlushWounds(); NoteRepeats(card.CastCount); cardsPlayed = Few(cardsPlayed + 1); if (card.IsAttack) attacksPlayed++; else if (card.Kind == CardKind.Skill) skillsPlayed++;
             CountPlayed(); ChangePlayed(card); EffectVersion++;
         }
@@ -497,7 +498,7 @@ namespace LastWish.Domain
         // ------------------------------------------------------------------ Neutrales
         private void DestinyDie()
         {
-            var roll = 0; for (var i = 0; i < 1 + RelicPower("bone_die"); i++) roll = Num.Max(roll, 1 + random.Next(6));
+            var roll = 0; for (var i = 0; i < 1 + RelicPower("bone_die"); i++) roll = Num.Max(roll, 1 + random.Next(6)); if (roll < 6 && UseRig()) roll = 6;
             Tell("die", null, roll);
             if (roll == 1) LoseOwnHp(6);
             if (roll == 2) DiscardRandom();
@@ -540,7 +541,7 @@ namespace LastWish.Domain
 
         private void CountPlayed()
         {
-            playedCombat = Few(playedCombat + 1);
+            playedCombat = Few(playedCombat + 1); CountPulse();
             if (thirteenDamage <= 0 || playedCombat % UniqueContent.ThirteenCards != 0) return;
             Tell("thirteen", null, thirteenDamage); RawArea(thirteenDamage, "r_numero_trece");
         }
@@ -551,7 +552,7 @@ namespace LastWish.Domain
         {
             CountPlayed();
             lastPlayed = card;
-            if (!CardFusion.Leaves(card).Any(l => l.Id == UniqueContent.FarewellCard)) farewellCard = card.Id.StartsWith(UniqueContent.LearnedPrefix, StringComparison.Ordinal) || ComboContent.IsToken(card.Id) ? farewellCard : card;
+            if (!CardFusion.Leaves(card).Any(l => l.Id == UniqueContent.FarewellCard)) farewellCard = card.Id.StartsWith(UniqueContent.LearnedPrefix, StringComparison.Ordinal) || ComboContent.IsToken(card.Id) || card.Id == BreakerContent.Devastator ? farewellCard : card;
             if (card.Kind != CardKind.Power && card.Kind != CardKind.Status && !CardFusion.Exhausts(card)) { lastRepeatable = card; lastRepeatableMana = spentMana; }
         }
 
@@ -736,7 +737,7 @@ namespace LastWish.Domain
             copy.uniqueEvents = new List<UniqueEvent>(uniqueEvents); copy.handChanges = new List<(CardDefinition, CardDefinition)>(handChanges);
             copy.pocket = new List<CardDefinition>(pocket); copy.borrowed = new HashSet<CardDefinition>(borrowed);
             copy.jokers = new Dictionary<CardDefinition, (CardDefinition, CardDefinition)>(jokers); copy.learned = new List<EnemyIntent>(learned); copy.hpAtTurn = new List<Big>(hpAtTurn);
-            CloneCombo(copy); CloneStrategy(copy);
+            CloneCombo(copy); CloneStrategy(copy); CloneBreaker(copy);
             foreach (var enemy in enemies) if (enemy.LinkedTo != null && map.TryGetValue(enemy.LinkedTo, out var other)) map[enemy].LinkedTo = other;
         }
     }

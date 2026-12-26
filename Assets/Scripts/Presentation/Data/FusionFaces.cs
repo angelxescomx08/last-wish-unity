@@ -21,7 +21,7 @@ namespace LastWish.Presentation
 
         public static CardInfo Build(GameData data, CardDefinition card)
         {
-            var leaves = card.Parts;
+            var leaves = card.PartsNow;
             var power = card.Kind == CardKind.Power;
             var played = leaves.Where(l => !power || l.Kind == CardKind.Power).ToList();
             var turn = power ? leaves.Where(l => l.Kind != CardKind.Power).ToList() : new List<CardDefinition>();

@@ -53,6 +53,7 @@ namespace LastWish.Domain
             if (Turn == 1) bonus += RelicPower("oil_lamp", 7);
             if (Turn % 2 == 1) bonus += RelicPower("pendulum", 6);
             bonus += Num.Max(0, Hero.MaxHp - Hp) / 10 * RelicPower("dented_plate");
+            bonus += Strength * RelicPower("champion_belt");
             if (resolvingCard != null)
             {
                 if (HasKeyword(resolvingCard, EffectCondition.Endure)) bonus += RelicPower("wristguard", 6);
@@ -86,7 +87,7 @@ namespace LastWish.Domain
             var curse=RelicPower("cursed_contract");
             if (curse > 0) { manaMaximum=Saturate(manaMaximum+2*curse); Mana=ManaMaximum; SpawnStatusCards(new StatusCardSpawn("status_herida",curse,"draw")); }
             HideDaggers(RelicPower("dagger_pouch",4));
-            HideDaggers(RelicPower("juggler_sheath",4)); crucibleCharges=Few((long)crucibleCharges+RelicPower("crucible"));
+            HideDaggers(RelicPower("juggler_sheath",4)); StartRelicsBreaker(); crucibleCharges=Few((long)crucibleCharges+RelicPower("crucible"));
         }
         /// <summary>What a Daga Oculta does.</summary>
         public const int DaggerDamage = 6;
@@ -96,9 +97,12 @@ namespace LastWish.Domain
             var alive=enemies.Where(e=>e.Alive).ToArray();
             if(alive.Length>0)
             {
+                if (ThrowMaster()) { daggersDrawn++; HideDaggers(daggersOnDraw); return; }   // Daga Madre
                 var enemy=alive[random.Next(alive.Length)];
                 Big damage=DaggerDamage+RelicPower("sharp_sheath",5)+(daggersDrawn==0?RelicPower("pocket_sharpener",12):0);
                 damage+=enemy.Statuses[StatusKind.Poison]*RelicPower("fox_tail")+daggerEdge;daggerEdge+=daggersOnDraw;
+                if (HasRelic("obsidian_dagger")) damage = Multiplied(damage + Strength, ObsidianForce());   // Daga de Obsidiana
+                if (mothers > 0) { daggersKept++; daggerSum += damage; }
                 Throw(enemy,damage,DaggerId);
                 var twins=RelicPower("twin_daggers");var others=enemies.Where(e=>e.Alive&&e!=enemy).ToArray();
                 if(twins>0&&others.Length>0)Throw(others[random.Next(others.Length)],damage*twins,DaggerId,true);
@@ -193,10 +197,10 @@ namespace LastWish.Domain
         private void CheckRelicDeaths(bool later = false)
         {
             foreach(var enemy in enemies) if(!enemy.Alive&&checkedDeaths.Add(enemy))
-            { RaiseFallen(enemy);HealHero(RelicPower("dandelion",5));GainStrength(RelicPower("fang_necklace",3));if(enemy.Statuses[StatusKind.Poison]>0&&HasRelic("thief_king_crown")) { var loot=RelicPower("thief_king_crown",2);if(later)storedMana=Saturate(storedMana+loot);else GainManaOver(loot);pendingDraws=Few(pendingDraws+loot); } }
+            { lastFallen=enemy;RaiseFallen(enemy);HealHero(RelicPower("dandelion",5));GainStrength(RelicPower("fang_necklace",3));if(enemy.Statuses[StatusKind.Poison]>0&&HasRelic("thief_king_crown")) { var loot=RelicPower("thief_king_crown",2);if(later)storedMana=Saturate(storedMana+loot);else GainManaOver(loot);pendingDraws=Few(pendingDraws+loot); } }
         }
         private void PoisonEnemy(EnemyState enemy, Big amount)
-        { if(enemy==null||!enemy.Alive||amount<=0)return; if(enemy.Statuses[StatusKind.Marked]>0)amount=Saturate(amount*(1+RelicPower("scorpion_venom",2)));enemy.Statuses.Add(StatusKind.Poison,amount); }
+        { amount=Everything(amount);if(enemy==null||!enemy.Alive||amount<=0)return; if(enemy.Statuses[StatusKind.Marked]>0)amount=Saturate(amount*(1+RelicPower("scorpion_venom",2)));enemy.Statuses.Add(StatusKind.Poison,amount); }
         private void SpreadPoison()
         {
             var multiplier=RelicPower("viper_fang");if(multiplier<=0)return;

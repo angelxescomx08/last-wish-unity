@@ -96,6 +96,14 @@ namespace LastWish.Presentation
                 case "date_meteor": return (Throwing.Sky, HeroChest, CombatFx.Ember);
                 case "wr_sin_armadura": return (Throwing.Bolt, HeroChest, CombatFx.Ward);
                 case "shared_pain": case "wr_dolor_util": return (Throwing.Bolt, HeroChest, CombatFx.Blood);
+                case "r_moneda_con_filo": return (Throwing.Dagger, (76f, 500f), CombatFx.Gold);
+                case BreakerContent.Mercenary: return (Throwing.Cut, HeroChest, CombatFx.Gold);
+                case "captains": return (Throwing.Cut, HeroChest, CombatFx.Steel);
+                case BreakerContent.MasterDagger: return (Throwing.Rain, HeroChest, CombatFx.Gold);
+                case BreakerContent.Glacier: return (Throwing.Cut, HeroChest, CombatFx.Cyan);
+                case "icicle": return (Throwing.Sky, HeroChest, CombatFx.Cyan);
+                case "r_pulso_venenoso": case "pocket_cobra": return (Throwing.Cut, HeroChest, CombatFx.Toxic);
+                case "m_reglas_nuevas": return (Throwing.Bolt, HeroChest, CombatFx.Ward);
                 case "m_la_bestia": case StrategyContent.Scythe: case StrategyContent.Spear: return (Throwing.Cut, HeroChest, source == "m_la_bestia" ? CombatFx.Blood : CombatFx.Gold);
             }
             var icon = RelicIconAt(source);
@@ -120,7 +128,7 @@ namespace LastWish.Presentation
             if (AlreadyTold.Contains(source) || played != null && CardFusion.Leaves(played).Any(l => l.Id == source)) return null;
             foreach (var r in relics) if (r.Definition.Tag == source) return r.Definition.Name;
             foreach (var p in state.InPlay) if (CardFusion.Leaves(p).Any(l => l.Id == source)) return p.Name;
-            return source == CombatState.DaggerId ? "Daga Oculta" : null;
+            return source == CombatState.DaggerId ? "Daga Oculta" : source == "captains" ? "Capitanes" : null;
         }
 
         // ------------------------------------------------------------------ the blows

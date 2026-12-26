@@ -17,6 +17,12 @@
   32,
   32
  ],
+ "Altavoz": [
+  96,
+  448,
+  32,
+  32
+ ],
  "Ampolla de Maná": [
   32,
   0,
@@ -119,6 +125,12 @@
   32,
   32
  ],
+ "Bastón de Mariscal": [
+  128,
+  480,
+  32,
+  32
+ ],
  "Bata de Estudiante": [
   0,
   416,
@@ -134,6 +146,12 @@
  "Billete Falso": [
   288,
   416,
+  32,
+  32
+ ],
+ "Bobina de Cobre": [
+  128,
+  448,
   32,
   32
  ],
@@ -179,6 +197,12 @@
   32,
   32
  ],
+ "Bote de Pegamento": [
+  320,
+  448,
+  32,
+  32
+ ],
  "Brasero": [
   160,
   32,
@@ -209,6 +233,12 @@
   32,
   32
  ],
+ "Caja Fuerte": [
+  480,
+  448,
+  32,
+  32
+ ],
  "Caja de Música": [
   0,
   448,
@@ -218,6 +248,12 @@
  "Calavera Sonriente": [
   320,
   32,
+  32,
+  32
+ ],
+ "Calcetín de la Suerte": [
+  416,
+  448,
   32,
   32
  ],
@@ -269,6 +305,18 @@
   32,
   32
  ],
+ "Cartera Vacía": [
+  448,
+  448,
+  32,
+  32
+ ],
+ "Carámbano": [
+  288,
+  480,
+  32,
+  32
+ ],
  "Catalejo": [
   96,
   64,
@@ -293,9 +341,21 @@
   32,
   32
  ],
+ "Cinturón de Campeón": [
+  192,
+  480,
+  32,
+  32
+ ],
  "Cinturón de Cicatrices": [
   448,
   352,
+  32,
+  32
+ ],
+ "Cobra de Bolsillo": [
+  384,
+  480,
   32,
   32
  ],
@@ -341,6 +401,12 @@
   32,
   32
  ],
+ "Copa Rebosante": [
+  160,
+  448,
+  32,
+  32
+ ],
  "Copa de Sangre": [
   384,
   64,
@@ -368,6 +434,12 @@
  "Corazón de Piedra": [
   448,
   64,
+  32,
+  32
+ ],
+ "Corazón de Sobra": [
+  32,
+  480,
   32,
   32
  ],
@@ -413,6 +485,12 @@
   32,
   32
  ],
+ "Cuaderno de Prácticas": [
+  256,
+  448,
+  32,
+  32
+ ],
  "Cuchillo Arrojadizo": [
   128,
   96,
@@ -449,6 +527,12 @@
   32,
   32
  ],
+ "Dado de Marfil": [
+  352,
+  448,
+  32,
+  32
+ ],
  "Dado de Veinte Caras": [
   288,
   96,
@@ -458,6 +542,12 @@
  "Daga Partida": [
   320,
   96,
+  32,
+  32
+ ],
+ "Daga de Obsidiana": [
+  416,
+  480,
   32,
   32
  ],
@@ -482,6 +572,12 @@
  "Disco Rayado": [
   480,
   384,
+  32,
+  32
+ ],
+ "Eco Lejano": [
+  480,
+  480,
   32,
   32
  ],
@@ -536,6 +632,12 @@
  "Estandarte de la Legión": [
   64,
   128,
+  32,
+  32
+ ],
+ "Estómago de Piedra": [
+  64,
+  480,
   32,
   32
  ],
@@ -614,6 +716,12 @@
  "Gema de Sangre": [
   384,
   128,
+  32,
+  32
+ ],
+ "Gemelo Malvado": [
+  32,
+  512,
   32,
   32
  ],
@@ -701,6 +809,12 @@
   32,
   32
  ],
+ "Huevo de Cuco": [
+  224,
+  448,
+  32,
+  32
+ ],
  "Imprenta de Bolsillo": [
   320,
   416,
@@ -734,6 +848,18 @@
  "Libreta de Fiado": [
   352,
   384,
+  32,
+  32
+ ],
+ "Libro de Mascotas": [
+  288,
+  448,
+  32,
+  32
+ ],
+ "Libro de Récords": [
+  0,
+  512,
   32,
   32
  ],
@@ -779,6 +905,12 @@
   32,
   32
  ],
+ "Lápiz Mágico": [
+  320,
+  480,
+  32,
+  32
+ ],
  "Mapa Rasgado": [
   160,
   320,
@@ -803,9 +935,21 @@
   32,
   32
  ],
+ "Medallas de Sangre": [
+  224,
+  480,
+  32,
+  32
+ ],
  "Medallón Singular": [
   128,
   192,
+  32,
+  32
+ ],
+ "Metrónomo": [
+  32,
+  448,
   32,
   32
  ],
@@ -833,6 +977,12 @@
   32,
   32
  ],
+ "Muelle Viejo": [
+  160,
+  480,
+  32,
+  32
+ ],
  "Muñeco de Nieve": [
   256,
   384,
@@ -848,6 +998,12 @@
  "Muñequera": [
   224,
   192,
+  32,
+  32
+ ],
+ "Máquina de Billetes": [
+  448,
+  480,
   32,
   32
  ],
@@ -908,6 +1064,12 @@
  "Ofrenda Previa": [
   256,
   352,
+  32,
+  32
+ ],
+ "Ojo de Vidrio": [
+  384,
+  448,
   32,
   32
  ],
@@ -1025,6 +1187,12 @@
   32,
   32
  ],
+ "Pila de Limón": [
+  192,
+  448,
+  32,
+  32
+ ],
  "Pluma de Fénix": [
   352,
   224,
@@ -1079,6 +1247,12 @@
   32,
   32
  ],
+ "Relicario Viviente": [
+  96,
+  480,
+  32,
+  32
+ ],
  "Reloj Roto": [
   64,
   256,
@@ -1127,6 +1301,12 @@
   32,
   32
  ],
+ "Rueda de los Elementos": [
+  352,
+  480,
+  32,
+  32
+ ],
  "Runa de Sangre": [
   128,
   256,
@@ -1151,6 +1331,12 @@
   32,
   32
  ],
+ "Segunda Manecilla": [
+  256,
+  480,
+  32,
+  32
+ ],
  "Sello del Anticuario": [
   224,
   256,
@@ -1163,6 +1349,12 @@
   32,
   32
  ],
+ "Signo de Multiplicar": [
+  64,
+  448,
+  32,
+  32
+ ],
  "Sombrero Puntiagudo": [
   288,
   256,
@@ -1172,6 +1364,12 @@
  "Talismán del Último Aliento": [
   320,
   256,
+  32,
+  32
+ ],
+ "Talla Gigante": [
+  0,
+  480,
   32,
   32
  ],

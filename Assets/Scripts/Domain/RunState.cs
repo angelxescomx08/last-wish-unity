@@ -205,7 +205,7 @@ namespace LastWish.Domain
         public void AdvanceFloor()
         {
             if (Floor == int.MaxValue) return;
-            Floor++; Map = GenerateMap(); CurrentRoomId = null;
+            Floor++; Map = GenerateMap(); CurrentRoomId = null; RaiseRelics();
         }
 
         // ------------------------------------------------------------ enemies
@@ -213,7 +213,7 @@ namespace LastWish.Domain
         {
             if (Tuning.Current.BossRooms) return GenerateBoss();
             if (Tuning.Current.EliteRooms) return GenerateElite(roomId);
-            return EnemyCatalog.RollEncounter(new PyRandom(EnemySeed(roomId)), Floor, roomId, Tuning.Current.ForcedEncounter, Roster);
+            return WithTwin(EnemyCatalog.RollEncounter(new PyRandom(EnemySeed(roomId)), Floor, roomId, Tuning.Current.ForcedEncounter, Roster), roomId);
         }
 
         public List<EnemyState> GenerateElite(string roomId) =>
@@ -259,13 +259,15 @@ namespace LastWish.Domain
         public CombatState CreateCombat(IEnumerable<EnemyState> enemies, int? combatSeed = null)
         {
             var t = Tuning.Current;
-            var hero = Hero.WithBonuses(t.ExtraDamage, t.ExtraMana, MaxHp - Hero.MaxHp, Luck - Hero.Luck, t.ExtraDexterity);
+            var hero = Hero.WithBonuses(t.ExtraDamage, t.ExtraMana, MaxHp - Hero.MaxHp, Luck - Hero.Luck, t.ExtraDexterity + StomachBonus);
             var seed = combatSeed ?? unchecked((int)(uint)(EnemySeed(CurrentRoomId ?? "combat") & uint.MaxValue));
             var state = new CombatState(hero, deck, seed, Num.Min(Hp, hero.MaxHp), enemies, Math.Max(0, t.ExtraDraw), ownedRelics) { Invincible = t.Invincible };
             ReleaseCaptive(state);  // Jaula Vacía
-            state.CarryStrength(CarriedStrength);   // Cinturón de Cicatrices
+            state.CarryStrength(CarriedStrength + StomachBonus);   // Cinturón de Cicatrices, Estómago de Piedra
             state.CarrySoldiers(CarriedSoldiers);   // La Última Reina
+            state.CarryRecord(RecordBlow); state.CarryBought(VictoriesBought);   // Libro de Récords, Comprar la Victoria
             state.UsePurse(this);   // Soborno and Monedero de Cuero pay into the run at once
+            if (HasRelic(BreakerContent.DistantEcho)) state.CarryEcho(EchoDamage);   // Eco Lejano
             return state;
         }
 
@@ -286,10 +288,12 @@ namespace LastWish.Domain
             var list = enemies.ToList();
             var hp = hpAfter;
             if (elite && HasRelic("veteran_medal")) { BonusMaxHp += RelicEffect("veteran_medal", 8); hp += RelicEffect("veteran_medal", 8); }
+            if (HasRelic(BreakerContent.SpareHeart)) { var more = Num.Max(BreakerContent.SpareHeartLeast, MaxHp * BreakerContent.SpareHeartPercent / 100) * RelicEffect(BreakerContent.SpareHeart); BonusMaxHp += more; hp += more; }
             var newHp = Num.Min(hp + RelicEffect("blood_potion", 12), MaxHp);
             if (boss && HasRelic("laurel_leaf")) { BonusMaxHp += RelicEffect("laurel_leaf", 10); newHp = MaxHp; }
             Hp = Num.Max(1, newHp);
-            var gold = CombatGold(list) + Big.Positive(bonusGold);
+            var worth = CombatGold(list); if (!elite && !boss) worth *= 1 + RelicEffect(BreakerContent.EvilTwin);   // Gemelo Malvado
+            var gold = worth + Big.Positive(bonusGold);
             if (hpLost.HasValue && hpLost.Value <= 0) { gold += RelicEffect("canteen", 35); BonusLuck = Clamp((long)BonusLuck + RelicEffect("rascal_boots", 5)); }
             if (turns.HasValue && turns.Value <= 3) gold += RelicEffect("hunting_trophy", 50);
             if (elite) gold += RelicEffect("grinning_skull", 70);
@@ -350,7 +354,8 @@ namespace LastWish.Domain
         /// <summary>The Unity cards and relics (<see cref="SynergyContent"/>, <see cref="UniqueContent"/>) are offered only on the expanded roster (the menu run);
         /// the original roster keeps the Python pools.</summary>
         public bool Offers(string id) => Roster == EnemyRoster.Expanded ? !UniqueContent.IsMaskVariant(id) : !SynergyContent.IsCard(id) && !SynergyContent.IsRelic(id) && !FusionContent.IsRelic(id)
-            && !UniqueContent.IsCard(id) && !UniqueContent.IsRelic(id) && !ComboContent.IsCard(id) && !ComboContent.IsRelic(id) && !StrategyContent.IsCard(id) && !StrategyContent.IsRelic(id);
+            && !UniqueContent.IsCard(id) && !UniqueContent.IsRelic(id) && !ComboContent.IsCard(id) && !ComboContent.IsRelic(id) && !StrategyContent.IsCard(id) && !StrategyContent.IsRelic(id)
+            && !BreakerContent.IsCard(id) && !BreakerContent.IsRelic(id);
 
         private IEnumerable<CardDefinition> PoolForClasses(HashSet<string> allowed) => RunContent.Cards.Where(c => allowed.Contains(c.ClassId) && Offers(c.Id));
 
@@ -499,7 +504,7 @@ namespace LastWish.Domain
                         if (!best.TryGetValue(deck[i].Id, out var previous)) { best[deck[i].Id] = i; order.Add(deck[i].Id); }
                         else if (deck[previous].Chroma == ChromaKind.None && deck[i].Chroma != ChromaKind.None) best[deck[i].Id] = i;
                     }
-                    var kept = order.Select(id => deck[best[id]]).ToList(); deck.Clear(); deck.AddRange(kept); break;
+                    var kept = order.Select(id => deck[best[id]]).ToList(); NoteGone(deck.Count - kept.Count); deck.Clear(); deck.AddRange(kept); break;
                 case "diamond_cards":
                     for (var i = 0; i < deck.Count; i++) if (deck[i].Chroma == ChromaKind.Golden) deck[i] = deck[i].WithChroma(ChromaKind.Diamond);
                     break;
@@ -512,7 +517,7 @@ namespace LastWish.Domain
                     }
                     break;
                 case "iron_file":
-                    for (var t = 0; t < 2 * times; t++) { var index = deck.FindIndex(c => c.Id.EndsWith("_base", StringComparison.Ordinal)); if (index >= 0 && deck.Count > 1) deck.RemoveAt(index); }
+                    for (var t = 0; t < 2 * times; t++) { var index = deck.FindIndex(c => c.Id.EndsWith("_base", StringComparison.Ordinal)); if (index >= 0 && deck.Count > 1) { deck.RemoveAt(index); NoteGone(1); } }
                     break;
                 case "tailor_scissors": choices.Add(new DeckChoice("remove", 5 * times)); break;
                 case "marked_cards": choices.Add(new DeckChoice("innate", times)); break;
@@ -533,7 +538,7 @@ namespace LastWish.Domain
         {
             var valid = indices.Where(i => i >= 0 && i < deck.Count).Distinct().OrderBy(i => i).ToList();
             valid = valid.Take(ChoiceLimit(kind, valid.Count)).ToList();
-            if (kind == "remove") for (var k = valid.Count - 1; k >= 0; k--) deck.RemoveAt(valid[k]);
+            if (kind == "remove") { for (var k = valid.Count - 1; k >= 0; k--) deck.RemoveAt(valid[k]); NoteGone(valid.Count); }
             else if (kind == "innate") foreach (var i in valid) deck[i] = deck[i].WithInnate();
             return valid.Count;
         }
@@ -574,7 +579,7 @@ namespace LastWish.Domain
         {
             if (index < 0 || index >= deck.Count || !CanPurge) return null;
             Gold -= PurgePrice; Removed++;
-            var card = deck[index]; deck.RemoveAt(index); return card;
+            var card = deck[index]; deck.RemoveAt(index); NoteGone(1); return card;
         }
 
         // ------------------------------------------------------------ gachapón

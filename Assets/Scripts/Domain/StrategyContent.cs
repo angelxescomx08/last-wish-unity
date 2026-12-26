@@ -241,7 +241,7 @@ namespace LastWish.Domain
             CommandKind.Seize, CommandKind.SwapWeapon, CommandKind.Wound, CommandKind.SwallowPain, CommandKind.StitchWounds, CommandKind.UsefulPain, CommandKind.Martyrdom, CommandKind.Charge, CommandKind.Soldiers,
             CommandKind.ShieldWall, CommandKind.SoldiersCharge, CommandKind.Twins, CommandKind.EyeDraw, CommandKind.Convergence, CommandKind.FireHeart, CommandKind.LifeShare, CommandKind.Rage };
         /// <summary>The amount of this command is the size of an effect (Números Locos changes it), not a condition, a place or a divisor.</summary>
-        internal static bool HasNumber(CommandKind kind) => Numbers.Contains(kind);
+        internal static bool HasNumber(CommandKind kind) => Numbers.Contains(kind) || BreakerContent.HasNumber(kind);
 
         // ------------------------------------------------------------------ the Página
         /// <summary>What is written on a Página en Blanco, from the first line to the last (nothing for any other card).</summary>
@@ -303,7 +303,7 @@ namespace LastWish.Domain
             ["cadenas"] = new[] { "wr_hierro_en_bruto", "r_el_plan", "m_primer_deseo" },
             ["azar"] = new[] { "r_racha", "r_moneda_al_aire", "m_dado_del_destino", "r_farol" },
         };
-        private static readonly Dictionary<string, List<string>> NamedOf = Named.SelectMany(p => p.Value.Select(id => (id, p.Key))).GroupBy(p => p.id).ToDictionary(g => g.Key, g => g.Select(p => p.Key).ToList());
+        private static readonly Dictionary<string, List<string>> NamedOf = Named.Concat(BreakerContent.Named).SelectMany(p => p.Value.Select(id => (id, p.Key))).GroupBy(p => p.id).ToDictionary(g => g.Key, g => g.Select(p => p.Key).ToList());
 
         /// <summary>The strategies a card belongs to: the ones it was made for and the ones its keywords, elements and commands tell.</summary>
         public static HashSet<string> StrategiesOf(CardDefinition card)

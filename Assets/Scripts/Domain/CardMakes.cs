@@ -47,6 +47,13 @@ namespace LastWish.Domain
                         case CommandKind.FiveSeals: Put(ComboContent.NewSeal(), "Mete " + ComboContent.Seals + Draw); break;
                         case CommandKind.Wound: Put(CombatState.StatusCard(StrategyContent.Wound), "Mete " + n + Discard); break;
                         case CommandKind.SwallowPain: Put(CombatState.StatusCard(StrategyContent.Wound), "Mete " + n + Draw); break;
+                        case CommandKind.DominoCopy: Put(card.WithChroma(ChromaKind.None), "Mete otra" + Discard); break;
+                        case CommandKind.Nest: if (card.Growth < BreakerContent.DollSteps - 1) Put(card.WithChroma(ChromaKind.None).Scaled(200).WithGrowth(card.Growth + 1), "Dentro hay otra"); break;
+                        case CommandKind.CastSteel: Put(BreakerContent.Tokens[0].Copy(), "Forja"); break;
+                        case CommandKind.MotherDagger: Put(CombatState.HiddenDagger(), "Cada 5 de estas"); Put(BreakerContent.Tokens[1].Copy(), "Sale una"); break;
+                        case CommandKind.Hunt: if (card.Id == BreakerContent.Pup) Put(BreakerContent.Grown[0].Copy(), "Se convierte en"); else if (card.Id == BreakerContent.Wolf) Put(BreakerContent.Grown[1].Copy(), "Y después en"); break;
+                        case CommandKind.Study: if (card.Id == BreakerContent.Spark) Put(BreakerContent.Grown[2].Copy(), "Se convierte en"); break;
+                        case CommandKind.GoldenInk: Put(StrategyContent.Cards.First(c => c.Id == StrategyContent.Page).WithChroma(ChromaKind.Golden), "Vuelve dorada tu"); break;
                         case CommandKind.CurseDeck: Put(CombatState.StatusCard(StrategyContent.Wound), "Mete 1 en tu mazo"); break;
                     }
                 }
@@ -62,6 +69,8 @@ namespace LastWish.Domain
                 case "sharp_sheath": case "twin_daggers": case "fox_tail": case "pocket_sharpener": list.Add(new Made(CombatState.HiddenDagger(), "Mejora esta carta")); break;
                 case "singular_locket": list.Add(new Made(CombatState.HiddenDagger(), "Te da 1 cada turno")); break;
                 case "cursed_contract": list.Add(new Made(CombatState.StatusCard(StrategyContent.Wound), "Mete 1" + Draw)); break;
+                case "obsidian_dagger": list.Add(new Made(CombatState.HiddenDagger(), "Mejora esta carta")); break;
+                case "magic_pencil": list.Add(new Made(StrategyContent.Cards.First(c => c.Id == StrategyContent.Page).Copy(), "Mejora esta carta")); break;
                 case "bookmark": list.Add(new Made(StrategyContent.Cards.First(c => c.Id == StrategyContent.Page).Copy(), "Te da")); break;
             }
             return list;

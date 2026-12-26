@@ -22,7 +22,7 @@ namespace LastWish.Presentation
     /// </summary>
     public static class Guide
     {
-        public const string Fight = "combate", Cards = "cartas", Words = "palabras", Enemies = "enemigos", Elements = "elementos", Fusion = "fusion", Page = "pagina";
+        public const string Fight = "combate", Cards = "cartas", Words = "palabras", Enemies = "enemigos", Elements = "elementos", Fusion = "fusion", Page = "pagina", Multi = "multi";
         private static readonly Rgba Gold = new Rgba(246, 204, 92), Pink = new Rgba(255, 150, 206), Violet = new Rgba(199, 170, 255), Sky = new Rgba(150, 214, 255), Coral = new Rgba(255, 150, 120), Green = new Rgba(150, 226, 150);
 
         public static readonly IReadOnlyList<Lesson> Lessons = new[] {
@@ -62,6 +62,13 @@ namespace LastWish.Presentation
                     ("attack_2", "Cada vez que juegas la Página hace su daño y después todo lo que tiene escrito, de arriba abajo. Caben " + StrategyContent.PageLines + " líneas."),
                     ("singular", "Cuantas más Tintas consigas, mejor: con una de Eco, todo lo que tiene encima se repite."),
                     ("block", "Hacen falta las dos cosas. Sin una Página en el mazo, una Tinta solo te da " + StrategyContent.DryInkBlock + " de escudo."),
+                } },
+            new Lesson { Id = Multi, Title = "El Multi", Icon = "multi", Ink = Gold, Lead = "Multiplica el daño de tus Ataques. Empieza en ×1 y lo ves junto a tu maná.",
+                Points = new[] {
+                    ("multi", "Primero súbelo y después pega: con ×3, un Ataque de 8 hace 24."),
+                    ("endure", "Al terminar tu turno vuelve a ×1. Algunos poderes y reliquias te dejan empezar más arriba."),
+                    ("crit", "Un Crítico hace el doble, y eso se multiplica por tu Multi. La probabilidad es tu Suerte."),
+                    ("ritual", "Los poderes y las reliquias que pegan por su cuenta no lo usan."),
                 } },
         };
         public static Lesson Of(string id) => Lessons.First(l => l.Id == id);
@@ -251,6 +258,13 @@ namespace LastWish.Presentation
                     Card(canvas, a, cx - 258, cy); Plus(canvas, cx - 164, cy, lesson.Ink); Card(canvas, b, cx - 70, cy); Arrow(canvas, cx + 46, cy, lesson.Ink);
                     Glows.Draw(canvas, game.Art, cx + 164, cy, 130, Glows.Scaled(new Rgba(110, 30, 80), 0.8 + 0.2 * Math.Sin(t * 2.4)));
                     Card(canvas, made, cx + 164, cy); Label(canvas, "Una sola", cx + 294, cy - 24, lesson.Ink); PixelUi.InkText(canvas, game.Art, "hace lo de", 13, Anchor.Center, cx + 294, cy, Body); PixelUi.InkText(canvas, game.Art, "las dos", 13, Anchor.Center, cx + 294, cy + 18, Body);
+                    break;
+                }
+                case Guide.Multi:
+                {
+                    var up = BreakerContent.Cards.First(c => c.Id == "m_diapason"); var hit = RunContent.StarterDeck(hero).First(c => c.IsAttack); var plain = CardTotals.Damage(hit) + ShowOf(hit).BonusDamage; var beat = 1 + 0.12 * Math.Max(0, Math.Sin(t * 3));
+                    Card(canvas, up, cx - 268, cy); Arrow(canvas, cx - 160, cy, lesson.Ink); Glows.Draw(canvas, game.Art, cx - 78, cy, 70, Glows.Scaled(new Rgba(120, 80, 20), beat)); Big(canvas, "multi", cx - 94, cy, 3); PixelUi.InkText(canvas, game.Art, "2", 40, Anchor.MidLeft, cx - 66, cy, lesson.Ink, true, true);
+                    Plus(canvas, cx + 2, cy, lesson.Ink); Card(canvas, hit, cx + 102, cy); Arrow(canvas, cx + 214, cy, lesson.Ink); PixelUi.InkText(canvas, game.Art, (plain * 2).ToString(), 40, Anchor.Center, cx + 300, cy - 8, new Rgba(255, 150, 120), true, true); PixelUi.InkText(canvas, game.Art, "en vez de " + plain, 14, Anchor.Center, cx + 300, cy + 28, Body, true);
                     break;
                 }
                 case Guide.Page:

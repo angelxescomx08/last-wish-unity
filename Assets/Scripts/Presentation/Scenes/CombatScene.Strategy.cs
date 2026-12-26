@@ -80,7 +80,7 @@ namespace LastWish.Presentation
                 case "compass": return ("{2}", ArcaneText, "draw", "Brújula Vieja", "Traes a tu mano {2}.");
                 case "stir_ashes": return ("¡{2} vuelve!", EmberInk, "exhaust", "Revolver la Ceniza", "{2} vuelve a tu mano desde las cartas agotadas.");
                 case "no_options": return ("No hay ninguna", DebuffText, "cards", "Sin opciones", "No hay ninguna carta que elegir.");
-                default: return ("", Rgba.White, "ritual", "", "");
+                default: return BreakerText(e);
             }
         }
 
@@ -105,6 +105,7 @@ namespace LastWish.Presentation
                 case "date_mana": case "date_block": case "date_card": case "cuckoo": case "forge_copy": case "compass": case "snowman": combatFx.Rise(HeroArea, when, CombatFx.Cyan); break;
                 case "breath": case "charge": case "soldiers": case "arms_mistress": case "equip": case "ash_urn": case "stir_ashes": combatFx.Rise(HeroArea, when, CombatFx.Gold); break;
                 case "blood_quill": case "debt_mana": case "bankrupt": case "wound": case "soldier_falls": combatFx.Rise(HeroArea, when, CombatFx.Blood, true); break;
+                default: BreakerLight(e, rect, when); break;
             }
             if (e.Kind == "beast") { var (_, _, _, title, line) = StrategyText(e); banners.Add("buff", title, line.Replace("{1}", e.Amount.ToString()), when); }
             if (e.Kind == "grimoire") powerBar.Flash("mg_grimorio_viviente");
@@ -148,6 +149,7 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ cards that ask
         private static (string title, string hint) PickText(CardPick pick)
         {
+            if (BreakerPick(pick) is (string, string) own) return own;
             switch (pick.Kind)
             {
                 case CommandKind.Masterpiece: return ("Obra Maestra: elige una", "Las demás cartas de tu mano se convertirán en copias falsas de ella.");
@@ -163,7 +165,7 @@ namespace LastWish.Presentation
         {
             if (overlay != null || state.Pick == null || PresentationBusy || enemyPhase > 0) return;
             var (title, hint) = PickText(state.Pick);
-            play.Cancel(); overlay = new PickViewer(Game, title, hint, state.Pick.Options, CombatBonus(), ChooseCard);
+            play.Cancel(); overlay = new PickViewer(Game, title, hint, state.Pick.Options, CombatBonus(), ChooseCard, state.Pick.Options.Any(o => state.RelicOf(o) != null) ? "reliquias" : state.Pick.Options.Any(o => o.Id == BreakerContent.GoldOption) ? "opciones" : "cartas") { RelicOf = state.RelicOf };
             Sound.PlayCard();
         }
 
@@ -190,14 +192,16 @@ namespace LastWish.Presentation
     {
         private readonly Action<int> chosen; private readonly string hint;
         public override string CloseLabel => "";
-        public override string FooterText => Device.Touch ? "Toca una carta para verla y tócala otra vez para elegirla" : "Haz clic en una carta" + (Items.Count > 1 ? " o pulsa su número (1-" + Math.Min(9, Items.Count) + ")" : "");
+        /// <summary>The relic an option stands for (Altar de Reliquias); null: it is a card.</summary>
+        public Func<CardDefinition, OwnedRelic> RelicOf;
+        public override string FooterText => Device.Touch ? "Toca una para verla y tócala otra vez para elegirla" : "Haz clic en una" + (Items.Count > 1 ? " o pulsa su número (1-" + Math.Min(9, Items.Count) + ")" : "");
         public override string HintText => hint;
         public override bool CloseOnOutsideClick => false;
         /// <summary>Where each option is drawn (tests).</summary>
         public IReadOnlyDictionary<int, IRect> Options => ItemRects;
 
-        public PickViewer(GameContext game, string title, string hint, IEnumerable<CardDefinition> cards, CardBonus bonus, Action<int> chosen) : base(game, title, cards, bonus)
-                {
+        public PickViewer(GameContext game, string title, string hint, IEnumerable<CardDefinition> cards, CardBonus bonus, Action<int> chosen, string noun = "cartas") : base(game, title, cards, bonus, noun)
+        {
             this.hint = hint; this.chosen = chosen; CloseRect = new IRect(-20, -20, 1, 1);
             int columns = Math.Max(1, Math.Min(Items.Count, Viewport.W / TileWidth)), rows = (Items.Count + columns - 1) / columns;
             if (rows * TileHeight > Viewport.H) return;                    // a long list scrolls like any other
@@ -220,8 +224,16 @@ namespace LastWish.Presentation
         {
             var hot = rect.Contains(MousePos.x, MousePos.y);
             if (hot) PixelUi.Frame2(canvas, new RectF(rect.X + 16, rect.Y + 40, CardWidget.CardW + 8, CardWidget.CardH + 8), Glows.Scaled(new Rgba(255, 222, 140), 0.85 + 0.2 * Math.Sin(Game.Time * 4)));
-            base.DrawItem(canvas, item, rect, index);
+            if (RelicOf?.Invoke(item) is OwnedRelic relic) DrawRelic(canvas, relic, rect); else base.DrawItem(canvas, item, rect, index);
             if (index < 9) PixelUi.Keycap(canvas, Game.Art, rect.X + 20 + CardWidget.CardW / 2f, rect.Y + 24, (index + 1).ToString());
         }
+
+        private void DrawRelic(Canvas canvas, OwnedRelic relic, IRect rect)
+        {
+            var box = new IRect(rect.X + 20, rect.Y + 44, CardWidget.CardW, CardWidget.CardH); PixelUi.Panel(canvas, Game.Art, box); var cx = box.CenterX;
+            RelicViewer.DrawRelicIcon(canvas, Game.Art, relic.Definition.Name, 64, cx, box.Y + 58, 1f, relic.Chroma); var font = Game.Fonts.Get(14); var y = box.Y + 104;
+            foreach (var line in RelicViewer.CardWrap(ChromaFx.Title(relic.Definition.Name, relic.Chroma), font, box.W - 14).Take(3)) { Txt.OutlinedAt(canvas, font, line, Anchor.MidTop, cx, y, CardWidget.RarityColor(relic.Definition.Rarity)); y += 18; }
+        }
+        protected override TooltipContent TooltipOf(CardDefinition item) => RelicOf?.Invoke(item) is OwnedRelic relic ? Tooltip.Relic(Game, relic) : base.TooltipOf(item);
     }
 }

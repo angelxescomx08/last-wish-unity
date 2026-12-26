@@ -21,7 +21,7 @@ namespace LastWish.Domain
         public Big ChargeNow => charge;
         public Big Soldiers => soldiers;
         /// <summary>Soldados that follow her to the next fight (La Última Reina).</summary>
-        public Big SoldiersThatStay => queens > 0 ? soldiers : 0;
+        public Big SoldiersThatStay => queens > 0 ? soldiers + BreakerContent.CaptainSoldiers * (captains + BreakerContent.GeneralCaptains * generals) : 0;
         /// <summary>The Heridas can be played (Dolor Útil).</summary>
         public bool WoundsPlayable => usefulPain > 0;
         /// <summary>Heridas in the draw pile, the hand and the discard (El Martirio).</summary>
@@ -51,7 +51,7 @@ namespace LastWish.Domain
                 case CommandKind.Martyrdom: var pain = n * WoundCount; for (var i = 0; i < enemies.Count; i++) HeroHit(i, pain); return true;
                 case CommandKind.HoldArm: heldArms++; HeroStatuses.Set(StatusKind.HeldArm, heldArms); return true;
                 case CommandKind.Charge: GainCharge(n); return true;
-                case CommandKind.ReleaseCharge: if (charge > 0) { Tell("release", enemy, charge * 2); charge = 0; HeroStatuses.Remove(StatusKind.Charge); } return true;
+                case CommandKind.ReleaseCharge: if (charge > 0) { Tell("release", enemy, charge * 2); SpendCharge(); } return true;
                 case CommandKind.HoldBreath: breaths++; return true;
                 case CommandKind.Judgment: GainCharge(charge); Tell("judgment", null, charge); RawArea(charge); return true;
                 case CommandKind.Soldiers: AddSoldiers(n); return true;
@@ -172,7 +172,7 @@ namespace LastWish.Domain
         // ------------------------------------------------------------------ La Carga
         private void GainCharge(Big amount)
         {
-            if (amount <= 0) return;
+            amount = Everything(amount); if (amount <= 0) return;
             charge = Saturate(charge + amount); HeroStatuses.Set(StatusKind.Charge, charge); Tell("charge", null, Saturate(amount));
         }
 
@@ -203,7 +203,7 @@ namespace LastWish.Domain
         // ------------------------------------------------------------------ La Legión
         private void AddSoldiers(Big count)
         {
-            if (count <= 0) return;
+            count = Everything(count); if (count <= 0) return;
             soldiers = soldiers + count; HeroStatuses.Set(StatusKind.Soldiers, soldiers); Tell("soldiers", null, count);
         }
 

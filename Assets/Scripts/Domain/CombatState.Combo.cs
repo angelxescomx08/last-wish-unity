@@ -175,7 +175,7 @@ namespace LastWish.Domain
         /// <summary>Every reaction passes here: what the Conjunción counts, what Quinto Elemento repeats and the Atlas Elemental.</summary>
         private void NoteReaction(ReactionKind reaction, StatusKind heldBefore, StatusKind incoming, Big total)
         {
-            lastReaction = (heldBefore, incoming, total);
+            lastReaction = (heldBefore, incoming, total); for (var k = 0; k < chains; k++) TimesMulti(BreakerContent.ChainPercent);   // Reacción en Cadena
             var bit = 1 << (int)reaction;
             if ((reactionsSeen & bit) != 0) return;
             reactionsSeen |= bit; ShowConjunction();
@@ -209,7 +209,7 @@ namespace LastWish.Domain
         {
             if (coinsThisTurn++ < RelicPower("loaded_coin")) return true;
             for (var i = 0; i <= RelicPower("bone_die"); i++) if (random.NextDouble() < .5) return true;
-            return false;
+            return UseRig();
         }
 
         /// <summary>Cortar la Baraja: the piles change places (the card itself stays in the discard) and the new draw pile is shuffled.</summary>
@@ -281,7 +281,7 @@ namespace LastWish.Domain
             if (hand.Count == 0 || hand.Count >= HandMaxSize) return;
             var at = playedAt >= 0 && playedAt < hand.Count ? playedAt : hand.Count - 1;
             var copy = hand[at].Copy(); copy.Origin = -1;
-            fleeting.Add(copy); freeTurn.Add(copy); hand.Insert(at + 1, copy); drawnToHand++;
+            copy = Hatched(copy); fleeting.Add(copy); freeTurn.Add(copy); hand.Insert(at + 1, copy); drawnToHand++;
             Tell("mirror", null, 0, copy.Name); EffectVersion++;
         }
 
@@ -307,8 +307,9 @@ namespace LastWish.Domain
         private int EncoreCasts() { var n = nextCasts; nextCasts = 0; HeroStatuses.Remove(StatusKind.Encore); return n; }
 
         /// <summary>Corazón de Cristal: while an attack resolves, everything it does to the enemies counts double.</summary>
-        private void Glass(CardDefinition card)
+        private void Glass(CardDefinition card, bool fromHand = false)
         {
+            BeginStrike(card, fromHand);
             var hits = card != null && card.IsAttack ? RelicPower("glass_heart") : 0;
             foreach (var enemy in enemies) enemy.GlassHits = hits;
         }
@@ -316,6 +317,7 @@ namespace LastWish.Domain
         /// <summary>The cards that change by being played, wherever they went: Hoja Sedienta, Espiral Arcana, Furia, Racha.</summary>
         private void ChangePlayed(CardDefinition card)
         {
+            GrowPlayed(card);   // the wolf and the spark
             if (thirstKills > 0)
             {
                 var kills = thirstKills; thirstKills = 0;

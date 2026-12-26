@@ -30,7 +30,7 @@ namespace LastWish.Presentation
         /// <summary>The numbers of the rules the card is made of → what they are now.</summary>
         private static Dictionary<int, Big> Amounts(CardDefinition card)
         {
-            var printed = RunContent.Cards.Concat(ComboContent.Tokens).FirstOrDefault(c => c.Id == card.Id);
+            var printed = RunContent.Cards.Concat(ComboContent.Tokens).Concat(BreakerContent.Tokens).Concat(BreakerContent.Grown).FirstOrDefault(c => c.Id == card.Id);
             var map = new Dictionary<int, Big>();
             if (printed?.Effects == null || card.Effects == null) return map;
             if (card.Upgraded) printed = printed.Upgrade();

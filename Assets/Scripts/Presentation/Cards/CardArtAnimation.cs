@@ -208,6 +208,7 @@ namespace LastWish.Presentation
             Load(art);
             // a card learned from an enemy has no picture of its own: it shows the book it came out of
             if (cardId.StartsWith(UniqueContent.LearnedPrefix, StringComparison.Ordinal)) cardId = "mg_libro_de_monstruos";
+            if (cardId == BreakerContent.GoldOption) cardId = BreakerContent.Check;                       // the sums a Cheque en Blanco can be made out for
             return byId.TryGetValue(cardId, out var anim) ? anim : null;
         }
 

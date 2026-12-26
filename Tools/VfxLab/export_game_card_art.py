@@ -32,6 +32,12 @@ from PIL import Image, ImageFilter
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import breaker_art    # noqa: E402
+import breaker_art_2  # noqa: E402
+import breaker_art_3  # noqa: E402
+import breaker_art_4  # noqa: E402
+import breaker_art_5  # noqa: E402
+import breaker_art_6  # noqa: E402
 import combo_art    # noqa: E402
 import combo_art_2  # noqa: E402
 import combo_art_3  # noqa: E402
@@ -416,6 +422,83 @@ CARDS = [
     (strategy_art_5, 'nudo_en_el_panuelo', 'm_nudo_en_el_panuelo', 12, (199, 155, 255), (255, 224, 150)),
     (strategy_art_5, 'brujula_vieja', 'm_brujula_vieja', 18, (255, 224, 150), (255, 116, 100)),
     (strategy_art_5, 'revolver_la_ceniza', 'm_revolver_la_ceniza', 18, (255, 176, 74), (199, 155, 255)),
+    (breaker_art, 'diapason', 'm_diapason', 16, (255, 224, 150), (150, 236, 255)),
+    (breaker_art, 'crescendo', 'a_crescendo', 15, (255, 224, 150), (255, 116, 100)),
+    (breaker_art, 'al_cuadrado', 'm_al_cuadrado', 18, (255, 224, 150), (199, 155, 255)),
+    (breaker_art, 'nota_sostenida', 'm_nota_sostenida', 4, (255, 224, 150), (255, 116, 100)),
+    (breaker_art, 'todo_cuenta', 'm_todo_cuenta', 19, (255, 224, 150), (199, 155, 255)),
+    (breaker_art, 'palanca', 'wr_palanca', 14, (255, 224, 150), (255, 116, 100)),
+    (breaker_art, 'ultimo_asalto', 'wr_ultimo_asalto', 14, (255, 116, 100), (255, 224, 150)),
+    (breaker_art, 'ecuacion', 'mg_ecuacion', 18, (150, 236, 255), (255, 224, 150)),
+    (breaker_art, 'reaccion_en_cadena', 'mg_reaccion_en_cadena', 19, (255, 150, 220), (255, 224, 150)),
+    (breaker_art, 'compas', 'r_compas', 17, (170, 240, 110), (255, 224, 150)),
+    (breaker_art, 'remate', 'r_remate', 15, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_2, 'sobrecarga', 'mg_sobrecarga', 16, (150, 236, 255), (199, 155, 255)),
+    (breaker_art_2, 'rayo_de_mana', 'mg_rayo_de_mana', 13, (150, 236, 255), (199, 155, 255)),
+    (breaker_art_2, 'reactor', 'mg_reactor', 14, (150, 236, 255), (255, 224, 150)),
+    (breaker_art_2, 'condensar', 'mg_condensar', 17, (150, 236, 255), (255, 224, 150)),
+    (breaker_art_2, 'invocar_hechizo', 'mg_invocar_hechizo', 18, (199, 155, 255), (255, 224, 150)),
+    (breaker_art_2, 'multi_a_credito', 'mg_multi_a_credito', 17, (255, 224, 150), (255, 116, 100)),
+    (breaker_art_2, 'precio_inflado', 'm_precio_inflado', 17, (255, 224, 150), (150, 236, 255)),
+    (breaker_art_2, 'fundir_el_escudo', 'e_fundir_el_escudo', 10, (255, 224, 150), (150, 236, 255)),
+    (breaker_art_2, 'cheque_en_blanco', 'm_cheque_en_blanco', 17, (255, 224, 150), (170, 240, 110)),
+    (breaker_art_2, 'moneda_con_filo', 'r_moneda_con_filo', 14, (255, 224, 150), (255, 116, 100)),
+    (breaker_art_2, 'comprar_la_victoria', 'm_comprar_la_victoria', 15, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_2, 'mercenario', 'm_mercenario', 19, (255, 224, 150), (255, 116, 100)),
+    (breaker_art_2, 'mercado_negro', 'r_mercado_negro', 16, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_2, 'bolsillo_ajeno', 'r_bolsillo_ajeno', 16, (255, 224, 150), (255, 116, 100)),
+    (breaker_art_3, 'matrioska', 'e_matrioska', 20, (110, 176, 255), (255, 224, 150)),
+    (breaker_art_3, 'cachorro_de_lobo', 'a_cachorro_de_lobo', 15, (150, 236, 255), (255, 224, 150)),
+    (breaker_art_3, 'lobo_negro', 'a_lobo_negro', 5, (199, 155, 255), (255, 224, 150)),
+    (breaker_art_3, 'fenrir', 'a_fenrir', 12, (200, 234, 255), (255, 116, 100)),
+    (breaker_art_3, 'chispa_estudiosa', 'mg_chispa_estudiosa', 15, (255, 176, 74), (255, 224, 150)),
+    (breaker_art_3, 'chispa_sabia', 'mg_chispa_sabia', 5, (255, 176, 74), (199, 155, 255)),
+    (breaker_art_3, 'herreria_ambulante', 'wr_herreria_ambulante', 17, (255, 224, 150), (255, 176, 74)),
+    (breaker_art_3, 'ascension', 'm_ascension', 18, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_3, 'la_quimera', 'a_la_quimera', 6, (255, 224, 150), (255, 116, 100)),
+    (breaker_art_3, 'colada_de_acero', 'wr_colada_de_acero', 15, (255, 176, 74), (255, 224, 150)),
+    (breaker_art_3, 'la_devastadora', 't_la_devastadora', 11, (255, 224, 150), (255, 116, 100)),
+    (breaker_art_3, 'dos_en_una', 'r_dos_en_una', 17, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_3, 'ficha_de_domino', 'r_ficha_de_domino', 10, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_3, 'plancha_de_imprenta', 'r_plancha_de_imprenta', 20, (199, 155, 255), (255, 224, 150)),
+    (breaker_art_3, 'certificado', 'r_certificado', 17, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_3, 'filo_de_las_profundidades', 'a_filo_de_las_profundidades', 20, (150, 236, 255), (200, 234, 255)),
+    (breaker_art_4, 'dama_de_la_suerte', 'r_dama_de_la_suerte', 17, (170, 240, 110), (255, 224, 150)),
+    (breaker_art_4, 'tentar_a_la_suerte', 'r_tentar_a_la_suerte', 17, (170, 240, 110), (255, 224, 150)),
+    (breaker_art_4, 'ruleta_del_verdugo', 'r_ruleta_del_verdugo', 18, (255, 224, 150), (255, 116, 100)),
+    (breaker_art_4, 'amano', 'r_amano', 15, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_4, 'todo_o_nada', 'r_todo_o_nada', 17, (255, 224, 150), (170, 240, 110)),
+    (breaker_art_4, 'comer_bien', 'wr_comer_bien', 17, (255, 224, 150), (170, 240, 110)),
+    (breaker_art_4, 'aplastar', 'wr_aplastar', 10, (255, 116, 100), (255, 224, 150)),
+    (breaker_art_4, 'banquete', 'wr_banquete', 15, (255, 224, 150), (255, 116, 100)),
+    (breaker_art_4, 'corazon_gigante', 'wr_corazon_gigante', 19, (255, 116, 100), (255, 224, 150)),
+    (breaker_art_4, 'latido_del_titan', 'wr_latido_del_titan', 10, (255, 116, 100), (255, 224, 150)),
+    (breaker_art_5, 'pira', 'm_pira', 16, (255, 176, 74), (199, 155, 255)),
+    (breaker_art_5, 'dia_de_muertos', 'm_dia_de_muertos', 17, (255, 176, 74), (255, 150, 220)),
+    (breaker_art_5, 'vitrina', 'a_vitrina', 3, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_5, 'altar_de_reliquias', 'm_altar_de_reliquias', 17, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_5, 'reliquia_prestada', 'm_reliquia_prestada', 14, (255, 224, 150), (150, 236, 255)),
+    (breaker_art_5, 'leva_forzosa', 'wr_leva_forzosa', 20, (200, 234, 255), (255, 224, 150)),
+    (breaker_art_5, 'ceremonia_de_ascenso', 'wr_ceremonia_de_ascenso', 16, (255, 224, 150), (200, 234, 255)),
+    (breaker_art_5, 'todos_a_una', 'wr_todos_a_una', 11, (200, 234, 255), (255, 224, 150)),
+    (breaker_art_5, 'resorte', 'wr_resorte', 15, (255, 224, 150), (255, 116, 100)),
+    (breaker_art_5, 'rompemontanas', 'wr_rompemontanas', 12, (255, 224, 150), (255, 116, 100)),
+    (breaker_art_5, 'corona_de_heridas', 'wr_corona_de_heridas', 17, (255, 116, 100), (255, 224, 150)),
+    (breaker_art_5, 'todo_el_arsenal', 'wr_todo_el_arsenal', 14, (255, 116, 100), (255, 224, 150)),
+    (breaker_art_6, 'bucle_temporal', 'mg_bucle_temporal', 9, (199, 155, 255), (150, 236, 255)),
+    (breaker_art_6, 'tres_dos_uno', 'mg_tres_dos_uno', 19, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_6, 'bola_de_nieve', 'mg_bola_de_nieve', 13, (200, 234, 255), (150, 236, 255)),
+    (breaker_art_6, 'corazon_de_glaciar', 'mg_corazon_de_glaciar', 12, (200, 234, 255), (255, 116, 100)),
+    (breaker_art_6, 'cero_absoluto', 'mg_cero_absoluto', 17, (200, 234, 255), (150, 236, 255)),
+    (breaker_art_6, 'tinta_de_oro', 'mg_tinta_de_oro', 19, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_6, 'coctel', 'r_coctel', 17, (170, 240, 110), (199, 155, 255)),
+    (breaker_art_6, 'pulso_venenoso', 'r_pulso_venenoso', 16, (170, 240, 110), (199, 155, 255)),
+    (breaker_art_6, 'daga_madre', 'r_daga_madre', 18, (199, 155, 255), (255, 224, 150)),
+    (breaker_art_6, 'daga_maestra', 't_daga_maestra', 3, (199, 155, 255), (255, 224, 150)),
+    (breaker_art_6, 'igualar', 'm_igualar', 15, (255, 224, 150), (170, 240, 110)),
+    (breaker_art_6, 'reglas_nuevas', 'm_reglas_nuevas', 15, (255, 224, 150), (199, 155, 255)),
+    (breaker_art_6, 'tabla_de_multiplicar', 'm_tabla_de_multiplicar', 20, (170, 240, 110), (199, 155, 255)),
+    (breaker_art_6, 'espejo_de_males', 'm_espejo_de_males', 14, (199, 155, 255), (170, 240, 110)),
 ]
 
 def lit(base, glow):
@@ -455,11 +538,15 @@ def png_bytes(image):
     return buf.getvalue()
 
 
-def build():
-    """{relative path: bytes} of every exported file."""
+def build(only=None, known=None):
+    """{relative path: bytes} of every exported file. only = the cards to draw; the others keep what anim.json (known) says of them."""
     files = {}
     meta = {'fps': FPS, 'columns': COLUMNS, 'pad': PAD, 'cards': {}}
     for module, art_id, card_id, still, spark, mote in CARDS:
+        if only is not None and card_id not in only:
+            if card_id in known:
+                meta['cards'][card_id] = known[card_id]
+            continue
         frames, glows = module.render(art_id)
         colour, cell, size = sheet([lit(b, g) for b, g in zip(frames, glows)], SCALE, PAD)
         light, hcell, hsize = sheet([halo(g) for g in glows], 1, PAD)
@@ -490,9 +577,15 @@ def main():
     ap.add_argument('--root', default=ROOT, help='Unity project root')
     ap.add_argument('--check', action='store_true', help='compare with the files on disk instead of writing')
     ap.add_argument('--preview', default=None, help='also write GIF previews here')
+    ap.add_argument('--only', default=None, help='draw only the cards of this module (e.g. breaker_art_3) or this comma-separated list of card ids')
     args = ap.parse_args()
     out = os.path.join(args.root, 'Assets', 'Resources', 'Game', 'Cards', 'Anim')
-    files = build()
+    only = known = None
+    if args.only:
+        only = {c[2] for c in CARDS if c[0].__name__ == args.only or c[2] in args.only.split(',')}
+        with open(os.path.join(out, 'anim.json'), encoding='utf-8') as f:
+            known = json.load(f)['cards']
+    files = build(only, known)
     if args.check:
         bad = []
         for name, data in files.items():

@@ -495,8 +495,8 @@ Pruebas: `ComboContentTests` (una por pieza y combates al azar) y `ComboFacesTes
 ## Cartas y reliquias de estrategias
 
 65 cartas (27 del Mago, 22 de la Guerrera, 4 de la Pícara y 12 neutrales) y 30 reliquias repartidas en doce estrategias: cada una
-rompe el juego por un camino distinto y hay que juntar sus piezas y saber usarlas. Con ellas cada clase tiene 92 cartas y hay 48
-neutrales. Solo las ofrece la partida del menú.
+rompe el juego por un camino distinto y hay que juntar sus piezas y saber usarlas. Con ellas cada clase tenía 92 cartas y había 48
+neutrales (hoy son más: ver «Cartas y reliquias para romper el juego»). Solo las ofrece la partida del menú.
 
 - **El Grimorio (Mago):** la Página en Blanco empieza vacía y las Tintas escriben en ella para toda la partida; las de Eco la
   hacen repetirse. **Relojería:** Citas que ocurren turnos después; tres el mismo día ocurren tres veces. **Invierno:** congelar y
@@ -521,6 +521,40 @@ python Tools/VfxLab/strategy_status_icons.py [--check]     # los iconos de Citas
 
 Pruebas: `StrategyContentTests` y `StrategyArmsTests` (una por pieza y combates al azar) y `StrategyFacesTests` (textos que caben, arte, avisos)
 en EditMode; `StrategyCardTests` en PlayMode (se reparten y juegan en pantalla, se elige una carta y despierta La Bestia).
+
+## Cartas y reliquias para romper el juego
+
+72 cartas (24 neutrales, 15 del Mago, 16 de la Guerrera y 17 de la Pícara) y 33 reliquias diseñadas con el usuario y aprobadas el 25-12-2026
+(«son para romper el juego»). Ninguna roba cartas. Con ellas la Guerrera tiene 108 cartas, el Mago 107, la Pícara 109 y hay 72 neutrales. Solo las
+ofrece la partida del menú.
+
+- **El Multi:** un contador junto al maná que multiplica el daño de los Ataques. Empieza cada turno en ×1; primero se suma todo y después se
+  multiplica. Lo suben Diapasón, Crescendo, Palanca, Ecuación, Compás, Cheque en Blanco, Pira…; Al Cuadrado lo multiplica por sí mismo, Todo Cuenta
+  lo lleva al escudo, las curas, el Veneno, los elementos, los Soldados, la Carga y el oro, y Nota Sostenida solo deja que pierda la mitad.
+- **Maná sin techo:** Sobrecarga, Reactor, Rayo de Maná, Condensar, Invocar Hechizo, Fundir el Escudo, Multi a Crédito.
+- **Cartas que crecen y cartas que crean otras mejores:** Matrioska, Cachorro de Lobo → Lobo Negro → Fenrir, Chispa Estudiosa → Chispa Sabia,
+  Herrería Ambulante, Ascensión, La Quimera (se come otra carta para siempre), Colada de Acero → La Devastadora, Dos en Una, Precio Inflado.
+- **Suerte:** Dama de la Suerte (Críticos: el doble, con tu Suerte como probabilidad), Tentar a la Suerte, Ruleta del Verdugo, Amaño, Todo o Nada.
+- **Oro como arma:** Cheque en Blanco, Moneda con Filo, Mercenario, Mercado Negro y Comprar la Victoria (paga 500 y gana el combate; el precio se
+  duplica cada vez y contra un jefe cuesta el triple).
+- **El Titán (Guerrera):** la vida máxima es la fuerza: Comer Bien, Banquete, Aplastar, Corazón Gigante, Latido del Titán.
+- **El sacrificio:** Pira, Día de Muertos, Altar de Reliquias, Vitrina, Reliquia Prestada.
+- **Apoyo a lo que ya había:** Capitanes y Generales para La Legión, Resorte y Rompemontañas para La Carga, Corona de Heridas, Todo el Arsenal, Bucle
+  Temporal y Tres, Dos, Uno para las Citas, Bola de Nieve, Corazón de Glaciar y Cero Absoluto para el hielo, Tinta de Oro, Cóctel y Pulso Venenoso,
+  Daga Madre, Certificado de Autenticidad.
+
+Reglas en `Domain/BreakerContent.cs`, `CombatState.Multi.cs`, `CombatState.Breaker.cs` y `RunState.Breaker.cs`; textos en
+`Resources/Game/Data/breaker.json`; el contador, los avisos y las elecciones en `Scenes/CombatScene.Breaker.cs`; las caras que cambian en
+`Presentation/Data/BreakerFaces.cs`. Detalle y medidas en `docs/port-status.md`. Arte:
+
+```powershell
+python Tools/VfxLab/export_game_card_art.py --only breaker_art_3   # solo las de un módulo (breaker_art.py .. breaker_art_6.py: 77 ilustraciones)
+python Tools/VfxLab/breaker_relic_icons.py [--check]               # los iconos de las 33 reliquias (después: python Tools/GildRelics.py)
+python Tools/VfxLab/breaker_status_icons.py [--check]              # los iconos de Multi, Crítico, Capitán, General, Pira, regla, hielo y dado
+```
+
+Pruebas: `BreakerContentTests` (una por pieza, los ejemplos del diseño y combates al azar con todo mezclado) y `BreakerFacesTests` (textos que caben,
+arte, avisos, el contador, las elecciones y la segunda recompensa del Gemelo Malvado) en EditMode.
 
 ## La Alquimista: fusiones de cartas y reliquias
 

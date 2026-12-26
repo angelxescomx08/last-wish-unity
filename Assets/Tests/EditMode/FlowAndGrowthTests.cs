@@ -175,7 +175,7 @@ namespace LastWish.Tests
             foreach (HeroKind hero in Enum.GetValues(typeof(HeroKind)))
             {
                 var scene = Fight(hero, new[] { "rata" }, 16); var state = scene.State;
-                foreach (var card in RunContent.Cards.Where(c => c.Damage.Value > 0))
+                foreach (var card in RunContent.Cards.Where(c => c.Damage.Value > 0 && c.Id != "a_filo_de_las_profundidades"))   // that one does look grown on floor 16: it has doubled on the way down
                 {
                     var face = Call<Big>(scene, "ReadyDamage", card) + state.CardBonuses(card).Item1;
                     Assert.That(Call<float>(scene, "MightOfBlow", card, Call<uint>(scene, "Ready", card, (int?)0), face, face), Is.LessThan(.55f), hero + " " + card.Id);

@@ -256,7 +256,7 @@ namespace LastWish.Presentation
             canvas.BlitRect(HandShade(bg.H), bg, Rgba.White);
             PixelUi.Trim(canvas, Art, HandAreaY);
             orb.Draw(canvas, Art, ManaCx, ManaCy, ShownMana, state.ManaMaximum);
-            DrawCharge(canvas);
+            DrawCharge(canvas); DrawMulti(canvas);
 
             var hand = state.Hand;
             var poses = TargetPoses();
@@ -404,7 +404,7 @@ namespace LastWish.Presentation
                     Lines = new List<string> { "5 cartas base", "+" + (state.CardsPerTurn - 5) + " por reliquias", "El robo se limita al espacio libre en la mano", "y a las cartas disponibles en robo y descarte." },
                 };
             if (hoveredPlayer) return Tooltip.PlayerQuick(Game, state, IncomingDamage());
-            var charge = ChargeTooltip(); if (charge != null) return charge;
+            var charge = ChargeTooltip() ?? MultiTooltip(); if (charge != null) return charge;
             if (hoveredMana) return Tooltip.Mana(ShownMana, state.ManaMaximum);
             if (hoveredDrawPile) return Tooltip.Pile("ROBO", state.DrawPile.Count, true, state.SpyglassCards());
             if (hoveredDiscPile) return Tooltip.Pile("DESCARTE", state.DiscardPile.Count, false);

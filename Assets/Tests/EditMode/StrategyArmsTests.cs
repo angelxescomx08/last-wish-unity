@@ -147,7 +147,7 @@ namespace LastWish.Tests
         {
             Assert.That(StrategyContent.Cards.Count, Is.EqualTo(65)); Assert.That(StrategyContent.Relics.Count, Is.EqualTo(30)); Assert.That(StrategyContent.Cards.GroupBy(c => c.ClassId).ToDictionary(g => g.Key, g => g.Count()), Is.EquivalentTo(new System.Collections.Generic.Dictionary<string, int> { ["mage"] = 27, ["warrior"] = 22, ["rogue"] = 4, ["neutral"] = 12 }));
             Assert.That(RunContent.Cards.Select(c => c.Id).Distinct().Count(), Is.EqualTo(RunContent.Cards.Count)); Assert.That(RunContent.Cards.Select(c => c.Name).Distinct().Count(), Is.EqualTo(RunContent.Cards.Count)); Assert.That(RunContent.Relics.Select(r => r.Tag).Distinct().Count(), Is.EqualTo(RunContent.Relics.Count)); Assert.That(RunContent.Relics.Select(r => r.Name).Distinct().Count(), Is.EqualTo(RunContent.Relics.Count));
-            Assert.That(RunContent.Cards.Count(c => c.ClassId == "mage"), Is.EqualTo(89), "and 3 starters: 92"); Assert.That(RunContent.Cards.Count(c => c.ClassId == "warrior"), Is.EqualTo(89)); Assert.That(RunContent.Cards.Count(c => c.ClassId == "rogue"), Is.EqualTo(89)); Assert.That(RunContent.Cards.Count(c => c.ClassId == "neutral"), Is.EqualTo(48));
+            Assert.That(RunContent.Cards.Count(c => c.ClassId == "mage"), Is.EqualTo(104), "and 3 starters: 107"); Assert.That(RunContent.Cards.Count(c => c.ClassId == "warrior"), Is.EqualTo(105)); Assert.That(RunContent.Cards.Count(c => c.ClassId == "rogue"), Is.EqualTo(106)); Assert.That(RunContent.Cards.Count(c => c.ClassId == "neutral"), Is.EqualTo(72));
         }
         [Test] public void EveryUpgradeDoesMoreOrCostsLess()
         {

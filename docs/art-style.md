@@ -616,6 +616,18 @@ cartas y 30 reliquias de `Domain/StrategyContent.cs`). Cada estrategia tiene su 
 - **Falsificadora:** la copia falsa tiene el borde a trozos, la tinta apagada y gotea (`card(false=1)`).
 - **La Bestia:** nunca se ve entera: pelaje negro violáceo, marfil y ojo rojo con pupila dorada (`FUR`, `IVORY`, `beast_eye`).
 
+**Para romper el juego** (`breaker_art.py` .. `breaker_art_6.py`, `breaker_relic_icons.py`, `breaker_status_icons.py`, 26-12-2026: las 77 cartas y
+33 reliquias de `Domain/BreakerContent.cs`). Los mismos objetos de cada estrategia (la carta falsa, el Soldado, la Carga, el hielo, la Herida, el
+reloj) y estos nuevos:
+
+- **El Multi:** una × gruesa de oro con el corazón carmesí (`times`), con su número al lado (`multi`); crece cuando él crece y es gris si no cuenta.
+- **Lo que se duplica** se ve dos veces: el cristal se parte en dos, cada soldado saca otro de detrás, cada signo se vuelve dos. Los números, en `number`.
+- **Lo que crece toda la partida** enseña sus edades: las muñecas en fila, el cachorro con la sombra del lobo que será (`wolf`, tres pelajes), las estrellas
+  sobre la carta (`gold_star`). **Lo que se crea** sale de algo: la prensa, el crisol, el círculo, la máquina.
+- **Suerte:** trébol (`clover`), ruleta y dado (`big_dice`), siempre en verde y oro. **Titán:** el corazón de cristal cada vez más grande.
+- **Los estados malos** llevan un signo fijo (`ill`): gota verde (Veneno), llama, espada violeta partida (Débil) y escudo rojo roto (Vulnerable).
+- **Capitán:** el yelmo y el escudo del Soldado en oro, con penacho carmesí y capa (`captain`); el General lleva corona (solo en su icono).
+
 ---
 
 ### 3.1 Personajes, enemigos y sus animaciones: método y diseño obligatorios

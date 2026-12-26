@@ -29,6 +29,8 @@ namespace LastWish.Domain
         public readonly List<Big> CastMana = new List<Big>();
         /// <summary>How many of <see cref="CombatState.Reactions"/> had happened when each cast ended.</summary>
         public readonly List<int> CastReactions = new List<int>();
+        /// <summary>The Multi after each cast (hundredths).</summary>
+        public readonly List<Big> CastMulti = new List<Big>();
         /// <summary>Hits the hero took after the card, HP lost each: Pinchos ("thorns"), Réplica ("riposte"), Reflejo ("reflect")
         /// and Sangrado ("bleed", no enemy id).</summary>
         public readonly List<(string enemyId, Big amount, string kind)> HeroHits = new List<(string, Big, string)>();
@@ -145,9 +147,21 @@ namespace LastWish.Domain
                 Big damage = Hero.AttackBonus + Strength + nextDamage + MainRelicDamage(-1) + GoldDamage(card) + PositionDamage(card, hand.IndexOf(card));
                 damage = PainfulBonus(card, damage);
                 Big block = Hero.Dexterity + bonusDexterity + MainRelicBlock();
+                // the Multi goes last: the number on the card is the one that lands
+                var (printed, shield) = Printed(card, resolvingMask); Big force = ForceOf(card), wall = BlockForceOf(card);
+                if (printed > 0 && force != BreakerContent.One) damage = Num.Max(Multiplied(printed + damage, force), RecordFloor) - printed; else if (printed > 0 && card.IsAttack && printed + damage < RecordFloor) damage = RecordFloor - printed;
+                if (shield > 0 && wall != BreakerContent.One) block = Multiplied(shield + block, wall) - shield;
                 return (damage, block);
             }
             finally { resolvingCard = savedCard; resolvingMask = savedMask; }
+        }
+
+        /// <summary>The damage and the block written on a card, with the conditions that are met.</summary>
+        private (Big damage, Big block) Printed(CardDefinition card, uint mask)
+        {
+            if (card.Effects == null) return (card.Damage.Value, card.Block + (cardsPlayed > 0 ? card.ComboBlock : 0));
+            Big damage = 0, block = 0; foreach (var effect in card.Effects) if (Active(effect, mask)) { damage += effect.Damage; block += effect.Block; }
+            return (damage, block);
         }
 
         /// <summary>Play <paramref name="index"/> at <paramref name="target"/> and say what happened.</summary>
@@ -171,7 +185,7 @@ namespace LastWish.Domain
             result.CastHits.Add(hits); result.CastEnemyHp.Add(hp); result.CastEnemyBlock.Add(enemies.Select(e => e.Block).ToArray());
             result.CastPlayerBlock.Add(Block); result.CastDrawn.Add(drawnToHand - drawnBefore);
             result.CastEnemyStatuses.Add(enemies.Select(e => CopyOf(e.Statuses)).ToArray());
-            result.CastHeroStatuses.Add(CopyOf(HeroStatuses)); result.CastMana.Add(Mana); result.CastReactions.Add(reactions.Count);
+            result.CastHeroStatuses.Add(CopyOf(HeroStatuses)); result.CastMana.Add(Mana); result.CastReactions.Add(reactions.Count); result.CastMulti.Add(multi);
         }
 
         private static StatusSet CopyOf(StatusSet set) { var copy = new StatusSet(); copy.CopyFrom(set); return copy; }
@@ -185,7 +199,7 @@ namespace LastWish.Domain
             result.CastEnemyHp[last] = hp; result.CastEnemyBlock[last] = enemies.Select(e => e.Block).ToArray();
             result.CastPlayerBlock[last] = Block; result.CastDrawn[last] += drawnToHand - drawnBefore;
             result.CastEnemyStatuses[last] = enemies.Select(e => CopyOf(e.Statuses)).ToArray();
-            result.CastHeroStatuses[last] = CopyOf(HeroStatuses); result.CastMana[last] = Mana; result.CastReactions[last] = reactions.Count;
+            result.CastHeroStatuses[last] = CopyOf(HeroStatuses); result.CastMana[last] = Mana; result.CastReactions[last] = reactions.Count; result.CastMulti[last] = multi;
         }
 
         /// <summary>An independent copy for previews: playing a card on it never touches this combat (same random stream, copied).</summary>
@@ -205,7 +219,7 @@ namespace LastWish.Domain
             copy.lastRandomTarget = lastRandomTarget != null && map.TryGetValue(lastRandomTarget, out var t) ? t : null;
             copy.random = random.Clone();
             copy.Hand = copy.hand.AsReadOnly(); copy.Enemies = copy.enemies.AsReadOnly(); copy.Reactions = copy.reactions.AsReadOnly();
-            copy.lastPlay = null; copy.Filming = false; copy.film = new List<TurnFrame>(); copy.sideBlows = new List<SideBlow>(); copy.powerActs = new List<PowerAct>(); copy.madeCards = new List<MadeCard>();
+            copy.lastPlay = null; copy.sureCrits = true; copy.Filming = false; copy.film = new List<TurnFrame>(); copy.sideBlows = new List<SideBlow>(); copy.powerActs = new List<PowerAct>(); copy.madeCards = new List<MadeCard>();
             copy.deathsHandled = new HashSet<string>(deathsHandled); copy.arrivals = new List<QueuedArrival>();
             copy.deathEvents = new List<EnemyDeathEvent>(deathEvents);
             copy.thirstFeeds = new List<(string, Big)>(thirstFeeds); copy.dispelled = new HashSet<string>(dispelled);

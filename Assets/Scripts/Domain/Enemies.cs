@@ -19,7 +19,9 @@ namespace LastWish.Domain
         // the variety enemies (EnemyCatalog.Variety): enemy buffs, then the hero debuff
         Wick, Loot, Voodoo, Avalanche, BanAttacks, BanSkills, Tempered, Static,
         // the horde (EnemyCatalog.Horde): enemy buffs
-        Crows, Faces, Lives, Sap, Lantern, Spite, Scales, Flight, Sand, Inertia, Drift, Buried, Countdown, Boil, Mimicry, Swarm, Gel, Tax, Reaping, Hollow }
+        Crows, Faces, Lives, Sap, Lantern, Spite, Scales, Flight, Sand, Inertia, Drift, Buried, Countdown, Boil, Mimicry, Swarm, Gel, Tax, Reaping, Hollow,
+        // BreakerContent cards: states of the hero, then the ice an enemy keeps
+        Everything, FightLuck, Rigged, Gamble, Captains, Generals, Burnt, RuleOfTurn, IceStore }
     public enum ElementKind { Fire, Water, Earth, Air }
     public enum IntentKind { Unknown, Attack, Block, Buff, Debuff, Summon, Stun }
 
@@ -203,6 +205,16 @@ namespace LastWish.Domain
         }
         /// <summary>Corazón de Cristal: blows of the hero's attacks count this many times more while one resolves (0: nothing).</summary>
         internal int GlassHits;
+        // ---- BreakerContent state
+        /// <summary>What the blows of the Ataque that resolves are multiplied by, in hundredths: the Multi and the Críticos (100: nothing).</summary>
+        internal Big Force = BreakerContent.One;
+        /// <summary>Libro de Récords: the first blow of the fight does at least this.</summary>
+        internal Big AtLeast;
+        /// <summary>The hardest blow it has taken in this fight, its block included.</summary>
+        internal Big Heaviest;
+        /// <summary>Corazón de Glaciar: while it is Frozen, what it takes is kept in the ice.</summary>
+        internal bool Glacier;
+        internal Big IceHeld;
         // ---- StrategyContent state
         /// <summary>Era Glacial: Frozen does not wear off by itself (a blow wakes a normal enemy; bosses and elites take double damage).</summary>
         internal bool IceAge;
@@ -242,7 +254,7 @@ namespace LastWish.Domain
             copy.Stage = Stage; copy.MinionsLost = MinionsLost; copy.ReflectPending = ReflectPending; copy.HeadsCut = HeadsCut; copy.Bound = Bound;
             copy.RageStrength = RageStrength; copy.RageGained = RageGained; copy.HpAtTurnStart = HpAtTurnStart;
             copy.Fled = Fled; copy.Grounded = Grounded; copy.Pushed = Pushed; copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
-            copy.Sheltered = Sheltered; copy.Overkill = Overkill; copy.IceAge = IceAge; copy.Brittle = Brittle; copy.Struck = Struck; copy.Fresh = Fresh;
+            copy.Sheltered = Sheltered; copy.Overkill = Overkill; copy.IceAge = IceAge; copy.Brittle = Brittle; copy.Struck = Struck; copy.Fresh = Fresh; copy.Heaviest = Heaviest; copy.Glacier = Glacier; copy.IceHeld = IceHeld;
             copy.Stomach = new List<CardDefinition>(Stomach);
             return copy;
         }
@@ -276,11 +288,11 @@ namespace LastWish.Domain
         public Big Damage(Big amount)
         {
             var extra = exposed; exposed = 0; if (!Alive || amount <= 0) return 0;
-            if (Holding) { Held += amount; return 0; }   // Contener el Brazo
+            if (Holding) { Held += amount * Force / BreakerContent.One; return 0; }   // Contener el Brazo
             if (Sheltered) return 0;
             if (Statuses[StatusKind.Buried] > 0) { UnderHits++; return 0; }
             if (Statuses[StatusKind.Parry] > 0) { Statuses.Set(StatusKind.Parry, Statuses[StatusKind.Parry] - 1); ParriedHits++; return 0; }
-            Note(WeakPoint.Vulnerable, extra); amount = Touch(amount, true);
+            Note(WeakPoint.Vulnerable, extra); amount = Touch(amount, true, Force); if (AtLeast > 0 && Force > 0) { amount = Num.Max(amount, AtLeast); AtLeast = 0; } Heaviest = Num.Max(Heaviest, amount); var frozen = Statuses[StatusKind.Frozen] > 0;
             var iced = IceAge && Statuses[StatusKind.Frozen] > 0 && !Definition.Boss && !Definition.Elite;   // Era Glacial: a blow wakes a normal enemy
             if (Statuses[StatusKind.Ward] > 0) { amount -= Statuses[StatusKind.Ward]; if (amount <= 0) return 0; }   // Amparo
             amount = HordeRules.Soften(this, amount);   // Escamas, Vuelo
@@ -288,7 +300,7 @@ namespace LastWish.Domain
             var absorbed = Open ? 0 : Num.Min(amount, Block); Block -= absorbed; amount = HordeRules.OneLife(this, amount - absorbed);
             var over = amount - Hp;
             var lost = LoseHp(Num.Min(amount, Hp));
-            if (!Alive) Overkill = over;
+            if (!Alive) Overkill = over; if (Glacier && frozen) IceHeld += absorbed + lost;
             if (absorbed > 0 || lost > 0) { DamagingHits++; Struck = true; if (iced) Statuses.Remove(StatusKind.Frozen); Floor4Rules.AfterTouch(this); HordeRules.AfterTouch(this); }
             if (lost > 0) { Floor2Rules.AfterHit(this, lost); Floor3Rules.AfterHit(this); }
             if (shared > 0) { LinkedTo.sharing = true; LinkedTo.Damage(shared); LinkedTo.sharing = false; }

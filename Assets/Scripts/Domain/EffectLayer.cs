@@ -30,6 +30,8 @@ namespace LastWish.Domain
         }
         internal EffectLayer WithExtraDamage(Big extra) => new EffectLayer(Condition, Damage + extra, Block, Draw, Mana, Element, Stacks, AllEnemies,
             System.Linq.Enumerable.ToArray(Commands), System.Linq.Enumerable.ToArray(TurnCommands), Text);
+        internal EffectLayer WithExtraBlock(Big extra) => new EffectLayer(Condition, Damage, Block + extra, Draw, Mana, Element, Stacks, AllEnemies,
+            System.Linq.Enumerable.ToArray(Commands), System.Linq.Enumerable.ToArray(TurnCommands), Text);
         /// <summary>Every number of the layer at <paramref name="percent"/> of what it is (Números Locos).</summary>
         internal EffectLayer Scaled(Big percent)
         {
@@ -111,7 +113,7 @@ namespace LastWish.Domain
             if (amount <= 0) return;
             amount += Hero.Dexterity + bonusDexterity + MainRelicBlock();
             if (HeroStatuses[StatusKind.Frail] > 0) amount = amount * 3 / 4;
-            AddBlock(amount);
+            AddBlock(Shielding(amount));
         }
         public CardDefinition DiscardRandom()
         {
@@ -127,9 +129,9 @@ namespace LastWish.Domain
                 foreach (var effect in card.Effects) if (Active(effect, mask)) block += effect.Block;
             }
             if (block <= 0) return 0;
-            block += Hero.Dexterity + bonusDexterity;
+            block += Hero.Dexterity + bonusDexterity + Strength * RelicPower("champion_belt");
             if (HeroStatuses[StatusKind.Frail] > 0) block = block * 3 / 4;
-            return block;
+            return Multiplied(block, BlockForceOf(card));
         }
         public Big PreviewDamage(CardDefinition card)
         {
@@ -141,7 +143,7 @@ namespace LastWish.Domain
             if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4;
             if (Target.Statuses[StatusKind.Vulnerable] > 0) damage = damage * 3 / 2;
             if (painLessons > 0 && attacksPlayed == 0 && card.IsAttack && damage < painHit) damage = painHit;
-            return damage + Target.Statuses[StatusKind.Earth] + Target.Statuses[StatusKind.Marked];
+            return Multiplied(damage + Target.Statuses[StatusKind.Earth] + Target.Statuses[StatusKind.Marked], ForceOf(card));
         }
     }
 }

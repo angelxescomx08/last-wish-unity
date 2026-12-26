@@ -683,6 +683,11 @@ namespace LastWish.Presentation
             if (kind == StatusKind.Dates && state.Dates.Count > 8) lines.Add("  … y " + (state.Dates.Count - 8) + " más.");
             if (kind == StatusKind.ManaDebt && state.Bankrupt) lines.Add("  Bancarrota: si terminas un turno debiendo más de " + StrategyContent.BankruptcyLimit + ", mueres.");
             if (kind == StatusKind.Beast) lines.Add(state.BeastPieces >= StrategyContent.BeastWhole ? "  La Bestia está completa." : "  Piezas: " + state.BeastPieces + " de " + StrategyContent.BeastWhole + ".");
+            if (kind == StatusKind.FightLuck) { lines.Add("  Tu Suerte ahora: " + state.LuckNow + "."); if (state.CanCrit) lines.Add("  Críticos: " + PowerText.CritText(state)); }
+            if (kind == StatusKind.RuleOfTurn) lines.Add("  Este turno: " + CombatScene.RuleText(state.Rule) + ".");
+            if (kind == StatusKind.Captains && state.CaptainBlow > BreakerContent.CaptainDamage) lines.Add("  Con tu Fuerza, cada uno golpea por " + state.CaptainBlow + ".");
+            if (kind == StatusKind.Gamble) lines.Add("  Si mata, hará ×" + state.GambleTimes + ".");
+            if (kind == StatusKind.Dates && state.DateForce > BreakerContent.One) lines.Add("  Segunda Manecilla: valen " + Numbers.Times(state.DateForce) + ".");
             if (kind == StatusKind.Soldiers && state.SoldiersThatStay > 0) lines.Add("  Los que sigan vivos te acompañarán al siguiente combate.");
             return lines;
         }
@@ -694,6 +699,7 @@ namespace LastWish.Presentation
                 case DateKind.Mana: return "+" + d.Amount + " de maná y robas " + d.Amount;
                 case DateKind.Block: return d.Amount + " de escudo";
                 case DateKind.Meteor: return d.Amount + " de daño a todos";
+                case DateKind.Multi: return "tu Multi " + Numbers.Times(d.Amount);
                 case DateKind.Comet: return "un cometa hace " + d.Amount + " de daño";
                 default: return "se juega " + d.Card.Name;
             }
@@ -706,8 +712,15 @@ namespace LastWish.Presentation
             if (state.IsTransformed(card)) content.Lines.Add("Se ha transformado: cuesta menos hasta que la juegues.");
             var credit = state.CreditCost(card);
             if (credit > 0) content.Lines.Add("Te falta maná: quedarás a deber " + credit + ".");
-            if (StrategyContent.IsInk(card.Id) && !state.CanWrite) content.Lines.Add("Ahora no tienes una Página con sitio: te dará " + StrategyContent.DryInkBlock + " de escudo y seguirá en tu mazo.");
+            if (card.Id == BreakerContent.GoldInk) { if (!state.CanGildPage) content.Lines.Add("Ahora no tienes una Página que mejorar: te dará " + StrategyContent.DryInkBlock + " de escudo y seguirá en tu mazo."); }
+            else if (StrategyContent.IsInk(card.Id) && !state.CanWrite) content.Lines.Add("Ahora no tienes una Página con sitio: te dará " + StrategyContent.DryInkBlock + " de escudo y seguirá en tu mazo.");
             if (card.Id == StrategyContent.CheapCopy) content.Lines.Add(state.LastForgeable != null ? "Ahora copiaría " + state.LastForgeable.Name + "." : "Aún no has jugado ninguna carta que copiar.");
+            if (card.Id == BreakerContent.Victory) content.Lines.Add("Ahora cuesta " + state.VictoryPrice(card) + " de oro.");
+            if (card.Id == "a_vitrina") content.Lines.Add("Tienes " + state.RelicCount + (state.RelicCount == 1 ? " reliquia." : " reliquias."));
+            if (card.Id == "wr_palanca") content.Lines.Add("Ahora daría +" + state.Strength / BreakerContent.LeverStrength + " Multi.");
+            if (card.IsAttack && state.CanCrit) content.Lines.Add("[[crit]]Crítico: " + PowerText.CritText(state));
+            if (BreakerContent.IsWolf(card.Id)) content.Lines.Add("Ha matado a " + card.Growth + (card.Growth == 1 ? " enemigo." : " enemigos."));
+            if (card.Id == BreakerContent.Spark || card.Id == BreakerContent.WiseSpark) content.Lines.Add("La has jugado " + card.Growth + (card.Growth == 1 ? " vez." : " veces."));
             if (card.Id == "wr_el_martirio") content.Lines.Add("Ahora tienes " + state.WoundCount + (state.WoundCount == 1 ? " Herida." : " Heridas."));
         }
 

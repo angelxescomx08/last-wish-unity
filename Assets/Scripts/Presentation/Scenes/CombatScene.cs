@@ -52,7 +52,18 @@ namespace LastWish.Presentation
         private readonly CombatState state;
         private readonly IReadOnlyList<OwnedRelic> relics;
         /// <summary>The relics as the run lists them (fused relics share a box).</summary>
-        private readonly IReadOnlyList<RelicSlot> slots;
+        private readonly IReadOnlyList<RelicSlot> ownSlots;
+        private IReadOnlyList<RelicSlot> slotsNow; private (int lent, int gone) slotsAre;
+        /// <summary>The same, with the ones that were lent for this fight first and without the ones that were sacrificed in it.</summary>
+        private IReadOnlyList<RelicSlot> slots
+        {
+            get
+            {
+                var now = (state.LentRelics.Count, state.SacrificedRelics.Count); if (slotsNow != null && slotsAre == now) return slotsNow;
+                slotsAre = now; if (now.Item1 + now.Item2 == 0) return slotsNow = ownSlots;
+                return slotsNow = state.LentRelics.Select(r => new RelicSlot(new[] { r })).Concat(ownSlots.Select(s => s.Parts.Where(p => !state.SacrificedRelics.Contains(p)).ToArray()).Where(p => p.Length > 0).Select(p => new RelicSlot(p))).ToList();
+            }
+        }
         private readonly IBackdrop backdrop;
         private float idleTime;
         private string heroAction;           // attack | guard | hurt | cast | death
@@ -174,7 +185,7 @@ namespace LastWish.Presentation
             Floor = floor > 0 ? floor : state != null && state.Enemies.Count > 0 ? state.Enemies.Max(e => e.Floor) : 1;
             this.state = state ?? throw new ArgumentNullException(nameof(state)); state.Filming = true;
             this.relics = relics ?? Array.Empty<OwnedRelic>();
-            this.slots = slots ?? this.relics.Select(r => new RelicSlot(new[] { r })).ToList();
+            ownSlots = slots ?? this.relics.Select(r => new RelicSlot(new[] { r })).ToList();
             backdrop = place != null ? Backdrops.ForFight(game.Art, place) : Backdrops.ForFloor(game.Art, state.Enemies.Count > 0 ? state.Enemies.Max(e => e.Floor) : 1);
             if (place != null) Places.Ahead(place, tall: true);   // the reward is given in the same room
             var heroName = state.Hero.Name;
@@ -228,6 +239,7 @@ namespace LastWish.Presentation
             cues = new SoundCues(Sound);
             combatFx = new CombatFx(Art);
             log.Turn(state.Turn);
+            ShowOpening();
             logStrip.Sync(log);
         }
 
@@ -369,7 +381,7 @@ namespace LastWish.Presentation
             feedbackTime = Math.Max(0f, feedbackTime - dt);
             askTarget = Math.Max(0f, askTarget - pdt);
             banners.Update(dt); UpdateNotes(pdt);
-            orb.Update(dt, ShownMana, state.ManaMaximum);
+            orb.Update(dt, ShownMana, state.ManaMaximum); UpdateMulti(pdt);
             var wasEnemyPhase = enemyPhase > 0;
             enemyPhase = Math.Max(0f, enemyPhase - pdt);
             if (wasEnemyPhase && enemyPhase <= 0) hurry = false;

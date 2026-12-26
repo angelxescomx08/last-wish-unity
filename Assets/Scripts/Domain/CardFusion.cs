@@ -108,6 +108,6 @@ namespace LastWish.Domain
         }
 
         /// <summary>Exhausted when played (Agotar): any part that exhausts (Baño de Oro), unless the fusion is a power.</summary>
-        public static bool Exhausts(CardDefinition card) => card.Kind != CardKind.Power && Leaves(card).Any(l => SynergyContent.Exhausts(l.Id) || UniqueContent.Exhausts(l.Id) || ComboContent.Exhausts(l.Id) || StrategyContent.Exhausts(l.Id));
+        public static bool Exhausts(CardDefinition card) => card.Kind != CardKind.Power && Leaves(card).Any(l => SynergyContent.Exhausts(l.Id) || UniqueContent.Exhausts(l.Id) || ComboContent.Exhausts(l.Id) || StrategyContent.Exhausts(l.Id) || BreakerContent.Exhausts(l.Id));
     }
 }

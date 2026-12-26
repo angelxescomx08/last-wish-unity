@@ -116,7 +116,7 @@ namespace LastWish.Domain
                 details.Add("Mejorada: " + deck[index].Name + ".");
             }
             if (effect.Remove)
-            { details.Add("Eliminada: " + deck[0].Name + "."); deck.RemoveAt(0); Removed++; }
+            { details.Add("Eliminada: " + deck[0].Name + "."); deck.RemoveAt(0); Removed++; NoteGone(1); }
             if (effect.Card)
             {
                 var card = PickRewardCards("event_" + session.RoomId + "_" + session.StageIndex, 1)[0].Card;

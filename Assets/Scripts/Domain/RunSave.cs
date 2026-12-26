@@ -47,6 +47,8 @@ namespace LastWish.Domain
         /// <summary>La Última Reina (0 in older checkpoints).</summary>
         public int carriedSoldiers;
         /// <summary>The same amounts with all their size (empty in older checkpoints, whose whole numbers fit above).</summary>
+        /// <summary>BreakerContent (0 and empty in older checkpoints).</summary>
+        public string bigStomach, bigRecord, bigEcho; public int victoriesBought;
         public string bigGold, bigHp, bigBonusHp, bigInterest, bigLastInterest, bigStrength, bigSoldiers;
         public SavedRelic[] ownedRelics;
         public SavedChoice[] pendingChoices;
@@ -68,6 +70,7 @@ namespace LastWish.Domain
                 bigStrength = CarriedStrength.Save(), bigSoldiers = CarriedSoldiers.Save(),
                 ownedRelics = ownedRelics.Select((r, i) => new SavedRelic { id = r.Definition.Id, chroma = (int)r.Chroma, uses = r.TimesTriggered, active = r.Active, group = groups[i] }).ToArray(),
                 cardFusionFloor = CardFusionFloor, relicFusionFloor = RelicFusionFloor, fusionsMade = FusionsMade,
+                bigStomach = StomachBonus.Save(), bigRecord = RecordBlow.Save(), bigEcho = EchoDamage.Save(), victoriesBought = VictoriesBought,
                 skipFloor = SkipFloor, cageFloor = CageFloor, cagedAi = CagedAi, carriedStrength = CarriedStrength.Count(), carriedSoldiers = CarriedSoldiers.Count(),
                 pendingChoices = choices.Select(c => new SavedChoice { kind = c.Kind, count = c.Count }).ToArray(),
                 currentRoom = CurrentRoomId, visited = Map.Nodes.Where(n => n.Visited).Select(n => n.Id).ToArray(),
@@ -120,6 +123,8 @@ namespace LastWish.Domain
             run.RestoreFusions(save);
             run.SkipFloor = Math.Max(0, save.skipFloor); run.CageFloor = Math.Max(0, save.cageFloor);
             run.CarriedStrength = Saved(save.bigStrength, save.carriedStrength); run.CarriedSoldiers = Saved(save.bigSoldiers, save.carriedSoldiers);
+            Big Kept(string text) => Big.TryParse(text, out var value) && value > 0 ? value : 0;
+            run.StomachBonus = Kept(save.bigStomach); run.RecordBlow = Kept(save.bigRecord); run.EchoDamage = Kept(save.bigEcho); run.VictoriesBought = Math.Max(0, save.victoriesBought);
             run.CagedAi = EnemyCatalog.AllDefinitions.Any(d => d.Ai == save.cagedAi) ? save.cagedAi : "";
             run.Map.Restore(save.visited, save.available);
             return run;

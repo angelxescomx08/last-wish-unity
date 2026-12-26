@@ -463,7 +463,7 @@ namespace LastWish.Tests
         {
             var cards = new HashSet<string>(); var relics = new HashSet<string>();
             foreach (HeroKind hero in System.Enum.GetValues(typeof(HeroKind)))
-                for (var seed = 1; seed <= 40; seed++)
+                for (var seed = 1; seed <= 90; seed++)
                 {
                     var original = new RunState(hero, seed); Assert.That(original.PickRewardCards("r" + seed, 30).All(o => !UniqueContent.IsCard(o.Card.Id)), Is.True); Assert.That(original.RelicPool().All(r => !UniqueContent.IsRelic(r.Id)), Is.True);
                     var run = new RunState(hero, seed, EnemyRoster.Expanded); foreach (var o in run.PickRewardCards("r" + seed, 40)) cards.Add(o.Card.Id); foreach (var r in run.RelicPool()) relics.Add(r.Id);

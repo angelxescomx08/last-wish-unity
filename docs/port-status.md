@@ -1542,6 +1542,36 @@ that only come out from floor 5 on. Tables, statuses and measures: docs/enemies.
 * **Art**: made with the user's own sprite editor, not PixelLab (user, 2026-12-25): `Tools/SpriteEnemies` (`<id>.py` → `pack.py` → `<id>.sprite` → `export.py` → the game's sheet, halo and json). Voices: `sounds.py`.
 * Verified outside Unity: 1327 EditMode tests in .NET, the netstandard2.1 build and the software renderer. Not opened in the editor yet. Floors 5+ have not been measured with the bots.
 
+## Breaking the game: the Multi, 72 cards and 33 relics (beyond the original, 2026-12-26)
+
+User: «diseñame más cartas y más reliquias para todas las clases […] son para romper el juego […] multipliquen cosas como stats […] abusar de maná […] cartas que generan otras cartas
+que sean más poderosas», no more drawing. The designs were shown first and approved as they were («yo veo bien todos los apartados […] prográmalos»). 24 neutral, 15 mage, 16 warrior and 17 rogue
+cards, five more that only come out of others (`BreakerContent.Grown`, `Tokens`) and 33 relics. Only the menu run offers them. Data: `Domain/BreakerContent.cs`; words: `Data/breaker.json`.
+
+* **The Multi** (`CombatState.Multi.cs`): kept in hundredths (`BreakerContent.One` = 100 = ×1; `Numbers.Times` writes it), so that ×1,5 is exact. Everything is added first (Fuerza, relics) and then multiplied. It starts
+  every turn at ×1 (Nota Sostenida: half of it stays; Metrónomo, Multi a Crédito, Pira, Cartera Vacía and Caja Fuerte start it higher). The blows that are not a card's own (`Throw`: powers, relics, soldiers) don't carry it, but
+  Todo Cuenta (`Everything()`) takes it for one card to block, heals, Veneno, elements, Soldados, Carga and gold, and the Altavoz takes half of it to the block. `CardBonuses` counts it: the number on the card is the number of the blow.
+* **Críticos**: ×2 (Ojo de Vidrio ×3) over the Multi, with Suerte as the chance (over 100 % there are double ones); only with Dama de la Suerte or the Dado de Marfil. A preview only counts the sure ones (`sureCrits` on the clones).
+* **Todo o Nada** plays the blow on a clone first (`TryGamble`) to know whether it kills.
+* **Grown for the run** (`RunState.Breaker.cs`, saved in `RunSave`): the pup and the spark (`CardDefinition.Growth`), La Quimera (`CombatState.Digest`: damage, block and commands of what it ate; from cards of X, Agotar or that can't be fused
+  only the numbers), the maximum life won, the price of Comprar la Victoria, the best blow (Libro de Récords), what was left over (Eco Lejano). Cards that leave for good go through `GoneForever` and `SettleDeck`, never under `MinDeck`.
+* **Created cards** go through `Create`/`Making` and `CardMakes` (the explanations show them); the Huevo de Cuco gilds them there (`Hatched`).
+* **Order of Dos en Una**: pairs melt when a card reaches the hand (×3 numbers, the cheaper cost); `Unfusible` lists what never fuses in La Alquimista (choices, whole-hand cards, the ones that grow).
+* **Seen**: `CombatScene.Breaker.cs` has the words, the light and the history line of every event (`BreakerText`; a test asks for all of them), the counter by the mana (`DrawMulti`: red over ×8 or so, sparks, a punch when it grows, a
+  tooltip) and the choices (`BreakerPick`). What happens as a fight begins (the echo, the first Multi, the first rule) is shown by `ShowOpening`. The relics lent or sacrificed in the fight change the relic bar at once. The guide has a page
+  (`Guide.Multi`), which opens in the first fight where the counter shows.
+* **Gemelo Malvado**: one more enemy in plain fights (`WithTwin`) and a second card step in the reward (`CombatRewardScene(second:)`; the tracker says «Otra carta»).
+* «Cuenta Atrás» of the design is **Tres, Dos, Uno**: an enemy status already had that name.
+* **Measured** with the lot in the pool (`RunBot`, a middling player, 60 runs per hero, before → now): floor 1 passed W 70 → 73 %, M 50 → 48, R 83 → 82; floor 2 53 → 55, 22 → 22, 57 → 55; floor 3 53 → 48, 15 → 15, 38 → 35.
+  The same within the noise (about ±6): being there, it does not make a run easier or harder.
+* **Starting with a whole strategy** (a better player that tries its turns out, 40 runs, floor 4 passed): Warrior 63 % → El Titán 83, cards that grow 88, the Multi cards alone 50; Rogue 45 % → gold 70, luck 50; Mage 23 % → mana 20
+  (78 % instead of 53 on floor 1). So the loose Multi cards need something that keeps the Multi, and the mage's engines are still not felt by a bot that does not wait for its moment. Also tried and level with the start: ice, chain reactions, Veneno, Dagas.
+* **Raised after measuring** (the designs had less): Reactor costs 1 (2), Sobrecarga costs 0 (1) and upgraded triples, Rayo de Maná 8 per mana (6), Ecuación doubles from 4 (5), Reacción en Cadena ×2 (×1,5), Cero Absoluto freezes from 6
+  (10), the Daga Maestra does twice the five (once), and the twin of Gemelo Malvado comes with 40 % of its life (with a whole one 92 % of floor 1 fell to 30 %; now it is 57, still a gamble).
+* **Harder to find after measuring**, with the same effect: alone, these relics took a warrior past floor 3 in 92-100 % of 24 runs (67 % without them): Metrónomo is Legendaria (Rara), Talla Gigante Épica (Rara) and Cuaderno de Prácticas Rara (Común).
+* Art: `Tools/VfxLab/breaker_art.py` .. `breaker_art_6.py` (77 illustrations; `export_game_card_art.py --only <module>` draws only some), `breaker_relic_icons.py`, `breaker_status_icons.py`, then `Tools/GildRelics.py`.
+* Tests: `BreakerContentTests`, `BreakerFacesTests`; the counts of the older tests were raised. Verified outside Unity: 1465 EditMode tests in .NET, the netstandard2.1 build and the software renderer. Not opened in the editor yet.
+
 ## Power telemetry (beyond the original)
 
 Tracks the power of cards, relics and encounters from real runs and stores it in Supabase

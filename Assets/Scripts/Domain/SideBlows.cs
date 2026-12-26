@@ -61,7 +61,9 @@ namespace LastWish.Domain
         /// <summary>A blow thrown by <paramref name="source"/>; null: the card's own, told with it.</summary>
         private Big Throw(EnemyState enemy, Big amount, string source, bool together = false)
         {
-            var opened = enemy.OpenedInAll; var lost = enemy.Damage(amount);
+            // what is not the card's own does not carry her Multi, nor the floor of the Libro de Récords
+            var others = source != null && (acting != null || resolvingCard == null || source != resolvingCard.Id); var strike = others ? SetForce(BreakerContent.One) : force; var least = enemy.AtLeast; if (others) enemy.AtLeast = 0;
+            var opened = enemy.OpenedInAll; var lost = enemy.Damage(amount); if (others) { SetForce(strike); enemy.AtLeast = least; }
             if (!Filming || source == null) return lost;
             sideBlows.Add(new SideBlow { Source = source, EnemyId = enemy.Id, Lost = lost, Opened = enemy.OpenedInAll - opened, Killed = !enemy.Alive, Phase = blowPhase, Volley = together ? volley : ++volley, Cast = castNow });
             return lost;

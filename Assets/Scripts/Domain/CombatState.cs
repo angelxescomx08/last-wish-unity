@@ -41,7 +41,7 @@ namespace LastWish.Domain
         public ReadOnlyCollection<EnemyState> Enemies { get; private set; }
         public ReadOnlyCollection<ReactionEvent> Reactions { get; private set; }
         public StatusSet HeroStatuses { get; private set; } = new StatusSet();
-        public HeroDefinition Hero { get; }
+        public HeroDefinition Hero { get; private set; }
         /// <summary>Pruebas: enemy attacks, poison and own effects never lower the hero's HP.</summary>
         public bool Invincible { get; set; }
         public Big Hp { get; private set; }
@@ -92,7 +92,7 @@ namespace LastWish.Domain
             Hand = hand.AsReadOnly(); Enemies = enemies.AsReadOnly(); Reactions = reactions.AsReadOnly();
             if (HasRelic("burnt_abacus")) Mana = manaMaximum = Saturate(RelicPower("burnt_abacus", UniqueContent.AbacusMana) + RelicPower("combat_amulet"));
             SwapForeignCards();
-            Shuffle(); CombatStartRelics(); OfferPowers(); OpenStrategy(); DrawCards(handSize + RelicPower("silent_boots", 3) + RelicPower("spyglass")); GainManaOver(RelicPower("silent_boots", 2) + RelicPower("counted_sand")); OpeningHandRelics(); OpenHandStrategy(); AfterHandDrawn(); SettleTurnStrategy();
+            Shuffle(); CombatStartRelics(); OfferPowers(); OpenBreaker(); OpenStrategy(); DrawCards(handSize + RelicPower("silent_boots", 3) + RelicPower("spyglass")); GainManaOver(RelicPower("silent_boots", 2) + RelicPower("counted_sand")); OpeningHandRelics(); OpenHandStrategy(); AfterHandDrawn(); AfterHandBreaker(); SettleTurnStrategy();
             hpAtTurn.Add(Hp); AimAtLife();
         }
         public bool SelectEnemy(int index)
@@ -109,13 +109,13 @@ namespace LastWish.Domain
         public bool PlayCard(int index)
         {
             if (!CanPlay(index) || !TargetAccepts(hand[index])) return false;
-            uniqueEvents.Clear(); handChanges.Clear(); freePlays = 0; ClearBlows(BlowPhase.Play);
-            var snapshot = ExpansionSnapshot();
+            TryGamble(index); uniqueEvents.Clear(); handChanges.Clear(); freePlays = 0; critsNow = 0; ClearBlows(BlowPhase.Play);
+            var snapshot = ExpansionSnapshot(); var poured = Brim(index); var forged = IsForged(hand[index]);
             var card = hand[index]; var target = SelectedEnemy; var endure = Block > 0;
             var mask = ActiveConditions(card); resolvingCard = card; resolvingMask = mask; var paidCost = CardCost(card); reactions.Clear(); gilded.Clear(); strikes.Clear();
             spentMana = UniqueContent.SpendsAllMana(card) ? Saturate(Mana + RelicPower("crystal_funnel", ComboContent.FunnelMana)) : 0; var placeDamage = PositionDamage(card, index);
             var credit = CreditCost(card); var blood = BloodCost(card); var forced = UnmetCondition(card) != "";
-            Mana -= Num.Min(Mana, paidCost); nextDiscount = 0; hand.RemoveAt(index);
+            var spent = Num.Min(Mana, paidCost); Mana -= spent; NoteManaSpent(spent); nextDiscount = 0; hand.RemoveAt(index);
             if (card.Kind == CardKind.Power) powers.Add(card);
             else (LeavesFight(card) ? exhausted : discard).Add(Behind(card));
             borrowed.Remove(card); jokers.Remove(card);
@@ -123,14 +123,14 @@ namespace LastWish.Domain
             if (card.Chroma != ChromaKind.None) crucibleCharges = Few(crucibleCharges + RelicPower("crucible"));   // Crisol: the next card drawn turns golden
             var extraCombo = card.Effects != null && (mask & 1u << (int)EffectCondition.Combo) != 0 && card.Effects.Any(e => e.Condition == EffectCondition.Combo) && !doubleComboUsed ? ComboMultiplier - 1 : 0;
             if (extraCombo > 0) doubleComboUsed = true;
-            var casts = card.CastCount + (echoFifth > 0 && (cardsPlayed + 1) % 5 == 0 ? echoFifth : 0) + CrownCasts() + EncoreCasts() + (card.Kind == CardKind.Skill && !skillPlayedCombat ? RelicPower("old_scroll") : 0);   // Pergamino Viejo: the first Habilidad, twice
+            var casts = card.CastCount + (echoFifth > 0 && (cardsPlayed + 1) % 5 == 0 ? echoFifth : 0) + CrownCasts() + EncoreCasts() + BreakerCasts(card) + (card.Kind == CardKind.Skill && !skillPlayedCombat ? RelicPower("old_scroll") : 0);   // Pergamino Viejo: the first Habilidad, twice
             var printedDamage = card.Damage.Value;
             if (card.Effects != null) { printedDamage = 0; foreach (var layer in card.Effects) if (Active(layer, mask)) printedDamage += layer.Damage; }
             var damageBonus = printedDamage > 0 ? Saturate(nextDamage + GoldDamage(card) + placeDamage) : 0; if (printedDamage > 0) nextDamage = 0;
             var result = lastPlay = new PlayResult { Success = true, Casts = casts, ComboTimes = 1 + extraCombo };
             result.Combo = KeywordResolved(EffectCondition.Combo); result.Singular = KeywordResolved(EffectCondition.Singular); result.Void = KeywordResolved(EffectCondition.Void);
             result.Spoil = KeywordResolved(EffectCondition.Spoil); result.Reaction = KeywordResolved(EffectCondition.Reaction); result.Fury = KeywordResolved(EffectCondition.Fury); result.Endure = KeywordResolved(EffectCondition.Endure);
-            Glass(card); var held = HoldBlows(card);
+            playDepth++; Glass(card, true); var held = HoldBlows(card);
             var budget = MaxResolutionsPerPlay;   // the ceiling on what one play may resolve (CombatState.Fusion)
             for (var cast = 0; cast < casts; cast++)
             {
@@ -161,11 +161,11 @@ namespace LastWish.Domain
                     if (enemies[i].Hp < before[i] && enemies[i].Hp * 100 < enemies[i].MaxHp * AssassinPercent) enemies[i].LoseHp(enemies[i].Hp);
                 RecordCast(result, castHpBefore, castDrawnBefore, castOpened);
             }
-            Glass(null); if (held) KeepBlows();
+            Glass(null); playDepth--; if (held) KeepBlows();
             NoteRepeats(casts - 1);
             var tailHp = enemies.Select(e => e.Hp).ToArray(); var tailDrawn = drawnToHand;
-            AfterPlayRelics(target, paidCost);
-            cardsPlayed++; EffectVersion++; AfterPlayUnique(card); AfterPlayCombo(card); AfterPlayStrategy(card); AfterCompletedPlay();
+            AfterPlayRelics(target, paidCost); card = Drained(card, poured);
+            cardsPlayed++; EffectVersion++; AfterPlayUnique(card); AfterPlayCombo(card); AfterPlayStrategy(card); AfterPlayBreaker(card, result, forged); AfterCompletedPlay();
             AfterCardExpansion(result, card, snapshot); CheckWins();
             EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(); EnsureTarget();
             AimAtLife(); RefreshJokers(); MergeTail(result, tailHp, tailDrawn); OpenPick();
@@ -191,7 +191,7 @@ namespace LastWish.Domain
             enemyLog.Clear(); film.Clear(); strikes.Clear(); uniqueEvents.Clear(); handChanges.Clear(); freePlays = 0; stolenTurn = false; ClearBlows(BlowPhase.TurnEnd);
             SettlePickpocket();
             if (endTurnBlock > 0) { var skin = BeginAct(Filming ? powers.FirstOrDefault(p => CardFusion.Leaves(p).Any(l => l.Id == "wr_piel_acero")) : null, out var was); AddBlock(endTurnBlock); if (skin?.Power != null) EndAct(skin, was); }
-            EndTurnRelics(); EndTurnStrategy(); EndTurnUnique(); EndTurnCombo();
+            EndTurnRelics(); EndTurnStrategy(); EndTurnUnique(); EndTurnCombo(); EndTurnBreaker();
             nextDiscount = 0; nextDamage = 0; pickpocketGold = 0;
             FrostbiteLost = HeroStatuses[StatusKind.Frostbite] > 0 && hand.Count > 0 ? FrostbiteHero(hand.Count) : 0;   // Congelación: cards still in hand
             BurnEmbers();   // Ascuas
@@ -225,7 +225,7 @@ namespace LastWish.Domain
                 TurnStartPoison = poison; TurnStartSelfLoss = 0;
                 var drawCount = Num.Max(0, handSize - HeroStatuses[StatusKind.Entangled].Count(1000)); HeroStatuses.Remove(StatusKind.Entangled);
                 turnStartTracking = true; blowPhase = BlowPhase.TurnStart;
-                try { StartTurnCombo(); StartTurnUnique(); StartTurnStrategy(); TriggerPowers(); var extra = pendingDraws; pendingDraws = 0; DrawCards(drawCount + extra + relicDraw); AfterHandDrawn(); AfterHandStrategy(); FusedTurnParts(); GhostRepeats(); ReplayTurn(); }
+                try { StartTurnBreaker(); StartTurnCombo(); StartTurnUnique(); StartTurnStrategy(); TriggerPowers(); var extra = pendingDraws; pendingDraws = 0; DrawCards(drawCount + extra + relicDraw); AfterHandDrawn(); AfterHandStrategy(); AfterHandBreaker(); FusedTurnParts(); GhostRepeats(); ReplayTurn(); }
                 finally { turnStartTracking = false; }
             }
             EnemyPatterns.ExpansionReact(enemies); HandleEnemyDeaths();   // deaths and broken Carga at the start of the hero's turn
@@ -246,7 +246,7 @@ namespace LastWish.Domain
             if (film.Count > 0 && film[film.Count - 1].EnemyHp[enemies.IndexOf(enemy)] != enemy.Hp) Shoot(TurnMoment.Suffered, enemy);
             if (!enemy.Alive) return;
             if (enemy.Statuses[StatusKind.Frozen] > 0 && !enemy.Definition.Boss && !enemy.Definition.Elite)
-            { if (!enemy.IceAge) enemy.Statuses.Tick(StatusKind.Frozen); NoteLostAction(); Shoot(TurnMoment.Frozen, enemy); BurnEnemy(enemy); return; }
+            { if (!enemy.IceAge) enemy.Statuses.Tick(StatusKind.Frozen); NoteLostAction(); Shoot(TurnMoment.Frozen, enemy); BurnEnemy(enemy); if (BreakIce(enemy, true)) Shoot(TurnMoment.Settled, enemy); return; }
             EnemyPatterns.BeforeAct(enemy, enemies); AimAtLife();
             var intent = enemy.Intent;
             var x = intent.Extras;
@@ -261,6 +261,7 @@ namespace LastWish.Domain
             var burns = enemy.Alive && enemy.Statuses[StatusKind.Fire] > 0; if (burns) Shoot(TurnMoment.Acted, enemy); BurnEnemy(enemy);
             if (!action.Stunned) AfterActFloor2(enemy, action, ritual);
             AfterActFloor3(enemy, action); AfterActFloor4(enemy, action); Shoot(burns ? TurnMoment.Settled : TurnMoment.Acted, enemy);
+            if (BreakIce(enemy, true)) Shoot(TurnMoment.Settled, enemy);
             if (AfterActVariety(enemy, x, action)) Shoot(TurnMoment.Settled, enemy);   // its wick, the needle in its own heart: once its move is over
         }
         /// <summary>The Fuego an enemy carries takes its stacks in life when its turn ends (they stay).</summary>
@@ -336,7 +337,7 @@ namespace LastWish.Domain
         }
         public bool ApplyElement(int index, ElementKind element, Big stacks)
         {
-            var linked = index >= 0 && index < enemies.Count && enemies[index].LinkedTo != null ? enemies.IndexOf(enemies[index].LinkedTo) : -1;
+            stacks = Everything(stacks); var linked = index >= 0 && index < enemies.Count && enemies[index].LinkedTo != null ? enemies.IndexOf(enemies[index].LinkedTo) : -1;
             var reacted = ApplyElement(index, element, stacks, true);
             if (linked >= 0 && stacks > 0) ApplyElement(linked, element, (stacks + 1) / 2, true);   // Cadena Arcana: half for the other
             return reacted;
@@ -362,10 +363,10 @@ namespace LastWish.Domain
         private void ResolveReaction(EnemyState enemy, StatusKind previous, StatusKind incoming, Big total, bool spread)
         {
             var index = enemies.IndexOf(enemy); var hpWas = Filming ? enemies.Select(e => e.Hp).ToArray() : null; var blockWas = Block; var nested = reactions.Count; var thrown = sideBlows.Count;
-            var a = Num.Min((int)previous, (int)incoming); var b = Num.Max((int)previous, (int)incoming);
-            ReactionKind reaction; var strong = (archmage ? total * 3 : total) + total * RelicPower("quintessence") / 2;   // Archimago: three times as strong, on everybody
-            if (a == (int)StatusKind.Fire && b == (int)StatusKind.Water) { reaction = ReactionKind.Steam; foreach (var other in enemies) if (other == enemy || archmage && other.Alive) { other.Damage(2 * strong + RelicPower("cauldron", 8)); other.Statuses.Add(StatusKind.Weak, RelicPower("cauldron", 2)); } }
-            else if (a == (int)StatusKind.Fire && b == (int)StatusKind.Earth) { reaction = ReactionKind.Magma; foreach (var other in enemies) if (other == enemy || archmage && other.Alive) { other.ClearBlock(); other.Statuses.Add(StatusKind.Vulnerable, 2); other.Damage(RelicPower("volcano_ember", 14)); } }
+            var a = Num.Min((int)previous, (int)incoming); var b = Num.Max((int)previous, (int)incoming); var wheel = ReactionWheel(a, b); var was = SetForce(chains > 0 ? multi : BreakerContent.One);
+            ReactionKind reaction; var strong = ((archmage ? total * 3 : total) + total * RelicPower("quintessence") / 2) * wheel;   // Archimago: three times as strong, on everybody
+            if (a == (int)StatusKind.Fire && b == (int)StatusKind.Water) { reaction = ReactionKind.Steam; foreach (var other in enemies) if (other == enemy || archmage && other.Alive) { other.Damage(2 * strong + RelicPower("cauldron", 8) * wheel); other.Statuses.Add(StatusKind.Weak, RelicPower("cauldron", 2) * wheel); } }
+            else if (a == (int)StatusKind.Fire && b == (int)StatusKind.Earth) { reaction = ReactionKind.Magma; foreach (var other in enemies) if (other == enemy || archmage && other.Alive) { other.ClearBlock(); other.Statuses.Add(StatusKind.Vulnerable, 2 * wheel); other.Damage(RelicPower("volcano_ember", 14) * wheel); } }
             else if (a == (int)StatusKind.Fire && b == (int)StatusKind.Air)
             {
                 reaction = ReactionKind.Wildfire; enemy.Statuses.Add(StatusKind.Fire, strong);
@@ -373,8 +374,8 @@ namespace LastWish.Domain
             }
             else if (a == (int)StatusKind.Water && b == (int)StatusKind.Earth) { reaction = ReactionKind.Mud; AddBlock(3 * strong); }
             else if (a == (int)StatusKind.Water && b == (int)StatusKind.Air) { reaction = ReactionKind.Freeze; foreach (var other in enemies) if ((other == enemy || archmage && other.Alive) && other.Statuses[StatusKind.Frozen] == 0) Freeze(other, 1 + (other.Definition.Boss || other.Definition.Elite ? 0 : RelicPower("frost_crystal"))); }
-            else { reaction = ReactionKind.Sandstorm; foreach (var other in enemies) if (other.Alive) { other.Statuses.Add(StatusKind.Weak, 1 + RelicPower("witch_broom", 2)); other.Damage(RelicPower("witch_broom", 8)); } }
-            NoteReaction(reaction, previous, incoming, total);
+            else { reaction = ReactionKind.Sandstorm; foreach (var other in enemies) if (other.Alive) { other.Statuses.Add(StatusKind.Weak, (1 + RelicPower("witch_broom", 2)) * wheel); other.Damage(RelicPower("witch_broom", 8) * wheel); } }
+            SetForce(was); NoteReaction(reaction, previous, incoming, total);
             HitRandom(RelicPower("storm_orb", 8), "storm_orb");
             AddBlock(reactionBlock); pendingDraws = Few(pendingDraws + reactionDraw);
             reactions.Add(new ReactionEvent(enemy.Id, reaction, total, (ElementKind)((int)previous - (int)StatusKind.Fire), (ElementKind)((int)incoming - (int)StatusKind.Fire), strong, TookNow(hpWas, nested, thrown), Big.Positive(Block - blockWas))); EnemyPatterns.ReactToDeaths(enemies);

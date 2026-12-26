@@ -55,11 +55,11 @@ namespace LastWish.Domain
 
     public static class RunContent
     {
-        /// <summary>The exported original relics, then the Unity ones (<see cref="SynergyContent"/>, <see cref="FusionContent"/>, <see cref="UniqueContent"/>, <see cref="ComboContent"/>, <see cref="StrategyContent"/>).</summary>
-        public static readonly IReadOnlyList<RelicDefinition> Relics = RelicCatalog.All.Concat(SynergyContent.Relics).Concat(FusionContent.Relics).Concat(UniqueContent.Relics).Concat(ComboContent.Relics).Concat(StrategyContent.Relics).ToList().AsReadOnly();
+        /// <summary>The exported original relics, then the Unity ones (<see cref="SynergyContent"/>, <see cref="FusionContent"/>, <see cref="UniqueContent"/>, <see cref="ComboContent"/>, <see cref="StrategyContent"/>, <see cref="BreakerContent"/>).</summary>
+        public static readonly IReadOnlyList<RelicDefinition> Relics = RelicCatalog.All.Concat(SynergyContent.Relics).Concat(FusionContent.Relics).Concat(UniqueContent.Relics).Concat(ComboContent.Relics).Concat(StrategyContent.Relics).Concat(BreakerContent.Relics).ToList().AsReadOnly();
         /// <summary>The exported original cards with the Unity design changes applied (<see cref="CardDesign"/>), then the Unity
-        /// cards (<see cref="SynergyContent"/>, <see cref="UniqueContent"/>, <see cref="ComboContent"/>, <see cref="StrategyContent"/>). Runs on the original roster never offer the Unity ones (<see cref="RunState.Offers(string)"/>).</summary>
-        public static readonly IReadOnlyList<CardDefinition> Cards = CardDesign.Apply(NumericCards.All).Concat(SynergyContent.Cards).Concat(UniqueContent.Cards).Concat(ComboContent.Cards).Concat(StrategyContent.Cards).ToList().AsReadOnly();
+        /// cards (<see cref="SynergyContent"/>, <see cref="UniqueContent"/>, <see cref="ComboContent"/>, <see cref="StrategyContent"/>, <see cref="BreakerContent"/>). Runs on the original roster never offer the Unity ones (<see cref="RunState.Offers(string)"/>).</summary>
+        public static readonly IReadOnlyList<CardDefinition> Cards = CardDesign.Apply(NumericCards.All).Concat(SynergyContent.Cards).Concat(UniqueContent.Cards).Concat(ComboContent.Cards).Concat(StrategyContent.Cards).Concat(BreakerContent.Cards).ToList().AsReadOnly();
         public static readonly IReadOnlyList<PackDefinition> Packs = Array.AsReadOnly(new[] {
             new PackDefinition(PackTheme.Acero, "acero", "Sobre de Acero", "Cartas de ataque", 75),
             new PackDefinition(PackTheme.Escudo, "escudo", "Sobre de Escudo", "Cartas defensivas", 75),
@@ -100,7 +100,7 @@ namespace LastWish.Domain
         /// <summary>The nine cards only a starting deck has, once each.</summary>
         public static readonly IReadOnlyList<CardDefinition> StarterCards = ((HeroKind[])Enum.GetValues(typeof(HeroKind))).SelectMany(StarterDeck).GroupBy(c => c.Id).Select(g => g.First()).ToList().AsReadOnly();
         /// <summary>A card that can be in a deck by its id (the ones of the runs and the ones heroes start with), or null.</summary>
-        public static CardDefinition CardById(string id) => Cards.FirstOrDefault(c => c.Id == id) ?? StarterCards.FirstOrDefault(c => c.Id == id);
+        public static CardDefinition CardById(string id) => Cards.FirstOrDefault(c => c.Id == id) ?? StarterCards.FirstOrDefault(c => c.Id == id) ?? BreakerContent.Grown.FirstOrDefault(c => c.Id == id);
 
         /// <summary>A card in a word, to keep it in a file: its id, "+" when it is upgraded, and ":golden" or ":diamond".</summary>
         public static string CodeOf(CardDefinition card) => card.Id + (card.Upgraded ? "+" : "") + (card.Chroma == ChromaKind.None ? "" : ":" + card.Chroma.ToString().ToLowerInvariant());

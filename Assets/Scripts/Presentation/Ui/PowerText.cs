@@ -64,6 +64,25 @@ namespace LastWish.Presentation
             [StrategyContent.Axe] = (n, s) => "Tus Ataques de 2 de maná o más hacen " + (long)StrategyContent.AxeDamage * n + " de daño más.",
             [StrategyContent.Mace] = (n, s) => "Tus Ataques golpean " + (n == 1 ? "una vez" : Times(n)) + " más por " + StrategyContent.MaceDamage + ", y cada golpe suma tu Fuerza.",
             [StrategyContent.Scythe] = (n, s) => "Cuando un Ataque mata, el daño que sobra pasa a otro enemigo" + (n > 1 ? " multiplicado por " + n : "") + " y robas " + Cards(n) + ".",
+            ["m_nota_sostenida"] = (n, s) => "Al terminar tu turno, tu Multi solo pierde " + (n == 1 ? "la mitad." : "una de cada " + Big.PowerOfTwo(n) + " partes."),
+            ["mg_reaccion_en_cadena"] = (n, s) => "Cada reacción que provoques multiplica tu Multi por " + Big.PowerOfTwo(n) + " ese turno. Tu Multi también vale para el daño de tus reacciones.",
+            ["r_compas"] = (n, s) => "Cada Combo que actives da +" + n + " Multi este turno.",
+            ["mg_reactor"] = (n, s) => "Al terminar tu turno, el maná que no gastaste se multiplica por " + Big.PowerOfTwo(n) + " y pasa al siguiente" + (s != null && s.Mana > 0 ? " (ahora " + s.Mana * Big.PowerOfTwo(n) + ")." : "."),
+            ["mg_multi_a_credito"] = (n, s) => "Empiezas cada turno con +" + n + " Multi por cada 2 de maná que debas" + (s != null && s.ManaOwed > 1 ? " (ahora +" + s.ManaOwed / BreakerContent.CreditMana * n + ")." : "."),
+            ["wr_herreria_ambulante"] = (n, s) => "Al empezar tu turno, la carta más a la izquierda de tu mano sube " + (n == 1 ? "un nivel" : n + " niveles") + " de mejora este combate, sin máximo.",
+            ["r_dos_en_una"] = (n, s) => "Dos cartas iguales en tu mano se funden en una con sus números por " + 3L * n + " y el coste de la más barata.",
+            ["r_dama_de_la_suerte"] = (n, s) => "Tus Ataques pueden ser Críticos: hacen " + (s != null && s.CritTimes > 2 ? s.CritTimes + " veces su daño" : "el doble") + ". " + (s == null ? "La probabilidad es tu Suerte." : CritText(s)),
+            ["r_moneda_con_filo"] = (n, s) => "Cada vez que ganas oro en combate, un enemigo al azar recibe " + (n == 1 ? "ese mismo daño." : n + " veces ese daño."),
+            [BreakerContent.Mercenary] = (n, s) => "Al terminar tu turno cobra " + (s != null && s.MercenaryFee > 0 ? s.MercenaryFee : BreakerContent.MercenaryFee) + " de oro y golpea a un enemigo. Cada turno cobra y pega el doble. Si no puedes pagarle, se va.",
+            ["wr_corazon_gigante"] = (n, s) => "Tu vida y tu vida máxima valen " + Big.PowerOfTwo(n) + " veces lo normal hasta que acabe el combate.",
+            ["wr_latido_del_titan"] = (n, s) => "Tienes " + n + " de Fuerza por cada 25 de vida máxima" + (s != null ? " (ahora " + s.Hero.MaxHp / BreakerContent.HeartStep * n + ")" : "") + ". Si sube, la Fuerza también.",
+            ["m_pira"] = (n, s) => "Cada carta que se agote da +" + n + " Multi, ahora y al empezar cada turno" + (s != null && s.Burnt > 0 ? " (cada turno +" + s.Burnt + ")." : "."),
+            ["wr_resorte"] = (n, s) => "Al terminar tu turno, tu Carga crece " + (n == 1 ? "la mitad" : "el " + 50L * n + " %") + " de la que tengas.",
+            ["mg_bucle_temporal"] = (n, s) => "Cuando se cumple una Cita, se vuelve a poner " + (n == 1 ? "" : Times(n) + " ") + "para dentro de 2 turnos.",
+            [BreakerContent.Glacier] = (n, s) => "El daño que hagas a un enemigo Congelado se acumula: al descongelarse, lo recibe otra vez, multiplicado por " + 2L * n + ".",
+            ["r_pulso_venenoso"] = (n, s) => "Cada 4 cartas que juegues, el Veneno de todos los enemigos actúa " + (n == 1 ? "" : Times(n) + " ") + "al momento, sin bajar.",
+            ["r_daga_madre"] = (n, s) => "Cada 5 Dagas Ocultas que lances, la siguiente es una Daga Maestra: hace " + (n == 1 ? "el doble" : 2 * n + " veces el") + " daño de esas 5 juntas, a todos.",
+            ["m_reglas_nuevas"] = (n, s) => "Al empezar cada turno " + (n == 1 ? "sale una regla al azar" : "salen " + n + " reglas al azar") + ": tus cartas cuestan 0, todo se lanza dos veces, tu Multi empieza en ×4 o tu escudo también golpea.",
             ["wr_sin_armadura"] = (n, s) => "Ya no ganas escudo: el triple del que ganarías es daño a todos los enemigos, y te curas la mitad.",
             ["mg_familiar_de_ceniza"] = (n, s) => (n == 1 ? "Al inicio de tu turno" : "Al inicio de tu turno, " + Times(n)) + ", tu familiar aplica 2 de tu último elemento a un enemigo al azar.",
             ["r_numero_trece"] = (n, s) => "Cada 13 cartas que juegues en el combate, " + 40L * n + " de daño a todos los enemigos.",
@@ -81,6 +100,13 @@ namespace LastWish.Presentation
         /// <summary>The six reactions in the order of <see cref="ReactionKind"/>.</summary>
         private static readonly string[] ReactionNames = { "Vapor", "Magma", "Incendio", "Barro", "Congelar", "Tormenta de Arena" };
 
+        /// <summary>What the Suerte is worth in Críticos now: "2 seguros y un 40 % de uno más".</summary>
+        public static string CritText(CombatState s)
+        {
+            var (sure, chance) = s.CritOdds;
+            if (sure == 0) return "Con " + s.LuckNow + " de Suerte, el " + chance + " % de las veces.";
+            return "Con " + s.LuckNow + " de Suerte, " + (sure == 1 ? "uno seguro" : sure + " seguros") + (chance > 0 ? " y un " + chance + " % de uno más." : ".");
+        }
         public static bool Known(string id) => id != null && Effects.ContainsKey(id);
         public static Big Multiplier(int copies) => Big.PowerOfTwo(Math.Max(0, copies));
         /// <summary>The power acts by itself at the start of each of your turns.</summary>
@@ -141,6 +167,11 @@ namespace LastWish.Presentation
             if (state != null && card.Id == "mg_gran_conjuncion")
                 return "Reacciones: " + state.ReactionsSeenCount + " de " + ComboContent.ConjunctionNeeds + ". " + (state.ReactionsSeenCount >= ComboContent.ConjunctionNeeds ? "¡Completa!"
                     : "Puedes provocar: " + string.Join(", ", ReactionNames.Where((_, i) => (state.ReactionsSeen & 1 << i) == 0)) + ".");
+            if (state != null && card.Id == "r_pulso_venenoso")
+            { var left = BreakerContent.PulseCards - state.CardsPlayedCombat % BreakerContent.PulseCards; return left == 1 ? "¡La siguiente carta lo activa!" : "Faltan " + left + " cartas."; }
+            if (state != null && card.Id == "r_daga_madre")
+            { var (count, sum) = state.DaggersKept; return count >= BreakerContent.MasterDaggers ? "¡La siguiente es la Daga Maestra! " + sum * copies + " de daño a todos." : "Dagas lanzadas: " + count + " de " + BreakerContent.MasterDaggers + (sum > 0 ? " (" + sum + " de daño)." : "."); }
+            if (state != null && card.Id == "m_reglas_nuevas" && state.Rule != TurnRule.None) return "Este turno: " + CombatScene.RuleText(state.Rule) + ".";
             if (state != null && card.Id == "r_huella_fantasma")
                 return state.GhostCard != null ? "Al empezar tu próximo turno se repetirá " + state.GhostCard.Name + "." : "Este turno aún no has jugado ninguna carta que pueda repetir.";
             if (StrategyContent.IsWeapon(card.Id)) return "Arma equipada: sigue contigo hasta que equipes otra.";

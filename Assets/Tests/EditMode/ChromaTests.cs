@@ -110,9 +110,10 @@ namespace LastWish.Tests
             Assert.That(seen.Count, Is.EqualTo(OwnRule.Count), "every rule of the list is still needed");
         }
 
-        /// <summary>Cards that cannot be played from a plain hand of copies of themselves (UniqueContentTests, ComboContentTests and StrategyContentTests play them in their moment).</summary>
+        /// <summary>Cards that cannot be played from a plain hand of copies of themselves (UniqueContentTests, ComboContentTests, StrategyContentTests and BreakerContentTests play them in their moment).</summary>
         private static readonly string[] NeedsItsMoment = { UniqueContent.Trap, UniqueContent.Charm, UniqueContent.LastRound, UniqueContent.Joker,
-            ComboContent.Edge, ComboContent.Cataclysm, ComboContent.LastAct, ComboContent.TenthBell, ComboContent.Egg, StrategyContent.Shatter };
+            ComboContent.Edge, ComboContent.Cataclysm, ComboContent.LastAct, ComboContent.TenthBell, ComboContent.Egg, StrategyContent.Shatter,
+            "m_cheque_en_blanco", "m_comprar_la_victoria", "m_altar_de_reliquias", "r_certificado" };
 
         /// <summary>What a normal, a golden and a diamond copy leave when casting again does not add the same again.</summary>
         private static readonly Dictionary<(string card, StatusKind kind), (long, long, long)> OwnRule = new Dictionary<(string, StatusKind), (long, long, long)>

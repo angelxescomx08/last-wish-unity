@@ -206,7 +206,7 @@ namespace LastWish.Presentation
             var oldHp = HpView();
             var oldBlk = new Big[EnemyCount]; for (var i = 0; i < oldBlk.Length; i++) oldBlk[i] = E(i).Block;
             var oldStatus = new List<Big[]>(); for (var i = 0; i < EnemyCount; i++) oldStatus.Add(CombatLog.Snapshot(E(i)));
-            var oldSets = StatusesNow(); var oldHero = CopyOf(state.HeroStatuses); var oldMana = state.Mana;
+            var oldSets = StatusesNow(); var oldHero = CopyOf(state.HeroStatuses); var oldMana = state.Mana; var oldMulti = state.MultiNow;
             var oldBlock = state.Block; var oldLife = state.Hp; var oldDex = state.DexterityNow; var oldAttack = state.AttackBonusNow;
             var signs = fx.Count + combatFx.Count + banners.Active.Count; var held = state.Hand.ToList();
             var played = cardIdx >= 0 && cardIdx < state.Hand.Count ? state.Hand[cardIdx] : null;
@@ -278,7 +278,7 @@ namespace LastWish.Presentation
                 castEnemies = new List<(Big, Big)>(); for (var i = 0; i < oldHp.Length; i++) castEnemies.Add((oldHp[i], oldBlk[i]));
                 shownPlayerBlock = oldBlock;
                 // statuses and mana also wait for their cast (a golden Tormenta de Veneno: 5, then 10)
-                shownStatuses = oldSets; shownHeroStatuses = oldHero; shownMana = Big.Positive(oldMana - cost);
+                shownStatuses = oldSets; shownHeroStatuses = oldHero; shownMana = Big.Positive(oldMana - cost); shownMulti = oldMulti;
                 UpdateHeldLoss(0f);
                 return;
             }
@@ -748,7 +748,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>The bars show again what the rules say.</summary>
-        private void ForgetCast() { castEnemies = null; shownPlayerBlock = null; shownStatuses = null; shownHeroStatuses = null; shownMana = null; if (heldLoss.Count == 0) shownEnemies = null; }
+        private void ForgetCast() { castEnemies = null; shownPlayerBlock = null; shownStatuses = null; shownHeroStatuses = null; shownMana = null; shownMulti = null; if (heldLoss.Count == 0) shownEnemies = null; }
 
         /// <summary>One frame of a golden card's replay; true when it is over.</summary>
         private bool Advance(Sequence seq, float dt)
@@ -852,6 +852,7 @@ namespace LastWish.Presentation
                 var more = result.CastMana[k] - (seq.PrevMana ?? shownMana ?? result.CastMana[k]); seq.PrevMana = result.CastMana[k]; if (leads) shownMana = result.CastMana[k];
                 if (more > 0) fx.AddText(ManaCx + 14, ManaCy - ManaR - 14, "+" + more + " maná", ArcaneText, 1.2f, 0.15f);
             }
+            if (k < result.CastMulti.Count && leads) { if (result.CastMulti[k] > ShownMulti) multiPunch = 1f; shownMulti = result.CastMulti[k]; }
             if (k < result.CastDrawn.Count && result.CastDrawn[k] > 0) fx.AddText(DrawX + 30, DrawY - 12, "+" + result.CastDrawn[k] + (result.CastDrawn[k] == 1 ? " carta" : " cartas"), HeldInk, 1.1f, DrawAfterGoldenCast);
         }
 

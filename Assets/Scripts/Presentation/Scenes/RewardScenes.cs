@@ -7,46 +7,48 @@ namespace LastWish.Presentation
     /// one of the offered cards (or none), then — after an elite — its relic, which you may take or leave.</summary>
     public sealed class CombatRewardScene : VictoryRewardScene
     {
-        private readonly RewardStep cardStep, relicStep;
+        private readonly RewardStep cardStep, secondStep, relicStep;
         public RelicOffer Relic { get; }
         public CardDefinition ChosenCard { get; private set; }
         /// <summary>Every card taken: the chosen one, or the whole reward with Acaparar.</summary>
         public IReadOnlyList<CardDefinition> ChosenCards { get; private set; } = new List<CardDefinition>();
+        private bool OnCards => CurrentStep != null && CurrentStep.Kind == RewardStepKind.Card;
         /// <summary>The elite's relic was taken (it is optional since 2026-11-08).</summary>
         public bool TookRelic { get; private set; }
 
         /// <summary>The rarity chip under each offered card (layout tests).</summary>
-        public IReadOnlyList<RectF> RarityTags => CurrentStep == cardStep ? Layout().RarityTags : (IReadOnlyList<RectF>)new List<RectF>();
+        public IReadOnlyList<RectF> RarityTags => OnCards ? Layout().RarityTags : (IReadOnlyList<RectF>)new List<RectF>();
         /// <summary>Where each offered card is drawn now (lifted when hovered or picked).</summary>
         public IReadOnlyList<RectF> CardRects
         {
             get
             {
                 var list = new List<RectF>();
-                if (CurrentStep == cardStep) for (var i = 0; i < Layout().Cards.Count; i++) list.Add(CardRect(i));
+                if (OnCards) for (var i = 0; i < Layout().Cards.Count; i++) list.Add(CardRect(i));
                 return list;
             }
         }
         public RectF? SkipRect => Layout().HasSecondary ? Layout().Secondary : (RectF?)null;
         public RectF PrimaryRect => Layout().Primary;
 
-        public CombatRewardScene(GameContext game, RunState run, Big goldEarned, List<OfferedCard> cards, RelicOffer relic = null, bool elite = false, bool takesAll = false)
+        public CombatRewardScene(GameContext game, RunState run, Big goldEarned, List<OfferedCard> cards, RelicOffer relic = null, bool elite = false, bool takesAll = false, List<OfferedCard> second = null)
             : base(game, run, elite || relic != null ? VictoryKind.Elite : VictoryKind.Combat, goldEarned, cards, relic != null ? new List<RelicOffer> { relic } : null)
         {
             Relic = relic; TakesAllCards = takesAll;
             cardStep = AddStep(RewardStepKind.Card, "Carta");
+            if (second != null && second.Count > 0) { secondStep = AddStep(RewardStepKind.Card, "Otra carta"); secondStep.Offer = second; }
             if (relic != null) relicStep = AddStep(RewardStepKind.Relic, "Reliquia");
             Start();
         }
 
         protected override void StepFinished(RewardStep step)
         {
-            if (step == cardStep)
+            if (step == cardStep || step == secondStep && step != null)
             {
-                ChosenCard = step.State == RewardStepState.Done ? step.Card : null;
-                var taken = new List<CardDefinition>();
-                if (ChosenCard != null) { if (TakesAllCards) foreach (var c in cards) taken.Add(c.Card); else taken.Add(ChosenCard); }
-                ChosenCards = taken;
+                var chosen = step.State == RewardStepState.Done ? step.Card : null;
+                var taken = new List<CardDefinition>(ChosenCards);
+                if (chosen != null) { if (TakesAllCards) foreach (var c in cards) taken.Add(c.Card); else taken.Add(chosen); }
+                ChosenCard = ChosenCard ?? chosen; ChosenCards = taken;
             }
             else if (step == relicStep) TookRelic = step.State == RewardStepState.Done && step.Relic != null;
         }

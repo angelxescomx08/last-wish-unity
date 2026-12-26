@@ -95,6 +95,7 @@ namespace LastWish.Presentation
             if (Run == null || !game.Prefs.Teach || Covered || Top.HasOverlay) return;
             var pages = new List<string>(); void Ask(string page, bool now) { if (now && GuidePages.Pending(game, page)) pages.Add(page); }
             if (Top is CombatScene) { Ask(GuidePages.Fight, true); Ask(GuidePages.Cards, true); }
+            if (Top is CombatScene fight) Ask(GuidePages.Multi, fight.State.Turn == 1 && fight.MultiShows);
             if (Top is FusionScene) Ask(GuidePages.Fusion, true);
             if (Top is MapScene || Top is CombatScene && pages.Count == 0)
             {
@@ -372,14 +373,14 @@ namespace LastWish.Presentation
                 AfterCombat(run, state);
                 if (scene.IsBoss)
                 {
-                    var gold = run.ApplyCombatVictory(state.Hp, enemies, state.GoldEarned, state.HpLostCombat, state.Turn, boss: true);
+                    var gold = run.ApplyCombatVictory(state.HpAfterwards, enemies, state.GoldEarned, state.HpLostCombat, state.Turn, boss: true);
                     var relics = run.PickBossRelics();
                     relicChoice = game.Track(p => p.OfferRelics(run, "boss", relics.Select(r => r.Definition)));
                     Push(new BossRewardScene(game, run, gold, relics));
                 }
                 else if (scene.IsElite)
                 {
-                    var gold = run.ApplyCombatVictory(state.Hp, enemies, state.GoldEarned, state.HpLostCombat, state.Turn, elite: true);
+                    var gold = run.ApplyCombatVictory(state.HpAfterwards, enemies, state.GoldEarned, state.HpLostCombat, state.Turn, elite: true);
                     var relic = run.PickEliteRelic(room);
                     var cards = run.PickRewardCards(room, luckBonus: RunState.EliteCardLuck, loot: state.LootBonus);
                     cardChoice = game.Track(p => p.OfferCards(run, "elite_reward", cards.Select(c => c.Card)));
@@ -387,10 +388,11 @@ namespace LastWish.Presentation
                 }
                 else
                 {
-                    var gold = run.ApplyCombatVictory(state.Hp, enemies, state.GoldEarned, state.HpLostCombat, state.Turn);
+                    var gold = run.ApplyCombatVictory(state.HpAfterwards, enemies, state.GoldEarned, state.HpLostCombat, state.Turn);
                     var cards = run.PickRewardCards(room, loot: state.LootBonus);
-                    cardChoice = game.Track(p => p.OfferCards(run, "reward", cards.Select(c => c.Card)));
-                    Push(new CombatRewardScene(game, run, gold, cards, takesAll: state.HoardsReward));
+                    var second = run.FightRewards > 1 ? run.PickRewardCards(room + ":2", loot: state.LootBonus) : null;      // Gemelo Malvado
+                    cardChoice = game.Track(p => p.OfferCards(run, "reward", cards.Concat(second ?? new List<OfferedCard>()).Select(c => c.Card)));
+                    Push(new CombatRewardScene(game, run, gold, cards, takesAll: state.HoardsReward, second: second));
                 }
             }
             else if (scene.DeathOccurred && !scene.DeathAcknowledged)
@@ -412,6 +414,11 @@ namespace LastWish.Presentation
             if (run.CagedAi != "" && (run.CagedAi != caged || run.CageFloor != cagedFloor)) GoldHud.Note("Jaula: " + EnemyCatalog.Definition(run.CagedAi).Name);
             if (state.SpentInks.Count > 0 && state.WrittenLines.Count > 0) GoldHud.Note("Tu Página gana " + state.WrittenLines.Count + (state.WrittenLines.Count == 1 ? " línea" : " líneas"));
             if (run.CarriedSoldiers > 0) GoldHud.Note(run.CarriedSoldiers == 1 ? "1 Soldado te sigue" : run.CarriedSoldiers + " Soldados te siguen");
+            if (run.LastGrown != null) GoldHud.Note("¡Ahora es " + run.LastGrown.Name + "!");
+            if (state.MaxHpWon > 0) GoldHud.Note("+" + state.MaxHpWon + " de vida máxima");
+            foreach (var card in state.CertifiedCards) GoldHud.Note("Auténtica: " + card.Name);
+            if (state.GoneForever.Count > 0) GoldHud.Note(state.GoneForever.Count == 1 ? "1 carta sale de tu mazo" : state.GoneForever.Count + " cartas salen de tu mazo");
+            if (run.EchoDamage > 0) GoldHud.Note("Eco: " + Numbers.Badge(run.EchoDamage) + " para el próximo");
             if (state.CursesForDeck > 0) GoldHud.Note("+" + state.CursesForDeck + " Herida en tu mazo");
         }
 
@@ -512,6 +519,7 @@ namespace LastWish.Presentation
                 relicChoice = null;
                 Pop(); Pop();
                 Run.AdvanceFloor();
+                if (Run.LastRaised != null) GoldHud.Note("Relicario: " + Run.LastRaised.Definition.Name + (Run.LastRaised.Chroma == ChromaKind.Diamond ? " es de diamante" : " es dorada"));
                 Push(new MapScene(game, Run));
             }
         }

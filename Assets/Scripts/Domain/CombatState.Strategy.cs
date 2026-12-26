@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace LastWish.Domain
 {
-    public enum DateKind { Comet, Mana, Block, Meteor, Card }
+    public enum DateKind { Comet, Mana, Block, Meteor, Card, Multi }
 
     /// <summary>Cita: something that will happen when one of the hero's next turns begins.</summary>
     public readonly struct Appointment
@@ -90,7 +90,7 @@ namespace LastWish.Domain
             if (owed > 0) bonus += UniqueContent.TotalOf(card, CommandKind.Interest) * owed;
             if (charge > 0 && UniqueContent.Has(card, CommandKind.ReleaseCharge)) bonus += charge * 2;
             if (UniqueContent.Has(card, CommandKind.Twins)) bonus += UniqueContent.TotalOf(card, CommandKind.Twins) * Twins(card);
-            return bonus;
+            return bonus + BreakerDamage(card);
         }
 
         // ------------------------------------------------------------------ commands
@@ -160,9 +160,10 @@ namespace LastWish.Domain
             var lines = StrategyContent.Lines(resolvingCard);
             if (lines.Count == 0) return;
             Tell("page", null, StrategyContent.Readings(lines));
-            ReadLines(lines, lines.Count, ref target);
+            pencil = RelicPower("magic_pencil", BreakerContent.PencilStep * (lines.Count - 1)); ReadLines(lines, lines.Count, ref target); pencil = 0;
         }
 
+        private int pencil;   // Lápiz Mágico: what every line has on top of its number
         private void ReadLines(List<PageLine> lines, int until, ref int target)
         {
             for (var i = 0; i < until; i++)
@@ -171,13 +172,13 @@ namespace LastWish.Domain
                 if (!enemies[target].Alive) { EnsureTarget(); target = SelectedEnemy; }
                 switch (lines[i])
                 {
-                    case PageLine.Red: enemies[target].Damage(StrategyContent.RedInkDamage); break;
+                    case PageLine.Red: enemies[target].Damage(StrategyContent.RedInkDamage + pencil); break;
                     case PageLine.Silver: pendingDraws = Num.Min(HandMaxSize, pendingDraws + 1); break;
                     case PageLine.Invisible: break;   // the cost of the card
                     case PageLine.Echo: ReadLines(lines, i, ref target); break;
                     default:
                         var element = (ElementKind)((int)lines[i] - (int)PageLine.Fire); lastElement = element;
-                        ApplyElement(target, element, Charged(element, StrategyContent.ElementInkStacks)); break;
+                        ApplyElement(target, element, Charged(element, StrategyContent.ElementInkStacks + pencil)); break;
                 }
             }
         }
@@ -186,7 +187,7 @@ namespace LastWish.Domain
         private void OpenGrimoire()
         {
             if (hand.Count >= HandMaxSize || AllPiles().Any(c => c.Id == StrategyContent.Page)) return;
-            var page = StrategyContent.Cards.First(c => c.Id == StrategyContent.Page).Copy(); page.Origin = -1; hand.Add(page); drawnToHand++; EffectVersion++;
+            var page = Hatched(StrategyContent.Cards.First(c => c.Id == StrategyContent.Page).Copy()); page.Origin = -1; hand.Add(page); drawnToHand++; EffectVersion++;
         }
 
         /// <summary>Grimorio Viviente: any card that costs something makes the Página read itself.</summary>
@@ -258,22 +259,24 @@ namespace LastWish.Domain
                 datesToday.Add((d, marked));
                 for (var k = 0; k < (marked ? 1 + 2 * markedDays : 1); k++) Keep(d);
                 if (d.Kind == DateKind.Card) Land(d.Card);
+                AfterDate(d);
             }
         }
 
         /// <summary>What a Cita does on its day.</summary>
         private void Keep(Appointment d)
         {
-            if (Finished) return;
+            if (Finished) return; var worth = Multiplied(d.Amount, dateForce);   // Segunda Manecilla
             switch (d.Kind)
             {
                 case DateKind.Comet:
                     var enemy = enemies.FirstOrDefault(e => e.Id == d.EnemyId && e.Alive);
                     if (enemy == null) { var alive = enemies.Where(e => e.Alive).ToArray(); enemy = alive[random.Next(alive.Length)]; }
-                    Tell("comet", enemy, enemy.Damage(d.Amount)); break;
-                case DateKind.Mana: GainManaOver(d.Amount); pendingDraws = Few((long)pendingDraws + d.Amount.Count(HandMaxSize)); Tell("date_mana", null, d.Amount); break;
-                case DateKind.Block: GainEffectBlock(d.Amount); Tell("date_block", null, d.Amount); break;
-                case DateKind.Meteor: Tell("date_meteor", null, d.Amount); RawArea(d.Amount, "date_meteor"); break;
+                    Tell("comet", enemy, enemy.Damage(worth)); break;
+                case DateKind.Mana: GainManaOver(worth); pendingDraws = Few((long)pendingDraws + worth.Count(HandMaxSize)); Tell("date_mana", null, worth); break;
+                case DateKind.Block: GainEffectBlock(worth); Tell("date_block", null, worth); break;
+                case DateKind.Meteor: Tell("date_meteor", null, worth); RawArea(worth, "date_meteor"); break;
+                case DateKind.Multi: Tell("date_multi", null, worth); TimesMulti(worth); break;
                 case DateKind.Card: Tell("date_card", null, 0, d.Card.Name); if (StrategyContent.IsWeapon(d.Card.Id) && !equipped.Contains(d.Card)) discard.Add(d.Card); PlayFree(d.Card, Hero.MaxMana); break;
             }
             AddBlock(RelicPower("stained_planner", StrategyContent.PlannerBlock));
@@ -292,7 +295,8 @@ namespace LastWish.Domain
         {
             if (!enemy.Alive || stacks <= 0) return;
             var before = enemy.Statuses[StatusKind.Frozen]; enemy.Statuses.Add(StatusKind.Frozen, stacks); enemy.Brittle = RelicPower("frost_crystal");
-            if (before > 0 || blizzard <= 0) return;
+            if (before > 0) return;
+            Frosted(enemy); if (blizzard <= 0) return;
             Tell("blizzard", enemy);
             for (var i = 0; i < enemies.Count; i++) if (enemies[i] != enemy) ApplyElement(i, ElementKind.Water, Charged(ElementKind.Water, blizzard));
         }
@@ -450,13 +454,13 @@ namespace LastWish.Domain
 
         // ------------------------------------------------------------------ hooks: play
         /// <summary>Before each cast of a card: whether its target is frozen (the blow itself may wake it).</summary>
-        private void BeforeCast(int target) => struckFrozen = IsFrozen(target);
+        private void BeforeCast(int target) { struckFrozen = IsFrozen(target); aliveAtCast = enemies.Count(e => e.Alive); AimStrike(); }
 
         /// <summary>Where a played card goes: true when it leaves the fight.</summary>
         private bool LeavesFight(CardDefinition card)
         {
             if (card.Id == "status_espora" || card.Id == "t_daga_oculta" || CardFusion.Exhausts(card) || borrowed.Contains(card)) return true;
-            if (StrategyContent.IsInk(card.Id) && CanWrite) return true;   // written: it is part of the Página now
+            if (StrategyContent.IsInk(card.Id) && (card.Id == BreakerContent.GoldInk ? CanGildPage : CanWrite)) return true;   // written: it is part of the Página now
             return fleeting.Contains(card) && !Reprinted();
         }
 
@@ -530,7 +534,7 @@ namespace LastWish.Domain
         /// <summary>End of the hero's turn, before anybody else strikes for her.</summary>
         private void EndTurnStrategy()
         {
-            HoldBreath(); SoldiersStrike();
+            HoldBreath(); SpringCharge(); SoldiersStrike(); CaptainsStrike();
             if (attacksPlayed == 0) AddBlock(RelicPower("student_robe", StrategyContent.StudentBlock));
             heldArms = 0; HeroStatuses.Remove(StatusKind.HeldArm); freeTurn.Clear(); datesToday.Clear();
             GoBankrupt();
@@ -556,7 +560,7 @@ namespace LastWish.Domain
         private void SettleTurnStrategy()
         {
             foreach (var enemy in enemies) { enemy.Struck = false; enemy.Fresh = false; }
-            ashSeen = Num.Min(ashSeen, exhausted.Count);
+            NoteReturned();
         }
 
         private void CloneStrategy(CombatState copy)

@@ -210,6 +210,28 @@ namespace LastWish.Presentation
                 Rule = "Si ganas este combate, te llevas todas las cartas de la recompensa." },
         };
 
+        /// <summary>What the cards of Domain BreakerContent leave on the hero, and the ice an enemy keeps.</summary>
+        private static readonly StatusEntry[] BreakerStatuses = {
+            new StatusEntry { Kind = StatusKind.Everything, Icon = "multi", Short = "tu próxima carta usa tu Multi en todo",
+                Rule = "La próxima carta que juegues usa tu Multi en todo: daño, escudo, cura, Veneno, elementos, Soldados, Carga y oro. Se pierde al terminar el turno." },
+            new StatusEntry { Kind = StatusKind.FightLuck, Icon = "clover", Short = "+{n} de Suerte este combate",
+                Rule = "Suerte que has ganado en este combate: mejora tus tiradas y, si tus Ataques pueden ser Críticos, su probabilidad." },
+            new StatusEntry { Kind = StatusKind.Rigged, Icon = "dice", Short = "tu próxima tirada sale a tu favor",
+                Rule = "La próxima moneda, tirada o Crítico que fuera a fallar este turno sale a tu favor." },
+            new StatusEntry { Kind = StatusKind.Gamble, Icon = "crit", Short = "tu próximo Ataque mata o no hace nada",
+                Rule = "Tu próximo Ataque multiplica su daño si con eso mata a alguien. Si no, no hace nada." },
+            new StatusEntry { Kind = StatusKind.Captains, Icon = "captain", Short = "{n} golpean por 20 y traen Soldados",
+                Rule = "Al terminar tu turno, cada Capitán hace 20 de daño a un enemigo al azar. Al empezar el siguiente, trae 1 Soldado." },
+            new StatusEntry { Kind = StatusKind.Generals, Icon = "general", Short = "duplican tus Soldados cada turno",
+                Rule = "Al empezar tu turno, cada General duplica tus Soldados." },
+            new StatusEntry { Kind = StatusKind.Burnt, Icon = "pyre", Short = "+{n} Multi al empezar cada turno",
+                Rule = "Cartas que se han agotado desde que encendiste la Pira: cada turno empiezas con +1 Multi por cada una." },
+            new StatusEntry { Kind = StatusKind.RuleOfTurn, Icon = "rule", Short = "este turno manda una regla nueva",
+                Rule = "Reglas Nuevas: una regla distinta cada turno." },
+            new StatusEntry { Kind = StatusKind.IceStore, Icon = "ice_store", Debuff = true, Short = "guarda {n}: al descongelarse recibe el doble",
+                Rule = "El hielo guarda el daño que le haces mientras está Congelado. Al descongelarse lo recibe otra vez, al doble." },
+        };
+
         private static Regex WordPattern(string name) =>
             new Regex("(?<![\\wÁÉÍÓÚáéíóúñÑ])(" + Regex.Escape(name) + ")(?![\\wáéíóúñ])", RegexOptions.CultureInvariant);
 
@@ -252,6 +274,10 @@ namespace LastWish.Presentation
             foreach (var s in UniqueStatuses) Register(g, s, UniqueContent.StatusNames[s.Kind]);
             foreach (var s in ComboStatuses) Register(g, s, ComboContent.StatusNames[s.Kind]);
             foreach (var s in StrategyStatuses) Register(g, s, StrategyContent.StatusNames[s.Kind]);
+            foreach (var s in BreakerStatuses) Register(g, s, BreakerContent.StatusNames[s.Kind]);
+            g.AllTerms.Add(new Term { Name = "Multi", Rule = "Multiplica el daño de tus Ataques. Empieza cada turno en ×1 y vuelve a ×1 al terminarlo. Primero se suma y después se multiplica.", Icon = "multi", Color = g.Keyword, Pattern = WordPattern("Multi"), Lines = Array.Empty<string>() });
+            g.AllTerms.Add(new Term { Name = "Crítico", Rule = "Un Ataque que hace el doble de daño. Cada 100 de Suerte es un Crítico seguro, y lo que sobra es la probabilidad de uno más.", Icon = "crit", Color = g.Keyword,
+                Pattern = new Regex("(?<![\\wÁÉÍÓÚáéíóúñÑ])(Críticos?)(?![\\wáéíóúñ])", RegexOptions.CultureInvariant), Lines = Array.Empty<string>() });
             var stunned = EnemyCatalog.ExpansionTermNames[0]; var minion = EnemyCatalog.ExpansionTermNames[1];
             g.AllTerms.Add(new Term { Name = stunned, Rule = "Pierde su próximo turno.", Icon = "unplayable", Color = g.Keyword, Pattern = WordPattern(stunned), Lines = Array.Empty<string>() });
             g.AllTerms.Add(new Term { Name = minion, Rule = "Enemigo invocado durante el combate. No da oro. Nunca hay más de 3 enemigos en pantalla.",

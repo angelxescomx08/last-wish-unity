@@ -81,8 +81,8 @@ namespace LastWish.Presentation
             foreach (var pair in Json.Obj(Json.Parse(source.ReadText("Data/relics")))) RelicsByTag[pair.Key] = ParseRelic(pair.Key, pair.Value);
             // The Unity cards and relics (Domain SynergyContent): faces written by hand in the same format as the export.
             // unique.json: the ones with one-of-a-kind effects (Domain UniqueContent); combo.json: the wild combos (Domain ComboContent);
-            // strategy.json: the ones that make whole strategies (Domain StrategyContent).
-            foreach (var file in new[] { "Data/synergy", "Data/unique", "Data/combo", "Data/strategy" })
+            // strategy.json: the ones that make whole strategies (Domain StrategyContent); breaker.json: the second lot made to break the game (Domain BreakerContent).
+            foreach (var file in new[] { "Data/synergy", "Data/unique", "Data/combo", "Data/strategy", "Data/breaker" })
             {
                 var added = Json.Obj(Json.Parse(source.ReadText(file)));
                 foreach (var pair in Json.Obj(added.Get("cards"))) Cards[pair.Key] = ParseCard(pair.Value);
@@ -119,6 +119,7 @@ namespace LastWish.Presentation
             string[] Strings(string k) => c.Get(k) == null ? null : Json.Arr(c.Get(k)).Select(Json.Str).ToArray();
             info.Short = Strings("short");
             if (c.Get("upgraded_texts") != null) info.Plus = info.WithTexts(Strings("upgraded_texts"), Strings("upgraded_short"));
+            if (c.Get("upgraded_combo") is string better && info.Plus != null) info.Plus.KeywordText = new Dictionary<string, string>(info.KeywordText) { ["combo"] = better };
             return info;
         }
 
@@ -145,7 +146,7 @@ namespace LastWish.Presentation
             {
                 // made once per fused card (the hand, chips and targeting ask every frame)
                 // (a part whose upgrade changes its words makes another face)
-                var key = card.Id;
+                var key = card.NumberScale == 100 ? card.Id : card.Id + "*" + card.NumberScale;
                 foreach (var part in card.Parts) if (part.Upgraded && Cards.TryGetValue(part.Id, out var known) && known.Plus != null) key += "+" + part.Id;
                 if (!fusedCards.TryGetValue(key, out var fused)) fusedCards[key] = fused = FusionFaces.Build(this, card);
                 return fused;
@@ -156,8 +157,9 @@ namespace LastWish.Presentation
                 var variant = VariantOf(card);
                 if (variant.Length == 0) return info;
                 var key = card.Id + (card.Upgraded ? "+" : "") + "|" + variant;
-                return variants.TryGetValue(key, out var own) ? own : variants[key] = StrategyFaces.Variant(card, info);
+                return variants.TryGetValue(key, out var own) ? own : variants[key] = card.Id == BreakerContent.Chimera ? BreakerFaces.Chimera(this, card, info) : card.Id == BreakerContent.Doll && card.Growth > 0 ? BreakerFaces.Doll(card, info) : StrategyFaces.Variant(card, info);
             }
+            if (card != null && card.Id == BreakerContent.GoldOption) return variants.TryGetValue(card.Name, out var sum) ? sum : variants[card.Name] = BreakerFaces.Gold(card);
             if (card != null && card.Id.StartsWith(UniqueContent.LearnedPrefix, StringComparison.Ordinal)) return Learned(card);
             return new CardInfo { Id = card?.Id ?? "?", Name = card?.Name ?? "?", Type = card != null && card.IsAttack ? "ATTACK" : "SKILL", Rarity = card?.Rarity ?? 1,
                 Texts = Array.Empty<string>(), Badges = Array.Empty<string>(), Chips = Array.Empty<(string, Big, bool)>(), Keywords = Array.Empty<string>(), Target = "SELF" };
@@ -165,7 +167,7 @@ namespace LastWish.Presentation
         /// <summary>What makes this copy of a card say something else than the others: the lines of a Página, what a Hechizo Roto is now,
         /// the numbers that Números Locos or the Espejo de Feria changed ("": nothing).</summary>
         public static string VariantOf(CardDefinition card) =>
-            card == null || card.IsFusion ? "" : card.Id == StrategyContent.Page && card.Growth > 0 ? "p" + card.Growth + "n" + card.NumberScale
+            card == null || card.IsFusion ? "" : card.Id == BreakerContent.Doll && card.Growth > 0 || card.Id == BreakerContent.Chimera && card.Growth > 0 ? BreakerFaces.VariantOf(card) : card.Id == StrategyContent.Page && card.Growth > 0 ? "p" + card.Growth + "n" + card.NumberScale
             : card.Id == StrategyContent.BrokenSpell && StrategyFaces.Rewritten(card) ? "h" + card.Effects[0].Text + (card.IsAttack ? "a" : "") + card.Block + "/" + card.Draw
             : card.NumberScale != 100 ? "n" + card.NumberScale : "";
         private readonly Dictionary<string, CardInfo> variants = new Dictionary<string, CardInfo>();

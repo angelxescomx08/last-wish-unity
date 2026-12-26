@@ -23,7 +23,7 @@ namespace LastWish.Domain
         public IReadOnlyList<(CardDefinition from, CardDefinition to)> CardsGilded => gilded;
 
         /// <summary>Gold gains of the fight go straight into this purse (the run), so its interest pays on each one.</summary>
-        public void UsePurse(IGoldPurse value) => purse = value ?? throw new ArgumentNullException(nameof(value));
+        public void UsePurse(IGoldPurse value) { purse = value ?? throw new ArgumentNullException(nameof(value)); OpenPurse(); }
 
         /// <summary>The purse of a fight without a run, and of every preview (a preview never pays the real run).</summary>
         private sealed class LocalPurse : IGoldPurse
@@ -46,10 +46,10 @@ namespace LastWish.Domain
 
         private void GainGold(Big amount)
         {
-            if (amount <= 0) return;
+            amount = Everything(amount); if (amount <= 0) return;
             if (purse == null) purse = DetachedPurse();
-            var before = purse.Gold; purse.GainGold(amount);
-            GoldPaid = Saturate(GoldPaid + Num.Max(0, purse.Gold - before)); EffectVersion++;
+            var before = purse.Gold; purse.GainGold(amount); var won = Num.Max(0, purse.Gold - before);
+            GoldPaid = Saturate(GoldPaid + won); EffectVersion++; CoinCuts(won);
         }
 
         private static bool HasCommand(CardDefinition card, CommandKind kind)

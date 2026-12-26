@@ -156,13 +156,13 @@ namespace LastWish.Domain
         /// fused power something meant to happen once.</summary>
         private static readonly HashSet<string> Unfusible = new HashSet<string> {
             Joker, Seed, FarewellCard, "m_turno_robado", "m_herencia_maldita", "mg_bolsillo_dimensional", "r_identidad_falsa", "e_tregua", "r_hacerse_la_muerta" };
-        public static bool CanFuse(string cardId) => cardId == null || !Unfusible.Contains(cardId) && ComboContent.CanFuse(cardId) && StrategyContent.CanFuse(cardId);
+        public static bool CanFuse(string cardId) => cardId == null || !Unfusible.Contains(cardId) && ComboContent.CanFuse(cardId) && StrategyContent.CanFuse(cardId) && BreakerContent.CanFuse(cardId);
 
         /// <summary>Injugable by itself (a fusion with another card can be played and keeps the effect).</summary>
         public static bool Unplayable(string cardId) => cardId == Trap || cardId == Charm || ComboContent.Unplayable(cardId);
 
         /// <summary>X cards: they cost all the mana the hero has.</summary>
-        public static bool SpendsAllMana(CardDefinition card) => Has(card, CommandKind.Overflow) || Has(card, CommandKind.Forge) || Has(card, CommandKind.Supernova);
+        public static bool SpendsAllMana(CardDefinition card) => Has(card, CommandKind.Overflow) || Has(card, CommandKind.Forge) || Has(card, CommandKind.Supernova) || Has(card, CommandKind.Equation) || Has(card, CommandKind.Invoke);
 
         internal static bool Has(CardDefinition card, CommandKind kind) => AmountOf(card, kind) >= 0;
 

@@ -20,6 +20,8 @@ namespace LastWish.Presentation
         public string Result { get; internal set; } = "";
         internal CardDefinition Card;
         internal RelicOffer Relic;
+        /// <summary>What this card step offers; null = the reward of the fight itself (Gemelo Malvado brings a second one).</summary>
+        internal List<OfferedCard> Offer;
         public RewardStep(RewardStepKind kind, string label) { Kind = kind; Label = label; }
     }
 
@@ -66,7 +68,9 @@ namespace LastWish.Presentation
         }
 
         protected readonly RunState run;
-        protected readonly List<OfferedCard> cards;
+        private readonly List<OfferedCard> reward;
+        /// <summary>The cards of the step on screen: a fight can leave two rewards.</summary>
+        protected List<OfferedCard> cards => CurrentStep?.Offer ?? reward;
         protected readonly List<RelicOffer> relics;
         private readonly CardBonus bonus;
         private readonly List<RewardStep> steps = new List<RewardStep>();
@@ -104,7 +108,7 @@ namespace LastWish.Presentation
         protected VictoryRewardScene(GameContext game, RunState run, VictoryKind kind, Big goldEarned, List<OfferedCard> cards, List<RelicOffer> relics) : base(game)
         {
             this.run = run; Kind = kind; GoldEarned = goldEarned; Interest = run?.LastInterest ?? 0;
-            this.cards = cards?.Where(c => c != null).ToList() ?? new List<OfferedCard>();
+            reward = cards?.Where(c => c != null).ToList() ?? new List<OfferedCard>();
             this.relics = relics?.Where(r => r != null).ToList() ?? new List<RelicOffer>();
             bonus = run != null ? CardBonus.ForRun(run) : default;
             backdrop = Backdrops.ForRoom(Art, run, kind == VictoryKind.Boss ? 59 : kind == VictoryKind.Elite ? 53 : 47);
@@ -167,6 +171,7 @@ namespace LastWish.Presentation
                 case RewardStepKind.Card:
                     if (cards.Count == 0) return ("No hay cartas que elegir", "No queda ninguna carta disponible para tu héroe.");
                     if (AllCards(s)) return ("¡Te las llevas todas!", "Acaparar: las " + cards.Count + " cartas de la recompensa van a tu mazo.");
+                    if (s.Offer != null) return ("Y otra carta más", "Gemelo Malvado: este combate deja dos recompensas de cartas.");
                     return ("Elige una carta para tu mazo", Kind == VictoryKind.Elite ? "Cartas de élite: más probabilidad de ser raras. Puedes omitirla." : "Se añade a tu mazo. Si ninguna te convence, omítela.");
                 case RewardStepKind.Pack:
                     return ("Sobre épico", "Ábrelo y quédate con 1 de sus " + RunState.PackSize + " cartas épicas.");

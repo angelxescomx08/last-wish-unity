@@ -32,6 +32,12 @@ User rule: every card is written whole and always in the same letters (`CardWidg
 A blow that is not the card's own (a power, a relic, a card that throws itself) goes through `CombatState.Throw(enemy, amount, source)`, never `enemy.Damage` alone, and its source gets its flight in `CombatScene.ThrowOf`; a card created in a fight goes through `Making(card, pile)` and into `CardMakes`, so that the explanations show it. When a relic icon changes, run `Tools/GildRelics.py`. `EverythingIsShownTests` guards this: no card may be mute.
 The player never waits for an animation: never drop or block an input because something is being shown (except in the enemies' own turn); let it pile up, and hold on the bars what has not landed yet (`Hold`, `StepBack`). What grows is seen growing: a new effect passes its `Might` (`CombatScene.Growth.cs`) to `CombatFx`. `FlowAndGrowthTests` guards both.
 
+## Breaking the game — 2026-12-26
+
+User: «son para romper el juego», things that multiply, and «ya hay bastante robo»: new cards do not draw. The Multi (`CombatState.Multi.cs`, kept in hundredths, `Numbers.Times`) multiplies the blows of
+the cards, after every sum; what hits by itself goes through `Throw` and does not carry it. A card or relic that moves it goes into `BreakerContent.Named["multi"]` or `CombatScene.MultiRelics`, or its counter
+will not show. What the rules do by themselves is a `Tell(kind…)` with its words in `CombatScene.Breaker.cs` (`BreakerFacesTests` asks for them). Broken combos have to be looked for, not handed out.
+
 ## Event expansion — 2026-10-31
 
 Persistent user preference reconfirmed: Unity only, at C:/Users/USER/Desktop/web/unity/last-wish-unity. The Python project remains frozen reference material.

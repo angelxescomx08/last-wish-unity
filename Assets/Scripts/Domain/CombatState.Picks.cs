@@ -46,7 +46,7 @@ namespace LastWish.Domain
         private void ForgeCopy(CardDefinition of, string told, bool free = false)
         {
             if (hand.Count >= HandMaxSize) return;
-            var copy = (free ? of.WithCost(0) : of).Copy(); copy.Origin = -1; fleeting.Add(copy); hand.Add(copy); drawnToHand++;
+            var copy = Hatched((free ? of.WithCost(0) : of).Copy()); copy.Origin = -1; fleeting.Add(copy); hand.Add(copy); drawnToHand++;
             Tell(told, null, 0, copy.Name); EffectVersion++;
         }
 
@@ -76,6 +76,8 @@ namespace LastWish.Domain
                 case CommandKind.Knot: return hand.Where(c => !borrowed.Contains(c)).ToList();
                 case CommandKind.StirAshes: return hand.Count >= HandMaxSize ? new List<CardDefinition>() : exhausted.Where(c => Changeable(c) && c.Id != "m_revolver_la_ceniza").ToList();
                 case CommandKind.SwapWeapon: return draw.Concat(discard).Where(c => StrategyContent.IsWeapon(c.Id)).ToList();
+                case CommandKind.InflatePrice: case CommandKind.Devour: case CommandKind.PrintingPlate: case CommandKind.BlankCheck: case CommandKind.BlackMarket: case CommandKind.AltarGive: case CommandKind.AltarRaise: case CommandKind.Certify:
+                    return BreakerOptions(kind, amount);
                 default:
                     if (hand.Count >= HandMaxSize) return new List<CardDefinition>();
                     if (draw.Count == 0 && discard.Count > 0) { draw.AddRange(discard); discard.Clear(); Shuffle(); pendingDraws += OnReshuffle(); }
@@ -112,13 +114,14 @@ namespace LastWish.Domain
 
         private void Resolve(CardPick pick, CardDefinition card)
         {
+            if (ResolveBreaker(pick, card)) { EffectVersion++; return; }
             switch (pick.Kind)
             {
                 case CommandKind.Masterpiece:
                     for (var i = 0; i < hand.Count; i++)
                     {
                         if (ReferenceEquals(hand[i], card)) continue;
-                        var copy = card.Copy(); copy.Origin = -1; borrowed.Remove(hand[i]); jokers.Remove(hand[i]); fleeting.Add(copy); freeTurn.Add(copy); Transformed(copy); ReplaceInHand(i, copy);
+                        var copy = Hatched(card.Copy()); copy.Origin = -1; borrowed.Remove(hand[i]); jokers.Remove(hand[i]); fleeting.Add(copy); freeTurn.Add(copy); Transformed(copy); ReplaceInHand(i, copy);
                     }
                     Tell("masterpiece", null, hand.Count - 1, card.Name); break;
                 case CommandKind.Knot:
@@ -130,7 +133,7 @@ namespace LastWish.Domain
                     hand.Add(card); drawnToHand++; OnDraw(card); NotePileEmpty(); Tell("compass", null, 0, card.Name); break;
                 case CommandKind.StirAshes:
                     if (!exhausted.Remove(card)) return;
-                    hand.Add(card); drawnToHand++; ashSeen = Num.Min(ashSeen, exhausted.Count); Tell("stir_ashes", null, 0, card.Name); break;
+                    hand.Add(card); drawnToHand++; NoteReturned(); Tell("stir_ashes", null, 0, card.Name); break;
                 case CommandKind.SwapWeapon:
                     TakeFromPiles(card);
                     for (var thrown = Equip(card); thrown > 0; thrown--) { Tell("throw_weapon", null, pick.Amount); HitRandom(pick.Amount, "throw_weapon"); } break;
@@ -142,7 +145,7 @@ namespace LastWish.Domain
         private void AfterChoice()
         {
             var draws = pendingDraws; pendingDraws = 0; DrawCards(draws);
-            CheckRelicDeaths(); SpreadPoison(); NoteExhausts(); CheckWins();
+            SettleBreaker(); CheckRelicDeaths(); SpreadPoison(); NoteExhausts(); CheckWins();
             EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(); EnsureTarget(); RefreshJokers(); EffectVersion++;
         }
     }

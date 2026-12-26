@@ -30,10 +30,11 @@ namespace LastWish.Domain
         }
 
         /// <summary>What a blow becomes when it touches it: with everything that makes it weaker, and without what its Amparo stops (its block comes later).</summary>
-        private Big Touch(Big amount, bool note)
+        private Big Touch(Big amount, bool note, Big force)
         {
             Big marked = Statuses[StatusKind.Marked], earth = Statuses[StatusKind.Earth]; amount += marked + earth; if (note) { Note(WeakPoint.Marked, marked); Note(WeakPoint.Earth, earth); }
             if (GlassHits > 0) { if (note) Note(WeakPoint.Glass, amount * GlassHits); amount *= 1 + GlassHits; }   // Corazón de Cristal
+            if (!sharing && force != BreakerContent.One) amount = amount * force / BreakerContent.One;   // the Multi and the Críticos of the Ataque
             if (Statuses[StatusKind.Frozen] <= 0) return amount;
             if (Brittle > 0) { if (note) Note(WeakPoint.Brittle, amount * Brittle); amount += amount * Brittle; }   // Cristal de Escarcha
             if (IceAge && (Definition.Boss || Definition.Elite)) { if (note) Note(WeakPoint.IceAge, amount); amount *= 2; }   // Era Glacial
@@ -41,11 +42,12 @@ namespace LastWish.Domain
         }
 
         /// <summary>What a blow of the hero that does <paramref name="damage"/> by itself would do to it now, before its block.</summary>
-        internal Big BlowOf(Big damage)
+        internal Big BlowOf(Big damage) => BlowOf(damage, Force, 0);
+        internal Big BlowOf(Big damage, Big force, Big least)
         {
             if (damage <= 0 || Sheltered || Statuses[StatusKind.Parry] > 0 || Statuses[StatusKind.Buried] > 0) return 0;
             if (Statuses[StatusKind.Vulnerable] > 0) damage = damage * 3 / 2;
-            return Num.Min(HordeRules.Soften(this, Big.Positive(Touch(damage, false) - Statuses[StatusKind.Ward])), Block + HordeRules.OneLife(this, MaxHp));
+            return Num.Min(HordeRules.Soften(this, Big.Positive(Num.Max(Touch(damage, false, force), least) - Statuses[StatusKind.Ward])), Block + HordeRules.OneLife(this, MaxHp));
         }
 
         /// <summary>What makes every blow hurt it more now; <paramref name="shown"/>: the statuses on the screen, when they are not the ones it has yet.</summary>
@@ -71,7 +73,7 @@ namespace LastWish.Domain
                 Big damage = card.Damage.Value; if (card.Effects != null) { damage = 0; foreach (var effect in card.Effects) if (Active(effect, mask)) damage += effect.Damage; }
                 if (damage <= 0) return 0;
                 damage += PainfulBonus(card, Hero.AttackBonus + Strength + nextDamage + MainRelicDamage(target) + GoldDamage(card) + PositionDamage(card, hand.IndexOf(card)));
-                if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4; return enemies[target].BlowOf(damage);
+                if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4; return enemies[target].BlowOf(damage, ForceOf(card), card.IsAttack ? RecordFloor : 0);
             }
             finally { resolvingCard = savedCard; resolvingMask = savedMask; }
         }

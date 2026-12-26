@@ -40,7 +40,15 @@ namespace LastWish.Domain
         // A share of the enemy's maximum life: it never gets old (Golpe Mortal)
         LifeShare,
         // The number grows with every use (Furia) and the Strength counts several times (Gran Golpe)
-        Rage, HeavyArm
+        Rage, HeavyArm,
+        // The second lot made to break the game (BreakerContent; the rules are in CombatState.Multi, .Breaker and .Picks)
+        Multi, Crescendo, SquareMulti, SustainMulti, EverythingCounts, Lever, LastAssault, Equation, ChainReaction, Beat, Finisher,
+        DoubleMana, ManaBolt, Reactor, Condense, Invoke, CreditMulti, InflatePrice, MeltShield,
+        Nest, Hunt, PackHunt, Study, WholePack, Smithy, Ascend, Devour, CastSteel, TwoInOne, DominoCopy, PrintingPlate,
+        LadyLuck, Luck, Roulette, Rig, AllOrNothing, BlankCheck, CoinBlade, BuyVictory, Mercenary, BlackMarket, PocketGold,
+        EatWell, Crush, Feast, GiantHeart, TitanBeat, Pyre, DayOfTheDead, Showcase, AltarGive, AltarRaise, LendRelic,
+        Levy, Promotion, AllAtOnce, ChargeSpring, MountainBreaker, WoundCrown, WholeArsenal, TimeLoop, DateMulti, Snowball, GlacierHeart, AbsoluteZero, GoldenInk,
+        Cocktail, PoisonPulse, MotherDagger, Certify, Equalize, NewRules, TimesTable, MirrorOfEvils, DeepEdge
     }
     public readonly struct CardCommand
     {
@@ -82,9 +90,10 @@ namespace LastWish.Domain
                 mending = true; HealHero(amount / 2); mending = false; return;
             }
             Block = Saturate(Block + amount); blockGained = Saturate(blockGained + amount);
+            if ((rule & TurnRule.BlockStrikes) != 0) HitRandom(amount, "m_reglas_nuevas");   // Reglas Nuevas
             if (amount >= StrategyContent.MortarBlock && !mortarUsed && HasRelic("mortar")) { mortarUsed = true; pendingDraws = Few(pendingDraws + RelicPower("mortar")); }
         }
-        private void GainEffectBlock(Big amount) => AddBlock(HeroStatuses[StatusKind.Frail] > 0 ? amount * 3 / 4 : amount);
+        private void GainEffectBlock(Big amount) => AddBlock(Shielding(HeroStatuses[StatusKind.Frail] > 0 ? amount * 3 / 4 : amount));
         /// <summary>Mana up to the maximum. What she already has above it (Deuda de Sangre, Embalse Arcano) is never taken away.</summary>
         private void GainMana(Big amount) { if (amount > 0) Mana = Num.Max(Mana, Num.Min(ManaCap, Mana + amount)); }
         private void GainStrength(Big amount)
@@ -114,7 +123,7 @@ namespace LastWish.Domain
         private void HealHero(Big amount)
         {
             if (amount <= 0 || HasRelic("stone_heart") || HeroStatuses[StatusKind.Necrosis] > 0) return;   // Necrosis: no healing at all
-            amount += RelicPower("blood_cup",4);
+            amount += RelicPower("blood_cup",4); if (playDepth > 0 && !mending) amount = Everything(amount + Strength * RelicPower("champion_belt"));   // Cinturón de Campeón, Todo Cuenta
             var healed = Num.Min(amount, Hero.MaxHp - Hp); Hp += healed; Mended = Saturate(Mended + healed);
             var overflow=amount-healed;
             AddBlock(overflow * (1 + RelicPower("titan_heart")) + blockOnHeal);
@@ -126,7 +135,7 @@ namespace LastWish.Domain
         private void HeroHit(int target, Big amount, Big times)
         {
             if (amount <= 0 || !enemies[target].Alive) return;
-            Big damage = amount + Strength + LeadKnuckles();
+            Big damage = amount + Strength + LeadKnuckles() + SizeOnBlow();
             if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4;
             damage = enemies[target].Expose(damage, times);
             enemies[target].Damage(damage * times);
@@ -138,7 +147,7 @@ namespace LastWish.Domain
         {
             if (cardsPlayed == 2 && HasRelic("silk_glove") || card.Kind == CardKind.Skill && !skillPlayedCombat && HasRelic("old_scroll")) return 0;
             if (UniqueContent.SpendsAllMana(card)) return Mana;   // X: all the mana there is
-            if (allFree || CostsNothing(card)) return 0;   // El Gran Golpe, Firma Falsa, La Bestia…
+            if (allFree || (rule & TurnRule.Free) != 0 || CostsNothing(card)) return 0;   // El Gran Golpe, Firma Falsa, La Bestia…
             var cost = Num.Max(0, card.Cost + PositionCost(card) - ComboDiscount(card) - StrategyDiscount(card) - nextDiscount - (cardsPlayed < firstFree ? 99 : 0) - (singularDeck && cardsPlayed < 3 ? RelicPower("unique_piece") : 0));
             return card.Chroma != ChromaKind.None ? Num.Max(0, cost - RelicPower("prism")) : cost;
         }
@@ -204,8 +213,8 @@ namespace LastWish.Domain
                     case CommandKind.Convergence: for (var i = 0; i < 4; i++) for (var j = 0; j < enemies.Count; j++) ApplyElement(j, (ElementKind)i, n); break;
                     case CommandKind.WeakenAll: foreach (var other in enemies) if (other.Alive) other.Statuses.Add(StatusKind.Weak, 1); break;
                     case CommandKind.HandDamage: enemy.Damage(hand.Count * 2); break;
-                    case CommandKind.ManaBlock: AddBlock(Mana * 5); break;
-                    case CommandKind.DiscardBlock: AddBlock(discard.Count * 2); break;
+                    case CommandKind.ManaBlock: AddBlock(Shielding(Mana * 5)); break;
+                    case CommandKind.DiscardBlock: AddBlock(Shielding(discard.Count * 2)); break;
                     case CommandKind.Poison: PoisonEnemy(enemy, n > 0 ? n : 3); break;
                     case CommandKind.DrawPileArea: RawArea(draw.Count); break;
                     case CommandKind.ManaPerEnemy: GainMana(enemies.Count(e => e.Alive)); break;
@@ -237,19 +246,18 @@ namespace LastWish.Domain
                         for (var i = 0; i < 2 && candidates.Count > 0; i++) { var chosen = random.Next(candidates.Count); Throw(candidates[chosen], 10, Thrower, i > 0); candidates.RemoveAt(chosen); } break;
                     case CommandKind.HideDaggers: HideDaggers(n.Count(HandMaxSize * 10)); break;
                     case CommandKind.LuckyCut:
-                        if (enemy.Alive) for(var roll=0;roll<1+RelicPower("bone_die");roll++) if(random.NextDouble()<Num.Min(.75,.10+.025*Hero.Luck)) { enemy.Damage(14); break; } break;
+                        if (enemy.Alive) for(var roll=0;roll<1+RelicPower("bone_die");roll++) if(random.NextDouble()<Num.Min(.75,.10+.025*LuckNow)||UseRig()) { enemy.Damage(14); break; } break;
                     case CommandKind.Decoy: decoys++; break;
                     case CommandKind.Counter: counterDamage = Saturate(counterDamage + 3); break;
                     case CommandKind.Pickpocket: pickpocketGold = Saturate(pickpocketGold + 10); break;
                     case CommandKind.PoisonBlade: poisonAttacks = Few(poisonAttacks + 3); break;
                     case CommandKind.RollDice:
-                        var rolls = Num.Min(4, 1 + Hero.Luck / 20 + (random.NextDouble() < Hero.Luck % 20 / 20.0 ? 1 : 0));
-                        rolls += RelicPower("bone_die");
-                        var best = 0; for (var i = 0; i < rolls; i++) best = Num.Max(best, 1 + random.Next(3)); GainMana(best); break;
+                        var rolls = LuckyRolls();
+                        var best = 0; for (var i = 0; i < rolls; i++) best = Num.Max(best, 1 + random.Next(3)); if (best < 3 && UseRig()) best = 3; GainMana(best); break;
                     case CommandKind.Scavenge: discardDamage = Saturate(discardDamage + 8); break;
                     case CommandKind.DaggerMaster: daggersOnDraw++; break;
                     case CommandKind.TwinShadow: doubleCombo++; break;
-                    case CommandKind.BoldFortune: if (random.NextDouble() < .5) pendingDraws++; else AddBlock(4); break;
+                    case CommandKind.BoldFortune: if (random.NextDouble() < .5 || UseRig()) pendingDraws++; else AddBlock(4); break;
                     case CommandKind.NothingToLose: rummages++; break;
                     case CommandKind.PerfectChain: echoFifth++; break;
                     case CommandKind.Assassin: executeWounded = true; break;
@@ -261,7 +269,7 @@ namespace LastWish.Domain
                     case CommandKind.DrawBlades: DrawBlades(n.Count(HandMaxSize)); break;
                     case CommandKind.Bribe: GainGold(n); break;
                     case CommandKind.Gild: GildPriciest(); break;
-                    default: if (!ExecuteUnique(command, enemy, target) && !ExecuteCombo(command, enemy, target) && !ExecuteStrategy(command, enemy, target)) throw new InvalidOperationException("Unhandled card command"); break;
+                    default: if (!ExecuteUnique(command, enemy, target) && !ExecuteCombo(command, enemy, target) && !ExecuteStrategy(command, enemy, target) && !ExecuteBreaker(command, enemy, target)) throw new InvalidOperationException("Unhandled card command"); break;
                 }
             }
         }
@@ -289,11 +297,11 @@ namespace LastWish.Domain
             var card = hand[index]; hand.RemoveAt(index); (borrowed.Remove(card) ? exhausted : discard).Add(Behind(card)); jokers.Remove(card); discardsThisTurn++;
             if (discardDamage > 0) HitRandom(discardDamage, "r_rapina");
             SpringTrap(card);
-            var glove=RelicPower("thief_glove",4);if (glove>0) { GoldEarned=Saturate(GoldEarned+glove); }
+            var glove=RelicPower("thief_glove",4);EarnGold(glove);
             EffectVersion++; return card;
         }
         private void SettlePickpocket()
-        { if (pickpocketGold > 0 && enemies.Count(e => e.Alive) < turnStartAlive) { GoldEarned = Saturate(GoldEarned + pickpocketGold); pickpocketGold = 0; } }
+        { if (pickpocketGold > 0 && enemies.Count(e => e.Alive) < turnStartAlive) { var picked = pickpocketGold; pickpocketGold = 0; EarnGold(picked); } }
         private void AfterHandDrawn()
         { for (var i=0;i<RelicPower("torn_pocket");i++) if (DiscardRandom()!=null) DrawCards(2);
             for (var i = 0; i < rummages; i++) if (DiscardRandom() != null) DrawCards(2); }

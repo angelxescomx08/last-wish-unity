@@ -69,7 +69,14 @@ namespace LastWish.Presentation
             if (e.Kind == "familiar" && Enum.TryParse<ElementKind>(e.Text, out var element)) words = ElementPreview.Name(element);
             if (e.Kind == "foreign_deck") { var two = e.Text.Split('|'); words = two.Length == 2 ? "Este combate, " + two[0] + " es " + two[1] + "." : e.Text; }
             if (e.Kind == "polymorph" || e.Kind == "wild") words = PairText(e);
-            return text.Replace("{0}", enemy).Replace("{1}", e.Amount.ToString()).Replace("{2}", words);
+            var (amount, own) = BreakerWords(e); if (e.Kind == "rule" || e.Kind == "relic_lent") words = own;
+            return text.Replace("{0}", enemy).Replace("{1}", amount.Length > 0 ? amount : e.Amount.ToString()).Replace("{2}", words);
+        }
+
+        private bool Later(int at)
+        {
+            for (var k = at + 1; k < state.UniqueEvents.Count; k++) if (state.UniqueEvents[k].Kind == state.UniqueEvents[at].Kind && state.UniqueEvents[k].TurnStart == state.UniqueEvents[at].TurnStart) return true;
+            return false;
         }
 
         /// <summary>Labels, lights and history lines of the events: the ones of the play or of the enemies' turn at
@@ -77,10 +84,11 @@ namespace LastWish.Presentation
         private void ShowUnique(float at, float turnStartAt, IReadOnlyList<EnemyState> before = null, Func<string, float?> actedAt = null)
         {
             int early = 0, late = 0;
-            foreach (var e in state.UniqueEvents)
+            for (var n = 0; n < state.UniqueEvents.Count; n++)
             {
+                var e = state.UniqueEvents[n]; if (e.Kind == "multi" && Later(n)) continue;   // only where it ends up
                 var (label, ink, icon, title, line) = UniqueText(e);
-                if (title.Length == 0) continue;
+                if (title.Length == 0) continue; title = Fill(title, e, "");
                 var name = e.EnemyId.Length > 0 ? NameOfEnemy(e.EnemyId) : "";
                 var when = e.TurnStart ? turnStartAt + 0.22f * late++ : (actedAt != null && e.EnemyId.Length > 0 ? actedAt(e.EnemyId) : null) ?? at + 0.12f * early++;
                 IRect? rect = e.EnemyId.Length > 0 ? RectOf(e.EnemyId, before) : null;
@@ -98,6 +106,13 @@ namespace LastWish.Presentation
                 if (e.Kind == "stolen_turn") banners.Add("buff", "¡Turno robado!", "Juegas otra vez. Los enemigos actuarán dos veces después.", 0.1f);
                 if (e.Kind == "ally") ally?.Play("attack", Math.Max(0f, when - 0.3f));
             }
+        }
+
+        /// <summary>What happened as the fight began (the echo of the last one, the Multi she starts with, the first rule), once everybody is in their place.</summary>
+        private void ShowOpening()
+        {
+            var opening = state.UniqueEvents.ToList(); if (opening.Count == 0 || state.Turn > 1) return;
+            Soon(0.15f, () => { if (state.UniqueEvents.SequenceEqual(opening)) ShowUnique(0.1f, 0.1f); });
         }
 
         private IRect? RectOf(string id, IReadOnlyList<EnemyState> before)

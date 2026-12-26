@@ -12,6 +12,12 @@ namespace LastWish.Presentation
 
         /// <summary>Beside an icon (block, an intent): every digit up to 9999, then "12.3K".</summary>
         public static string Badge(Big value) => value < 10000 && value > -10000 ? value.ToString() : value.Short();
+        /// <summary>A factor kept in hundredths, the way the Multi is written: "×3", "×2,5", "×1.2K".</summary>
+        public static string Times(Big hundredths)
+        {
+            var whole = hundredths / 100; if (whole >= 100) return "×" + Badge(whole);
+            var rest = (hundredths % 100).Count(99) / 10; return "×" + whole + (rest > 0 ? "," + rest : "");
+        }
         /// <summary>In the corner of a small icon (statuses): five letters at most while it can be, "1.2K", "34K", "5e45".</summary>
         public static string Tiny(Big value)
         {
