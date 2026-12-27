@@ -57,7 +57,7 @@ namespace LastWish.Domain
         public Big DateForce => dateForce;
         /// <summary>What each Mercenario will ask for when this turn ends.</summary>
         public Big MercenaryFee => mercenaries.Count == 0 ? 0 : mercenaries.Select(m => BreakerContent.MercenaryFee * Big.PowerOfTwo(m.turns)).Aggregate(Big.Zero, (a, b) => a + b);
-        public int RelicCount => relicsByTag.Values.Sum(g => g.Count);
+        public int RelicCount => relicsByTag.Sum(g => LegendContent.IsTrait(g.Key) ? 0 : g.Value.Count);
         /// <summary>What Comprar la Victoria asks for now.</summary>
         public Big VictoryPrice(CardDefinition card) => Num.Max(1, UniqueContent.AmountOf(card, CommandKind.BuyVictory)) * Big.PowerOfTwo(victoriesBought) * (enemies.Any(e => e.Definition.Boss) ? BreakerContent.BossPrice : 1);
         private int DeepFloor => enemies.Count == 0 ? 1 : Num.Max(1, enemies.Max(e => e.Floor));
@@ -246,7 +246,7 @@ namespace LastWish.Domain
             borrowed.Remove(card); jokers.Remove(card); fleeting.Remove(card); freeTurn.Remove(card); EffectVersion++;
             if (card.Origin < 0 || !goneForever.Add(card.Origin)) return;
             cardsGone++; var stomach = RelicPower(BreakerContent.StoneStomach); if (stomach <= 0) return;
-            GainStrength(stomach); bonusDexterity = Saturate(bonusDexterity + stomach); Tell("stomach", null, stomach);
+            GainStrength(stomach); GainDexterity(stomach); Tell("stomach", null, stomach);
         }
 
         // ------------------------------------------------------------------ mana
@@ -357,7 +357,7 @@ namespace LastWish.Domain
         /// <summary>A wolf that killed, a spark that was cast: the card is another one from now on.</summary>
         private void GrowPlayed(CardDefinition card)
         {
-            var kills = huntKills; var casts = studyCasts; huntKills = studyCasts = 0; var half = HasRelic(BreakerContent.PetBook);
+            GrowLegend(card); var kills = huntKills; var casts = studyCasts; huntKills = studyCasts = 0; var half = HasRelic(BreakerContent.PetBook);
             if (kills > 0 && BreakerContent.IsWolf(card.Id))
             {
                 if (card.Origin >= 0) hunted[card.Origin] = Few((hunted.TryGetValue(card.Origin, out var before) ? before : 0L) + kills);
@@ -391,7 +391,7 @@ namespace LastWish.Domain
         }
         /// <summary>The same bite twice: its numbers add up.</summary>
         private static EffectLayer Sum(EffectLayer a, EffectLayer b) => new EffectLayer(a.Condition, a.Damage + b.Damage, a.Block + b.Block, Num.Min(10, a.Draw + b.Draw), a.Mana + b.Mana, a.Element, a.Stacks + b.Stacks, a.AllEnemies,
-            a.Commands.Zip(b.Commands, (x, y) => x.Kind == y.Kind && StrategyContent.HasNumber(x.Kind) ? new CardCommand(x.Kind, x.Amount + y.Amount, x.Times) : x).ToArray(), text: a.Text);
+            a.Commands.Zip(b.Commands, (x, y) => x.Kind == y.Kind && StrategyContent.HasNumber(x) ? new CardCommand(x.Kind, x.Amount + y.Amount, x.Times) : x).ToArray(), text: a.Text);
 
         // ------------------------------------------------------------------ equal cards melt
         private static (string id, Big scale, int growth) Mold(CardDefinition card) => (card.Id, card.NumberScale, card.Id == BreakerContent.Doll ? card.Growth : 0);
@@ -426,7 +426,7 @@ namespace LastWish.Domain
         }
 
         /// <summary>Moneda con Filo: the gold that comes in cuts somebody.</summary>
-        private void CoinCuts(Big gold) { if (coinBlades > 0 && gold > 0 && !Finished) HitRandom(gold * coinBlades, "r_moneda_con_filo"); }
+        private void CoinCuts(Big gold) { if (gold > 0) Wake(When.Gold, gold); if (coinBlades > 0 && gold > 0 && !Finished) HitRandom(gold * coinBlades, "r_moneda_con_filo"); }
 
         /// <summary>Gold she wins in the middle of a fight: kept for the end of it, or in her hand at once when it cuts.</summary>
         private void EarnGold(Big amount) { if (amount <= 0) return; if (coinBlades > 0) GainGold(amount); else GoldEarned = Saturate(GoldEarned + amount); }
@@ -484,7 +484,7 @@ namespace LastWish.Domain
         }
 
         /// <summary>The relics she has in this fight that were hers when it began.</summary>
-        private IEnumerable<OwnedRelic> Relics() => relicsByTag.Values.SelectMany(g => g).Where(r => !lent.Contains(r));
+        private IEnumerable<OwnedRelic> Relics() => relicsByTag.Values.SelectMany(g => g).Where(r => !lent.Contains(r) && !LegendContent.IsTrait(r.Definition.Tag));   // what she was born with is not hers to give
         private static CardDefinition RelicAsOption(OwnedRelic relic, int index) => new CardDefinition(BreakerContent.RelicOption + index, relic.Definition.Name, 0, 0, 0, rarity: Math.Max(1, Math.Min(5, relic.Definition.Rarity)), chroma: relic.Chroma);
         /// <summary>The relic an option of the altar stands for (null: it stands for none).</summary>
         public OwnedRelic RelicOf(CardDefinition option) => option != null && option.Id.StartsWith(BreakerContent.RelicOption, StringComparison.Ordinal) && int.TryParse(option.Id.Substring(BreakerContent.RelicOption.Length), out var at) ? Relics().ElementAtOrDefault(at) : null;
@@ -501,7 +501,7 @@ namespace LastWish.Domain
         private void LendRelic()
         {
             var own = RunContent.ClassOf(Hero.Kind); var pool = BreakerContent.Lendable.Select(RunContent.RelicByTag).Where(r => r != null && (r.ClassId == "neutral" || r.ClassId == own) && !relicsByTag.ContainsKey(r.Tag)).ToArray(); if (pool.Length == 0) return;
-            var relic = new OwnedRelic(pool[random.Next(pool.Length)]); relicsByTag[relic.Definition.Tag] = new List<OwnedRelic> { relic }; lent.Add(relic);
+            var relic = new OwnedRelic(pool[random.Next(pool.Length)]); relicsByTag[relic.Definition.Tag] = new List<OwnedRelic> { relic }; lent.Add(relic); LearnRules();
             if (relic.Definition.Tag == "crucible") crucibleCharges = Few(crucibleCharges + 1L);
             Tell("relic_lent", null, 0, relic.Definition.Name + "|" + relic.Definition.Tag); EffectVersion++;
         }
@@ -518,8 +518,8 @@ namespace LastWish.Domain
         private void CaptainsStrike()
         {
             var all = captains; if (all <= 0 || enemies.All(e => !e.Alive)) return;
-            var each = all.Count(StrategyContent.SoldiersApart); for (var i = 0; i < each && !Finished; i++) HitRandom(CaptainBlow, "captains");
-            foreach (var share in InRanks(all - each)) Throw(share.enemy, share.soldiers * CaptainBlow, "captains");
+            var each = all.Count(StrategyContent.SoldiersApart); for (var i = 0; i < each && !Finished; i++) HitRandom(CaptainBlow, CaptainsId);
+            foreach (var share in InRanks(all - each)) { Throw(share.enemy, share.soldiers * CaptainBlow, CaptainsId); if (Filming) sideBlows[sideBlows.Count - 1].Count = share.soldiers; }
         }
         /// <summary>The ranks fill up as her turn begins.</summary>
         private void Recruit()
@@ -531,19 +531,22 @@ namespace LastWish.Domain
         private void AllAtOnce(int target)
         {
             if (soldiers <= 0) return;
-            const int Apart = 60; var blows = soldiers * soldiers; var each = blows.Count(Apart); Tell("all_at_once", null, blows);
-            for (var i = 0; i < each && Aim(ref target); i++) enemies[target].Damage(SoldierBlow);
-            var rest = blows - each; if (rest <= 0) return;
+            const int Apart = 60; var blows = soldiers * soldiers; var each = blows.Count(Apart); Tell("all_at_once", null, blows); List<SideBlow> ranks = null;
+            void Strike(EnemyState foe, Big many) { var (hp, opened) = (foe.Hp, foe.OpenedInAll); foe.Damage(SoldierBlow * many); Went(ref ranks, foe, many, hp, opened); }
+            for (var i = 0; i < each && Aim(ref target); i++) Strike(enemies[target], 1);
+            var rest = blows - each; if (rest <= 0) { TellRanks(ranks); return; }
             for (var guard = 0; guard < 16 && rest > 0 && Aim(ref target); guard++)   // the rest at once: as many as it takes to bring each one down
             {
                 var enemy = enemies[target]; var hurt = Num.Max(1, enemy.BlowOf(SoldierBlow)); var needed = Num.Min(rest, (enemy.Hp + enemy.Block + hurt - 1) / hurt);
-                if (needed <= 0) needed = rest; rest -= needed; enemy.Damage(SoldierBlow * needed); if (enemy.Alive && rest > 0) { enemy.Damage(SoldierBlow * rest); rest = 0; }
+                if (needed <= 0) needed = rest; rest -= needed; Strike(enemy, needed); if (enemy.Alive && rest > 0) { Strike(enemy, rest); rest = 0; }
             }
+            TellRanks(ranks);
         }
 
         /// <summary>What a card takes from the Carga (Muelle Viejo: only half).</summary>
         private void SpendCharge()
         {
+            if (Floored) return;   // Tocar Fondo
             var spring = RelicPower("old_spring"); charge = spring <= 0 ? 0 : charge - charge / Big.PowerOfTwo(spring);
             if (charge > 0) HeroStatuses.Set(StatusKind.Charge, charge); else HeroStatuses.Remove(StatusKind.Charge);
         }
@@ -735,19 +738,19 @@ namespace LastWish.Domain
         private void StartRelicsBreaker()
         {
             GainLuck(RelicPower("ivory_die", BreakerContent.IvoryLuck));
-            var medals = RelicPower("blood_medals", BreakerContent.MedalStrength); if (medals > 0) GainStrength((Big)medals * WoundCount);
+            var medals = RelicPower("blood_medals", BreakerContent.MedalStrength); if (medals > 0) GainStrength((Big)medals * WoundCount); StartRelicsLegend();
         }
-        private void OpenBreaker() { DrawRule(); StartTurnMulti(); }
+        private void OpenBreaker() { DrawRule(); StartTurnMulti(); OpenLegend(); }
         /// <summary>The purse of the run is hers: the Caja Fuerte and the Cartera Vacía look inside.</summary>
         private void OpenPurse()
         {
             if (Turn != 1) return;
-            AddMulti(Gold / BreakerContent.VaultGold * RelicPower("strongbox")); if (Gold <= 0) AddMulti(RelicPower("empty_wallet", BreakerContent.EmptyPurse));
+            AddMulti(Gold / BreakerContent.VaultGold * RelicPower("strongbox")); if (Gold <= 0) AddMulti(RelicPower("empty_wallet", BreakerContent.EmptyPurse)); Wake(When.Purse);
         }
 
         // ------------------------------------------------------------------ hooks: play
         /// <summary>Casts these rules add to the card being played.</summary>
-        private int BreakerCasts(CardDefinition card) => ((rule & TurnRule.Twice) != 0 ? 1 : 0) + (card.Id == BreakerContent.WiseSpark ? 1 : 0);
+        private int BreakerCasts(CardDefinition card) => ((rule & TurnRule.Twice) != 0 ? 1 : 0) + (card.Id == BreakerContent.WiseSpark ? 1 : 0) + LegendCasts(card);
 
         private void AfterPlayBreaker(CardDefinition card, PlayResult result, bool forged)
         {
@@ -777,20 +780,20 @@ namespace LastWish.Domain
             {
                 var grown = Mana * Big.PowerOfTwo(reactors); storedMana = Num.Max(storedMana, HasRelic("burnt_abacus") ? grown - Mana : grown); Tell("reactor", null, grown);
             }
-            FeedPyre(true); SettleIce(); SettleMulti(); rule = TurnRule.None; HeroStatuses.Remove(StatusKind.RuleOfTurn);
+            EndTurnLegend(); FeedPyre(true); SettleIce(); SettleMulti(); rule = TurnRule.None; HeroStatuses.Remove(StatusKind.RuleOfTurn);
         }
 
         /// <summary>Start of the hero's turn, right after her mana came back and before anything else happens.</summary>
         private void StartTurnBreaker()
         {
-            kindsOfTurn = 0; FeedPyre(false); DrawRule(); StartTurnMulti(); Recruit();
+            kindsOfTurn = 0; FeedPyre(false); DrawRule(); StartTurnMulti(); Recruit(); StartTurnLegend();
             for (var k = 0; k < RelicPower("pocket_cobra"); k++) PoisonBites("pocket_cobra");
         }
         /// <summary>After the new hand is drawn.</summary>
         private void AfterHandBreaker()
         {
             Hammer(); for (var k = 0; k < RelicPower("glue_pot"); k++) if (!MeltPair(BreakerContent.GluePercent)) break;
-            MeltHand();
+            AfterHandLegend(); MeltHand();
         }
 
         private void CloneBreaker(CombatState copy)

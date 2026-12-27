@@ -37,7 +37,7 @@ namespace LastWish.Domain
         {
             Big N(Big n) => CardDefinition.ScaleNumber(n, percent);
             CardCommand[] All(System.Collections.Generic.IEnumerable<CardCommand> list) => System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(list,
-                c => StrategyContent.HasNumber(c.Kind) ? new CardCommand(c.Kind, N(c.Amount), c.Times) : c));
+                c => StrategyContent.HasNumber(c) ? new CardCommand(c.Kind, N(c.Amount), c.Times) : c));
             return new EffectLayer(Condition, CardDefinition.ScaleNumber(Damage, percent), N(Block), N(Draw).Count(1000), N(Mana), Element, N(Stacks), AllEnemies, All(Commands), All(TurnCommands), Text);
         }
         public EffectLayer UpgradeBase(int extraDraw) => new EffectLayer(Condition,
@@ -86,7 +86,7 @@ namespace LastWish.Domain
                 damage += effect.Damage; block += effect.Block;
                 mana += effect.Mana; draws = Num.Min(10, draws + effect.Draw);
             }
-            DamageFromCard(target, damage, damageBonus);
+            DamageFromCard(target, damage, damageBonus); SpreadBlow(target, damage, damageBonus);
             GainCardBlock(block);
             if (mana > 0) GainMana(mana);
             foreach (var effect in card.Effects)
@@ -106,7 +106,9 @@ namespace LastWish.Domain
             if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4;
             damage = enemies[target].Expose(damage, 1);
             enemies[target].Open = resolvingCard != null && resolvingCard.IsAttack && HasRelic("breach_spear");
-            LastHit = enemies[target].Damage(PainfulDamage(damage)); enemies[target].Open = false;
+            var soy = resolvingCard != null && resolvingCard.IsAttack ? RelicPower(LegendContent.Soy) : 0; damage = PainfulDamage(damage);
+            if (soy <= 0) LastHit = enemies[target].Damage(damage); else for (int k = 0, blows = LegendContent.SoyBlows * Num.Min(4, soy); k < blows && enemies[target].Alive; k++) LastHit += enemies[target].Damage(Num.Max(1, damage / LegendContent.SoyShare));   // Leche de Soja
+            enemies[target].Open = false; Buzz(LastHit);
         }
         private void GainCardBlock(Big amount)
         {
@@ -129,7 +131,7 @@ namespace LastWish.Domain
                 foreach (var effect in card.Effects) if (Active(effect, mask)) block += effect.Block;
             }
             if (block <= 0) return 0;
-            block += Hero.Dexterity + bonusDexterity + Strength * RelicPower("champion_belt");
+            block += Hero.Dexterity + bonusDexterity + Strength * RelicPower("champion_belt") + Shown(card, () => LegendBlock(card));
             if (HeroStatuses[StatusKind.Frail] > 0) block = block * 3 / 4;
             return Multiplied(block, BlockForceOf(card));
         }
@@ -139,7 +141,7 @@ namespace LastWish.Domain
             if (card.Effects != null)
             { damage = 0; foreach (var effect in card.Effects) if (Active(effect, mask)) damage += effect.Damage; }
             if (damage <= 0) return 0;
-            damage += Hero.AttackBonus + Strength + GoldDamage(card) + PositionDamage(card, hand.IndexOf(card)) + (card.IsAttack ? CharmDamage() : 0);
+            damage += Hero.AttackBonus + Strength + GoldDamage(card) + PositionDamage(card, hand.IndexOf(card)) + (card.IsAttack ? CharmDamage() : 0) + Shown(card, () => LegendDamage(card, SelectedEnemy));
             if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4;
             if (Target.Statuses[StatusKind.Vulnerable] > 0) damage = damage * 3 / 2;
             if (painLessons > 0 && attacksPlayed == 0 && card.IsAttack && damage < painHit) damage = painHit;

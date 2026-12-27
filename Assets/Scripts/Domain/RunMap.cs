@@ -6,8 +6,8 @@ using System.Numerics;
 
 namespace LastWish.Domain
 {
-    /// <summary>Fusion: La Alquimista's room (the menu run places one per floor, RunState.Fusion).</summary>
-    public enum RoomKind { Combat, Treasure, Shop, Event, Boss, Warlock, Gacha, Purge, Elite, Fusion }
+    /// <summary>Fusion: La Alquimista's room; Packs: the house of packs (the menu run places one of each per floor, RunState.Fusion).</summary>
+    public enum RoomKind { Combat, Treasure, Shop, Event, Boss, Warlock, Gacha, Purge, Elite, Fusion, Packs }
 
     public sealed class MapRoom
     {

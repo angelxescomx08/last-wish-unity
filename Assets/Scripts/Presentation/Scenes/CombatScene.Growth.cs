@@ -68,7 +68,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>The hero as she starts a run: the Ataque and the Destreza she is born with are not growth.</summary>
-        private HeroDefinition born => HeroDefinition.OriginalFor(state.Hero.Kind);
+        private HeroDefinition born => HeroDefinition.ExpandedFor(state.Hero.Kind);
         private static Big WithHero(Big printed, Big now, Big atFirst) => printed <= 0 ? 0 : printed + Num.Min(now, atFirst);
     }
 }

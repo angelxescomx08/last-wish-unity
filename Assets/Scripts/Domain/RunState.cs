@@ -6,7 +6,8 @@ using System.Numerics;
 
 namespace LastWish.Domain
 {
-    public enum PullKind { Normal, Stellar }
+    /// <summary>Themed: the machine of a road (<see cref="RunState.PullRoads"/>), only in the menu run.</summary>
+    public enum PullKind { Normal, Stellar, Themed }
 
     public sealed class PullDefinition
     {
@@ -40,9 +41,9 @@ namespace LastWish.Domain
         public int Count { get; }
         public bool Remove => Kind == "remove";
         /// <summary>A choice of relics, not of cards: "paw" (Pata de Mono) or "mask" (Máscara Partida).</summary>
-        public bool Relic => Kind == "paw" || Kind == "mask";
+        public bool Relic => Kind == "paw" || Kind == "mask" || Kind == "certificate";
         public DeckChoice(string kind, int count)
-        { if (kind != "remove" && kind != "innate" && kind != "paw" && kind != "mask") throw new ArgumentException(nameof(kind)); if (count < 0 || count > 10000) throw new ArgumentOutOfRangeException(); Kind = kind; Count = count; }
+        { if (kind != "remove" && kind != "innate" && kind != "paw" && kind != "mask" && kind != "certificate") throw new ArgumentException(nameof(kind)); if (count < 0 || count > 10000) throw new ArgumentOutOfRangeException(); Kind = kind; Count = count; }
     }
 
     /// <summary>
@@ -66,6 +67,7 @@ namespace LastWish.Domain
         public static readonly IReadOnlyList<PullDefinition> PullDefinitions = Array.AsReadOnly(new[] {
             new PullDefinition(PullKind.Normal, "Tirada normal", 80, BaseRarityWeight, 1.0, "Probabilidades de siempre."),
             new PullDefinition(PullKind.Stellar, "Tirada estelar", 190, StellarRarityWeight, 2.0, "Nunca Común · doble de dorada."),
+            new PullDefinition(PullKind.Themed, "Tirada temática", 90, BaseRarityWeight, 1.0, "3 de cada 4, de este tema"),
         });
 
         private readonly List<CardDefinition> deck = new List<CardDefinition>();
@@ -73,7 +75,7 @@ namespace LastWish.Domain
         private readonly List<DeckChoice> choices = new List<DeckChoice>();
 
         public HeroKind HeroKind { get; }
-        public HeroDefinition Hero => HeroDefinition.OriginalFor(HeroKind);
+        public HeroDefinition Hero => Roster == EnemyRoster.Expanded ? HeroDefinition.ExpandedFor(HeroKind) : HeroDefinition.OriginalFor(HeroKind);
         public long Seed { get; }
         public int Floor { get; private set; } = 1;
         public Big Gold { get; private set; }
@@ -120,15 +122,17 @@ namespace LastWish.Domain
         }
         public bool HasRelic(string tag) => RelicEffect(tag) > 0;
         public int RelicMaxHpBonus => Clamp((long)RelicEffect("iron_heart", 35) + RelicEffect("vitality_amulet", 20) + RelicEffect("wild_fruit", 15) + RelicEffect("stone_heart", 60) + Tuning.Current.ExtraMaxHp);
-        public Big MaxHp => Num.Max(1, Hero.MaxHp + RelicMaxHpBonus + BonusMaxHp - eventMaxHpPenalty);
+        public Big MaxHp => Num.Max(1, Shaped(Hero.MaxHp + RelicMaxHpBonus + LegendMaxHp + BonusMaxHp - eventMaxHpPenalty));
         public int RelicLuck => Clamp((long)RelicEffect("seven_leaf_clover", 100) + RelicEffect("silver_horseshoe", 50) + RelicEffect("rabbit_foot", 25));
         /// <summary>run_manager.run_luck: character + Pruebas + relics + what the run won.</summary>
         public int Luck => Clamp((long)Tuning.HeroLuck(Hero.Luck) + RelicLuck + BonusLuck);
-        public int TreasureChoices => 1 + RelicEffect("master_key");
+        public int TreasureChoices => Math.Min(MaxChoices, 1 + RelicEffect("master_key") + RelicEffect(LegendContent.BrokenCrown, 2));
+        /// <summary>Relics a chest or a boss can show at once.</summary>
+        public const int MaxChoices = 5;
 
         public HashSet<string> AllowedCardClasses()
         {
-            if (Tuning.Current.AllClassCards) return new HashSet<string>(RunContent.ClassIds);
+            if (Tuning.Current.AllClassCards || HasRelic(LegendContent.Chaos)) return new HashSet<string>(RunContent.ClassIds);
             var result = new HashSet<string> { "neutral", RunContent.ClassOf(HeroKind) };
             foreach (var r in ownedRelics) if (r.Active) foreach (var c in r.Definition.CardClasses) result.Add(c);
             return result;
@@ -179,8 +183,8 @@ namespace LastWish.Domain
 
         // ------------------------------------------------------------ seeds
         private static uint Crc(string text) => PyRandom.Crc32(text ?? "None");
-        public BigInteger EnemySeed(string roomId) => ((BigInteger)Seed * EnemyPrime + (BigInteger)Floor * 997 + Crc(roomId)) & Mask64;
-        public BigInteger RewardSeed(string roomId) => ((BigInteger)Seed * RewardPrime + (BigInteger)Floor * 1999 + Crc(roomId)) & Mask64;
+        public BigInteger EnemySeed(string roomId) => ((BigInteger)Seed * EnemyPrime + (BigInteger)Floor * 997 + RestartSalt + Crc(roomId)) & Mask64;
+        public BigInteger RewardSeed(string roomId) => ((BigInteger)Seed * RewardPrime + (BigInteger)Floor * 1999 + RestartSalt + Crc(roomId)) & Mask64;
 
         // ------------------------------------------------------------ rooms
         /// <summary>Map click: mark the room visited (unlocking its neighbours), then the room relics.</summary>
@@ -196,16 +200,17 @@ namespace LastWish.Domain
         public Big EnterRoomRelics(RoomKind kind)
         {
             Big gold = RelicEffect("leaky_purse", 12);
-            if (kind == RoomKind.Shop || kind == RoomKind.Fusion) gold += Gold / 10 * RelicEffect("piggy_bank");
+            if (kind == RoomKind.Shop || kind == RoomKind.Packs || kind == RoomKind.Fusion) gold += Gold / 10 * RelicEffect("piggy_bank");
             if (kind == RoomKind.Treasure) gold += RelicEffect("miner_pick", 60) + RelicEffect("lockpick", 50);
             if (gold > 0) GainGold(gold);
+            if (kind == RoomKind.Treasure) for (var k = 0; k < Math.Min(3, RelicEffect(LegendContent.TreasureMap)); k++) Gift("Mapa del Tesoro", 1, 2);
             return gold;
         }
 
         public void AdvanceFloor()
         {
             if (Floor == int.MaxValue) return;
-            Floor++; Map = GenerateMap(); CurrentRoomId = null; RaiseRelics();
+            Floor++; Map = GenerateMap(); CurrentRoomId = null; RaiseRelics(); NewFloorLegend();
         }
 
         // ------------------------------------------------------------ enemies
@@ -261,7 +266,7 @@ namespace LastWish.Domain
             var t = Tuning.Current;
             var hero = Hero.WithBonuses(t.ExtraDamage, t.ExtraMana, MaxHp - Hero.MaxHp, Luck - Hero.Luck, t.ExtraDexterity + StomachBonus);
             var seed = combatSeed ?? unchecked((int)(uint)(EnemySeed(CurrentRoomId ?? "combat") & uint.MaxValue));
-            var state = new CombatState(hero, deck, seed, Num.Min(Hp, hero.MaxHp), enemies, Math.Max(0, t.ExtraDraw), ownedRelics) { Invincible = t.Invincible };
+            var state = new CombatState(hero, deck, seed, Num.Min(Hp, hero.MaxHp), enemies, Math.Max(0, t.ExtraDraw), FightRelics()) { Invincible = t.Invincible };
             ReleaseCaptive(state);  // Jaula Vacía
             state.CarryStrength(CarriedStrength + StomachBonus);   // Cinturón de Cicatrices, Estómago de Piedra
             state.CarrySoldiers(CarriedSoldiers);   // La Última Reina
@@ -274,9 +279,12 @@ namespace LastWish.Domain
         // ------------------------------------------------------------ victory, gold, events
         /// <summary>What a fallen enemy pays: a part for falling and a part of its life, so deep floors pay more and more.</summary>
         public const int GoldPerEnemy = 20, LifePerGold = 8;
+        /// <summary>In the menu run each one pays more (user, 2026-12-27: «siento que no va a alcanzar para todas las estrategias y las cartas […] sí necesitan ganar más oro»).</summary>
+        public const int ExpandedGoldPerEnemy = 30;
+        public int EnemyGold => Roster == EnemyRoster.Expanded ? ExpandedGoldPerEnemy : GoldPerEnemy;
         public Big CombatGold(IEnumerable<EnemyState> enemies)
         {
-            Big worth = 0; foreach (var e in enemies) if (e.PaysGold) worth += GoldPerEnemy + e.MaxHp / LifePerGold;
+            Big worth = 0; foreach (var e in enemies) if (e.PaysGold) worth += EnemyGold + e.MaxHp / LifePerGold;
             worth += RelicEffect("gold_ring", 25);
             var multiplier = 1.0 + 0.40 * RelicEffect("thief_mask");
             return Big.Positive(worth.Times(multiplier * Tuning.Current.GoldMultiplier));
@@ -293,11 +301,12 @@ namespace LastWish.Domain
             if (boss && HasRelic("laurel_leaf")) { BonusMaxHp += RelicEffect("laurel_leaf", 10); newHp = MaxHp; }
             Hp = Num.Max(1, newHp);
             var worth = CombatGold(list); if (!elite && !boss) worth *= 1 + RelicEffect(BreakerContent.EvilTwin);   // Gemelo Malvado
+            if (HasForm("pirate")) worth *= 2;
             var gold = worth + Big.Positive(bonusGold);
             if (hpLost.HasValue && hpLost.Value <= 0) { gold += RelicEffect("canteen", 35); BonusLuck = Clamp((long)BonusLuck + RelicEffect("rascal_boots", 5)); }
             if (turns.HasValue && turns.Value <= 3) gold += RelicEffect("hunting_trophy", 50);
             if (elite) gold += RelicEffect("grinning_skull", 70);
-            GainGold(gold);
+            GainGold(gold); AfterVictoryLegend(boss);
             return gold;
         }
 
@@ -333,7 +342,8 @@ namespace LastWish.Domain
             if (card == null) throw new ArgumentNullException(nameof(card));
             var barrow = RelicEffect(StrategyContent.Wheelbarrow);   // Carretilla
             if (barrow > 0) { GainGold((Big)barrow * StrategyContent.WheelbarrowGold); BonusMaxHp += (Big)barrow * StrategyContent.WheelbarrowHp; Heal(barrow * StrategyContent.WheelbarrowHp); }
-            deck.Add(card.Chroma == ChromaKind.Golden && HasRelic("diamond_cards") ? card.WithChroma(ChromaKind.Diamond) : card);
+            var own = card.Chroma == ChromaKind.Golden && HasRelic("diamond_cards") ? card.WithChroma(ChromaKind.Diamond) : card; deck.Add(own);
+            for (var k = 0; k < Math.Min(8, RelicEffect(LegendContent.Photocopier)); k++) deck.Add(own.Copy());   // Fotocopiadora
         }
 
         public int RewardCardCount(int count = RewardCount) => count + RelicEffect("appraiser_lens");
@@ -355,7 +365,7 @@ namespace LastWish.Domain
         /// the original roster keeps the Python pools.</summary>
         public bool Offers(string id) => Roster == EnemyRoster.Expanded ? !UniqueContent.IsMaskVariant(id) : !SynergyContent.IsCard(id) && !SynergyContent.IsRelic(id) && !FusionContent.IsRelic(id)
             && !UniqueContent.IsCard(id) && !UniqueContent.IsRelic(id) && !ComboContent.IsCard(id) && !ComboContent.IsRelic(id) && !StrategyContent.IsCard(id) && !StrategyContent.IsRelic(id)
-            && !BreakerContent.IsCard(id) && !BreakerContent.IsRelic(id);
+            && !BreakerContent.IsCard(id) && !BreakerContent.IsRelic(id) && !LegendContent.IsCard(id) && !LegendContent.IsRelic(id);
 
         private IEnumerable<CardDefinition> PoolForClasses(HashSet<string> allowed) => RunContent.Cards.Where(c => allowed.Contains(c.ClassId) && Offers(c.Id));
 
@@ -364,7 +374,8 @@ namespace LastWish.Domain
         {
             var seed = RewardSeed(roomId);
             var rng = new PyRandom(seed);
-            var chosen = PickCards(PoolForClasses(AllowedCardClasses()), RewardCardCount(count), rng, Luck + Math.Max(0, luckBonus));
+            var offered = PoolForClasses(AllowedCardClasses()); if (HasRelic(LegendContent.GoldenTicket)) offered = offered.Where(c => c.Rarity >= 4);   // Boleto Dorado
+            var chosen = PickCards(offered, RewardCardCount(count), rng, Luck + Math.Max(0, luckBonus));
             DowseCards(roomId, chosen);
             var cards = WithChromas(chosen, seed, Luck);
             if (loot > 0) cards.AddRange(LootCards(roomId, loot, cards));
@@ -372,13 +383,15 @@ namespace LastWish.Domain
             return cards;
         }
 
-        public List<OfferedCard> PickPackCards(PackTheme theme, int count = PackSize, int reroll = 0, string strategy = null)
+        public List<OfferedCard> PickPackCards(PackTheme theme, int count = PackSize, int reroll = 0, string strategy = null, string salt = null)
         {
             var themeId = RunContent.Pack(theme).Id;
-            var seed = RewardSeed("pack_" + themeId + "_" + Floor + (reroll != 0 ? "_r" + reroll : ""));
+            var seed = RewardSeed("pack_" + themeId + "_" + Floor + (reroll != 0 ? "_r" + reroll : "") + (string.IsNullOrEmpty(salt) ? "" : "_" + salt));
             var rng = new PyRandom(seed);
             var allowed = AllowedCardClasses();
             var chosen = PickCards(PoolForClasses(allowed).Where(InPack(theme, strategy)), count, rng, Luck);
+            // a pack of a strategy always brings something that carries it: one card is Rara or better
+            if (theme == PackTheme.Medida && chosen.Count == count && chosen.All(c => c.Rarity < 3)) { var better = PickCards(PoolForClasses(allowed).Where(InPack(theme, strategy)).Where(c => c.Rarity >= 3 && !chosen.Contains(c)), 1, rng, Luck); if (better.Count > 0) chosen[count - 1] = better[0]; }
             if (chosen.Count < count)
             {
                 var extra = PoolForClasses(allowed).Where(c => c.Theme != themeId && !chosen.Contains(c));
@@ -414,7 +427,7 @@ namespace LastWish.Domain
         public List<RelicDefinition> RelicPool(int minimum = 1)
         {
             var own = RunContent.ClassOf(HeroKind);
-            var allowed = RunContent.Relics.Where(r => (r.ClassId == "neutral" || r.ClassId == own) && Offers(r.Id)).ToList();
+            var allowed = RunContent.Relics.Where(r => (r.ClassId == "neutral" || r.ClassId == own || HasRelic(LegendContent.Chaos)) && Offers(r.Id)).ToList();
             if (HasRelic("antiquary_seal")) { var high = allowed.Where(r => r.Rarity >= 3).ToList(); if (high.Count > 0) allowed = high; }
             var owned = new HashSet<string>(ownedRelics.Select(r => r.Definition.Tag));
             var pool = allowed.Where(r => !owned.Contains(r.Tag)).ToList();
@@ -431,19 +444,20 @@ namespace LastWish.Domain
             var count = TreasureChoices;
             var pool = RelicPool(count);
             var rng = new PyRandom(EnemySeed(roomId) ^ 0x1234);
-            return WithRelicChroma(PickRelics(pool, Math.Min(count, pool.Count), rng, Luck), rng, Luck);
+            return WithRelicChroma(Called(PickRelics(pool, Math.Min(count, pool.Count), rng, Luck), pool, rng), rng, Luck);
         }
 
         public RelicOffer PickEliteRelic(string roomId)
         {
             var rng = new PyRandom(EnemySeed(roomId) ^ 0xE1173);
-            return WithRelicChroma(PickRelics(RelicPool(1), 1, rng, Luck + WonRelicLuck[0]), rng, Luck)[0];
+            var pool = RelicPool(1); return WithRelicChroma(Called(PickRelics(pool, 1, rng, Luck + WonRelicLuck[0]), pool, rng), rng, Luck)[0];
         }
 
         public List<RelicOffer> PickBossRelics(int count = 3)
         {
             var rng = new PyRandom((BigInteger)Seed * 37 + (BigInteger)Floor * 13);
-            return WithRelicChroma(PickRelics(RelicPool(count), count, rng, Luck + WonRelicLuck[1]), rng, Luck);
+            count = Math.Min(MaxChoices, count + RelicEffect(LegendContent.BrokenCrown, 2)); var pool = RelicPool(count).Where(r => r.Tag != LegendContent.ResetKey).ToList();   // the floor is over: there is nothing to begin again
+            return WithRelicChroma(Called(PickRelics(pool, count, rng, Luck + WonRelicLuck[1]), pool, rng), rng, Luck);
         }
 
         public Big ShopPrice(Big value)
@@ -469,7 +483,7 @@ namespace LastWish.Domain
         {
             var price = ShopPrice(basePrice);
             if (purchases == 0 && HasRelic("member_card")) price = Num.Max(1, price / 2);
-            return price;
+            return HasRelic(LegendContent.MarketCard) ? Num.Max(1, price / 2) : price;
         }
 
         /// <summary>Spends a Vale de Descuento, which pays for a pull of the machine; false: she has none left.</summary>
@@ -484,7 +498,7 @@ namespace LastWish.Domain
         {
             if (offer == null) throw new ArgumentNullException(nameof(offer));
             var relic = new OwnedRelic(offer.Definition, offer.Chroma);
-            ownedRelics.Add(relic); ApplyPickup(relic); return relic;
+            var forms = Forms.ToList(); ownedRelics.Add(relic); ApplyPickup(relic); NoteForms(forms); AfterAcquire(relic); return relic;
         }
         public OwnedRelic AcquireRelic(string idOrTag, ChromaKind chroma = ChromaKind.None)
         {
@@ -527,6 +541,7 @@ namespace LastWish.Domain
                     break;
                 case UniqueContent.MonkeyPaw: choices.Add(new DeckChoice("paw", 1)); break;
                 case UniqueContent.SplitMask: choices.Add(new DeckChoice("mask", 1)); break;
+                default: PickupLegend(relic); break;
             }
         }
 
@@ -568,7 +583,7 @@ namespace LastWish.Domain
             Gold -= UpgradePrice(deck[index]); deck[index] = deck[index].Upgrade(); return true;
         }
 
-        public Big PurgePrice => ShopPrice(PurgeBase + PurgeStep * Math.Max(0, Removed));
+        public Big PurgePrice => EndlessPurge ? 0 : ShopPrice(PurgeBase + PurgeStep * Math.Max(0, Removed));
         public string PurgeBlockReason()
         {
             if (deck.Count <= MinDeck) return "Es tu última carta: tu mazo no puede quedarse vacío";
@@ -604,11 +619,12 @@ namespace LastWish.Domain
         }
 
         public bool FreePullReady(PullKind kind) => kind == PullKind.Normal && FreeGachaFloor != Floor && HasRelic("two_faced_coin");
-        public Big GachaPrice(PullKind kind) => FreePullReady(kind) || HasRelic("voucher") ? 0 : ShopPrice(PullPrice(kind, Pulls));
+        public Big GachaPrice(PullKind kind) => FreePullReady(kind) || HasRelic("voucher") ? 0 : ShopPrice(PullCost(kind, HasRelic(LegendContent.StringCoin) ? 0 : Pulls));
         public bool CanPull(PullKind kind) => Gold >= GachaPrice(kind);
         public Dictionary<int, double> GachaOdds(PullKind kind) => PullOdds(kind, Luck);
 
-        public PullResult Pull(PullKind kind)
+        /// <param name="road">The road of a themed pull (<see cref="PullRoads"/>).</param>
+        public PullResult Pull(PullKind kind, string road = null)
         {
             var price = GachaPrice(kind);
             if (Gold < price) return new PullResult { Success = false, Message = "¡No tienes oro suficiente!", Kind = kind, Price = price };
@@ -617,10 +633,11 @@ namespace LastWish.Domain
             var pool = RelicPool();
             var luck = Luck;
             if (pool.Count == 0) return new PullResult { Success = false, Message = "La máquina está vacía.", Kind = kind, Price = price };
+            if (kind == PullKind.Themed && road != null && StrategyPaths.Relics.TryGetValue(road, out var tags) && rng.Random() * 100 < RoadOdds) { var ofRoad = pool.Where(r => tags.Contains(r.Tag)).ToList(); if (ofRoad.Count > 0) pool = ofRoad; }
             var present = pool.Select(r => r.Rarity).Distinct().OrderBy(t => t).ToList();
             var odds = PullOdds(kind, luck, present);
             var tier = rng.WeightedChoice(present, present.Select(t => odds[t]).ToList());
-            var relic = rng.Choice(pool.Where(r => r.Rarity == tier).ToList());
+            var relic = Called(new List<RelicDefinition> { rng.Choice(pool.Where(r => r.Rarity == tier).ToList()) }, pool.Where(r => r.Rarity == tier).ToList(), rng)[0];
             if (FreePullReady(kind)) FreeGachaFloor = Floor; else UseVoucher();   // the free one of the floor goes first
             Gold -= price; Pulls++;
             var boost = PullDefinitions[(int)kind].ChromaBoost;
@@ -631,7 +648,9 @@ namespace LastWish.Domain
         public bool AcceptPull(PullResult result)
         {
             if (result == null || !result.Success || result.Relic == null || result.Settled) return false;
-            AcquireRelic(result.Relic); result.Settled = result.Accepted = true; return true;
+            AcquireRelic(result.Relic); result.Settled = result.Accepted = true;
+            for (var k = 0; k < Math.Min(3, RelicEffect(LegendContent.StuckLever)); k++) Gift("Palanca Atascada", 1, 2);
+            return true;
         }
 
         public static bool DeclinePull(PullResult result)

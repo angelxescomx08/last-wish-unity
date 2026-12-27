@@ -19,7 +19,9 @@ namespace LastWish.Domain
             [CommandKind.Strength] = 1, [CommandKind.HeavyArm] = 1, [CommandKind.HealArea] = 1, [CommandKind.HideDaggers] = 1, [CommandKind.DrawBlades] = 1, [CommandKind.ElementSwing] = 1, [CommandKind.LifeShare] = 1,
             [CommandKind.Execution] = 1, [CommandKind.FamiliarAct] = 1, [CommandKind.LeftHand] = 1, [CommandKind.CurseDeck] = 1, [CommandKind.EternalPlague] = 1, [CommandKind.Convergence] = 1, [CommandKind.FireHeart] = 1,
             [CommandKind.DateMana] = 1, [CommandKind.EternalBlizzard] = 1, [CommandKind.ManaOver] = 1, [CommandKind.Shatter] = 1, [CommandKind.ScarPride] = 1, [CommandKind.ShieldWall] = 1, [CommandKind.Soldiers] = 1,
-            [CommandKind.ArmsMistress] = 1, [CommandKind.PocketGold] = 1, [CommandKind.DateMulti] = 1, [CommandKind.PrintingPlate] = 1, [CommandKind.Knot] = 1 };
+            [CommandKind.ArmsMistress] = 1, [CommandKind.PocketGold] = 1, [CommandKind.DateMulti] = 1, [CommandKind.PrintingPlate] = 1, [CommandKind.Knot] = 1,
+            [CommandKind.SendCard] = 3, [CommandKind.Bounty] = 3, [CommandKind.Catapult] = 3, [CommandKind.Fair] = 3, [CommandKind.EightGates] = 1, [CommandKind.GoodNews] = 1, [CommandKind.Memorize] = 1, [CommandKind.Requiem] = 1, [CommandKind.FlipUntil] = 1, [CommandKind.RestNow] = 1,
+            [CommandKind.Libero] = 1, [CommandKind.FromTheStart] = 1 };
 
         /// <summary>«Por cada N» and «si tienes N»: the fewer, the better.</summary>
         private static readonly Dictionary<CommandKind, int> Shrinks = new Dictionary<CommandKind, int> {
@@ -49,6 +51,7 @@ namespace LastWish.Domain
 
         internal static CardCommand Better(CardCommand c)
         {
+            if (c.Kind == CommandKind.Act || c.Kind == CommandKind.Vow) return LegendContent.Better(c);
             if (c.Kind == CommandKind.Credit) return new CardCommand(c.Kind, c.Amount, c.Times + 1);     // more mana for the same debt
             if (c.Kind == CommandKind.SharePain) return new CardCommand(c.Kind, c.Amount, c.Times + 1);    // the double, then the triple
             if (c.Kind == CommandKind.FlameCloak) return new CardCommand(c.Kind, c.Amount, c.Times + 1);   // more damage for the same burns

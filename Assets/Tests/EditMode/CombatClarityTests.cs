@@ -46,7 +46,7 @@ namespace LastWish.Tests
                         var layout = CardWidget.LayoutText(g, c, c.Damage.Value, c.Block, mask);
                         if (!layout.Whole || layout.Lines.Count > 0 && layout.Font != g.Fonts.Card) bad.Add(card.Id + " (" + how + ", " + layout.Lines.Count + " líneas)");
                     }
-            Assert.That(bad.Distinct(), Is.Empty);
+            Assert.That(bad.Distinct(), Is.Empty, string.Join(", ", bad.Distinct()));
         }
 
         [Test] public void TheTextStaysWholeWithMonstrousNumbers()

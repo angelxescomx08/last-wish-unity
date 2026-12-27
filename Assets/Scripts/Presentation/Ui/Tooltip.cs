@@ -684,6 +684,7 @@ namespace LastWish.Presentation
             if (kind == StatusKind.ManaDebt && state.Bankrupt) lines.Add("  Bancarrota: si terminas un turno debiendo más de " + state.BankruptLimit + ", mueres.");
             if (kind == StatusKind.Beast) lines.Add(state.BeastPieces >= StrategyContent.BeastWhole ? "  La Bestia está completa." : "  Piezas: " + state.BeastPieces + " de " + StrategyContent.BeastWhole + ".");
             if (kind == StatusKind.FightLuck) { lines.Add("  Tu Suerte ahora: " + state.LuckNow + "."); if (state.CanCrit) lines.Add("  Críticos: " + PowerText.CritText(state)); }
+            if (kind == StatusKind.Form) foreach (var form in state.Forms) lines.Add("  " + form.Form + ": " + form.Text);
             if (kind == StatusKind.RuleOfTurn) lines.Add("  Este turno: " + CombatScene.RuleText(state.Rule) + ".");
             if (kind == StatusKind.Captains && state.CaptainBlow > BreakerContent.CaptainDamage) lines.Add("  Con tu Fuerza, cada uno golpea por " + state.CaptainBlow + ".");
             if (kind == StatusKind.Gamble) lines.Add("  Si mata, hará ×" + state.GambleTimes + ".");
@@ -751,8 +752,17 @@ namespace LastWish.Presentation
             if (chroma != ChromaKind.None) lines.Add(ChromaFx.Style(chroma).RelicNote);
             lines.Add(""); lines.Add(active ? "Estado: Activo" : "Estado: Agotado");
             var content = new TooltipContent(ChromaFx.Title(relic.Name, chroma)) { Lines = lines, Subtitle = "Reliquia", Cards = CardMakes.OfRelic(relic.Tag) };
-            AddGlossary(game.Data.Glossary, content);
+            AddFamilies(game, content, relic.Tag); AddGlossary(game.Data.Glossary, content);
             return content;
+        }
+        /// <summary>The families of a relic (Domain RelicFamily): how many she has and what the third one makes of her.</summary>
+        private static void AddFamilies(GameContext game, TooltipContent content, string tag)
+        {
+            foreach (var family in LegendContent.FamiliesOf(tag))
+            {
+                if (content.Panels.Any(p => p.Title == family.Name)) continue; var have = game.Run?.PiecesOf(family) ?? 0; var done = have >= RelicFamily.Needs;
+                content.Panels.Add(new TooltipPanel(family.Name, new[] { "Con " + RelicFamily.Needs + " reliquias de " + family.Name + " te transformas en " + family.Form + ": " + char.ToLowerInvariant(family.Text[0]) + family.Text.Substring(1) }, "form", NewFormOverlay.LightOf(family.Id), done ? "¡Lo eres!" : have > 0 ? "Tienes " + have + " de " + RelicFamily.Needs : ""));
+            }
         }
         public static TooltipContent Relic(GameContext game, OwnedRelic relic) => Relic(game, relic.Definition, relic.Chroma, relic.Active);
 
@@ -769,6 +779,7 @@ namespace LastWish.Presentation
             lines.Add(""); lines.Add("Fusionadas por La Alquimista: cuentan como una sola reliquia.");
             var content = new TooltipContent(slot.Name) { Lines = lines, Subtitle = "Reliquia fusionada" };
             foreach (var p in slot.Parts) foreach (var made in CardMakes.OfRelic(p.Definition.Tag)) if (content.Cards.All(m => m.Card.Id != made.Card.Id)) content.Cards.Add(made);
+            foreach (var p in slot.Parts) AddFamilies(game, content, p.Definition.Tag);
             AddGlossary(game.Data.Glossary, content);
             return content;
         }

@@ -73,7 +73,7 @@ namespace LastWish.Domain
             // El Mago · Relojería: Citas, effects with a date
             Card(M, "mg_carta_al_futuro", "Carta al Futuro", 1, 1, "magia", Skill, "Cita en 2 turnos: +3 de maná y roba 3", c: Do(CommandKind.DateMana, 3, 2)),
             Card(M, "mg_escudo_de_manana", "Escudo de Mañana", 1, 1, "escudo", Skill, "Cita en 1 turno y otra en 2: 10 de escudo cada una", c: new[] { Do(CommandKind.DateBlock, 10, 1), Do(CommandKind.DateBlock, 10, 2) }),
-            Card(M, "mg_meteoro_perezoso", "Meteoro Perezoso", 1, 2, "acero", Attack, "Cita en 3 turnos: 30 de daño a todos", c: Do(CommandKind.DateMeteor, 30, 3)),
+            Card(M, "mg_meteoro_perezoso", "Meteoro Perezoso", 1, 2, "acero", Attack, "Cita en 3 turnos: 40 de daño a todos", c: Do(CommandKind.DateMeteor, 40, 3)),
             Card(M, "mg_adelantar_el_reloj", "Adelantar el Reloj", 0, 2, "magia", Skill, "todas tus Citas se adelantan 1 turno", draw: 1, c: Do(CommandKind.AdvanceDates)),
             Card(M, "mg_cita_doble", "Cita Doble", 0, 4, "magia", Skill, "duplica todas tus Citas pendientes", c: Do(CommandKind.DoubleDates)),
             Card(M, "mg_el_dia_senalado", "El Día Señalado", 2, 5, "epico", Power, "dos Citas en 1 turno: 12 de daño a todos cada una; si 2 Citas o más caen el mismo turno, cada una ocurre 3 veces", c: new[] { Do(CommandKind.MarkedDay), Do(CommandKind.DateMeteor, 12, 1), Do(CommandKind.DateMeteor, 12, 1) }),
@@ -94,7 +94,7 @@ namespace LastWish.Domain
             Card(M, "mg_fiado", "Fiado", 0, 1, "magia", Skill, "+3 de maná; debes 2 de maná", c: Do(CommandKind.Credit, 2)),
             Card(M, "mg_intereses", "Intereses", 1, 2, "acero", Attack, "6 de daño más por cada maná que debas", 8, c: Do(CommandKind.Interest, 6)),
             Card(M, "mg_numeros_rojos", "Números Rojos", 1, 3, "magia", Power, "cada turno puedes gastar hasta 4 de maná que no tienes: lo quedas a deber. Mientras debas, Vacío siempre se activa", c: Do(CommandKind.RedNumbers, 4)),
-            Card(M, "mg_embargo", "Embargo", 0, 4, "acero", Skill, "inflige a todos 22 de daño por cada maná que debas y dejas de deber. Agotar", c: Do(CommandKind.Seize, 22)),
+            Card(M, "mg_embargo", "Embargo", 0, 4, "acero", Skill, "inflige a todos 30 de daño por cada maná que debas y dejas de deber. Agotar", c: Do(CommandKind.Seize, 30)),
             Card(M, "mg_bancarrota", "Bancarrota", 0, 5, "epico", Power, "puedes deber todo el maná que quieras; si terminas un turno debiendo más de 12, mueres", draw: 3, c: Do(CommandKind.Bankruptcy)),
 
             // La Guerrera · El Arsenal: a weapon stays equipped until another one takes its place
@@ -151,9 +151,9 @@ namespace LastWish.Domain
         /// <summary>El Brujo's version of the cards whose number sits in their rule (the others get cheaper or draw one more).</summary>
         private static readonly Dictionary<string, CardDefinition> Plus = new[] {
             Card(M, "mg_escudo_de_manana", "Escudo de Mañana", 1, 1, "escudo", Skill, "", plus: true, c: new[] { Do(CommandKind.DateBlock, 14, 1), Do(CommandKind.DateBlock, 14, 2) }),
-            Card(M, "mg_meteoro_perezoso", "Meteoro Perezoso", 1, 2, "acero", Attack, "", plus: true, c: Do(CommandKind.DateMeteor, 40, 3)),
+            Card(M, "mg_meteoro_perezoso", "Meteoro Perezoso", 1, 2, "acero", Attack, "", plus: true, c: Do(CommandKind.DateMeteor, 54, 3)),
             Card(M, BrokenSpell, "Hechizo Roto", 1, 2, "magia", Skill, "", plus: true, c: Do(CommandKind.BrokenSpell, WildEffects + 1)),
-            Card(M, "mg_embargo", "Embargo", 0, 4, "acero", Skill, "", plus: true, c: Do(CommandKind.Seize, 32)),
+            Card(M, "mg_embargo", "Embargo", 0, 4, "acero", Skill, "", plus: true, c: Do(CommandKind.Seize, 42)),
             Card(W, "wr_llamar_a_filas", "Llamar a Filas", 1, 1, "escudo", Skill, "", plus: true, c: Do(CommandKind.Soldiers, 3)),
             Card(W, "wr_el_martirio", "El Martirio", 1, 5, "acero", Attack, "", plus: true, c: new[] { Do(CommandKind.Wound, 2), Do(CommandKind.Martyrdom, 11) }),
             Card(W, "wr_a_la_carga", "¡A la Carga!", 1, 3, "acero", Attack, "", 9, plus: true, c: Do(CommandKind.SoldiersCharge, 10)),
@@ -248,6 +248,8 @@ namespace LastWish.Domain
             CommandKind.ShieldWall, CommandKind.SoldiersCharge, CommandKind.Twins, CommandKind.EyeDraw, CommandKind.Convergence, CommandKind.FireHeart, CommandKind.LifeShare, CommandKind.Rage };
         /// <summary>The amount of this command is the size of an effect (Números Locos changes it), not a condition, a place or a divisor.</summary>
         internal static bool HasNumber(CommandKind kind) => Numbers.Contains(kind) || BreakerContent.HasNumber(kind);
+        /// <summary>The same for a command: the ones of <see cref="LegendContent"/> say what they are in their other number.</summary>
+        internal static bool HasNumber(CardCommand c) => c.Kind >= CommandKind.Act ? LegendContent.HasNumber(c) : HasNumber(c.Kind);
 
         // ------------------------------------------------------------------ the Página
         /// <summary>What is written on a Página en Blanco, from the first line to the last (nothing for any other card).</summary>
@@ -314,7 +316,7 @@ namespace LastWish.Domain
             ["cadenas"] = new[] { "wr_hierro_en_bruto", "r_el_plan", "m_primer_deseo" },
             ["azar"] = new[] { "r_racha", "r_moneda_al_aire", "m_dado_del_destino", "r_farol" },
         };
-        private static readonly Dictionary<string, List<string>> NamedOf = Named.Concat(BreakerContent.Named).SelectMany(p => p.Value.Select(id => (id, p.Key))).GroupBy(p => p.id).ToDictionary(g => g.Key, g => g.Select(p => p.Key).ToList());
+        private static readonly Dictionary<string, List<string>> NamedOf = Named.Concat(BreakerContent.Named).Concat(LegendContent.Named).Concat(StrategyPaths.Cards).SelectMany(p => p.Value.Select(id => (id, p.Key))).GroupBy(p => p.id).ToDictionary(g => g.Key, g => g.Select(p => p.Key).ToList());
 
         /// <summary>The strategies a card belongs to: the ones it was made for and the ones its keywords, elements and commands tell.</summary>
         public static HashSet<string> StrategiesOf(CardDefinition card)
@@ -324,18 +326,29 @@ namespace LastWish.Domain
             foreach (var leaf in CardFusion.Leaves(card))
             {
                 if (NamedOf.TryGetValue(leaf.Id, out var named)) found.UnionWith(named);
+                if (leaf.Cost == 0 && leaf.ClassId == "rogue" && leaf.Kind != CardKind.Status) found.Add("cero");
                 if (leaf.Effects == null) continue;
                 foreach (var layer in leaf.Effects)
                 {
                     if (layer.Condition != EffectCondition.Always) found.Add(layer.Condition == EffectCondition.Reaction ? "elementos" : layer.Condition.ToString().ToLowerInvariant());
                     if (layer.Element.HasValue && layer.Stacks > 0) found.Add("elementos");
-                    foreach (var command in layer.Commands) if (StrategyOf(command.Kind) is string of) found.Add(of);
+                    foreach (var command in layer.Commands) if ((command.Kind == CommandKind.Act ? StrategyOf(LegendRule.Unfold(command.Times).deed) : StrategyOf(command.Kind)) is string of) found.Add(of);
                     foreach (var command in layer.TurnCommands) if (StrategyOf(command.Kind) is string of) found.Add(of);
                 }
             }
             return found;
         }
 
+        private static string StrategyOf(Deed deed)
+        {
+            switch (deed)
+            {
+                case Deed.Strength: case Deed.StrengthTimes: return "fuerza";
+                case Deed.Heal: return "cura";
+                case Deed.Weak: case Deed.Vulnerable: case Deed.Mark: return "males";
+                default: return null;
+            }
+        }
         private static string StrategyOf(CommandKind kind)
         {
             switch (kind)
@@ -349,6 +362,9 @@ namespace LastWish.Domain
                 case CommandKind.DiscardRandom: case CommandKind.DiscardBlock: case CommandKind.DiscardAttackArea: case CommandKind.EmptyPockets: case CommandKind.Scavenge: case CommandKind.NothingToLose: case CommandKind.TrapCard: return "spoil";
                 case CommandKind.TwinShadow: case CommandKind.ComboAlways: case CommandKind.PerfectChain: case CommandKind.Flurry: return "combo";
                 case CommandKind.Bribe: case CommandKind.Pickpocket: case CommandKind.Loot: return "oro";
+                case CommandKind.Strength: case CommandKind.DoubleStrength: return "fuerza";
+                case CommandKind.Heal: case CommandKind.Lifesteal: case CommandKind.HealArea: return "cura";
+                case CommandKind.WeakenAll: case CommandKind.Mark: return "males";
                 default: return null;
             }
         }
@@ -366,6 +382,8 @@ namespace LastWish.Domain
             ["carga"] = "Carga", ["legion"] = "Soldados", ["falsificadora"] = "Copias", ["bestia"] = "La Bestia", ["multi"] = "Multi", ["mana"] = "Mucho Maná", ["crecer"] = "Cartas que crecen", ["suerte"] = "Suerte",
             ["oro"] = "Oro", ["titan"] = "Vida Máxima", ["sacrificio"] = "Sacrificio", ["veneno"] = "Veneno", ["dagas"] = "Dagas", ["elementos"] = "Elementos", ["fury"] = "Furia", ["endure"] = "Aguante",
             ["spoil"] = "Despojo", ["combo"] = "Combo", ["singular"] = "Singular", ["void"] = "Vacío",
+            ["fuerza"] = "Fuerza", ["escudo"] = "Escudo", ["cura"] = "Curarse", ["remate"] = "Rematar", ["mano"] = "Tu mano", ["rafaga"] = "Muchas cartas", ["acaparador"] = "Mazo enorme", ["males"] = "Estados malos",
+            ["cero"] = "Coste 0", ["azar"] = "Azar", ["engano"] = "Engaño",
         };
 
         // ------------------------------------------------------------------ statuses of these rules

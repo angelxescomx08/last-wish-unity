@@ -71,7 +71,7 @@ namespace LastWish.Domain
             Card(M, "mg_invocar_hechizo", "Invocar Hechizo", 0, 3, Magic, Skill, "gasta todo tu maná: crea una carta de Mago al azar de tantas estrellas como maná gastes, que este turno cuesta 0; con 6 o más, sale dorada", c: Do(CommandKind.Invoke)),
             Card(M, "mg_multi_a_credito", "Multi a Crédito", 1, 4, Magic, Power, "empiezas cada turno con +1 Multi por cada 2 de maná que debas", c: Do(CommandKind.CreditMulti)),
             Card(N, "m_precio_inflado", "Precio Inflado", 0, 3, Magic, Skill, "elige una carta de tu mano: cuesta el doble y sus números se triplican este combate", c: Do(CommandKind.InflatePrice, 300)),
-            Card(N, "e_fundir_el_escudo", "Fundir el Escudo", 0, 3, Shield, Skill, "pierdes todo tu escudo: +1 de maná por cada 8", c: Do(CommandKind.MeltShield, 8)),
+            Card(N, "e_fundir_el_escudo", "Fundir el Escudo", 0, 3, Shield, Skill, "pierdes todo tu escudo: +1 de maná por cada 6", c: Do(CommandKind.MeltShield, 6)),
 
             // Cartas que se hacen mejores
             Card(N, Doll, "Matrioska", 1, 3, Shield, Skill, "pone en tu mano otra Matrioska con el doble de escudo, que se va si no la juegas; la séptima duplica todo tu escudo", block: 5, c: Do(CommandKind.Nest)),
@@ -112,7 +112,7 @@ namespace LastWish.Domain
             // Reliquias y sacrificios
             Card(N, "m_pira", "Pira", 1, 5, Epic, Power, "cada carta que se agote sube en 1 tu Multi, ahora y al empezar cada turno, hasta que acabe el combate", c: Do(CommandKind.Pyre)),
             Card(N, "m_dia_de_muertos", "Día de Muertos", 3, 5, Epic, Skill, "todas tus cartas agotadas vuelven a tu mano (hasta 10) y este turno cuestan 0. Agotar", c: Do(CommandKind.DayOfTheDead)),
-            Card(N, "a_vitrina", "Vitrina", 1, 2, Steel, Attack, "3 de daño por cada reliquia que tengas", c: Do(CommandKind.Showcase, 3)),
+            Card(N, "a_vitrina", "Vitrina", 1, 2, Steel, Attack, "4 de daño por cada reliquia que tengas", c: Do(CommandKind.Showcase, 4)),
             Card(N, Altar, "Altar de Reliquias", 1, 5, Epic, Skill, "sacrifica una de tus reliquias para siempre: otra que elijas se vuelve dorada; si ya lo era, de diamante. Agotar", c: Do(CommandKind.AltarGive)),
             Card(N, "m_reliquia_prestada", "Reliquia Prestada", 1, 3, Magic, Skill, "hasta que acabe el combate tienes una reliquia Legendaria al azar. Agotar", c: Do(CommandKind.LendRelic)),
 
@@ -123,7 +123,7 @@ namespace LastWish.Domain
             Card(W, "wr_resorte", "Resorte", 1, 3, Steel, Power, "8 de Carga; al terminar tu turno, tu Carga crece la mitad de la que tengas", c: new[] { Do(CommandKind.Charge, 8), Do(CommandKind.ChargeSpring) }),
             Card(W, "wr_rompemontanas", "Rompemontañas", 2, 5, Steel, Attack, "15 de Carga; hace de daño tu Fuerza multiplicada por tu Carga y gasta la Carga", c: new[] { Do(CommandKind.Charge, 15), Do(CommandKind.MountainBreaker) }),
             Card(W, "wr_corona_de_heridas", "Corona de Heridas", 1, 4, Steel, Attack, "antes, +1 Multi por cada Herida en tu mano y en tu descarte", 12, c: Do(CommandKind.WoundCrown, 1)),
-            Card(W, "wr_todo_el_arsenal", "Todo el Arsenal", 2, 4, Steel, Attack, "golpea una vez con cada Arma que hayas equipado este combate: 12 de daño y el efecto de cada una", c: Do(CommandKind.WholeArsenal, 12)),
+            Card(W, "wr_todo_el_arsenal", "Todo el Arsenal", 2, 4, Steel, Attack, "golpea una vez con cada Arma que hayas equipado este combate: 16 de daño y el efecto de cada una", c: Do(CommandKind.WholeArsenal, 16)),
             // Refuerzos: Relojería, Invierno, El Grimorio
             Card(M, "mg_bucle_temporal", "Bucle Temporal", 1, 5, Epic, Power, "cuando se cumple una Cita, se vuelve a poner para dentro de 2 turnos", c: Do(CommandKind.TimeLoop)),
             Card(M, "mg_tres_dos_uno", "Tres, Dos, Uno", 1, 2, Magic, Skill, "Cita en 2 turnos: ese turno tu Multi se multiplica por 3", c: Do(CommandKind.DateMulti, 300, 2)),
@@ -154,7 +154,7 @@ namespace LastWish.Domain
             Card(M, "mg_condensar", "Condensar", 0, 2, Magic, Skill, "", block: 8, plus: true, c: Do(CommandKind.Condense, 2)),
             Card(M, "mg_invocar_hechizo", "Invocar Hechizo", 0, 3, Magic, Skill, "", plus: true, c: Do(CommandKind.Invoke, 1)),
             Card(N, "m_precio_inflado", "Precio Inflado", 0, 3, Magic, Skill, "", plus: true, c: Do(CommandKind.InflatePrice, 400)),
-            Card(N, "e_fundir_el_escudo", "Fundir el Escudo", 0, 3, Shield, Skill, "", plus: true, c: Do(CommandKind.MeltShield, 5)),
+            Card(N, "e_fundir_el_escudo", "Fundir el Escudo", 0, 3, Shield, Skill, "", plus: true, c: Do(CommandKind.MeltShield, 4)),
             Layered(R, "r_tentar_a_la_suerte", "Tentar a la Suerte", 0, 1, Magic, Skill, true, Base("", c: Do(CommandKind.Luck, 15)), Combo("", Do(CommandKind.Luck, 15))),
             Card(R, "r_ruleta_del_verdugo", "Ruleta del Verdugo", 0, 4, Magic, Skill, "", plus: true, c: Do(CommandKind.Roulette, 4)),
             Card(R, "r_todo_o_nada", "Todo o Nada", 0, 4, Steel, Skill, "", plus: true, c: Do(CommandKind.AllOrNothing, 6)),
@@ -164,8 +164,8 @@ namespace LastWish.Domain
             Card(R, "r_mercado_negro", "Mercado Negro", 0, 3, Magic, Skill, "", plus: true, c: Do(CommandKind.BlackMarket, 25)),
             Card(W, "wr_comer_bien", "Comer Bien", 1, 1, Shield, Skill, "", plus: true, c: Do(CommandKind.EatWell, 12)),
             Card(W, "wr_aplastar", "Aplastar", 2, 2, Steel, Attack, "", plus: true, c: Do(CommandKind.Crush, 3)),
-            Card(N, "a_vitrina", "Vitrina", 1, 2, Steel, Attack, "", plus: true, c: Do(CommandKind.Showcase, 4)),
-            Card(W, "wr_todo_el_arsenal", "Todo el Arsenal", 2, 4, Steel, Attack, "", plus: true, c: Do(CommandKind.WholeArsenal, 17)),
+            Card(N, "a_vitrina", "Vitrina", 1, 2, Steel, Attack, "", plus: true, c: Do(CommandKind.Showcase, 6)),
+            Card(W, "wr_todo_el_arsenal", "Todo el Arsenal", 2, 4, Steel, Attack, "", plus: true, c: Do(CommandKind.WholeArsenal, 22)),
         }.ToDictionary(c => c.Id);
 
         /// <summary>The upgraded card, or null when the generic rule applies.</summary>

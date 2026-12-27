@@ -152,7 +152,7 @@ namespace LastWish.Tests
         [Test] public void ATapOnTheExplanationOnlyClosesIt()
         {
             On(); var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded); Rich(run, 5000); run.EnterRoom(run.Map.AvailableNodes().First().Id); var shop = new ShopScene(game, run); man.StartRun(run); man.Push(shop); Wait(1); var gold = run.Gold;
-            Tap(ShopScene.CardRect(1)); Wait(0.5f); var help = Tooltip.Boxes[0]; Assert.That(help.Intersects(ShopScene.PackRect(1)), Is.True, "over the packs"); Tap(ShopScene.PackRect(1).CenterX, help.CenterY); Assert.That(Tooltip.Shown, Is.Null, "closed"); Assert.That(run.Gold, Is.EqualTo(gold)); Assert.That(shop.PackSold(1), Is.False);
+            Tap(ShopScene.CardRect(1)); Wait(0.5f); var help = Tooltip.Boxes[0]; Assert.That(help.Intersects(ShopScene.PackRect(1)), Is.True, "over the packs"); var pack = ShopScene.PackRect(1); Tap((Math.Max(help.X, pack.X) + Math.Min(help.Right, pack.Right)) / 2, (Math.Max(help.Y, pack.Y) + Math.Min(help.Bottom, pack.Bottom)) / 2); Assert.That(Tooltip.Shown, Is.Null, "closed"); Assert.That(run.Gold, Is.EqualTo(gold)); Assert.That(shop.PackSold(1), Is.False);
             var s = Fight(new[] { "a_golpe_pesado" }, Foe("rata", 0)); var guard = s.State.Hand.First(c => c.Block > 0); var (x, y) = InHand(s, guard.Id); Tap(x, y); Assert.That(s.LookedCard, Is.SameAs(guard)); Wait(0.5f); help = Tooltip.Boxes[0]; var block = s.State.Block; Tap(help.CenterX, help.CenterY); Assert.That(s.State.Block, Is.EqualTo(block), "the hero under it is not touched"); Assert.That(Tooltip.Shown, Is.Null); Assert.That(s.LookedCard, Is.Null);
         }
 
@@ -197,7 +197,7 @@ namespace LastWish.Tests
             {
                 switch (man.Top)
                 {
-                    case MapScene m: { if (m.HasOverlay) { Tap(4, 400); break; } var next = man.Run.Map.AvailableNodes().OrderBy(n => n.Kind == RoomKind.Combat ? 0 : 1).First(); var r = m.RoomRect(next.Id).Value; Tap(r); Assert.That(man.Top, Is.SameAs(m), "the first tap only says what it is"); Tap(r); if (!ReferenceEquals(man.Top, m)) rooms++; break; }
+                    case MapScene m: { if (m.HasOverlay) { Tap(4, 400); break; } var next = man.Run.Map.AvailableNodes().OrderBy(n => n.Kind == RoomKind.Combat ? 0 : 1).First(); var r = m.RoomRect(next.Id).Value; Tap(r); Assert.That(man.Top, Is.Not.SameAs(m), "one tap goes in"); rooms++; break; }
                     case CombatScene s:
                         {
                             if (s.HasOverlay) { Tap(640, 380); Tap(4, 4); Wait(0.2f); break; }
@@ -205,7 +205,7 @@ namespace LastWish.Tests
                             var card = s.State.Hand[i]; var at = Rects(s, "cardRects")[i]; var x = at.CenterX; Tap(x, 680); if (s.LookedCard != card) { Wait(0.4f); break; } var foe = Enumerable.Range(0, s.State.Enemies.Count).FirstOrDefault(k => s.State.Enemies[k].Alive);
                             if (game.Data.Card(card).Target == "ENEMY" && foe < Rects(s, "enemyRects").Count) Tap(Rects(s, "enemyRects")[foe]); else Tap(x, 680); Wait(0.6f); break;
                         }
-                    case VictoryRewardScene _: { Wait(1); Tap(640, 360); Tap(640, 360); Wait(0.6f); if (man.Top is VictoryRewardScene) Tap(508, 616); Wait(0.6f); break; }
+                    case VictoryRewardScene _: { Wait(1); Tap(640, 360); Tap(640, 360); Wait(0.6f); if (man.Top is VictoryRewardScene) { Tap(556, 360); Tap(556, 360); Wait(0.6f); } if (man.Top is VictoryRewardScene) Tap(508, 616); Wait(0.6f); break; }
                     default: { if (!(man.Top is EventScene ev)) { man.Pop(); break; } Wait(1); var lay = ev.Layout(); var r = ev.Session.Completed ? lay.Continue : lay.Choices[lay.Choices.Count - 1].Rect; Tap(r); Tap(r); break; }
                 }
             }

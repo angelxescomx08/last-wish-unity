@@ -294,6 +294,25 @@ def fusion():
     return ic.finish()
 
 
+def packs():
+    """The house of packs: two sealed boosters, the one behind crimson, the one in front teal with its gold seal."""
+    ic = Icon()
+    back = ic.poly([(7.4, 1.6), (14.4, 2.8), (12.9, 12.4), (6.0, 11.2)])
+    ic.zone(back, CRIMSON[:4], light=0.55 - 0.03 * (ic.x - 6))
+    ic.put(back & (ic.y < 3.6 + 0.17 * (ic.x - 7)), CRIMSON[3])
+    edge = ic.rect(1.0, 3.4, 10.0, 15.6)
+    ic.put(edge, INK)
+    front = ic.rect(1.6, 4.0, 9.4, 15.0)
+    ic.zone(front, CYAN[:4], light=0.62 - 0.04 * (ic.x - 2) - 0.02 * (ic.y - 4))
+    crimp = (ic.rect(1.6, 4.0, 9.4, 5.0) | ic.rect(1.6, 14.0, 9.4, 15.0)) & front
+    ic.zone(crimp, STEEL, light=0.55 + 0.2 * (np.floor(ic.x) % 2))
+    seal = np.abs(ic.x - 5.5) + np.abs(ic.y - 9.5) <= 2.6
+    ic.zone(seal, GOLD, light=0.8 - 0.08 * (ic.x - 3) - 0.05 * (ic.y - 7))
+    gem = ic.pixel(5, 9)
+    ic.put(gem, GOLD[3]); ic.emit(seal, (1.0, 0.8, 0.4), 0.45); ic.emit(gem, (1.0, 0.95, 0.7), 0.6)
+    return ic.finish()
+
+
 def marker():
     ic = Icon(11, 13)
     gem = ic.poly([(5.5, 0.4), (10.4, 5.2), (5.5, 12.6), (0.6, 5.2)])
@@ -306,10 +325,10 @@ def marker():
 
 
 ICONS = {'Combat': combat, 'Elite': elite, 'Boss': boss, 'Treasure': treasure, 'Shop': shop, 'Event': event,
-         'Warlock': warlock, 'Gacha': gacha, 'Purge': purge, 'Fusion': fusion, 'Marker': marker}
+         'Warlock': warlock, 'Gacha': gacha, 'Purge': purge, 'Fusion': fusion, 'Marker': marker, 'Packs': packs}
 GLOW = {'Combat': [140, 170, 230], 'Elite': [230, 60, 50], 'Boss': [235, 50, 40], 'Treasure': [235, 190, 90],
         'Shop': [230, 190, 90], 'Event': [170, 100, 255], 'Warlock': [110, 230, 90], 'Gacha': [80, 210, 255],
-        'Purge': [255, 140, 50], 'Fusion': [255, 120, 196], 'Marker': [80, 210, 255]}
+        'Purge': [255, 140, 50], 'Fusion': [255, 120, 196], 'Marker': [80, 210, 255], 'Packs': [96, 220, 210]}
 
 
 def build():

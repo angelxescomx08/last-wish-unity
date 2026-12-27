@@ -93,7 +93,7 @@ namespace LastWish.Domain
             if (owed > 0) bonus += UniqueContent.TotalOf(card, CommandKind.Interest) * owed;
             if (charge > 0 && UniqueContent.Has(card, CommandKind.ReleaseCharge)) bonus += charge * 2;
             if (UniqueContent.Has(card, CommandKind.Twins)) bonus += UniqueContent.TotalOf(card, CommandKind.Twins) * Twins(card);
-            return bonus + BreakerDamage(card);
+            return bonus + BreakerDamage(card) + LegendDamage(card, target);
         }
 
         // ------------------------------------------------------------------ commands
@@ -218,6 +218,8 @@ namespace LastWish.Domain
                 return;
             }
             dates.Add(date); ShowDates();
+            if (starry || date.Kind == DateKind.Card || !HasRelic(LegendContent.StarMap)) return;   // Mapa Estelar: it happens now as well
+            starry = true; try { for (var k = 0; k < RelicPower(LegendContent.StarMap); k++) Keep(date); } finally { starry = false; }
         }
 
         private void ShowDates()
@@ -282,7 +284,7 @@ namespace LastWish.Domain
                 case DateKind.Multi: Tell("date_multi", null, worth); TimesMulti(worth); break;
                 case DateKind.Card: Tell("date_card", null, 0, d.Card.Name); if (StrategyContent.IsWeapon(d.Card.Id) && !equipped.Contains(d.Card)) discard.Add(d.Card); PlayFree(d.Card, Hero.MaxMana); break;
             }
-            AddBlock(RelicPower("stained_planner", StrategyContent.PlannerBlock));
+            AddBlock(RelicPower("stained_planner", StrategyContent.PlannerBlock)); Wake(When.Date);
         }
 
         /// <summary>A card played by the clock goes where it would have gone from the hand.</summary>
@@ -299,7 +301,7 @@ namespace LastWish.Domain
             if (!enemy.Alive || stacks <= 0) return;
             var before = enemy.Statuses[StatusKind.Frozen]; enemy.Statuses.Add(StatusKind.Frozen, stacks); enemy.Brittle = RelicPower("frost_crystal");
             if (before > 0) return;
-            Frosted(enemy); if (blizzard <= 0) return;
+            Frosted(enemy); Wake(When.Freeze, stacks, enemy); if (blizzard <= 0) return;
             Tell("blizzard", enemy);
             for (var i = 0; i < enemies.Count; i++) if (enemies[i] != enemy) ApplyElement(i, ElementKind.Water, Charged(ElementKind.Water, blizzard));
         }
@@ -445,6 +447,7 @@ namespace LastWish.Domain
         private void NoteExhausts()
         {
             if (exhausted.Count > ashSeen) ashTotal += exhausted.Count - ashSeen;
+            for (var gone = exhausted.Count - ashSeen; gone > 0; gone--) Wake(When.Burn);
             ashSeen = exhausted.Count;
             var won = ashTotal / StrategyContent.AshCards - ashPaid;
             if (won <= 0) return;
@@ -498,7 +501,7 @@ namespace LastWish.Domain
             }
         }
         private static bool HasNumbers(CardDefinition card) => card.Damage.Value > 0 || card.Block > 0 || card.Draw > 0
-            || card.Effects != null && card.Effects.Any(l => l.Stacks > 0 || l.Commands.Any(c => c.Amount > 0 && StrategyContent.HasNumber(c.Kind)));
+            || card.Effects != null && card.Effects.Any(l => l.Stacks > 0 || l.Commands.Any(c => c.Amount > 0 && StrategyContent.HasNumber(c)));
 
         /// <summary>After the first hand: what the relics take from it or put in it.</summary>
         private void OpenHandStrategy()
@@ -528,7 +531,7 @@ namespace LastWish.Domain
                 Tell("music_box");
                 if (HasRelic("burnt_abacus")) GainManaOver(RelicPower("burnt_abacus", UniqueContent.AbacusMana));
                 var mana = Mana; StartRelicEffects(); Mana = Num.Max(Mana, mana);
-                OfferPowers(); Funhouse(); OpeningHandRelics(); OpenHandStrategy();
+                OfferPowers(); Funhouse(); OpeningHandRelics(); OpenHandStrategy(); OpenHandLegend();
                 DrawCards(RelicPower("silent_boots", 3) + RelicPower("spyglass")); GainManaOver(RelicPower("silent_boots", 2));
             }
         }

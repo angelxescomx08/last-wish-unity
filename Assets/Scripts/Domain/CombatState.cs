@@ -92,7 +92,7 @@ namespace LastWish.Domain
             Hand = hand.AsReadOnly(); Enemies = enemies.AsReadOnly(); Reactions = reactions.AsReadOnly();
             if (HasRelic("burnt_abacus")) Mana = manaMaximum = Saturate(RelicPower("burnt_abacus", UniqueContent.AbacusMana) + RelicPower("combat_amulet"));
             SwapForeignCards();
-            Shuffle(); CombatStartRelics(); OfferPowers(); OpenBreaker(); OpenStrategy(); DrawCards(handSize + RelicPower("silent_boots", 3) + RelicPower("spyglass")); GainManaOver(RelicPower("silent_boots", 2) + RelicPower("counted_sand")); OpeningHandRelics(); OpenHandStrategy(); AfterHandDrawn(); AfterHandBreaker(); SettleTurnStrategy();
+            Shuffle(); CombatStartRelics(); OfferPowers(); OpenBreaker(); OpenStrategy(); DrawCards(handSize + RelicPower("silent_boots", 3) + RelicPower("spyglass")); GainManaOver(RelicPower("silent_boots", 2) + RelicPower("counted_sand")); OpeningHandRelics(); OpenHandStrategy(); OpenHandLegend(); AfterHandDrawn(); AfterHandBreaker(); SettleTurnStrategy();
             hpAtTurn.Add(Hp); AimAtLife();
         }
         public bool SelectEnemy(int index)
@@ -165,7 +165,7 @@ namespace LastWish.Domain
             NoteRepeats(casts - 1);
             var tailHp = enemies.Select(e => e.Hp).ToArray(); var tailDrawn = drawnToHand;
             AfterPlayRelics(target, paidCost); card = Drained(card, poured);
-            cardsPlayed++; EffectVersion++; AfterPlayUnique(card); AfterPlayCombo(card); AfterPlayStrategy(card); AfterPlayBreaker(card, result, forged); AfterCompletedPlay();
+            cardsPlayed++; EffectVersion++; AfterPlayUnique(card); AfterPlayCombo(card); AfterPlayStrategy(card); AfterPlayBreaker(card, result, forged); AfterCompletedPlay(); AfterPlayLegend(card, result, forged);
             AfterCardExpansion(result, card, snapshot); CheckWins();
             EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(); EnsureTarget();
             AimAtLife(); RefreshJokers(); MergeTail(result, tailHp, tailDrawn); OpenPick();
@@ -177,7 +177,7 @@ namespace LastWish.Domain
         {
             if (card.Id == "t_daga_oculta") DaggerHit();
             if (card.Id == StrategyContent.Wound) HitRandom(usefulPain, "wr_dolor_util");   // Dolor Útil
-            DamageFromCard(target, card.Damage.Value, damageBonus);
+            DamageFromCard(target, card.Damage.Value, damageBonus); SpreadBlow(target, card.Damage.Value, damageBonus);
             GainCardBlock(card.Block + (cardsPlayed > 0 ? card.ComboBlock : 0));
             if (endure) GainStrength(card.EndureStrength);
             GainMana(card.ManaGain);
@@ -211,9 +211,9 @@ namespace LastWish.Domain
                     if (!legacy)
                         foreach (var enemy in enemies) if (enemy.Alive) PlanEnemy(enemy);
                 }
-            EndPromises(); EndPromisesCombo();
+            EndPromises(); EndPromisesCombo(); EndPromisesLegend();
             EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(false); CheckRelicDeaths(true); SpreadPoison(); if (film.Count > 0) Shoot(TurnMoment.Close);
-            if (!stolenTurn && !retainBlock && !(Turn == 1 && HasRelic("anchor"))) Block = HasRelic("worn_roundel") ? Block / 2 : 0; retainBlock = false; catalyst = strongCatalyst = 0;
+            if (!stolenTurn && !retainBlock && !InForm(Angel) && !(Turn == 1 && HasRelic("anchor"))) Block = HasRelic("worn_roundel") ? Block / 2 : 0; retainBlock = false; catalyst = strongCatalyst = 0;
             cardsPlayed = 0; discardsThisTurn = 0; decoys = 0; counterDamage = 0; doubleComboUsed = false; turnStartAlive = enemies.Count(e => e.Alive); HpLostThisTurn = 0; thirstFed = false; EffectVersion++; ResetRelicTurn();
             {
                 Turn++; StartTurnFloor4(); manaMaximum = Saturate(manaMaximum + RelicPower("eternal_fount"));
@@ -253,7 +253,7 @@ namespace LastWish.Domain
             var action = new EnemyAction { Index = enemies.IndexOf(enemy), MoveId = intent.Id };
             enemyLog.Add(action);
             var ritual = enemy.Statuses[StatusKind.Ritual];   // Rito it had before acting (not the turn it gains it)
-            if (intent.Kind == IntentKind.Stun) action.Stunned = true; else BeforeActHorde(enemy, action);
+            if (intent.Kind == IntentKind.Stun || Obeys(enemy)) action.Stunned = true; else BeforeActHorde(enemy, action);
             if (!action.Stunned) ActOut(enemy, intent, x, action, ref lost);
             enemy.Statuses.Tick(StatusKind.Weak); enemy.Statuses.Tick(StatusKind.Vulnerable); enemy.Statuses.Tick(StatusKind.Frozen);
             if (enemy.Definition.Ai == "seta" && enemy.Statuses[StatusKind.Fuse] > 1) enemy.Statuses.Tick(StatusKind.Fuse);
@@ -315,7 +315,7 @@ namespace LastWish.Domain
             if (BannerTakes(enemy, damage)) return 0;
             damage = RelicIncomingDamage(damage, enemy);
             var fullyBlocked = damage > 0 && !pierce && Block >= damage;
-            var lost = HitHero(damage, pierce); if (fullyBlocked && counterDamage > 0) enemy.Damage(counterDamage);
+            var lost = HitHero(damage, pierce); if (fullyBlocked && counterDamage > 0) enemy.Damage(counterDamage); if (fullyBlocked) { pendingDraws = Few(pendingDraws + (long)libero); Wake(When.Blocked, damage, enemy); }
             CloakBurns(enemy);
             return lost;
         }
@@ -324,7 +324,7 @@ namespace LastWish.Domain
             var absorbed = pierce ? 0 : Num.Min(Block, damage);   // Perforante ignores the block (and keeps it)
             var through = SoldierStops(damage - absorbed);
             var lost = TakeHit(Saturate(absorbed + GlassLoss(through)), absorbed);
-            OnHpLost(lost, false); if (lost > 0) { hitLastEnemyTurn = true; painHit = lost; } Revive(); return lost;
+            OnHpLost(lost, false); if (lost > 0) { hitLastEnemyTurn = true; painHit = lost; } Revive(); HurtLegend(lost); return lost;
         }
         private void PlanEnemy(EnemyState enemy)
         {
@@ -363,7 +363,7 @@ namespace LastWish.Domain
         {
             var index = enemies.IndexOf(enemy); var hpWas = Filming ? enemies.Select(e => e.Hp).ToArray() : null; var blockWas = Block; var nested = reactions.Count; var thrown = sideBlows.Count;
             var a = Num.Min((int)previous, (int)incoming); var b = Num.Max((int)previous, (int)incoming); var wheel = ReactionWheel(a, b); var was = SetForce(chains > 0 ? multi : BreakerContent.One);
-            ReactionKind reaction; var strong = ((archmage ? total * archmageTimes : total) + total * RelicPower("quintessence")) * wheel;   // Archimago: three times as strong, on everybody
+            ReactionKind reaction; var strong = ((archmage ? total * archmageTimes : total) + total * RelicPower("quintessence")) * wheel * (4 + reactionGrowth) / 4;   // Archimago: three times as strong, on everybody
             if (a == (int)StatusKind.Fire && b == (int)StatusKind.Water) { reaction = ReactionKind.Steam; foreach (var other in enemies) if (other == enemy || archmage && other.Alive) { other.Damage(2 * strong + RelicPower("cauldron", 8) * wheel); other.Statuses.Add(StatusKind.Weak, RelicPower("cauldron", 2) * wheel); } }
             else if (a == (int)StatusKind.Fire && b == (int)StatusKind.Earth) { reaction = ReactionKind.Magma; foreach (var other in enemies) if (other == enemy || archmage && other.Alive) { other.ClearBlock(); other.Statuses.Add(StatusKind.Vulnerable, 2 * wheel); other.Damage(RelicPower("volcano_ember", 14) * wheel); } }
             else if (a == (int)StatusKind.Fire && b == (int)StatusKind.Air)
@@ -417,7 +417,8 @@ namespace LastWish.Domain
         {
             if (card.Id == "status_moho") Mana = Num.Max(0, Mana - 1);
             if (card.Id == ComboContent.Seal) { AddBlock(ComboContent.SealBlock); pendingDraws++; }   // Los Cinco Sellos: each one protects a little and leaves its place to another card
-            if (card.Id == StrategyContent.Wound) NoteWoundDrawn();
+            if (card.Id == StrategyContent.Wound) NoteWoundDrawn(); if (card.Kind == CardKind.Status || card.Id.StartsWith("status_", StringComparison.Ordinal)) Wake(When.Junk);
+            if (memorized.Count > 0 && memorized.Remove(card)) freeTurn.Add(card);
             if (card.Id != StrategyContent.BrokenSpell) return;
             var at = hand.LastIndexOf(card); if (at < 0) return;   // Hechizo Roto: another spell each time
             var spell = Rewrite(card); if (fleeting.Remove(card)) fleeting.Add(spell); Transformed(spell); ReplaceInHand(at, spell);

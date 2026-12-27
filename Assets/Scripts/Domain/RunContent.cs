@@ -52,16 +52,20 @@ namespace LastWish.Domain
         public ChromaKind Chroma { get; }
         /// <summary>The strategy its cards come from (Sobre a Medida; "" for the others).</summary>
         public string Strategy { get; }
-        public PackOffer(PackDefinition definition, ChromaKind chroma = ChromaKind.None, string strategy = "") { Definition = definition; Chroma = chroma; Strategy = strategy ?? ""; }
+        /// <summary>What tells its cards from the ones of any other pack of the same kind («» for the ones of always: one of each kind a floor).</summary>
+        public string Salt { get; }
+        public PackOffer(PackDefinition definition, ChromaKind chroma = ChromaKind.None, string strategy = "", string salt = "") { Definition = definition; Chroma = chroma; Strategy = strategy ?? ""; Salt = salt ?? ""; }
+        /// <summary>«Sobre de Magia», or the strategy it is of: «Veneno».</summary>
+        public string Name => Definition.Theme == PackTheme.Medida && StrategyContent.StrategyNames.TryGetValue(Strategy, out var road) ? road : Definition.Name;
     }
 
     public static class RunContent
     {
-        /// <summary>The exported original relics, then the Unity ones (<see cref="SynergyContent"/>, <see cref="FusionContent"/>, <see cref="UniqueContent"/>, <see cref="ComboContent"/>, <see cref="StrategyContent"/>, <see cref="BreakerContent"/>).</summary>
-        public static readonly IReadOnlyList<RelicDefinition> Relics = RelicCatalog.All.Concat(SynergyContent.Relics).Concat(FusionContent.Relics).Concat(UniqueContent.Relics).Concat(ComboContent.Relics).Concat(StrategyContent.Relics).Concat(BreakerContent.Relics).ToList().AsReadOnly();
+        /// <summary>The exported original relics, then the Unity ones (<see cref="SynergyContent"/>, <see cref="FusionContent"/>, <see cref="UniqueContent"/>, <see cref="ComboContent"/>, <see cref="StrategyContent"/>, <see cref="BreakerContent"/>, <see cref="LegendContent"/>).</summary>
+        public static readonly IReadOnlyList<RelicDefinition> Relics = RelicCatalog.All.Concat(SynergyContent.Relics).Concat(FusionContent.Relics).Concat(UniqueContent.Relics).Concat(ComboContent.Relics).Concat(StrategyContent.Relics).Concat(BreakerContent.Relics).Concat(LegendContent.Relics).ToList().AsReadOnly();
         /// <summary>The exported original cards with the Unity design changes applied (<see cref="CardDesign"/>), then the Unity
-        /// cards (<see cref="SynergyContent"/>, <see cref="UniqueContent"/>, <see cref="ComboContent"/>, <see cref="StrategyContent"/>, <see cref="BreakerContent"/>). Runs on the original roster never offer the Unity ones (<see cref="RunState.Offers(string)"/>).</summary>
-        public static readonly IReadOnlyList<CardDefinition> Cards = CardDesign.Apply(NumericCards.All).Concat(SynergyContent.Cards).Concat(UniqueContent.Cards).Concat(ComboContent.Cards).Concat(StrategyContent.Cards).Concat(BreakerContent.Cards).ToList().AsReadOnly();
+        /// cards (<see cref="SynergyContent"/>, <see cref="UniqueContent"/>, <see cref="ComboContent"/>, <see cref="StrategyContent"/>, <see cref="BreakerContent"/>, <see cref="LegendContent"/>). Runs on the original roster never offer the Unity ones (<see cref="RunState.Offers(string)"/>).</summary>
+        public static readonly IReadOnlyList<CardDefinition> Cards = CardDesign.Apply(NumericCards.All).Concat(SynergyContent.Cards).Concat(UniqueContent.Cards).Concat(ComboContent.Cards).Concat(StrategyContent.Cards).Concat(BreakerContent.Cards).Concat(LegendContent.Cards).ToList().AsReadOnly();
         public static readonly IReadOnlyList<PackDefinition> Packs = Array.AsReadOnly(new[] {
             new PackDefinition(PackTheme.Acero, "acero", "Sobre de Acero", "Cartas de ataque", 75),
             new PackDefinition(PackTheme.Escudo, "escudo", "Sobre de Escudo", "Cartas defensivas", 75),
@@ -70,7 +74,7 @@ namespace LastWish.Domain
             // only in Unity (user, 2026-12-26: «que ofrezcan una variedad de sobres, unos 5»)
             new PackDefinition(PackTheme.Poderes, "poderes", "Sobre de Poderes", "Solo Poderes", 100),
             new PackDefinition(PackTheme.Heroe, "heroe", "Sobre del Héroe", "Cartas de tu clase", 90),
-            new PackDefinition(PackTheme.Medida, "medida", "Sobre a Medida", "Cartas de una estrategia", 120),
+            new PackDefinition(PackTheme.Medida, "medida", "Sobre de Estrategia", "Cartas de una estrategia", 120),
         });
         /// <summary>How many of <see cref="Packs"/> the original game had: the first ones.</summary>
         public const int OriginalPacks = 4;

@@ -175,7 +175,7 @@ namespace LastWish.Domain
         /// <summary>Every reaction passes here: what the Conjunción counts, what Quinto Elemento repeats and the Atlas Elemental.</summary>
         private void NoteReaction(ReactionKind reaction, StatusKind heldBefore, StatusKind incoming, Big total)
         {
-            lastReaction = (heldBefore, incoming, total); for (var k = 0; k < chains; k++) TimesMulti(BreakerContent.ChainPercent);   // Reacción en Cadena
+            lastReaction = (heldBefore, incoming, total); for (var k = 0; k < chains; k++) TimesMulti(BreakerContent.ChainPercent); reactionGrowth = Few(reactionGrowth + (long)RelicPower(LegendContent.GrowingReaction)); Wake(When.Reaction, total);   // Reacción en Cadena
             var bit = 1 << (int)reaction;
             if ((reactionsSeen & bit) != 0) return;
             reactionsSeen |= bit; ShowConjunction();

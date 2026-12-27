@@ -178,6 +178,7 @@ namespace LastWish.Presentation
             }
             while (enemyHitboxes.Count > EnemyCount) enemyHitboxes.RemoveAt(enemyHitboxes.Count - 1);
             DrawAlly(canvas);
+            legion.Draw(canvas);
             DrawPlayer(canvas);
             DrawPowers(canvas);
         }
@@ -319,10 +320,8 @@ namespace LastWish.Presentation
         {
             foreach (var l in leaving)
             {
-                var ash = l.Burn && l.Age > l.Go ? Math.Max(0f, 1 - (l.Age - l.Go) / LeaveSeconds) : 1f;
-                if (ash < 1f) canvas.PushAlpha(ash);
+                if (l.Burn && l.Age > l.Go) { (l.Fire = l.Fire ?? new CardBurn(CardWidget.Face(Game, l.Card, CardShow.With(l.Dmg, l.Blk)), burnt++, 28)).Draw(canvas, Art, BurnRect(l.Pose), l.Age - l.Go); continue; }
                 CardWidget.DrawAt(canvas, Game, l.Card, l.Pose.X, l.Pose.Y, CardShow.With(l.Dmg, l.Blk), l.Pose.Scale, l.Pose.Angle, null);
-                if (ash < 1f) canvas.PopAlpha();
             }
         }
 

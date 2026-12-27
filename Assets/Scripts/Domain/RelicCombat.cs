@@ -24,6 +24,8 @@ namespace LastWish.Domain
         public void Restore(bool active, int uses)
         { if (uses < 0) throw new ArgumentOutOfRangeException(); Active = active; TimesTriggered = uses; }
         internal void SpendCharge() { TimesTriggered++; if (TimesTriggered >= Multiplier) Active = false; }
+        /// <summary>One of the lives of the Gato de Nueve Vidas is spent: they are for the whole run.</summary>
+        internal void SpendLife(int lives) { TimesTriggered++; if (TimesTriggered >= lives * Multiplier) Active = false; }
         internal OwnedRelic Clone() { var copy = new OwnedRelic(Definition, Chroma); copy.Restore(Active, TimesTriggered); return copy; }
     }
     public sealed partial class CombatState
@@ -49,6 +51,7 @@ namespace LastWish.Domain
                 if (!relicsByTag.TryGetValue(tag, out var group)) relicsByTag[tag] = group = new List<OwnedRelic>();
                 group.Add(relic);
             }
+            LearnRules();
         }
         private bool Revive()
         {

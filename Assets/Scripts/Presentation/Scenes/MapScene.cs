@@ -18,7 +18,7 @@ namespace LastWish.Presentation
         {
             [RoomKind.Combat] = "Combate", [RoomKind.Elite] = "Élite", [RoomKind.Boss] = "Jefe", [RoomKind.Treasure] = "Tesoro",
             [RoomKind.Shop] = "Tienda", [RoomKind.Event] = "Evento", [RoomKind.Warlock] = "Brujo", [RoomKind.Gacha] = "Gachapón",
-            [RoomKind.Purge] = "Purga", [RoomKind.Fusion] = "Alquimista",
+            [RoomKind.Purge] = "Purga", [RoomKind.Fusion] = "Alquimista", [RoomKind.Packs] = "Sobres",
         };
         public static readonly Dictionary<RoomKind, string> Descriptions = new Dictionary<RoomKind, string>
         {
@@ -26,16 +26,17 @@ namespace LastWish.Presentation
             [RoomKind.Elite] = "Enemigos más duros. Si ganas: oro, una carta y una reliquia.",
             [RoomKind.Boss] = "El guardián del piso. Derrótalo para pasar al siguiente.",
             [RoomKind.Treasure] = "Un cofre: elige una de sus reliquias.",
-            [RoomKind.Shop] = "Cartas sueltas y sobres a cambio de oro.",
+            [RoomKind.Shop] = "Cartas sueltas a cambio de oro. Puedes renovarlas las veces que quieras.",
+            [RoomKind.Packs] = "Sobres de cartas a cambio de oro: cinco por estrategia y los de siempre. También se renuevan.",
             [RoomKind.Event] = "Encuentros, tratos y sacrificios. Tus decisiones pueden abrir nuevas historias.",
             [RoomKind.Warlock] = "El Brujo mejora tus cartas a cambio de oro.",
-            [RoomKind.Gacha] = "Paga, gira la manivela y abre una cápsula con una reliquia.",
+            [RoomKind.Gacha] = "Paga, gira la manivela y abre una cápsula con una reliquia: de cualquiera, o de un tema.",
             [RoomKind.Purge] = "Un altar donde quemar una carta de tu mazo.",
             [RoomKind.Fusion] = "La Alquimista fusiona dos cartas o dos reliquias en una a cambio de oro.",
         };
         /// <summary>The order of the legend (only the kinds on this floor are listed).</summary>
         public static readonly RoomKind[] LegendOrder =
-            { RoomKind.Combat, RoomKind.Elite, RoomKind.Event, RoomKind.Treasure, RoomKind.Shop, RoomKind.Warlock, RoomKind.Fusion, RoomKind.Gacha, RoomKind.Purge, RoomKind.Boss };
+            { RoomKind.Combat, RoomKind.Elite, RoomKind.Event, RoomKind.Treasure, RoomKind.Shop, RoomKind.Packs, RoomKind.Warlock, RoomKind.Fusion, RoomKind.Gacha, RoomKind.Purge, RoomKind.Boss };
 
         private static readonly Rgba Bg = new Rgba(8, 6, 14), BackLight = new Rgba(24, 14, 40), ReachLight = new Rgba(30, 150, 200),
             BossLight = new Rgba(120, 20, 20), TorchLight = new Rgba(200, 110, 40), MarkerLight = new Rgba(40, 140, 190),
@@ -109,8 +110,8 @@ namespace LastWish.Presentation
             EnsurePlan();
             if (Plan != null) DrawFloor(canvas);
             DrawHeader(canvas);
-            if (Plan != null) { DrawLegend(canvas); DrawStories(canvas); DrawHoverTip(canvas); }
-            if (!Peek) Fonts.Get(11).DrawCentered(canvas, Skipping ? "Elige la sala que quieres saltarte" : Device.Say("Haz clic en una sala iluminada para avanzar", "Toca una sala iluminada para ver qué es y tócala otra vez para entrar"), 640, 710, Colors.TextSecondary);
+            if (Plan != null) { DrawLegend(canvas); DrawStories(canvas); DrawLegendTip(canvas); }
+            if (!Peek) Fonts.Get(11).DrawCentered(canvas, Skipping ? "Elige la sala que quieres saltarte" : Device.Say("Haz clic en una sala iluminada para avanzar", "Toca una sala iluminada para entrar"), 640, 710, Colors.TextSecondary);
             overlay?.Draw(canvas);
         }
 
@@ -327,7 +328,7 @@ namespace LastWish.Presentation
 
         private void DrawLegend(Canvas canvas)
         {
-            var kinds = LegendKinds();
+            var kinds = LegendKinds(); legendRects.Clear();
             if (kinds.Count == 0) return;
             var atlas = Icons();
             var x = Canvas.Width - LegendRight - LegendW; var y = (int)Origin.y;
@@ -335,7 +336,7 @@ namespace LastWish.Presentation
             Txt.OutlinedAt(canvas, Fonts.Get(16), "Salas", Anchor.TopLeft, x + 20, y + 14, LegendTitle);
             for (var i = 0; i < kinds.Count; i++)
             {
-                var yy = y + 46 + LegendRow * i;
+                var yy = y + 46 + LegendRow * i; legendRects.Add((kinds[i], new IRect(x + 8, yy - 2, LegendW - 16, LegendRow)));
                 var icon = atlas?.Icon(kinds[i] == RoomKind.Boss ? MapIcons.Boss : kinds[i].ToString()) ?? default;
                 if (icon.Valid) canvas.BlitRect(icon, new RectF(x + 22 + (20 - icon.W), yy + (20 - icon.H) - 2, icon.W * Px, icon.H * Px), Rgba.White);
                 Txt.OutlinedAt(canvas, Fonts.Get(16), Labels[kinds[i]], Anchor.MidLeft, x + 70, yy + 17, LegendText);
@@ -419,47 +420,46 @@ namespace LastWish.Presentation
                 Txt.OutlinedAt(canvas, small, "… y " + hidden + (hidden == 1 ? " historia más" : " historias más"), Anchor.BottomLeft, panel.X + StoryTextX, panel.Bottom - 10, StoryDim);
         }
 
-        private void DrawHoverTip(Canvas canvas)
+        /// <summary>What a kind of room is, when its row of the legend is pointed at. Over the plan nothing pops up (user, 2026-12-27: «que no haya una especie de hover cuando das
+        /// clic en el mapa, porque […] al lado [está] qué significa cada icono, y sí molesta»): it hid the rooms, and on a phone the first tap was spent on it.</summary>
+        private void DrawLegendTip(Canvas canvas)
         {
-            if (hoveredId == null || overlay != null) return;
-            var node = run.Map?.Find(hoveredId);
-            if (node == null) return;
-            var boss = Plan != null && Plan.ById.TryGetValue(node.Id, out var room) && room.Boss;
-            var kind = boss ? RoomKind.Boss : node.Kind;
-            var content = new TooltipContent(Labels.TryGetValue(kind, out var l) ? l : "?") { Accent = Icons()?.Glow(MapIcons.NameOf(node, boss)) };
-            if (Descriptions.TryGetValue(kind, out var d)) content.Lines.Add(d);
-            if (ShowsStory(node))
-            {
-                var story = NextStory();
-                content.Lines.Add("[[" + StoryIcon + "]]Aquí sigue tu historia: " + story.StoryName + " (capítulo " + story.Chapter + " de " + story.Chapters + ").");
-            }
-            content.Lines.Add(node.Id == run.CurrentRoomId ? "Estás aquí." : node.Visited ? "Ya pasaste por aquí." : Peek && node.Available ? "Podrás entrar al terminar el combate." : node.Available ? Skipping && run.CanSkip(node) ? Device.Say("Haz clic para saltártela: contará como visitada.", "Tócala otra vez para saltártela: contará como visitada.") : Device.Say("Haz clic para entrar.", "Tócala otra vez para entrar.") : "Aún no puedes llegar.");
-            Tooltip.Draw(canvas, Game, content, mouse, Device.Touch ? nodeRects[hoveredId] : (RectF?)null, clear: new RectF(8, 70, Origin.x - FramePad - 20, 630));   // on a phone, beside the plan: it covers no room
+            if (overlay != null || !(LegendAt(mouse.x, mouse.y) is RoomKind kind) || !Descriptions.TryGetValue(kind, out var said)) return;
+            var content = new TooltipContent(Labels[kind]); content.Lines.Add(said);
+            Tooltip.Draw(canvas, Game, content, mouse, legendRects.Find(l => l.kind == kind).rect, clear: new RectF(8, 70, Origin.x - FramePad - 20, 630));
         }
+        private readonly List<(RoomKind kind, IRect rect)> legendRects = new List<(RoomKind, IRect)>();
+        /// <summary>Where the row of each kind of room is in the legend.</summary>
+        public IReadOnlyList<(RoomKind kind, IRect rect)> LegendRows => legendRects;
+        private RoomKind? LegendAt(float x, float y) { foreach (var (kind, rect) in legendRects) if (rect.Contains(x, y)) return kind; return null; }
 
         // ---------------------------------------------------------------- input
 
-        /// <summary>Two rooms of the same kind say the same: a tap has to know which one it was.</summary>
         public override bool Slides(float x, float y) => overlay != null;
-        public override string TapKey(float x, float y)
+        /// <summary>A room has nothing to explain first: one tap goes in. The legend has.</summary>
+        public override string TapKey(float x, float y) => overlay != null ? (overlay as ITapped)?.KeyAt(x, y) : LegendAt(x, y) is RoomKind kind ? "legend:" + kind : null;
+
+        /// <summary>The room at a point; a fingertip that falls just beside one she can enter is for that one.</summary>
+        private string RoomAt(float x, float y)
         {
-            if (overlay != null) return (overlay as ITapped)?.KeyAt(x, y);
-            var at = Touchables.Snap(x, y); foreach (var id in nodeOrder) if (nodeRects[id].Contains(at.x, at.y)) return "room:" + id; return null;
+            foreach (var id in nodeOrder) if (nodeRects[id].Contains(x, y)) return id;
+            if (!Device.Touch || run.Map == null) return null;
+            string near = null; var best = Touchables.Reach * Touchables.Reach;
+            foreach (var id in nodeOrder)
+            {
+                var node = run.Map.Find(id); if (node == null || !Reachable(node)) continue; var r = nodeRects[id];
+                float dx = Math.Max(0, Math.Max(r.X - x, x - r.Right)), dy = Math.Max(0, Math.Max(r.Y - y, y - r.Bottom)), d = dx * dx + dy * dy; if (d < best) { best = d; near = id; }
+            }
+            return near;
         }
 
         private void UpdateHover(float x, float y)
         {
             EnsurePlan();
-            var previous = hoveredId; hoveredId = null;
+            var previous = hoveredId; hoveredId = null; mouse = (x, y);
             var gm = run.Map; if (gm == null) return;
-            foreach (var id in nodeOrder)
-            {
-                if (!nodeRects[id].Contains(x, y)) continue;
-                hoveredId = id;
-                var node = gm.Find(id);
-                if (id != previous && node != null && Reachable(node)) Sound.PlayNav();
-                return;
-            }
+            hoveredId = RoomAt(x, y); var node = hoveredId != null ? gm.Find(hoveredId) : null;
+            if (hoveredId != previous && node != null && Reachable(node)) Sound.PlayNav();
         }
 
         private void Click(float x, float y)
@@ -471,18 +471,13 @@ namespace LastWish.Presentation
             if (run.CanSkipRooms && skipRect.Contains(x, y)) { Skipping = !Skipping; if (Skipping) Sound.PlayConfirm(); else Sound.PlayCancel(); return; }
             EnsurePlan();
             var gm = run.Map; if (gm == null) return;
-            foreach (var id in nodeOrder)
+            var id = RoomAt(x, y); if (id == null) return; var node = gm.Find(id);
+            if (Skipping)
             {
-                if (!nodeRects[id].Contains(x, y)) continue;
-                var node = gm.Find(id);
-                if (Skipping)
-                {
-                    if (!run.CanSkip(node)) { Sound.PlayError(); return; }
-                    run.SkipRoom(id); Skipping = false; Sound.PlayTravel(); return;
-                }
-                if (node != null && Reachable(node)) { Sound.PlayTravel(); SelectedNode = node; }
-                return;
+                if (!run.CanSkip(node)) { Sound.PlayError(); return; }
+                run.SkipRoom(id); Skipping = false; Sound.PlayTravel(); return;
             }
+            if (node != null && Reachable(node)) { Sound.PlayTravel(); SelectedNode = node; }
         }
     }
 }

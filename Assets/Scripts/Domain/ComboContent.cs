@@ -89,7 +89,7 @@ namespace LastWish.Domain
             Card(N, "m_atajo", "Atajo", 0, 2, "magia", Skill, "la carta más cara de tu mano cuesta 1 menos el resto del combate", c: Do(CommandKind.Shortcut, 1)),
             Card(N, "m_corazonada", "Corazonada", 0, 3, "magia", Skill, "trae a tu mano la carta de mayor rareza de tu pila de robo", c: Do(CommandKind.Tutor)),
             Card(N, "e_quemar_las_naves", "Quemar las Naves", 0, 3, "escudo", Skill, "agota todo tu descarte: 3 de escudo por cada carta", c: Do(CommandKind.BurnShips, 3)),
-            Card(N, "m_mano_llena", "Mano Llena", 2, 3, "magia", Skill, "roba hasta tener 10 cartas en la mano", c: Do(CommandKind.FillHand)),
+            Card(N, "m_mano_llena", "Mano Llena", 1, 3, "magia", Skill, "roba hasta tener 10 cartas en la mano", c: Do(CommandKind.FillHand)),
             Card(N, "m_reflejo_roto", "Reflejo Roto", 0, 4, "magia", Skill, "copia la carta a su derecha; la copia cuesta 0 este turno y se agota al jugarla", c: Do(CommandKind.Mirror)),
             Card(N, TenthBell, "Décima Campanada", 0, 4, "acero", Attack, "solo si es tu décima carta del turno (o más): 250 de daño a todos", c: Do(CommandKind.Area, 250)),
             Card(N, "m_primer_deseo", "Primer Deseo", 0, 4, "epico", Skill, "mete Segundo Deseo en tu pila de robo. Agotar", draw: 1, c: Do(CommandKind.NextLink, 4)),

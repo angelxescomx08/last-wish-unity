@@ -773,7 +773,7 @@ Lo que salió mal en los primeros renders y cómo se corrigió; revisarlo antes 
 `export_merchant_art.py` → `Resources/Game/Shop/merchant*`; animado el mismo día («anima al vendedor, está muy
 estático»): reposo de 24 fotogramas (respira, el farol se balancea, bufanda y pluma con la corriente, parpadeo), hablar
 (12, en bucle), saludar quitándose el sombrero, dar las gracias con una reverencia, negar con el dedo y moneda (lanza y
-atrapa una moneda cuando la tienda está tranquila). Cada fotograma es una pose completa; todas las reacciones empiezan y
+atrapa una moneda cuando la tienda está tranquila; **Don Sobre**, el de la Casa de Sobres, 27-12-2026: `pack_seller.py`, un sobre vivo que se dibuja entero en cada fotograma y al hablar despega la solapa). Cada fotograma es una pose completa; todas las reacciones empiezan y
 terminan en el fotograma 1 del reposo (la pose aprobada) y el exportador lo comprueba píxel a píxel. El farol cuelga
 recto y se mueve en píxeles enteros aunque el cuerpo se incline. **El Brujo** (sala de mejoras, 04-11-2026):
 `Tools/VfxLab/warlock.html` + `export_warlock_art.py` → `Resources/Game/Warlock/warlock*`; capucha ciruela con la punta
@@ -984,6 +984,13 @@ con corona, cofre, bolsa con moneda, lápida con «?» violeta, caldero, máquin
 que marca dónde estás; mismo contorno, rampas y tramado, y sus partes emisivas brillan en las salas elegibles (hoja de
 halo, `Blend.Add`). A la derecha, la leyenda «Salas» con los tipos del piso; al pasar el ratón, qué hay en la sala.
 Las celdas miden múltiplos de 8 px para que la trama Bayer no se corte, y la cámara nunca es más estrecha que su icono.
+
+### 3.2 El kit de los dibujos cortos (`legend_kit.py`, 27-12-2026)
+
+Los 163 iconos y las 114 ilustraciones del lote de las transformaciones salen de un mismo idioma: un dibujo es una línea de piezas separadas por «;» (polígono, elipse, caja, trazo, anillo, arco, estrella, corazón, gota,
+cruz) con su paleta. En mayúscula la pieza lleva su contorno de tinta; en minúscula es un detalle pintado encima. Las coordenadas son las de un icono de 32×32; en una carta (88×64) el mismo dibujo se mueve, gira y
+crece fotograma a fotograma, con la luz, las motas y la viñeta de `rogue_art`. La luz viene de arriba a la izquierda y las paletas son las de §2.2. Sirve para objetos y efectos; los personajes siguen el §3.1. Nada copia
+personajes, logos ni dibujos de otras obras: un guiño está en el nombre y en lo que hace la carta.
 
 ## 4. Partículas
 

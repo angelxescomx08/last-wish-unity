@@ -1,7 +1,7 @@
 """Synthesize the combat feedback, upgrade and fusion sounds of Last Wish (stdlib only, deterministic).
 
 Since 2026-11-30 most of these cues are PixelLab clips (Tools/PixelLab/pixellab_sfx.py). This script writes and checks
-only ACTIVE (El Brujo's upgrade_cast and upgrade): the user turned down two rounds of PixelLab upgrade sounds and asked for
+only ACTIVE (El Brujo's upgrade_cast and upgrade, and card_ash, a card that burns): the user turned down two rounds of PixelLab upgrade sounds and asked for
 the kind of sound of the gachapón made by code, which these recipes share. Card sounds: Tools/GenerateUiAudio.py.
 
 Run from the project root:
@@ -196,6 +196,21 @@ def card(rng, pitch, variant):
     )
 
 
+def card_ash(rng, pitch, variant):
+    """A card goes up in flames, half a second: it catches (a breath in), the fire rushes through it and crackles, and the ash lifts."""
+    track = Track(0.75)
+    track.mix(0.0, swish(rng, 0.16, 700 * pitch, 3200 * pitch, 1.1, 0.06, 1.6), 0.55)
+    track.mix(0.02, thump(0.16, 150 * pitch, 70 * pitch, 18), 0.4)
+    track.mix(0.05, tremolo(swish(rng, 0.5, 420 * pitch, 1500 * pitch, 0.7, 0.24, 1.5), 19, 34, 0.45), 0.9)
+    track.mix(0.1, swish(rng, 0.46, 2600 * pitch, 5200 * pitch, 1.2, 0.27, 2.2), 0.22)
+    at = 0.05
+    while at < 0.52:
+        track.mix(at, click(rng, rng.uniform(1700, 4200) * pitch, 1.6, 0.004, 1300), rng.uniform(0.12, 0.42))
+        at += rng.uniform(0.012, 0.05)
+    track.mix(0.42, swish(rng, 0.24, 3000 * pitch, 900 * pitch, 1.3, 0.05, 1.4), 0.2)
+    return track.x
+
+
 def end_turn(rng, pitch, variant):
     """Your turn ends: a low drum under two soft knocks and a breath of air (the enemies are about to move)."""
     return reverb(mix(
@@ -303,6 +318,7 @@ CUES = {
     'guard_break': (guard_break, 2, -20.5, 0.0, True),
     'enemy_guard': (enemy_guard, 3, -24.5, 0.0, True),
     'death': (death, 3, -22.0, 0.0, True),
+    'card_ash': (card_ash, 3, -25.0, 0.0, True),
     'end_turn': (end_turn, 3, -28.0, 0.0, True),
     'buff': (buff, 3, -26.5, 0.0, True),
     'debuff': (debuff, 3, -26.0, 0.0, True),
@@ -342,7 +358,7 @@ def write_meta(path: Path) -> None:
 
 
 # The cues this script still makes; the others are PixelLab clips now.
-ACTIVE = {'upgrade_cast', 'upgrade'}
+ACTIVE = {'upgrade_cast', 'upgrade', 'card_ash'}
 
 
 def files():

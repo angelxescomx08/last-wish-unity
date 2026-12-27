@@ -5,12 +5,16 @@ using LastWish.Domain;
 
 namespace LastWish.Presentation
 {
-    /// <summary>scenes/gacha_scene.py: pay gold, turn the crank, open a capsule, keep or decline a random relic.</summary>
+    /// <summary>
+    /// scenes/gacha_scene.py: pay gold, turn the crank, open a capsule, keep or decline a random relic. In the menu run there is a cheap general pull, the stellar one and three of a theme (Domain
+    /// <see cref="RunState.PullRoads"/>; user, 2026-12-27: «uno general, más barato, y luego que hubiera otros que fueran más específicos, temáticos»), more often of what goes with her.
+    /// </summary>
     public sealed class GachaScene : Scene
     {
-        private const int MachineX = 272, MachineY = 132, FloorY = 548, PanelX = 960, BtnW = 292, BtnH = 112;
+        private const int MachineX = 272, MachineY = 132, FloorY = 548, PanelX = 960, BtnW = 292, BtnH = 98, BtnGap = 8, BtnTop = 112;
         private const float StageX = 742f, StageY = 292f;
-        private static readonly IRect BtnNormal = new IRect(PanelX, 136, BtnW, BtnH), BtnStellar = new IRect(PanelX, 258, BtnW, BtnH), Exit = new IRect(1102, 658, 150, 36);
+        private static IRect Slot(int i) => new IRect(PanelX, BtnTop + i * (BtnH + BtnGap), BtnW, BtnH);
+        private static readonly IRect Exit = new IRect(1102, 658, 150, 36);
         /// <summary>The relic counter in the top bar, left of the pause buttons: where kept relics fly.</summary>
         private static readonly IRect RelicPlate = new IRect(24, 16, 196, 36);
         private IRect btnKeep = new IRect(0, 0, 196, 48), btnDecline = new IRect(0, 0, 172, 36);
@@ -28,7 +32,9 @@ namespace LastWish.Presentation
         public static Rgba[] TierPalette(int rarity) { var b = TierColor(rarity); return new[] { White, Glows.Scaled(b, 1.25), b, Glows.Scaled(b, 0.6) }; }
         public static string DescText(RelicOffer r) => r.Chroma == ChromaKind.None ? r.Definition.Description : r.Definition.Description + " " + ChromaFx.Style(r.Chroma).ShortNote + ".";
 
-        private readonly RunState run;
+        private readonly RunState run; private readonly List<string> roads;
+        /// <summary>The themes of the machines of this room.</summary>
+        public IReadOnlyList<string> PullRoads => roads;
         private readonly IBackdrop backdrop;
         private readonly PyRandom rng;
         private readonly BurstParticles fx;
@@ -48,10 +54,10 @@ namespace LastWish.Presentation
         public bool IsAnimating => phase != "idle" && phase != "reveal";
         public override (Anchor anchor, float x, float y)? GoldHudPos => (Anchor.TopRight, 1268, 12);
         /// <summary>The room's interface boxes (tests: nothing overlaps, everything is on screen).</summary>
-        public static IRect PullButton(PullKind kind) => kind == PullKind.Stellar ? BtnStellar : BtnNormal;
+        public static IRect PullButton(PullKind kind, int road = 0) => Slot(kind == PullKind.Themed ? 2 + road : kind == PullKind.Stellar ? 1 : 0);
         public static IRect ExitButton => Exit;
         public static IRect RelicCounter => RelicPlate;
-        public static IRect OddsBox => new IRect(PanelX, OddsTop, BtnW, OddsH);
+        public static IRect OddsBox => new IRect(OddsX, OddsTop, OddsW, OddsH);
         /// <summary>The widest the reveal panel can be, centred on the stage.</summary>
         public static IRect RevealBounds => new IRect((int)StageX - RevealMaxW / 2, (int)StageY + 84, RevealMaxW, 0);
         /// <summary>Room for the price on a pull button (the button minus its edges).</summary>
@@ -59,12 +65,13 @@ namespace LastWish.Presentation
 
         public GachaScene(GameContext game, RunState run, int seed = 3) : base(game)
         {
-            this.run = run; rng = new PyRandom(seed); fx = new BurstParticles(900, seed);
+            this.run = run; roads = run.PullRoads(); rng = new PyRandom(seed); fx = new BurstParticles(900, seed);
             backdrop = Backdrops.ForRoom(Art, run, seed + 11);
             meta = Art.Gacha; scale = Json.Int(meta.Get("scale"), 2);
             pile = MakePile();
         }
 
+        private string pulledRoad;
         private int Tier => result?.Relic != null ? Math.Max(1, Math.Min(5, result.Relic.Definition.Rarity)) : 1;
         private int TierIndex => Tier - 1;
         private void SetPhase(string name) { phase = name; t = 0; fired.Clear(); }
@@ -129,14 +136,16 @@ namespace LastWish.Presentation
                 else if (e.Key == Key.R || e.Key == Key.Backspace || e.Key == Key.Delete) Decline();
                 else if (e.Key == Key.D1) StartPull(PullKind.Normal);
                 else if (e.Key == Key.D2) StartPull(PullKind.Stellar);
+                else if (e.Key >= Key.D3 && e.Key < Key.D3 + roads.Count) StartPull(PullKind.Themed, e.Key - Key.D3);
             }
         }
 
         private string Hit(float x, float y)
         {
             if (phase == "reveal") return btnKeep.Contains(x, y) ? "keep" : btnDecline.Contains(x, y) ? "decline" : null;
-            if (BtnNormal.Contains(x, y)) return "normal";
-            if (BtnStellar.Contains(x, y)) return "stellar";
+            if (PullButton(PullKind.Normal).Contains(x, y)) return "normal";
+            if (PullButton(PullKind.Stellar).Contains(x, y)) return "stellar";
+            for (var i = 0; i < roads.Count; i++) if (PullButton(PullKind.Themed, i).Contains(x, y)) return "road" + i;
             return Exit.Contains(x, y) ? "exit" : null;
         }
 
@@ -147,6 +156,7 @@ namespace LastWish.Presentation
             {
                 if (hit == "normal") StartPull(PullKind.Normal);
                 else if (hit == "stellar") StartPull(PullKind.Stellar);
+                else if (hit != null && hit.StartsWith("road", StringComparison.Ordinal)) StartPull(PullKind.Themed, hit[4] - '0');
                 else if (hit == "exit") { Sound.PlayCancel(); Cleared = true; }
                 return;
             }
@@ -154,10 +164,11 @@ namespace LastWish.Presentation
             Advance();
         }
 
-        public bool StartPull(PullKind kind)
+        /// <param name="road">Which of <see cref="PullRoads"/>, for a themed pull.</param>
+        public bool StartPull(PullKind kind, int road = 0)
         {
-            if (phase != "idle") return false;
-            var r = run.Pull(kind);
+            if (phase != "idle" || kind == PullKind.Themed && (road < 0 || road >= roads.Count)) return false;
+            var r = run.Pull(kind, kind == PullKind.Themed ? roads[road] : null); pulledRoad = kind == PullKind.Themed ? roads[road] : null;
             if (!r.Success) { feedback = r.Message; feedbackT = 2f; Sound.PlayError(); return false; }
             result = r; PullsMade++; Sound.PlayGachaCoinToss(); SetPhase("coin");
             return true;
@@ -193,7 +204,7 @@ namespace LastWish.Presentation
         public bool Decline()
         {
             if (phase != "reveal" || result == null) return false;
-            RunState.DeclinePull(result); TrackPull(false); SetPhase("discard");
+            var back = run.Refuse(result); if (back > 0) Game.Sound.PlayPurchase(); TrackPull(false); SetPhase("discard");
             fx.Burst(StageX, StageY, 40, Dust, (60f, 240f), null, (0.4f, 0.9f), (3f, 6f), ParticleStyle.Square, 2.5f, -60f);
             fx.Burst(StageX, StageY, 2, new[] { new Rgba(90, 80, 90) }, (0f, 10f), null, (0.3f, 0.5f), (50f, 70f), ParticleStyle.Glow, 4f);
             Sound.PlayGachaDust();
@@ -467,6 +478,8 @@ namespace LastWish.Presentation
             if (focus > 0.02f) canvas.BlitRect(Vignette(), new RectF(0, 0, Canvas.Width, Canvas.Height), Rgba.White.WithAlpha((int)(235 * Math.Min(1f, focus))));
             int ox = 0, oy = 0;
             if (shake > 0) { ox = (int)rng.Uniform(-shake, shake); oy = (int)rng.Uniform(-shake, shake); }
+            var road = phase != "idle" ? pulledRoad : hoveredKey != null && hoveredKey.StartsWith("road", StringComparison.Ordinal) ? roads[hoveredKey[4] - '0'] : null;
+            if (road != null) Glows.Draw(canvas, Art, MachineX + 128 + ox, MachineY + 170 + oy, 270, Glows.Scaled(Roads.Color(road), 0.30 + 0.06 * Math.Sin(time * 3)));
             DrawBeams(canvas, ox, oy); DrawMachine(canvas, ox, oy); DrawBolts(canvas, ox, oy); DrawRings(canvas, ox, oy); DrawPrize(canvas, ox, oy);
             fx.Draw(canvas, Art);
             DrawPanel(canvas); DrawRevealText(canvas);
@@ -937,9 +950,10 @@ namespace LastWish.Presentation
             PixelUi.Ribbon(canvas, Art, 640, 78, "Cada tirada sube el precio de las siguientes", 13);
             DrawRelicCounter(canvas);
             var busy = phase != "idle";
-            DrawPullCard(canvas, PullKind.Normal, BtnNormal, hoveredKey == "normal" && !busy, busy);
-            DrawPullCard(canvas, PullKind.Stellar, BtnStellar, hoveredKey == "stellar" && !busy, busy);
-            DrawOdds(canvas);
+            DrawPullCard(canvas, PullKind.Normal, PullButton(PullKind.Normal), hoveredKey == "normal" && !busy, busy);
+            DrawPullCard(canvas, PullKind.Stellar, PullButton(PullKind.Stellar), hoveredKey == "stellar" && !busy, busy);
+            for (var i = 0; i < roads.Count; i++) DrawPullCard(canvas, PullKind.Themed, PullButton(PullKind.Themed, i), hoveredKey == "road" + i && !busy, busy, roads[i], i);
+            DrawOdds(canvas); if (!busy && hoveredKey != null && hoveredKey.StartsWith("road", StringComparison.Ordinal)) DrawRoad(canvas, roads[hoveredKey[4] - '0']);
             var hov = hoveredKey == "exit" && !busy;
             if (hov) Halo2(canvas, ((RectF)Exit).Move(0, -1), new Rgba(220, 200, 160));
             PixelUi.Button(canvas, Art, Exit, "Salir", "bronze", busy ? ButtonState.Off : hov ? ButtonState.Hover : ButtonState.Idle, null, null, time, 0f, 16);
@@ -952,6 +966,27 @@ namespace LastWish.Presentation
                 Text(canvas, feedback, 16, Anchor.Center, 640, 683, Short);
                 canvas.PopAlpha();
             }
+        }
+
+        /// <summary>On a phone the first tap on a theme shows what is in it; the other pulls go at once, as always.</summary>
+        public override string TapKey(float x, float y) => phase == "idle" && Hit(x, y) is string hit && hit.StartsWith("road", StringComparison.Ordinal) ? hit : null;
+
+        /// <summary>What the machine of a theme has inside, while it is pointed at: what it is about and the pictures of its relics, the ones she has already darkened.</summary>
+        public static readonly IRect RoadPanel = new IRect(540, 420, 408, 196);
+        private const int RoadIcons = 10, RoadRows = 2;
+        private void DrawRoad(Canvas canvas, string road)
+        {
+            var p = (RectF)RoadPanel; var tone = Roads.Color(road); PixelUi.Panel(canvas, Art, p); canvas.Fill(p.Inflate(-16, -16), Glows.Scaled(tone, 0.4).WithAlpha(60));
+            Text(canvas, StrategyPaths.NameOf(road), 20, Anchor.MidLeft, p.X + 18, p.Y + 24, Rgba.Lerp(tone, Rgba.White, 0.4), true, true);
+            var y = p.Y + 42; foreach (var line in TextFit.WrapLimited(Fonts.Get(13), StrategyPaths.HintOf(road), (int)p.W - 36, 2)) { Text(canvas, line, 13, Anchor.TopLeft, p.X + 18, y, Cream); y += 17; }
+            var tags = run.RelicPool().Where(r => StrategyPaths.Relics[road].Contains(r.Tag)).OrderBy(r => r.Rarity).ToList(); var shown = tags.Count > RoadIcons * RoadRows ? RoadIcons * RoadRows - 1 : tags.Count; var top = p.Y + 84;
+            for (var i = 0; i < shown; i++)
+            {
+                float x = p.X + 18 + i % RoadIcons * 37, iy = top + i / RoadIcons * 38; var icon = Art.Relic(tags[i].Name, ChromaKind.None); if (!icon.Valid) continue;
+                canvas.Fill(new RectF(x - 1, iy - 1, 34, 34), Glows.Scaled(TierColor(tags[i].Rarity), 0.34).WithAlpha(150)); canvas.BlitRect(icon, new RectF(x, iy, icon.W, icon.H), run.HasRelic(tags[i].Tag) ? new Rgba(96, 96, 104) : Rgba.White);
+            }
+            if (shown < tags.Count) Text(canvas, "+" + (tags.Count - shown), 13, Anchor.Center, p.X + 18 + shown % RoadIcons * 37 + 16, top + shown / RoadIcons * 38 + 16, Dim);
+            Text(canvas, tags.Count + " reliquias · 1 de cada 4 tiradas trae otra cualquiera", 13, Anchor.MidLeft, p.X + 18, p.Bottom - 20, Dim);
         }
 
         /// <summary>Where kept relics land: an iron plate with the bag and the number of relics.</summary>
@@ -969,7 +1004,7 @@ namespace LastWish.Presentation
             Text(canvas, count.ToString(), 20, Anchor.MidRight, plate.Right - 12, plate.CenterY - 1, Gilt);
         }
 
-        private void DrawPullCard(Canvas canvas, PullKind kind, IRect rect, bool hovered, bool busy)
+        private void DrawPullCard(Canvas canvas, PullKind kind, IRect rect, bool hovered, bool busy, string road = null, int index = 0)
         {
             var d = RunState.PullDefinitions[(int)kind]; var price = run.GachaPrice(kind);
             var stellar = kind == PullKind.Stellar; var afford = run.CanPull(kind); var ok = afford && !busy;
@@ -977,7 +1012,8 @@ namespace LastWish.Presentation
             if (hovered && ok) Halo2(canvas, card, stellar ? new Rgba(255, 214, 110) : new Rgba(220, 200, 160));
             PixelUi.Panel(canvas, Art, card);
             var inner = card.Inflate(-16, -16);
-            canvas.Fill(inner, stellar ? new Rgba(120, 54, 176, hovered && ok ? 96 : 70) : new Rgba(70, 96, 150, hovered && ok ? 52 : 34));
+            var tone = road == null ? default : Roads.Color(road);
+            canvas.Fill(inner, road != null ? Glows.Scaled(tone, 0.5).WithAlpha(hovered && ok ? 104 : 72) : stellar ? new Rgba(120, 54, 176, hovered && ok ? 96 : 70) : new Rgba(70, 96, 150, hovered && ok ? 52 : 34));
             if (stellar)
                 foreach (var (fx, fy, ph) in new[] { (0.30f, 0.20f, 0f), (0.86f, 0.62f, 2.2f), (0.55f, 0.40f, 4.1f), (0.94f, 0.18f, 1.2f), (0.18f, 0.70f, 3.3f) })
                 {
@@ -988,13 +1024,19 @@ namespace LastWish.Presentation
                 }
             // capsule, name, key, note
             var bob = ok ? (int)Math.Round(Math.Sin(time * 2.4 + (stellar ? 1.7 : 0)) * 1.2) * 2 : 0;
-            Blit2(canvas, DropSprite(stellar ? 4 : 0), card.X + 38, card.Y + 34 + bob, 1f, 0, ok ? (Rgba?)null : new Rgba(170, 170, 170));
-            Text(canvas, d.Name, 16, Anchor.MidLeft, card.X + 68, card.Y + 23, !afford && !busy ? Dim : stellar ? new Rgba(255, 226, 150) : Cream, true);
-            PixelUi.Keycap(canvas, Art, card.Right - 26, card.Y + 23, stellar ? "2" : "1");
-            Text(canvas, d.Note, 13, Anchor.MidLeft, card.X + 68, card.Y + 45, Dim);
+            if (road == null) Blit2(canvas, DropSprite(stellar ? 4 : 0), card.X + 38, card.Y + 30 + bob, 1f, 0, ok ? (Rgba?)null : new Rgba(170, 170, 170));
+            else
+            {
+                Glows.Draw(canvas, Art, card.X + 38, card.Y + 29, 34, Glows.Scaled(tone, 0.5)); var face = RunContent.RelicByTag(StrategyPaths.FaceOf(road)); var icon = face == null ? default : Art.Relic(face.Name, ChromaKind.None);
+                if (icon.Valid) canvas.BlitRect(icon, new RectF(card.X + 38 - icon.W / 2f, card.Y + 29 - icon.H / 2f + bob, icon.W, icon.H), ok ? Rgba.White : new Rgba(170, 170, 170));
+            }
+            var name = road != null ? StrategyPaths.NameOf(road) : kind == PullKind.Normal && roads.Count > 0 ? "Tirada general" : d.Name; var note = road != null ? (StrategyPaths.IsFamily(road) ? "3 de cada 4, de esta familia" : "3 de cada 4, de este tema") : kind == PullKind.Normal && roads.Count > 0 ? "Cualquier reliquia." : d.Note;
+            Text(canvas, name, 16, Anchor.MidLeft, card.X + 68, card.Y + 20, !afford && !busy ? Dim : road != null ? Rgba.Lerp(tone, Rgba.White, 0.45) : stellar ? new Rgba(255, 226, 150) : Cream, true);
+            PixelUi.Keycap(canvas, Art, card.Right - 26, card.Y + 21, road != null ? (3 + index).ToString() : stellar ? "2" : "1");
+            Text(canvas, note, 13, Anchor.MidLeft, card.X + 68, card.Y + 40, Dim);
             // the price is the button
-            var style = stellar ? "gold" : "bronze"; var bh = stellar ? 48 : 36;
-            var btn = new RectF(card.X + 12, card.Bottom - 12 - 48 + (48 - bh) / 2, card.W - 24, bh);
+            var style = stellar ? "gold" : "bronze"; const int bh = 36;
+            var btn = new RectF(card.X + 12, card.Bottom - 11 - bh, card.W - 24, bh);
             var state = !ok ? ButtonState.Off : hovered ? ButtonState.Hover : ButtonState.Idle;
             PixelUi.Button(canvas, Art, btn, "", style, state, null, null, time + (stellar ? 1.3f : 0f));
             var shown = btn.Move(0, state == ButtonState.Hover ? -1 : 0);
@@ -1040,15 +1082,15 @@ namespace LastWish.Presentation
             return p < 0.1 ? Math.Round(p * 100, 1, MidpointRounding.ToEven).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%" : MathX.Round(p * 100) + "%";
         }
 
-        private const int OddsTop = 382, OddsH = 264, ColNormal = 172, ColStellar = 242;
+        private const int OddsX = 14, OddsW = 246, OddsTop = 196, OddsH = 264, ColNormal = 148, ColStellar = 208;
 
         private void DrawOdds(Canvas canvas)
         {
-            var box = new RectF(PanelX, OddsTop, BtnW, OddsH);
+            var box = (RectF)OddsBox;
             PixelUi.Panel(canvas, Art, box);
-            int x0 = PanelX, top = OddsTop;
+            int x0 = OddsX, top = OddsTop;
             Text(canvas, "Probabilidades", 16, Anchor.Center, box.CenterX, top + 21, Gilt, true);
-            canvas.Fill(new RectF(x0 + 18, top + 36, BtnW - 36, 2), new Rgba(96, 80, 60));
+            canvas.Fill(new RectF(x0 + 18, top + 36, OddsW - 36, 2), new Rgba(96, 80, 60));
             // luck (raises the high tiers) and the two columns
             var report = LuckReport.For(run); var lucky = report.Bonus > 0;
             var clover = Art.Icon("clover");
@@ -1062,7 +1104,7 @@ namespace LastWish.Presentation
             for (var r = 1; r <= 5; r++)
             {
                 var y = top + 82 + (r - 1) * 32; var col = TierColor(r);
-                if (r % 2 == 0) canvas.Fill(new RectF(x0 + 10, y - 15, BtnW - 20, 32), new Rgba(255, 255, 255, 10));
+                if (r % 2 == 0) canvas.Fill(new RectF(x0 + 10, y - 15, OddsW - 20, 32), new Rgba(255, 255, 255, 10));
                 MiniCapsule(canvas, x0 + 24, y + 1, r);
                 Text(canvas, RunContent.RarityLabel(r), 13, Anchor.MidLeft, x0 + 38, y, Glows.Scaled(col, 1.2));
                 foreach (var (cx, odds, b) in new[] { (x0 + ColNormal, normal, baseN), (x0 + ColStellar, stellar, baseS) })
@@ -1073,8 +1115,8 @@ namespace LastWish.Presentation
                     OddsBar(canvas, cx - 30, y + 6, p, col);
                 }
             }
-            canvas.Fill(new RectF(x0 + 18, top + OddsH - 38, BtnW - 36, 2), new Rgba(70, 60, 52));
-            Text(canvas, "Tiradas hechas: " + run.Pulls + "  ·  precio ×1.5", 13, Anchor.Center, box.CenterX, top + OddsH - 22, Dim);
+            canvas.Fill(new RectF(x0 + 18, top + OddsH - 38, OddsW - 36, 2), new Rgba(70, 60, 52));
+            Text(canvas, "Tiradas: " + run.Pulls + "  ·  cada una, " + (roads.Count > 0 ? "+35 %" : "+50 %"), 13, Anchor.Center, box.CenterX, top + OddsH - 22, Dim);
         }
     }
 }

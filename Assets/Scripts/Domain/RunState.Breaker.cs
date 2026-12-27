@@ -25,7 +25,7 @@ namespace LastWish.Domain
 
         /// <summary>A card has left the deck for good.</summary>
         private void NoteGone(int cards)
-        { if (cards > 0) StomachBonus += (Big)cards * RelicEffect(BreakerContent.StoneStomach); }
+        { if (cards > 0) StomachBonus += (Big)cards * RelicEffect(BreakerContent.StoneStomach); GoneLegend(cards); }
 
         // ------------------------------------------------------------------ after a fight
         private void AfterCombatBreaker(CombatState state)
@@ -40,7 +40,7 @@ namespace LastWish.Domain
             if (drills > 0) for (var i = 0; i < deck.Count; i++) if (deck[i].Id.EndsWith("_base", StringComparison.Ordinal)) deck[i] = deck[i].WithExtraDamage(deck[i].Damage.Value > 0 ? drills : 0).WithExtraBlock(deck[i].Block > 0 ? drills : 0);
             BonusMaxHp += state.MaxHpWon; VictoriesBought = state.VictoriesBought; RecordBlow = Num.Max(RecordBlow, state.BestBlow);
             EchoDamage = state.EchoLeft * RelicEffect(BreakerContent.DistantEcho);
-            foreach (var relic in state.SacrificedRelics) if (ownedRelics.Contains(relic)) LoseRelic(relic);
+            AfterCombatLegend(state); foreach (var relic in state.SacrificedRelics) if (ownedRelics.Contains(relic)) LoseRelic(relic);
         }
 
         /// <summary>The cards that left the deck during the fight (the inks that were used up, what was eaten or sold), the last places first, and then the ones that came to stay.</summary>

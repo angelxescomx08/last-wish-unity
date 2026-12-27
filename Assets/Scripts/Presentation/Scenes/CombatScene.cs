@@ -85,7 +85,7 @@ namespace LastWish.Presentation
         private readonly Dictionary<CardDefinition, CardPose> motion = new Dictionary<CardDefinition, CardPose>();
         private readonly Dictionary<CardDefinition, Deal> deals = new Dictionary<CardDefinition, Deal>();
         private readonly List<float> dealPlan = new List<float>();
-        private sealed class Leaving { public CardDefinition Card; public CardPose Pose; public float Age, Go; public Big Dmg, Blk; public bool Burn, Power; }
+        private sealed class Leaving { public CardDefinition Card; public CardPose Pose; public float Age, Go; public Big Dmg, Blk; public bool Burn, Power; public CardBurn Fire; }
         private readonly List<Leaving> leaving = new List<Leaving>();
         private readonly List<float> castAt = new List<float>();
         private sealed class Sequence
@@ -237,7 +237,7 @@ namespace LastWish.Presentation
             AnnouncePair();
             reactionShow = new ReactionShow(bursts, 17);
             cues = new SoundCues(Sound);
-            combatFx = new CombatFx(Art);
+            combatFx = new CombatFx(Art); legion = new Legion(Art); if (heroId == "warrior") legion.Load();
             log.Turn(state.Turn);
             ShowOpening();
             logStrip.Sync(log);
@@ -395,7 +395,7 @@ namespace LastWish.Presentation
             AdvanceSequence(pdt);
             reactionShow.Update(dt);
             cues.Update(pdt);
-            combatFx.Update(pdt);
+            combatFx.Update(pdt); legion.Update(pdt);
             UpdateCuts(pdt); UpdateHeld(pdt); UpdateHeldLoss(pdt); UpdateLag(pdt);
             if (longPress.HasValue && overlay == null)
             {

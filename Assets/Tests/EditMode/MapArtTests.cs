@@ -260,7 +260,7 @@ namespace LastWish.Tests
                 var rect = scene.RoomRect(node.Id);
                 Assert.That(rect.HasValue, Is.True, node.Id);
                 scene.HandleEvent(new InputEvent(EventType.MouseMove, rect.Value.CenterX, rect.Value.CenterY));
-                scene.Draw(game.Canvas);   // with its tooltip
+                scene.Draw(game.Canvas);
                 scene.HandleEvent(new InputEvent(EventType.MouseDown, rect.Value.CenterX, rect.Value.CenterY, 1));
                 Assert.That(scene.SelectedNode, Is.EqualTo(node.Available && !node.Visited ? node : null), node.Id);
             }

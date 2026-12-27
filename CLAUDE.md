@@ -32,12 +32,31 @@ User rule: «absolutamente todos los números tienen que llegar a números altos
 User rule: every card is written whole and always in the same letters (`CardWidget.LayoutText`, `FontRegistry.Card`): when a new card does not fit, shorten its `short` text, never the letters. Everything a play or an enemy does is shown when it happens and beside whoever it happens to: a status is a row in its owner's list (`HeroRow` / `EnemyRow`), a number uses `FxLayer` (it looks for a free place), a rule or an enemy's move is a banner. Never write free text over a fighter. A new rule that changes life, block or statuses in the enemies' turn must fall inside a `CombatState.Shoot` frame, or it will jump to its final value. `CombatClarityTests` guards all this. Details in docs/port-status.md.
 A blow that is not the card's own (a power, a relic, a card that throws itself) goes through `CombatState.Throw(enemy, amount, source)`, never `enemy.Damage` alone, and its source gets its flight in `CombatScene.ThrowOf`; a card created in a fight goes through `Making(card, pile)` and into `CardMakes`, so that the explanations show it. When a relic icon changes, run `Tools/GildRelics.py`. `EverythingIsShownTests` guards this: no card may be mute.
 The player never waits for an animation: never drop or block an input because something is being shown (except in the enemies' own turn); let it pile up, and hold on the bars what has not landed yet (`Hold`, `StepBack`). What grows is seen growing: a new effect passes its `Might` (`CombatScene.Growth.cs`) to `CombatFx`. `FlowAndGrowthTests` guards both.
+What her Soldados and Capitanes strike is seen as theirs (user, 2026-12-27): its `SideBlow` has the source `CombatState.SoldiersId` or `CaptainsId`, and `CombatScene.TellLegion` sends a few of them to do it (`Fx/Legion.cs`: 6 at most, 4 on a phone, however many she leads). `LegionTests` guards it.
+On the map nothing pops up over a room and one tap goes in (user, 2026-12-27); the legend explains the rooms.
 
 ## Breaking the game — 2026-12-26
 
 User: «son para romper el juego», things that multiply, and «ya hay bastante robo»: new cards do not draw. The Multi (`CombatState.Multi.cs`, kept in hundredths, `Numbers.Times`) multiplies the blows of
 the cards, after every sum; what hits by itself goes through `Throw` and does not carry it. A card or relic that moves it goes into `BreakerContent.Named["multi"]` or `CombatScene.MultiRelics`, or its counter
 will not show. What the rules do by themselves is a `Tell(kind…)` with its words in `CombatScene.Breaker.cs` (`BreakerFacesTests` asks for them). Broken combos have to be looked for, not handed out.
+
+## Transformations, relics that bring relics, endless damage — 2026-12-27
+
+User: about 500 cards and 400-500 relics, «combos locos», transformations, and «cada clase debería poder llegar a daño infinito de alguna manera». Domain `LegendContent` (cards), `LegendRelics` (relics, families, traits),
+`LegendRules` (the small language: `When`, `Deed`, `Per`, `If`; append only, they are folded into saved cards), `CombatState.Legend.cs`, `RunState.Legend.cs`; words in `Data/legend.json`.
+A new relic of this kind is one line of `On(When…, Deed…)`; only what the language cannot say has a rule of its own. Each hero's endless combo has a test in `LegendContentTests`: a balance change must not break it.
+All heroes always have the same mana (3): even them out with the other stats or with their trait (`LegendContent.Traits`, bound to the fight like a relic, never in the bag nor in a pool: `IsTrait`).
+Cards that wink at a series do it with their name and what they do, never with its characters, logos or drawings.
+Relics that come by themselves go through `RunState.Gift` / `Give`, so that `SceneManager.TellNews` shows them (`Ui/NewsOverlays.cs`); a card that leaves for good burns with `Fx/CardBurn.cs` (half a second; he found the old one slow).
+Bots (user): a novice rarely completes the run, a middling player gets through the first three floors with relative ease, an expert almost always completes it. Measure again after any big lot (docs/enemies.md).
+
+## Roads: looking for a strategy — 2026-12-27
+
+User: with so many cards and relics there must be a way «de facilitar ir por una estrategia […] solo encaminar». A shop of loose cards and, apart, a house of packs (`RoomKind.Packs`, `ShopKind`), a general and cheaper pull and
+themed ones, everything on sale to change for a price that climbs, and more gold. `Domain/StrategyPaths.cs` holds the roads: **every new card or relic goes into at least one** (a card that its commands do not already give away, by hand
+in `Cards`; a relic in `OfRelics`), or no pack or machine will ever lean to it. A new strategy needs its name (`StrategyNames`), its `Hints`, its `Faces`, its colour (`Roads`) and its pack (`export_shop_packs.py`): `RoadsTests` asks for all.
+What goes with her deck comes out more often, above all with powerful cards, but is never certain («que se note, pero que no sea como asegurado»): `DeckPull`, `PackWeight`, `PullWeight`.
 
 ## Event expansion — 2026-10-31
 

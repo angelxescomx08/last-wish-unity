@@ -27,26 +27,59 @@ Regla del usuario: cada piso tiene que costar más que el anterior, cada vez má
   los pisos 1 a 6; golpes +30, +15, +15, +20, +15 y +10 %. Ni las élites ni los jefes lo llevan. Lo pone `FloorCurve.Toughen` al sortear el combate; el golpe anunciado ya lo
   incluye (`EnemyState.Blow`). Ver «Primeros pisos», más abajo.
 - **Desde el piso 5** cada piso multiplica al anterior y los ceros que añade crecen en proporción: la **vida** (con el escudo y las curas,
-  `EnemyCatalog.ScaleLife`) sube un 28 % en el piso 5 y el paso siguiente es siempre un 12 % mayor (en potencias de diez); los **golpes**
-  (`EnemyCatalog.Scale`), un 16 % y un 12 %. Así, hasta un mazo cuyo daño se multiplica solo acaba alcanzado. La vida va por delante a propósito:
+  `EnemyCatalog.ScaleLife`) sube un 70 % en el piso 5 (un 28 % hasta el 27-12-2026) y el paso siguiente es siempre un 12 % mayor (en potencias de diez); los **golpes**
+  (`EnemyCatalog.Scale`), un 38 % (era un 16 %) y un 12 %. Así, hasta un mazo cuyo daño se multiplica solo acaba alcanzado. La vida va por delante a propósito:
   un piso hondo pide un mazo mejor, no mata sin más en un turno.
-- **El oro:** cada enemigo paga 20 más un octavo de su vida (`RunState.GoldPerEnemy`, `LifePerGold`), así que desde el primer combate se nota y bajar más
-  siempre paga más. Se empieza con 150 (`Tuning.DefaultStartingGold`): una reliquia de las que se ven en el gachapón, dos sobres o tres cartas comunes.
+- **El oro:** cada enemigo paga 30 más un octavo de su vida (`RunState.EnemyGold`, `LifePerGold`; 20 con los enemigos del juego original), así que desde el primer combate se nota y bajar más
+  siempre paga más. Se empieza con 300 (`Tuning.DefaultStartingGold`; 150 hasta el 27-12-2026).
 
 | Piso | Vida | Golpes |
 |---:|---:|---:|
 | 1 | ×1,3 | ×1,2 |
 | 4 | ×2,4 | ×2 |
-| 8 | ×7,8 | ×4,1 |
-| 12 | ×50 | ×12,4 |
-| 16 | ×928 | ×71,9 |
-| 20 | ×92.000 | ×1.140 |
-| 25 | ×1,4e9 | ×369.000 |
-| 30 | ×3,1e16 | ×9,8e9 |
-| 40 | ×2,1e52 | ×3,4e31 |
-| 50 | ×3,8e163 | ×2,6e98 |
+| 8 | ×30 | ×9,3 |
+| 12 | ×1.640 | ×105 |
+| 16 | ×874.000 | ×4.750 |
+| 20 | ×1,7e10 | ×1,9e6 |
+| 25 | ×1,6e19 | ×5,4e11 |
+| 30 | ×1,1e35 | ×2,1e21 |
+| 40 | ×1,1e112 | ×1,2e68 |
+| 50 | ×1,5e351 | ×1,7e213 |
 
-### Cada jugador, su piso (2026-12-26, tarde)
+### Con sobres de estrategia y más oro (2026-12-27, tarde; lo que hay ahora)
+
+Con dos salas que venden, sobres de una estrategia, renovar, tiradas por tema, 300 de oro y 30 por enemigo (`docs/port-status.md`, «Roads»), el novato completaba la partida el doble de veces (12 %). Los pisos 1 a 4 siguen igual; desde el
+quinto la vida sube un 70 % (era un 55 %) y los golpes un 38 % (32 %). Partidas de 8 pisos, novato 450 (±2), medio 90 (±4), experto 24 (±5):
+
+| Supera el piso | Novato | Medio | Experto |
+|---:|---:|---:|---:|
+| 1 | 92 % | 96 % | 100 % |
+| 2 | 76 % | 96 % | 100 % |
+| 3 | 55 % | 88 % | 96 % |
+| 5 | 29 % | 81 % | 96 % |
+| 8 (la completa) | 7 % | 67 % | 92 % |
+
+Por héroe (Guerrera, Mago, Pícara): el novato supera el piso 3 el 51, 58 y 57 % y completa el 8, 5 y 9 %; el medio supera el piso 3 el 80, 93 y 90 % y completa el 67, 63 y 70 %. Los bots compran sobres de su estrategia, pero casi no
+renuevan: una persona que busque su combo llegará algo más lejos que ellos.
+
+### Quinientas cartas (2026-12-27, mañana)
+
+El usuario: «un bot novato debería no ser tan fácil […] de completarse el juego […] un bot normal pues sí debería llegar con relativa facilidad a pasarse los 3 primeros pisos. Y a un experto más o menos casi siempre debería
+poder pasarse todo». Con 501 cartas, 421 reliquias, los héroes repartidos de nuevo y 240 de oro, quien pasaba el piso 4 terminaba la partida: la completaban el 15 % de los novatos y el 76 % de los medios. Los cuatro primeros
+pisos no se tocan; desde el quinto la vida sube un 55 % (era un 28 %) y los golpes un 32 % (16 %). Medido con el código final, partidas de 8 pisos, novato 450 (±2), medio 90 (±4), experto 24 (±6):
+
+| Supera el piso | Novato | Medio | Experto |
+|---:|---:|---:|---:|
+| 1 | 87 % | 99 % | 100 % |
+| 2 | 66 % | 94 % | 100 % |
+| 3 | 42 % | 87 % | 100 % |
+| 5 | 19 % | 80 % | 92 % |
+| 8 (la completa) | 6 % | 60 % | 92 % |
+
+Por héroe quedan parejos: el novato supera el piso 3 el 39 % (Guerrera), 45 % (Mago) y 43 % (Pícara) y completa el 5, 6 y 7 %; antes el Mago era el que primero caía. El medio supera el piso 3 el 70, 90 y 100 %
+(30 partidas cada uno, ±8). El experto es el bot que piensa el turno entero, prevé lo que vendrá y arma el mazo desde el principio.
+
+### Cada jugador, su piso (2026-12-26, tarde; antes del lote grande)
 
 El usuario: «que se nivele el juego con el nivel de los jugadores […] los primeros 3 pisos […] deberían costarle [a los novatos] relativamente. O sea, no que sea imposible para ellos ganar, pero que les cueste. […] Jugadores
 medios deberían llegar relativamente cómodos o morirse en los terceros pisos, y ya los maestros se deberían de poder ser capaces de llegar sólidamente la mayoría de partidas». La curva se calibró con tres bots **después** del

@@ -577,7 +577,7 @@ namespace LastWish.Domain
         // ------------------------------------------------------------------ hooks: enemy hits
         /// <summary>Tregua, Hacerse la Muerta, Duelo a Muerte: this enemy cannot hit the hero now.</summary>
         private bool HitsPrevented(EnemyState enemy) =>
-            truce || HeroStatuses[StatusKind.Hidden] > 0 || duel && enemy.Statuses[StatusKind.Duel] == 0;
+            truce || asleep || HeroStatuses[StatusKind.Hidden] > 0 || duel && enemy.Statuses[StatusKind.Duel] == 0;
 
         /// <summary>False while something (Tregua, Hacerse la Muerta, a duel with another enemy, a rune that will kill it first)
         /// keeps this enemy's attack from landing: what the damage forecast leaves out.</summary>
@@ -603,7 +603,7 @@ namespace LastWish.Domain
             if (bannerHp <= 0)
             {
                 var lost = Num.Min(Strength, bannerStrength); bannerStrength = 0;
-                Strength -= lost; HeroStatuses.Set(StatusKind.Strength, Strength);
+                if (!Floored) { Strength -= lost; HeroStatuses.Set(StatusKind.Strength, Strength); }
                 Tell("banner_fall", enemy);
             }
             return true;
@@ -630,6 +630,7 @@ namespace LastWish.Domain
         /// <summary>Cota del Condenado and Balanza Rota: what stands between a fatal blow and the relics that are used up.</summary>
         private bool CheatDeath()
         {
+            if (LegendRevive()) return true;
             if (Num.Max(Block, hitBlock) > 0 && HasRelic("doomed_mail")) { Hp = 1; Block = 0; Tell("doomed_mail"); return true; }
             var scale = RelicPower("broken_scale");
             if (scale <= 0 || purse == null) return false;
@@ -738,7 +739,7 @@ namespace LastWish.Domain
             copy.uniqueEvents = new List<UniqueEvent>(uniqueEvents); copy.handChanges = new List<(CardDefinition, CardDefinition)>(handChanges);
             copy.pocket = new List<CardDefinition>(pocket); copy.borrowed = new HashSet<CardDefinition>(borrowed);
             copy.jokers = new Dictionary<CardDefinition, (CardDefinition, CardDefinition)>(jokers); copy.learned = new List<EnemyIntent>(learned); copy.hpAtTurn = new List<Big>(hpAtTurn);
-            CloneCombo(copy); CloneStrategy(copy); CloneBreaker(copy);
+            CloneCombo(copy); CloneStrategy(copy); CloneBreaker(copy); CloneLegend(copy, map);
             foreach (var enemy in enemies) if (enemy.LinkedTo != null && map.TryGetValue(enemy.LinkedTo, out var other)) map[enemy].LinkedTo = other;
         }
     }

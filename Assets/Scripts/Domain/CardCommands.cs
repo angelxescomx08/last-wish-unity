@@ -48,7 +48,10 @@ namespace LastWish.Domain
         LadyLuck, Luck, Roulette, Rig, AllOrNothing, BlankCheck, CoinBlade, BuyVictory, Mercenary, BlackMarket, PocketGold,
         EatWell, Crush, Feast, GiantHeart, TitanBeat, Pyre, DayOfTheDead, Showcase, AltarGive, AltarRaise, LendRelic,
         Levy, Promotion, AllAtOnce, ChargeSpring, MountainBreaker, WoundCrown, WholeArsenal, TimeLoop, DateMulti, Snowball, GlacierHeart, AbsoluteZero, GoldenInk,
-        Cocktail, PoisonPulse, MotherDagger, Certify, Equalize, NewRules, TimesTable, MirrorOfEvils, DeepEdge
+        Cocktail, PoisonPulse, MotherDagger, Certify, Equalize, NewRules, TimesTable, MirrorOfEvils, DeepEdge,
+        // The third one (LegendContent; the rules are in CombatState.Legend): what a card does and what a Power promises, folded in one number, and the ones with a rule of their own
+        Act, Vow, GrowSelf, Fibonacci, Libero, SendCard, Memorize, Bounty, RestNow, GoodNews, CopyPlayed, DrawUntilCosts, Obey, KingsWill, RandomPower, MirrorDeck, Requiem, Checkmate, FromTheStart,
+        Catapult, ReturnHealthy, EightGates, Fair, DatesNow, SwapPiles, Sleep, ManaSquare, ChaosHand, Rotate, FlipUntil, StealRelic
     }
     public readonly struct CardCommand
     {
@@ -57,7 +60,7 @@ namespace LastWish.Domain
         public int Times { get; }
         public CardCommand(CommandKind kind, Big amount = default, int times = 1)
         {
-            if (!Enum.IsDefined(typeof(CommandKind), kind) || amount < 0 || times < 1 || times > 100)
+            if (!Enum.IsDefined(typeof(CommandKind), kind) || amount < 0 || times < 1 || times > 100 && kind != CommandKind.Act && kind != CommandKind.Vow)
                 throw new ArgumentOutOfRangeException();
             Kind = kind; Amount = amount; Times = times;
         }
@@ -92,7 +95,8 @@ namespace LastWish.Domain
                 if (mending) return;   // what the healing leaves over is a blow too, but it does not heal again
                 mending = true; HealHero(amount / 2); mending = false; return;
             }
-            Block = Saturate(Block + amount); blockGained = Saturate(blockGained + amount);
+            if (!benderUsed) { var arm = RelicPower(LegendContent.BenderArm); if (arm > 0) { benderUsed = true; Tell("bender", null, amount * arm); amount *= 1 + arm; } }
+            Block = Saturate(Block + amount); blockGained = Saturate(blockGained + amount); Wake(When.Shield, amount);
             if ((rule & TurnRule.BlockStrikes) != 0) HitRandom(amount, "m_reglas_nuevas");   // Reglas Nuevas
             if (amount >= StrategyContent.MortarBlock && !mortarUsed && HasRelic("mortar")) { mortarUsed = true; pendingDraws = Few(pendingDraws + RelicPower("mortar")); }
         }
@@ -101,7 +105,7 @@ namespace LastWish.Domain
         private void GainMana(Big amount) { if (amount > 0) Mana = Num.Max(Mana, Num.Min(ManaCap, Mana + amount)); }
         private void GainStrength(Big amount)
         {
-            Strength = Saturate(Strength + amount);
+            amount = Doubled(amount); Strength = Saturate(Strength + amount); MirrorStrength(amount);
             if (amount > 0) HeroStatuses.Add(StatusKind.Strength, amount);   // shown as the hero's Fuerza badge, like the original's status
         }
         private void OnHpLost(Big lost, bool ownTurn)
@@ -121,13 +125,13 @@ namespace LastWish.Domain
             var lost = Num.Max(0, Num.Min(selfDamageCap ? Num.Min(1, amount) : amount, Hp - 1));
             Hp -= lost; PaidLife = Saturate(PaidLife + lost); OnHpLost(lost, true);
             if (turnStartTracking) TurnStartSelfLoss = Saturate(TurnStartSelfLoss + lost);
-            if (lost > 0) { HitRandom(RelicPower("spiked_gauntlet", 8), "spiked_gauntlet"); AddBlock(3 * lost * RelicPower("martyr_shield")); HealHero(RelicPower("leech", 6)); OathDagger(lost); if (selfDamageCap) GainStrength(ironStrength); }
+            if (lost > 0) { HitRandom(RelicPower("spiked_gauntlet", 8), "spiked_gauntlet"); AddBlock(3 * lost * RelicPower("martyr_shield")); HealHero(RelicPower("leech", 6)); OathDagger(lost); if (selfDamageCap) GainStrength(ironStrength); Wake(When.Pain, lost); }
         }
         private void HealHero(Big amount)
         {
-            if (amount <= 0 || HasRelic("stone_heart") || HeroStatuses[StatusKind.Necrosis] > 0) return;   // Necrosis: no healing at all
+            if (amount <= 0 || noHealing || HasRelic("stone_heart") || HeroStatuses[StatusKind.Necrosis] > 0) return;   // Necrosis: no healing at all
             amount += RelicPower("blood_cup",4); if (playDepth > 0 && !mending) amount = Everything(amount + Strength * RelicPower("champion_belt"));   // Cinturón de Campeón, Todo Cuenta
-            var healed = Num.Min(amount, Hero.MaxHp - Hp); Hp += healed; Mended = Saturate(Mended + healed);
+            var healed = Num.Min(amount, Hero.MaxHp - Hp); Hp += healed; Mended = Saturate(Mended + healed); if (healed > 0) Wake(When.Heal, healed);
             var overflow=amount-healed;
             AddBlock(overflow * (1 + RelicPower("titan_heart")) + blockOnHeal);
             var chalice=Saturate(overflow*RelicPower("crimson_chalice")); if (chalice>0) RawArea(chalice, "crimson_chalice");
@@ -138,7 +142,7 @@ namespace LastWish.Domain
         private void HeroHit(int target, Big amount, Big times)
         {
             if (amount <= 0 || !enemies[target].Alive) return;
-            Big damage = amount + Strength + LeadKnuckles() + SizeOnBlow();
+            Big damage = amount + Strength + LeadKnuckles() + SizeOnBlow() + (playDepth > 0 ? LegendOnBlow() : 0);
             if (HeroStatuses[StatusKind.Weak] > 0) damage = damage * 3 / 4;
             damage = enemies[target].Expose(damage, times);
             enemies[target].Damage(damage * times);
@@ -229,7 +233,7 @@ namespace LastWish.Domain
                     case CommandKind.FirstDiscount: firstFree = Few(firstFree + 1); break;
                     case CommandKind.NextDamage: nextDamage = Saturate(nextDamage + Or(n, 6)); break;
                     case CommandKind.ComboAlways: comboAlways = true; break;
-                    case CommandKind.Dexterity: bonusDexterity = Saturate(bonusDexterity + Or(n, 1)); break;
+                    case CommandKind.Dexterity: GainDexterity(Or(n, 1)); break;
                     case CommandKind.DrawTypes:
                         foreach (var kind in new[] { CardKind.Power, CardKind.Attack, CardKind.Skill })
                             for (var i = draw.Count - 1; i >= 0 && hand.Count < 10; i--) if (draw[i].Kind == kind) { hand.Add(draw[i]); draw.RemoveAt(i); break; } break;
@@ -272,7 +276,7 @@ namespace LastWish.Domain
                     case CommandKind.DrawBlades: DrawBlades(n.Count(HandMaxSize)); break;
                     case CommandKind.Bribe: GainGold(n); break;
                     case CommandKind.Gild: GildPriciest(); break;
-                    default: if (!ExecuteUnique(command, enemy, target) && !ExecuteCombo(command, enemy, target) && !ExecuteStrategy(command, enemy, target) && !ExecuteBreaker(command, enemy, target)) throw new InvalidOperationException("Unhandled card command"); break;
+                    default: if (!ExecuteUnique(command, enemy, target) && !ExecuteCombo(command, enemy, target) && !ExecuteStrategy(command, enemy, target) && !ExecuteBreaker(command, enemy, target) && !ExecuteLegend(command, enemy, target)) throw new InvalidOperationException("Unhandled card command"); break;
                 }
             }
         }
@@ -299,7 +303,7 @@ namespace LastWish.Domain
         {
             var card = hand[index]; hand.RemoveAt(index); (borrowed.Remove(card) ? exhausted : discard).Add(Behind(card)); jokers.Remove(card); discardsThisTurn++;
             if (discardDamage > 0) HitRandom(discardDamage, "r_rapina");
-            SpringTrap(card);
+            SpringTrap(card); if (playDepth > 0) Wake(When.Discard);
             var glove=RelicPower("thief_glove",4);EarnGold(glove);
             EffectVersion++; return card;
         }
@@ -322,7 +326,7 @@ namespace LastWish.Domain
                 { var stacks = Charged(layer.Element.Value, layer.Stacks * times); if (layer.AllEnemies) for (var i = 0; i < enemies.Count; i++) ApplyElement(i, layer.Element.Value, stacks); else ApplyElement(target, layer.Element.Value, stacks); }
             }
             foreach (var layer in layers)
-                ExecuteCommands(times == 1 ? layer.Commands : (IReadOnlyList<CardCommand>)layer.Commands.Select(c => StrategyContent.HasNumber(c.Kind) ? new CardCommand(c.Kind, c.Amount * times, c.Times) : c).ToArray(), target);
+                ExecuteCommands(times == 1 ? layer.Commands : (IReadOnlyList<CardCommand>)layer.Commands.Select(c => StrategyContent.HasNumber(c) ? new CardCommand(c.Kind, c.Amount * times, c.Times) : c).ToArray(), target);
             var total = Few((long)draws + pendingDraws); pendingDraws = 0; DrawCards(total);
         }
         private static void Combust(EnemyState enemy, Big times)

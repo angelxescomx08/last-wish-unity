@@ -67,7 +67,8 @@ namespace LastWish.Presentation
         private int picks; private readonly List<int> chosen = new List<int>();
         private Func<List<OfferedCard>> reroll;
         private readonly string theme; private readonly Rgba glowColor; private readonly Rgba[] palette, accent;
-        private readonly PackTheme packTheme;
+        /// <summary>Which art the pack has (<see cref="Roads.PackKey(Art, PackTheme, string)"/>).</summary>
+        private readonly string packKey;
         private readonly int packW, packH, tearY; private readonly int[] tearEdge;
         private readonly BurstParticles fx; private readonly ParticleSystem motes; private readonly DungeonBackdrop backdrop;
         private float shake, flash, time; private (int x, int y) shakeOff;
@@ -81,17 +82,18 @@ namespace LastWish.Presentation
         public override bool ShowGoldHud => true;
 
         public PackOpeningScene(GameContext game, List<OfferedCard> cards, string packName, PackTheme theme, int seed = 0, ChromaKind chroma = ChromaKind.None,
-            CardBonus bonus = default, LuckReport luck = null, int? picks = null, Func<List<OfferedCard>> reroll = null) : base(game)
+            CardBonus bonus = default, LuckReport luck = null, int? picks = null, Func<List<OfferedCard>> reroll = null, string strategy = "") : base(game)
         {
             this.bonus = bonus; this.luck = luck; this.cards = cards; this.packName = packName; rng = new PyRandom(seed);
             packChroma = chroma;
             var keep = picks ?? (int)chroma + 1;
             this.picks = cards.Count > 0 ? Math.Max(1, Math.Min(keep, cards.Count)) : 1;
             this.reroll = reroll;
-            packTheme = theme; this.theme = PackArt.ThemeKey(theme);
+            packKey = Roads.PackKey(Art, theme, strategy); this.theme = PackArt.ThemeKey(theme);
             if (!Themes.ContainsKey(this.theme)) this.theme = "acero";
             (glowColor, palette, accent) = Themes[this.theme];
-            (packW, packH) = PackArt.Fit(Art, theme, PackMaxH); if (packW == 0) (packW, packH) = (210, PackMaxH);
+            if (theme == PackTheme.Medida && !string.IsNullOrEmpty(strategy)) { var c = Roads.Color(strategy); glowColor = Glows.Scaled(c, 0.8); palette = new[] { Rgba.Lerp(c, Rgba.White, 0.82f), Rgba.Lerp(c, Rgba.White, 0.25f), Glows.Scaled(c, 0.82), Glows.Scaled(c, 0.34) }; }
+            (packW, packH) = PackArt.Fit(Art, packKey, PackMaxH); if (packW == 0) (packW, packH) = (210, PackMaxH);
             tearY = Math.Max(10, (int)(packH * TearFraction) & ~1);
             tearEdge = TearEdge(packW, tearY);
             fx = new BurstParticles(900, seed); backdrop = new DungeonBackdrop(Art, seed % 997 + 5, 0.6f);
@@ -367,7 +369,7 @@ namespace LastWish.Presentation
         /// <summary>The pack art, or its white silhouette, into <paramref name="dst"/> (sub-rect in pack px).</summary>
         private void PackSprite(Canvas canvas, int sx, int sy, int sw, int sh, RectF dst, Rgba? silhouette = null)
         {
-            var art = Art.PackArt(PackArt.ThemeKey(packTheme), packChroma); if (!art.Valid) return;
+            var art = Art.PackArt(packKey, packChroma); if (!art.Valid) return;
             float ku = art.W / (float)packW, kv = art.H / (float)packH;
             var sub = art.Sub((int)(sx * ku), (int)(sy * kv), Math.Max(1, (int)Math.Round(sw * ku)), Math.Max(1, (int)Math.Round(sh * kv)));
             if (silhouette.HasValue) { canvas.BlitRect(sub, dst, silhouette.Value, Blend.Silhouette); return; }
@@ -385,7 +387,7 @@ namespace LastWish.Presentation
             PackSprite(canvas, 0, 0, packW, packH, dst);
             if (packChroma != ChromaKind.None)
             {
-                var art = Art.PackArt(PackArt.ThemeKey(packTheme), packChroma);
+                var art = Art.PackArt(packKey, packChroma);
                 ChromaFx.Sheen(canvas, dst, packChroma, time, art);
                 ChromaFx.DrawTwinkles(canvas, dst, packChroma, time, Math.Max(0.5f, packW / 90f));
             }

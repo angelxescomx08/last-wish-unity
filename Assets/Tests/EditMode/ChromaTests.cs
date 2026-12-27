@@ -101,6 +101,7 @@ namespace LastWish.Tests
                         continue;
                     }
                     if (card.Id == Polymorph) continue;
+                    if (new[] { "m_en_un_descanso", "m_unidad_dobladora", "wr_las_ocho_puertas", "r_cultivo", "mg_potencia", "mg_mil_anos_de_siesta", "mg_ley_del_ciclo" }.Contains(card.Id)) continue;   // it empties her mana once: the second cast has nothing to keep; and what doubles doubles again
                     if (card.Id == Overflow || card.Id == Coin) { Assert.That(totals[0][k] <= totals[1][k] && totals[1][k] <= totals[2][k], Is.True, what); continue; }
                     Assert.That(totals[1][k], Is.EqualTo(2 * totals[0][k]), what + " (dorada)");
                     Assert.That(totals[2][k], Is.EqualTo(3 * totals[0][k]), what + " (diamante)");
@@ -129,7 +130,7 @@ namespace LastWish.Tests
             // Tormenta de Veneno doubles what there is on every cast: 16, 48 and 112 on each of the three
             [("ep_tormenta_veneno", StatusKind.Poison)] = (48, 144, 336),
             // marks that are there or not: a duel, a chain of two, hidden, the truce; and the comet's countdown (two comets fall)
-            [("wr_duelo_a_muerte", StatusKind.Duel)] = (1, 1, 1),
+            [("wr_duelo_a_muerte", StatusKind.Duel)] = (1, 1, 1), [("m_orden_absoluta", StatusKind.Obeying)] = (1, 1, 1),
             [("mg_cadena_arcana", StatusKind.Linked)] = (2, 2, 2),
             [("r_hacerse_la_muerta", StatusKind.Hidden)] = (1, 1, 1),
             [("e_tregua", StatusKind.Truce)] = (1, 1, 1),

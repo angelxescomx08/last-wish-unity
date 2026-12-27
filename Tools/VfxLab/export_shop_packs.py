@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""The three packs that only the Unity shop sells (Sobre de Poderes, Sobre del Héroe, Sobre a Medida): Resources/Game/Cards/Packs/pack_<theme>[_golden|_diamond].png.
+"""The packs that only the Unity shop sells (Sobre de Poderes, Sobre del Héroe and the ones of a strategy): Resources/Game/Cards/Packs/pack_<theme>[_golden|_diamond].png, and their keys in Cards/layout.json.
 
 They are the Sobre de Magia of the original art with its blue turned to another colour and what is inside its ring drawn here, pixel by pixel: a burning sun, a helm with a plume and two
-linked rings. Light from the upper left, one ink outline, four-tone ramps with a Bayer dither, as in docs/art-style.md.
+linked rings. The pack of each strategy (pack_medida_<strategy>, ROADS: the colours of Presentation/Data/Roads.cs) has in its ring the icon of the relic that stands for it (Domain StrategyPaths.FaceOf). Light from the upper left, one ink outline, four-tone ramps with a Bayer dither, as in docs/art-style.md.
 
     python3 Tools/VfxLab/export_shop_packs.py [--check]
 """
-import colorsys, math, os, sys
+import colorsys, json, math, os, re, sys
 from PIL import Image
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -78,6 +78,48 @@ def rings(x, y, ramp, metal):
     return best
 
 
+# strategy: hue, saturation and value of its colour, and the relic whose icon is its seal
+ROADS = {
+    "multi": (48, 0.80, 1.00, "Signo de Multiplicar"),
+    "fuerza": (8, 0.72, 0.98, "Cinturón de Campeón"),
+    "escudo": (212, 0.42, 0.95, "Escudo de Madera"),
+    "cura": (350, 0.55, 1.00, "Poción de Sangre"),
+    "titan": (355, 0.80, 0.88, "Corazón de Hierro"),
+    "mana": (222, 0.70, 1.00, "Ampolla de Maná"),
+    "suerte": (118, 0.55, 0.92, "Trébol de Siete Hojas"),
+    "azar": (286, 0.50, 1.00, "Dado de Veinte Caras"),
+    "oro": (42, 0.85, 1.00, "Anillo de Oro"),
+    "acaparador": (28, 0.62, 0.92, "Baraja Mágica"),
+    "sacrificio": (18, 0.85, 0.92, "Urna de Cenizas"),
+    "crecer": (92, 0.62, 0.90, "Cuaderno de Prácticas"),
+    "rafaga": (190, 0.62, 1.00, "Fila de Fichas"),
+    "mano": (258, 0.42, 1.00, "Tercera Mano"),
+    "males": (300, 0.60, 0.90, "Grillete"),
+    "cero": (172, 0.30, 0.96, "Caja de Karuta"),
+    "engano": (268, 0.62, 0.95, "Ojo del Mandato"),
+    "remate": (0, 0.70, 0.95, "Silbato de Hojalata"),
+    "veneno": (84, 0.80, 0.88, "Frasco de Veneno"),
+    "dagas": (204, 0.22, 0.92, "Dagas Gemelas"),
+    "combo": (328, 0.62, 1.00, "Máscara de Arlequín"),
+    "spoil": (34, 0.40, 0.82, "Saco de Trapos"),
+    "falsificadora": (156, 0.45, 0.90, "Imprenta de Bolsillo"),
+    "elementos": (24, 0.72, 1.00, "Rueda de los Elementos"),
+    "relojeria": (46, 0.50, 0.92, "Reloj sin Agujas"),
+    "invierno": (196, 0.48, 1.00, "Cristal de Escarcha"),
+    "fury": (4, 0.88, 0.92, "Yelmo del Berserker"),
+    "endure": (142, 0.50, 0.85, "Muñequera"),
+    "martirio": (342, 0.72, 0.82, "Rosario de Espinas"),
+    "carga": (56, 0.72, 1.00, "Puño Vendado"),
+    "legion": (218, 0.55, 0.86, "Estandarte de la Legión"),
+    "grimorio": (274, 0.45, 0.92, "Marcapáginas"),
+    "arsenal": (210, 0.28, 0.82, "Cinto de Dos Vainas"),
+    "void": (252, 0.62, 0.88, "Reloj de Agua"),
+    "deuda": (236, 0.55, 0.95, "Libreta de Fiado"),
+    "salvaje": (312, 0.62, 1.00, "Varita Torcida"),
+    "bestia": (22, 0.60, 0.80, "Collar de la Bestia"),
+    "singular": (282, 0.30, 1.00, "Pieza Única"),
+}
+RELICS = os.path.join(HERE, "..", "..", "Assets", "Resources", "Game", "Relics")
 SYMBOL = {"poderes": sun, "heroe": helm, "medida": rings}
 
 
@@ -86,15 +128,38 @@ def shifted(rgb, hue, sat, val):
     return tuple(int(round(c * 255)) for c in colorsys.hsv_to_rgb(((hue + spread) % 360) / 360, min(1, s * sat), min(1, v * val)))
 
 
+ROADS_ = {"medida_" + k: v for k, v in ROADS.items()}
+
+
+def tint(theme): hue, sat, val, _ = ROADS_[theme]; return hue, 0.35 + 0.75 * sat, 0.78 + 0.22 * val
+
+
+def seal(out, theme):
+    """The icon of a relic in the ring, over a light of the colour of the strategy."""
+    hue, sat, val, name = ROADS_[theme]; deep = tuple(int(c * 255) for c in colorsys.hsv_to_rgb(hue / 360, min(1, sat * 1.05), 0.62 * val))
+    x0, y0, w, h = json.load(open(os.path.join(RELICS, "relics.json"), encoding="utf-8"))[name]; icon = Image.open(os.path.join(RELICS, "relics.png")).convert("RGBA").crop((x0, y0, x0 + w, y0 + h))
+    for y in range(out.height):
+        for x in range(out.width):
+            d = math.hypot(x + 0.5 - CX, y + 0.5 - CY)
+            if d > INNER: continue
+            glow = max(0.0, 1 - d / INNER); k = 0.20 + 0.62 * (glow if (BAYER[y & 3][x & 3] / 16) < glow else glow * 0.55); out.putpixel((x, y), tuple(int(c * k) for c in deep) + (255,))
+    box = icon.getbbox(); icon = icon.crop(box); at = (int(round(CX - icon.width / 2)), int(round(CY - icon.height / 2)))
+    for y in range(icon.height):
+        for x in range(icon.width):
+            q = icon.getpixel((x, y))
+            if q[3] > 127 and math.hypot(at[0] + x + 0.5 - CX, at[1] + y + 0.5 - CY) <= INNER + 0.8: out.putpixel((at[0] + x, at[1] + y), q[:3] + (255,))
+
+
 def build(theme, chroma):
     plain = Image.open(os.path.join(PACKS, "pack_magia.png")).convert("RGBA"); base = Image.open(os.path.join(PACKS, "pack_magia%s.png" % chroma)).convert("RGBA")
-    out = base.copy(); hue, sat, val = THEMES[theme]; w, h = base.size; ramp, metal = RAMP[theme], METAL[chroma]
+    out = base.copy(); hue, sat, val = THEMES[theme] if theme in THEMES else tint(theme); w, h = base.size; ramp, metal = RAMP.get(theme), METAL[chroma]
     for y in range(h):
         for x in range(w):
             r, g, b, a = plain.getpixel((x, y)); hh, ss, vv = colorsys.rgb_to_hsv(r / 255, g / 255, b / 255)
             frame = (x < 11 or x > 86) and not 63 <= y <= 101      # the iron has blue lights of its own
             if a and not frame and 175 <= hh * 360 <= 245 and ss > 0.34 and vv > 0.10:
                 q = base.getpixel((x, y)); out.putpixel((x, y), shifted(q[:3], hue, sat, val) + (q[3],))
+    if theme in ROADS_: seal(out, theme); return out
     draw = SYMBOL[theme]; at = {}
     for y in range(h):
         for x in range(w):
@@ -114,7 +179,12 @@ def build(theme, chroma):
 
 def main():
     check = "--check" in sys.argv; wrong = []
-    for theme in THEMES:
+    layout = os.path.join(PACKS, "..", "layout.json"); text = open(layout, encoding="utf-8").read(); keys = ["acero", "escudo", "magia", "epico"] + list(THEMES) + list(ROADS_)
+    now = re.sub(r'"packs": \{[^}]*\}', '"packs": {\n' + ",\n".join('  "%s": "Cards/Packs/pack_%s"' % (k, k) for k in keys) + "\n }", text)
+    if now != text:
+        if check: wrong.append(layout)
+        else: open(layout, "w", encoding="utf-8", newline="\n").write(now)
+    for theme in list(THEMES) + list(ROADS_):
         for chroma in ("", "_golden", "_diamond"):
             path = os.path.join(PACKS, "pack_%s%s.png" % (theme, chroma)); image = build(theme, chroma)
             if not check: image.save(path); continue

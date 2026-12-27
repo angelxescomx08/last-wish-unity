@@ -78,7 +78,7 @@ namespace LastWish.Presentation
                 case "equalized": return ("Todo a {1}", GoldText, "status_buff", "Igualar", "Tu Fuerza, tu Destreza y tu Suerte valen {1}.");
                 case "rule": return ("{2}", GoldText, "rule", "Regla del turno", "Este turno: {2}.");
                 case "echo": return ("¡Eco! {1}", VioletText, "comet", "Eco Lejano", "Lo que sobró del combate anterior cae sobre {0}: −{1} de vida.");
-                default: return ("", Rgba.White, "ritual", "", "");
+                default: return LegendText(e);
             }
         }
 
@@ -119,7 +119,7 @@ namespace LastWish.Presentation
                 case "roulette_lost": case "relic_burnt": case "devoured": case "mercenary_gone": combatFx.Rise(HeroArea, when, CombatFx.Blood, true); break;
                 case "mana_doubled": case "shield_melted": case "invoked": case "brimming": case "coil": case "reactor": case "printed": case "rigged": combatFx.Rise(HeroArea, when, CombatFx.Cyan); cues.Add(CombatCue.Buff, when); break;
                 case "raised": case "relic_lent": case "loop": case "second_hand": case "date_multi": combatFx.Sigil(HeroFeet, when, CombatFx.Violet); break;
-                default: combatFx.Rise(HeroArea, when, CombatFx.Gold); break;
+                default: if (LegendText(e).title.Length > 0) LegendLight(e, rect, when); else combatFx.Rise(HeroArea, when, CombatFx.Gold); break;
             }
             if (e.Kind == "rule") banners.Add("rule", "Regla de este turno", char.ToUpperInvariant(RuleText((TurnRule)e.Amount.Count())[0]) + RuleText((TurnRule)e.Amount.Count()).Substring(1) + ".", when);
             if (e.Kind == "relic_lent") { var tag = e.Text.Split('|').Last(); var relic = Game.Data.Relic(tag); if (relic != null) banners.Add("bag", relic.Name, relic.Description, when, 2.4f); }

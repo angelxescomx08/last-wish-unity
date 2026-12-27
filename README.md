@@ -560,6 +560,55 @@ python Tools/VfxLab/breaker_status_icons.py [--check]              # los iconos 
 Pruebas: `BreakerContentTests` (una por pieza, los ejemplos del diseño y combates al azar con todo mezclado) y `BreakerFacesTests` (textos que caben,
 arte, avisos, el contador, las elecciones y la segunda recompensa del Gemelo Malvado) en EditMode.
 
+## Transformaciones, reliquias que traen reliquias y daño infinito
+
+114 cartas (33 neutrales y 27 de cada héroe) y 163 reliquias (27-12-2026). Con ellas hay **501 cartas** y **421 reliquias**. Solo las ofrece la partida del menú.
+
+- **Transformaciones.** Ocho familias de reliquias: Gato, Ángel, Demonio, Libro, Ninja, Robot, Pirata y Comilón. Con tres de la misma familia la heroína se transforma y gana una regla para toda la partida (Rey de los
+  Gatos: cada golpe suelta una Mosca que hace la mitad; Leviatán: la Fuerza se duplica cada turno; La Dobladora: Fuerza, Destreza y Carga ganadas, al doble…). Cada reliquia dice de qué familia es y cuántas llevas; quien
+  empieza una familia ve más reliquias de ella.
+- **Daño infinito con cualquiera.** Guerrera: Motor de Sangre + Sangre Llama a Sangre y una sanguijuela. Mago: Movimiento Perpetuo con cartas de elementos distintos. Pícara: Más Rápida que la Vista con cartas de coste 0.
+  Cualquiera: un mazo diminuto con la Peonza Eterna (con la mano vacía, roba). Con Grano en el Tablero o Sucesión, además, el daño crece en cada vuelta.
+- **Reliquias que traen reliquias:** Suscripción Mensual, Espada Colgante, Una Caja Dentro de Otra, Visión Doble, Compostera, Cabeza de Jefe, Robo del Siglo. Al llegar se enseñan en un aviso.
+- **Mazos diminutos o enormes:** el Incinerador deja quemar cartas sin límite en el altar, la Compostera paga una reliquia cada 5 y el Estante Vacío sube la vida; en el otro extremo, cartas y reliquias que cuentan
+  el tamaño del mazo. Con Tocar Fondo, la Fuerza, la Carga y el Multi nunca bajan.
+- **Rasgos de nacimiento:** cada héroe tiene uno (Sangre Caliente, Chispa Interior, Manos Ligeras). Todos tienen 3 de maná.
+- **Quemar una carta** dura medio segundo: el fuego la recorre con un frente ondulado y suelta brasas (`Fx/CardBurn.cs`). Lo usan el altar, las tijeras y las cartas que se agotan.
+
+Reglas en `Domain/LegendContent.cs`, `LegendRelics.cs`, `LegendRules.cs` (el pequeño idioma en que están escritas casi todas), `CombatState.Legend.cs` y `RunState.Legend.cs`; textos en `Resources/Game/Data/legend.json`;
+avisos en `Ui/NewsOverlays.cs`. Detalle y medidas en `docs/port-status.md` y `docs/enemies.md`. Arte:
+
+```powershell
+python Tools/VfxLab/export_game_card_art.py --only legend_art      # y legend_art_2 (Guerrera), _3 (Mago), _4 (Pícara)
+python Tools/VfxLab/legend_relic_icons.py [--check]                # los iconos de las 163 reliquias (después: python Tools/GildRelics.py)
+python Tools/VfxLab/legend_status_icons.py [--check]
+```
+
+Pruebas: `LegendContentTests` (los combates y los infinitos), `LegendRunTests` (la partida, las familias, los avisos y el fuego) y `LegendFacesTests` (los textos).
+
+## Caminos: sobres de estrategia, gachapón por temas y renovar
+
+Para que se pueda buscar un combo concreto entre 501 cartas y 421 reliquias (27-12-2026):
+
+- **Dos salas que venden.** La **Tienda del Viajero** tiene diez cartas sueltas (una Rara o mejor y dos de las estrategias que ya llevas, si las hay) y dice bajo la carta con cuál combina. La **Casa de Sobres**, de Don Sobre, tiene
+  cinco sobres de estrategia y cinco de los de siempre. Cada héroe tiene 18 o 19 estrategias con sobre propio (38 en total); un sobre de estrategia siempre trae al menos una Rara o mejor.
+- **Los sobres tiran hacia tu mazo sin asegurarte nada.** El de una estrategia cualquiera sale en 1 de cada 4 visitas; con tres cartas suyas, en la mitad; con el mazo armado en torno a ella, en unas 7 de cada 10. Pesan más las cartas
+  raras, las mejoradas y las doradas (`RunState.DeckPull`, `PackWeight`).
+- **Renovar todo:** cambia lo que hay a la venta por 20 de oro, luego 35, 50… En la siguiente visita vuelve a 20.
+- **El gachapón** tiene una tirada general (60), la estelar (190) y tres de un tema (90): una estrategia o una de las ocho familias. Tres de cada cuatro tiradas temáticas traen algo del tema; al señalarla se ven sus reliquias.
+  Cada tirada sube un 35 % las siguientes (era un 50 %).
+- **Más oro:** se empieza con 300 (240) y cada enemigo paga 30 más un octavo de su vida (20). A cambio, los pisos crecen un poco más deprisa desde el quinto (`FloorCurve`; medidas en `docs/enemies.md`).
+
+Reglas en `Domain/StrategyPaths.cs` (de qué camino es cada carta y reliquia, su nombre y su frase), `RunState.Shop.cs`; pantallas en `ShopScene`, `GachaScene` y `Data/Roads.cs` (los colores). Arte:
+
+```powershell
+python Tools/VfxLab/export_shop_packs.py [--check]    # los sobres: uno por estrategia, con el icono de su reliquia
+python Tools/VfxLab/pack_seller.py [--check]          # Don Sobre
+python Tools/VfxLab/map_icons.py [--check]            # el icono de la Casa de Sobres en el mapa
+```
+
+Pruebas: `RoadsTests` y `ShopLayoutTests`.
+
 ## La Alquimista: fusiones de cartas y reliquias
 
 La partida del menú tiene en cada piso una sala nueva, **la Alquimista** (icono del matraz rosa en el mapa). Allí se fusionan
@@ -688,6 +737,13 @@ ellos tres jefes: La Parca, La Luna Caída y El Dios Olvidado. Cada uno trae una
 
 ```powershell
 python Tools/SpriteEnemies/export.py --check   # las hojas instaladas coinciden con los .sprite
+```
+
+Los Soldados y Capitanes de La Guerrera también salen del editor de sprites (`soldier.sprite`, `captain.sprite`). Corren, saltan y golpean cuando atacan; se dibujan 6 como mucho, 4 en el
+celular, aunque haya miles.
+
+```powershell
+python Tools/SpriteEnemies/legion.py export --check
 ```
 
 ## Capturas

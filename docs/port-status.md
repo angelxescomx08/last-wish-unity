@@ -424,8 +424,8 @@ Small domain additions for presentation (rules unchanged, tests green):
   `Art.Procedural` textures, so a floor is painted once), then per room its fog (`MapArt.Fog`, rooms out of reach) or
   its rune circle (`MapArt.RuneRing`, rooms you can enter), additive lights (cyan pulse, crimson boss hall, lit torches
   in the rooms you went through), the room icons and a "you are here" gem (`Map/MapIcons.cs`, atlas and halo from
-  `Tools/VfxLab/map_icons.py`), a legend of the floor's room kinds and a tooltip per room (name, what it holds, whether
-  you can enter). Cells are 40-72 px, multiples of 8; the plan fits 680x614 under the header for every grid up to 12x8.
+  `Tools/VfxLab/map_icons.py`), a legend of the floor's room kinds whose rows explain them (since 2026-12-27; before, a
+  tooltip per room). Cells are 40-72 px, multiples of 8; the plan fits 680x614 under the header for every grid up to 12x8.
 * Hover and clicks use the chambers' rects; only reachable rooms take a click (`SelectedNode`, unchanged).
   `MapScene.Labels` now reads "Élite", "Jefe", "Gachapón" (nothing else used it); `FillAvail` is gone. Tests:
   `MapArtTests` (EditMode).
@@ -1646,6 +1646,70 @@ partidas». So this once strong things were made weaker; from here on the rule o
   a relic that gives less life than before no longer makes the checkpoint invalid. The next time the numbers of a card change: raise `Rebalance.Current` and add its id to `Changed`.
 * Fixed on the way: the page of an active Cadena Perfecta and the note of an upgraded Palanca counted with the numbers of the plain card.
 * Tests: `RebalanceTests`; the numbers of a good many tests; `PythonOriginal` leaves out of the parity fixtures what changed. Verified outside Unity with .NET and the software renderer.
+
+## The Soldados are seen striking, and the map takes one tap (beyond the original, 2026-12-27)
+
+User: «el tema de los soldados con la guerrera, como que no queda claro el daño, como cuando antes estaba el fuego […] habría que añadir una especie de
+animación del soldadito […] como pueden crecer un montón, pues que haya unos poquitos, para el tema de rendimiento del celular», and «que no haya una especie
+de hover cuando das clic en el mapa, porque como está […] al lado qué significa cada icono, y sí molesta».
+
+* **What was wrong:** the blows of the Soldados were a plain «−4» over each enemy with the same ring of light, mixed with the first enemy's move, and «Cae un
+  Soldado» was written as the turn began, before any blow. Soldados were never drawn.
+* **They strike in a moment of their own** (`Fx/Legion.cs`, `CombatScene.Legion.cs`): a few run out from behind her, leap on whoever they strike and bring the
+  sword down; then the life goes, with the helmet beside the number and «Soldados −6» under the enemy. The first enemy acts once they are done (about one
+  second more at the end of the turn; a click or a tap hurries it like the rest). A banner says how many there are and what they took.
+  The Capitanes do the same, bigger and in gold, and so do the cards that send them (¡A la Carga!, Todos a Una), golden ones cast by cast.
+* **Few, however many she leads:** at most 6 on screen per charge, 4 on a phone (`Legion.Most`, `MostOnAPhone`); up to that number, exactly the ones there are.
+  All come from one 720×320 sheet (`Heroes/legion_sheet`), so they are drawn in one batch. The number is always the whole of what they took.
+* **The one that stops a blow for her** steps in with his shield up and falls when that blow lands, and only then «Cae un Soldado» is written.
+* Rules: nothing changes, not even the dice. `CombatState.Went` / `TellRanks` note the Soldados as one `SideBlow` per enemy (`SoldiersId`, with `Count`: how many went for
+  it). The history says who they struck.
+* Art: `Tools/SpriteEnemies/legion.py` draws `soldier.sprite` and `captain.sprite` (the user's editor) and exports the sheet:
+  `python Tools/SpriteEnemies/legion.py export [--check]`. After retouching a .sprite in the editor only `export` is needed; `pack` draws them again.
+* **The map:** nothing pops up over the rooms and one tap (or click) goes in; a fingertip that falls just beside a lit room is for that room. What each kind of
+  room is can be read by pointing at its row of the legend.
+* `LegionTests` (9 EditMode cases).
+
+## Transformations, relics that bring relics and endless damage (beyond the original, 2026-12-27)
+
+User: «más cartas y más reliquias […] llegar a las 500 […] combos locos […] transformaciones […] que se pueda romper el juego […] cada clase debería poder llegar a daño infinito de alguna manera», the purse («en el primer gachapón te
+cuesta muchísimo»), the heroes («se siente que pega muy poquito al mago […] siempre tengan el mismo maná base») and the burning of a card («la siento un poco más lenta […] no me gusta tanto»).
+
+* **The lot**: 114 cards (33 neutral, 27 per hero) and 163 relics, so there are 501 and 421. Almost all are written in a small language (`Domain/LegendRules.cs`: `When`, `Deed`, `Per`, `If`), one line each, folded into the one number a
+  `CardCommand` has free so that saved cards find it again; the enums are append only. What the language cannot say is in `CombatState.Legend.cs` and `RunState.Legend.cs`.
+* **Families**: eight (`LegendContent.Families`, 8 to 11 relics each, old relics too). The third piece transforms her (`RunState.Forms`, `CombatState.Forms`, status `Form`); a family already begun is offered more often (`RunState.Called`).
+* **Endless damage**: `LegendContentTests` plays the loop of each hero 400 cards long: Motor de Sangre + Sangre Llama a Sangre with a leech, Movimiento Perpetuo with four elements, Más Rápida que la Vista with cards of cost 0, and
+  a tiny deck with the Peonza Eterna for anybody. A blow that grows by itself (Grano en el Tablero, Sucesión) beats a wall of a million millions in one turn.
+* **Relics that come by themselves** (`RunState.Gift`, `Give`): `Gifts` and `NewForm` wait until the screen is quiet and `SceneManager.TellNews` opens `RelicGiftOverlay` / `NewFormOverlay` once.
+* **The heroes** (`HeroDefinition.ExpandedFor`, only the runs of the menu): Guerrera 100 of life, 6 of Daño, 4 of Destreza, 4 of Suerte; Mago 80, 8, 3, 6; Pícara 90, 6, 3, 8; all 3 of mana. Each one is born with a trait
+  (`LegendContent.Traits`): 1 of Fuerza; 2 of block a turn, 2 of Fuego on everybody with the first Ataque of the turn and 4 of damage to all with each reaction; a card with the third one she plays.
+* **The purse**: 240 of gold (`Tuning.DefaultStartingGold`, it was 150); saved Pruebas with the old amount move to the new one (`economy` 3).
+* **The floors** climb faster from the fifth: +55 % of life and +32 % of blows (28 and 16). With so much to choose from, whoever passed the fourth finished the run. See docs/enemies.md («Quinientas cartas»).
+* **Six old cards raised** (`Rebalance.Current` 2): Mano Llena costs 1, Vitrina 4 a relic, Todo el Arsenal 16, Meteoro Perezoso 40, Embargo 30, Fundir el Escudo one mana every 6.
+* **The fire** (`Fx/CardBurn.cs`): half a second, a wavy front with a white rim, flames, scorched paper, embers and ash, and its own sound (`card_ash`). The altar burns the card where she was looking at it, a tap ends it, and with the
+  Incinerador it goes straight to the next one. It used to be eaten in squares for more than two seconds.
+* Art: `Tools/VfxLab/legend_kit.py` and `legend_art*.py`, `legend_relic_icons.py`, `legend_status_icons.py` (docs/art-style.md §3.2).
+* Tests: `LegendContentTests`, `LegendRunTests`, `LegendFacesTests`. Verified outside Unity with .NET and the software renderer; the Unity test runner has not been used for this lot.
+
+## Roads: packs of a strategy, themed pulls and changing what is on sale (beyond the original, 2026-12-27)
+
+User: «que haya sobres por estrategia […] que estén separadas las que venden cartas y los que venden sobres […] unas 5 o así para que sí tengas opción de elegir», of Balatro «tú reroleas y buscas», the machine «uno general, más barato
+[…] y luego otros más específicos, temáticos […] un poquito más caros», «siento que no va a alcanzar [el oro]», and of the packs «un poquito más probable que te aparezcan los que van relacionados con cartas tuyas, sobre todo si tienes
+cartas potentes […] que se note, pero que no sea como asegurado».
+
+* **Two rooms** (`ShopKind`, one `ShopScene`): the traveller's shop sells ten loose cards (`RunState.PickCardStock`: the fifth Rara or better, the next two of her strategies if she has any) and the house of packs (`RoomKind.Packs`,
+  placed like La Alquimista's room in the place of a fight, `RunState.PlaceRoom`) five packs of a strategy over five of the others (`PickPackStock`). Before, one shop in four had a loose card of hers; now nine in ten.
+* **Strategies** (`Domain/StrategyPaths.cs`): 38 with a pack; each hero has 18 or 19 with seven cards or more. Between 18 and 25 cards of each hero are of none (they were 84 to 99): the plainest ones. A pack of a strategy costs 120 and
+  always brings a Rara or better. `PackOffer.Salt` makes two packs of the same strategy on the same floor different.
+* **They lean to her deck** (`DeckPull`, `PackWeight`): weight 1 with nothing (24 % of the visits), 53 % with three cards, 65 % with a single Legendaria of it, some 70 % with a deck built around it. Never certain.
+* **Changing everything** (`RerollPrice`): 20, 35, 50… of gold, as many times as she can pay; the next visit begins at 20 again. The key is R.
+* **The machine** (`PullRoads`, `PullKind.Themed`): general 60, stellar 190, three themes at 90, that are strategies of relics or families; three of every four themed pulls are of the theme. Each pull raises the rest by 35 % (`PullCost`).
+  Pointing at a theme shows its relics; on a phone, the first tap. The table of odds moved to the left.
+* **Gold**: 300 to begin with (`economy` 4 moves an untouched purse) and 30 for each enemy (`ExpandedGoldPerEnemy`). The original roster keeps its prices, its gold and its mixed shop. With it the floors climb a little faster from the
+  fifth: +70 % of life and +38 % of blows (they were 55 and 32 that morning). See docs/enemies.md («Con sobres de estrategia y más oro»).
+* **Art**: `Tools/VfxLab/pack_seller.py` draws Don Sobre, a living pack (six animations, one whole figure per frame); `export_shop_packs.py` makes the 114 packs of strategies from the Sobre de Magia, tinted (`Data/Roads.cs`) and sealed with
+  the icon of a relic (`StrategyPaths.FaceOf`); a teal awning; the icon of the room in `map_icons.py`.
+* The guide has a page for each room that sells, and the machine's is shown again. Tests: `RoadsTests`, `ShopLayoutTests`. Verified outside Unity with .NET and the software renderer.
 
 ## Power telemetry (beyond the original)
 

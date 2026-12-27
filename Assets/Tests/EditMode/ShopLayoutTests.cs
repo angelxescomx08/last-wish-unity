@@ -41,23 +41,25 @@ namespace LastWish.Tests
         }
 
         // ------------------------------------------------------------------ the shop
-        [Test] public void TheShopHasFiveCardsAndFivePacksAllDifferent()
+        [Test] public void TheShopHasTenCardsAndTheHouseTenPacksAllDifferent()
         {
-            var tailored = 0; var sorts = new HashSet<PackTheme>();
+            var sorts = new HashSet<PackTheme>();
             for (var seed = 0; seed < 60; seed++) foreach (HeroKind hero in Enum.GetValues(typeof(HeroKind)))
             {
-                var run = new RunState(hero, seed, EnemyRoster.Expanded); run.EnterRoom(run.Map.AvailableNodes().First().Id); var (cards, packs) = run.PickTraderStock(); var again = run.PickTraderStock();
-                Assert.That(cards.Count, Is.EqualTo(RunState.ShopCards)); Assert.That(cards.Select(c => c.Id).Distinct().Count(), Is.EqualTo(cards.Count)); Assert.That(cards.Last().Rarity, Is.GreaterThanOrEqualTo(3), "one is Rara or better");
+                var run = new RunState(hero, seed, EnemyRoster.Expanded); run.EnterRoom(run.Map.AvailableNodes().First().Id); var cards = run.PickCardStock(); var packs = run.PickPackStock();
+                Assert.That(cards.Count, Is.EqualTo(RunState.StallCards)); Assert.That(cards.Select(c => c.Id).Distinct().Count(), Is.EqualTo(cards.Count)); Assert.That(cards[4].Rarity, Is.GreaterThanOrEqualTo(3), "one is Rara or better");
                 Assert.That(cards.All(c => c.ClassId == "neutral" || c.ClassId == RunContent.ClassOf(hero)), Is.True); Assert.That(cards.All(c => run.Offers(c.Id)), Is.True);
-                Assert.That(packs.Count, Is.EqualTo(RunState.ShopPacks)); Assert.That(packs.Select(p => p.Definition.Theme).Distinct().Count(), Is.EqualTo(packs.Count)); sorts.UnionWith(packs.Select(p => p.Definition.Theme));
-                Assert.That(again.cards.Select(c => c.Id + c.Chroma), Is.EqualTo(cards.Select(c => c.Id + c.Chroma))); Assert.That(again.packs.Select(p => p.Definition.Id + p.Chroma + p.Strategy), Is.EqualTo(packs.Select(p => p.Definition.Id + p.Chroma + p.Strategy)));
-                foreach (var pack in packs.Where(p => p.Definition.Theme == PackTheme.Medida))
+                Assert.That(packs.Count, Is.EqualTo(RunState.RoadPacks + RunState.PlainPacks)); var roads = packs.Take(RunState.RoadPacks).ToList(); var plain = packs.Skip(RunState.RoadPacks).ToList();
+                Assert.That(roads.All(p => p.Definition.Theme == PackTheme.Medida), Is.True); Assert.That(roads.Select(p => p.Strategy).Distinct().Count(), Is.EqualTo(RunState.RoadPacks), "five strategies to choose from"); Assert.That(plain.Any(p => p.Definition.Theme == PackTheme.Medida), Is.False);
+                Assert.That(plain.Select(p => p.Definition.Theme).Distinct().Count(), Is.EqualTo(plain.Count)); sorts.UnionWith(packs.Select(p => p.Definition.Theme));
+                Assert.That(run.PickCardStock().Select(c => c.Id + c.Chroma), Is.EqualTo(cards.Select(c => c.Id + c.Chroma)), "always the same in the same room"); Assert.That(run.PickPackStock().Select(p => p.Name + p.Chroma + p.Salt), Is.EqualTo(packs.Select(p => p.Name + p.Chroma + p.Salt)));
+                foreach (var pack in roads)
                 {
-                    tailored++; Assert.That(StrategyContent.StrategyNames.ContainsKey(pack.Strategy), Is.True, pack.Strategy); var inside = run.PickPackCards(PackTheme.Medida, strategy: pack.Strategy).Where(c => !c.Lucky).ToList();
-                    Assert.That(inside.Count, Is.EqualTo(RunState.PackSize)); Assert.That(inside.All(c => StrategyContent.StrategiesOf(c.Card).Contains(pack.Strategy)), Is.True, pack.Strategy);
+                    var inside = run.PickPackCards(PackTheme.Medida, strategy: pack.Strategy, salt: pack.Salt).Where(c => !c.Lucky).ToList();
+                    Assert.That(inside.Count, Is.EqualTo(RunState.PackSize)); Assert.That(inside.All(c => StrategyContent.StrategiesOf(c.Card).Contains(pack.Strategy)), Is.True, pack.Strategy); Assert.That(inside.Any(c => c.Card.Rarity >= 3), Is.True, pack.Strategy + ": one is Rara or better");
                 }
             }
-            Assert.That(tailored, Is.GreaterThan(60)); Assert.That(sorts.Count, Is.EqualTo(RunContent.Packs.Count)); Assert.That(new RunState(HeroKind.Mage, 3).PickTraderStock().packs.All(p => (int)p.Definition.Theme < RunContent.OriginalPacks), Is.True, "the original roster keeps its packs");
+            Assert.That(sorts.Count, Is.EqualTo(RunContent.Packs.Count)); var old = new RunState(HeroKind.Mage, 3).PickTraderStock(); Assert.That(old.cards.Count, Is.EqualTo(RunState.ShopCards)); Assert.That(old.packs.All(p => (int)p.Definition.Theme < RunContent.OriginalPacks), Is.True, "the original roster has the original packs");
         }
 
         [Test] public void EveryPackIsMadeOfWhatItSays()
@@ -67,9 +69,8 @@ namespace LastWish.Tests
                 var run = new RunState(hero, seed, EnemyRoster.Expanded); List<CardDefinition> Open(PackTheme theme) => run.PickPackCards(theme).Where(c => !c.Lucky).Select(c => c.Card).ToList();
                 Assert.That(Open(PackTheme.Poderes).All(c => c.Kind == CardKind.Power), Is.True); Assert.That(Open(PackTheme.Heroe).All(c => c.ClassId == RunContent.ClassOf(hero)), Is.True); Assert.That(Open(PackTheme.Epico).All(c => c.Theme == "epico"), Is.True);
             }
-            var poison = new RunState(HeroKind.Rogue, 4, EnemyRoster.Expanded); foreach (var id in new[] { "r_coctel", "r_pulso_venenoso", "m_tabla_de_multiplicar", "r_toxina_madura" }) poison.AddCard(RunContent.CardById(id));
-            var offers = Enumerable.Range(0, 40).Select(k => { var r = new RunState(HeroKind.Rogue, k, EnemyRoster.Expanded); foreach (var c in poison.Deck.Skip(9)) { r.AddCard(c); r.AddCard(c); } return r.PickTraderStock().packs.FirstOrDefault(p => p.Definition.Theme == PackTheme.Medida); }).Where(p => p != null).ToList();
-            Assert.That(offers, Is.Not.Empty); Assert.That(offers.All(p => p.Strategy == "veneno"), Is.True, "the strategy her deck holds the most cards of");
+            var poison = new RunState(HeroKind.Rogue, 4, EnemyRoster.Expanded); foreach (var id in new[] { "r_coctel", "r_pulso_venenoso", "m_tabla_de_multiplicar", "r_toxina_madura" }) { poison.AddCard(RunContent.CardById(id)); poison.AddCard(RunContent.CardById(id)); }
+            for (var k = 0; k < 30; k++) { var pulls = poison.PickPackStock(k).Take(RunState.RoadPacks).Select(p => poison.DeckPull(p.Strategy)).ToList(); Assert.That(pulls, Is.Ordered.Descending, "what goes best with her deck is the first on the shelf"); }
         }
 
         [Test] public void EveryPackFitsAndSaysHowManyCardsYouKeep()
@@ -82,7 +83,7 @@ namespace LastWish.Tests
                     foreach (var chroma in new[] { ChromaKind.None, ChromaKind.Golden, ChromaKind.Diamond })
                     {
                         var shop = Shop(run, new[] { new PackOffer(def, chroma, strategy), new PackOffer(def, chroma, strategy) }); var v = shop.PackView(1); var label = def.Name + " " + strategy + " " + chroma + (bag ? " + bolsa" : ""); var slot = (RectF)v.Rect;
-                        Assert.That(v.Art.W, Is.GreaterThan(0), label + ": it has its art"); Assert.That(Art().PackArt(PackArt.ThemeKey(def.Theme), chroma).Valid, Is.True, label);
+                        Assert.That(v.Art.W, Is.GreaterThan(0), label + ": it has its art"); Assert.That(Art().PackArt(def.Theme == PackTheme.Medida ? "medida_" + strategy : PackArt.ThemeKey(def.Theme), chroma).Valid, Is.True, label);
                         Assert.That(Inside(v.Art, slot) && Inside(v.Name, slot) && Inside(v.Button, slot) && Inside(v.Tags.Single().rect, slot), Is.True, label); Assert.That(v.Name.Bottom, Is.LessThanOrEqualTo(v.Button.Y + 1), label); Assert.That(v.Tags[0].rect.Bottom, Is.LessThanOrEqualTo(v.Name.Y), label);
                         StringAssert.StartsWith("Abre " + RunState.PackSize, v.Plain[0], label); StringAssert.EndsWith("te quedas con " + run.PackPicks(chroma) + ".", v.Plain[0], label); Assert.That(v.BasePrice, Is.EqualTo(def.Cost), label);
                     }

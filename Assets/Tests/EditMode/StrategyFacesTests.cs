@@ -87,7 +87,7 @@ namespace LastWish.Tests
             var g = Game(); var page = Page(PageLine.Red, PageLine.Red, PageLine.Fire, PageLine.Echo);
             Assert.That(g.Data.Card(page).Texts.Single(), Is.EqualTo("escrito: 6 de daño ×2, 2 de Fuego, Eco")); Assert.That(g.Data.Card(page).Notes[0], Does.Contain("4 de 8")); Assert.That(g.Data.Card(Card(StrategyContent.Page)).Texts.Single(), Does.StartWith("está vacía"));
             Assert.That(GameData.VariantOf(page), Is.Not.EqualTo(GameData.VariantOf(Page(PageLine.Red))), "each one is drawn with its own words");
-            var scaled = (CardDefinition)typeof(CardDefinition).GetMethod("Scaled", F).Invoke(Card("mg_embargo"), new object[] { (Big)300 }); Assert.That(g.Data.Card(scaled).Texts[0], Does.Contain("66 de daño")); Assert.That(g.Data.Card(scaled).Notes[0], Does.Contain("300 %"));
+            var scaled = (CardDefinition)typeof(CardDefinition).GetMethod("Scaled", F).Invoke(Card("mg_embargo"), new object[] { (Big)300 }); Assert.That(g.Data.Card(scaled).Texts[0], Does.Contain("90 de daño")); Assert.That(g.Data.Card(scaled).Notes[0], Does.Contain("300 %"));
             var state = StrategyContentTests.Deck(HeroKind.Mage, new[] { Card(StrategyContent.BrokenSpell) }); var spell = state.Hand.Single(); var info = g.Data.Card(spell);
             Assert.That(string.Join("; ", info.Texts), Is.EqualTo(spell.Effects[0].Text)); Assert.That(info.Type, Is.EqualTo(spell.IsAttack ? "ATTACK" : "SKILL")); Assert.That(CardWidget.TypeOf(g, spell), Is.EqualTo(info.Type)); Assert.That(info.NeedsTarget, Is.EqualTo(spell.Damage.Value > 0 || spell.Effects[0].Element.HasValue));
         }

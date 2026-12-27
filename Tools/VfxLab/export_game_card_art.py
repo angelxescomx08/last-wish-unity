@@ -5,7 +5,7 @@ warrior's (warrior_art.py) basic cards, the warrior's and the mage's loot cards 
 mage_pool_art.py ..), the neutral cards (neutral_art.py), the status cards and tokens (status_art.py) the Unity
 combo cards (synergy_art.py), the one-of-a-kind cards (unique_art.py .. unique_art_4.py) and the ultra combo, chain and
 win-the-fight cards with their tokens (combo_art.py .. combo_art_4.py) and the strategy cards (strategy_art.py ..
-strategy_art_5.py).
+strategy_art_5.py), the ones made to break the game (breaker_art.py .. breaker_art_6.py) and the third lot (legend_art.py .. legend_art_4.py, drawn with legend_kit.py).
 
 The game draws cards on its own canvas without HDR or bloom, so each illustration is baked into two sheets:
   Assets/Resources/Game/Cards/Anim/<card id>.png       colour frames, already lit (base + emissive, hot cores to white), x2
@@ -38,6 +38,10 @@ import breaker_art_3  # noqa: E402
 import breaker_art_4  # noqa: E402
 import breaker_art_5  # noqa: E402
 import breaker_art_6  # noqa: E402
+import legend_art  # noqa: E402
+import legend_art_2  # noqa: E402
+import legend_art_3  # noqa: E402
+import legend_art_4  # noqa: E402
 import combo_art    # noqa: E402
 import combo_art_2  # noqa: E402
 import combo_art_3  # noqa: E402
@@ -500,6 +504,9 @@ CARDS = [
     (breaker_art_6, 'tabla_de_multiplicar', 'm_tabla_de_multiplicar', 20, (170, 240, 110), (199, 155, 255)),
     (breaker_art_6, 'espejo_de_males', 'm_espejo_de_males', 14, (199, 155, 255), (170, 240, 110)),
 ]
+# the third lot says of itself what each card needs (legend_kit.Gallery)
+CARDS += [(module, *card) for module in (legend_art, legend_art_2, legend_art_3, legend_art_4) for card in module.CARDS]
+
 
 def lit(base, glow):
     """What the lab composite shows without bloom: base + emissive, values over 1 pushed towards white."""

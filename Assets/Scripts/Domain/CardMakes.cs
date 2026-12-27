@@ -54,6 +54,10 @@ namespace LastWish.Domain
                         case CommandKind.Hunt: if (card.Id == BreakerContent.Pup) Put(BreakerContent.Grown[0].Copy(), "Se convierte en"); else if (card.Id == BreakerContent.Wolf) Put(BreakerContent.Grown[1].Copy(), "Y después en"); break;
                         case CommandKind.Study: if (card.Id == BreakerContent.Spark) Put(BreakerContent.Grown[2].Copy(), "Se convierte en"); break;
                         case CommandKind.GoldenInk: Put(StrategyContent.Cards.First(c => c.Id == StrategyContent.Page).WithChroma(ChromaKind.Golden), "Vuelve dorada tu"); break;
+                        case CommandKind.GoodNews: Put(CombatState.StatusCard(StrategyContent.Wound), "Mete 1" + Discard); break;
+                        case CommandKind.Act:
+                            var (deed, _, _, _, _) = LegendRule.Unfold(command.Times);
+                            if (deed == Deed.Daggers) Put(CombatState.HiddenDagger(), mete + n + Draw); else if (deed == Deed.Wounds) Put(CombatState.StatusCard(StrategyContent.Wound), mete + n + Discard); break;
                         case CommandKind.CurseDeck: Put(CombatState.StatusCard(StrategyContent.Wound), "Mete 1 en tu mazo"); break;
                     }
                 }
@@ -71,6 +75,7 @@ namespace LastWish.Domain
                 case "cursed_contract": list.Add(new Made(CombatState.StatusCard(StrategyContent.Wound), "Mete 1" + Draw)); break;
                 case "obsidian_dagger": list.Add(new Made(CombatState.HiddenDagger(), "Mejora esta carta")); break;
                 case "magic_pencil": list.Add(new Made(StrategyContent.Cards.First(c => c.Id == StrategyContent.Page).Copy(), "Mejora esta carta")); break;
+                case "steel_rain": list.Add(new Made(CombatState.HiddenDagger(), "Mete 1" + Draw)); break;
                 case "bookmark": list.Add(new Made(StrategyContent.Cards.First(c => c.Id == StrategyContent.Page).Copy(), "Te da")); break;
             }
             return list;

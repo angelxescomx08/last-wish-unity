@@ -98,9 +98,12 @@ namespace LastWish.Presentation
                 case "shared_pain": case "wr_dolor_util": return (Throwing.Bolt, HeroChest, CombatFx.Blood);
                 case "r_moneda_con_filo": return (Throwing.Dagger, (76f, 500f), CombatFx.Gold);
                 case BreakerContent.Mercenary: return (Throwing.Cut, HeroChest, CombatFx.Gold);
-                case "captains": return (Throwing.Cut, HeroChest, CombatFx.Steel);
                 case BreakerContent.MasterDagger: return (Throwing.Rain, HeroChest, CombatFx.Gold);
                 case BreakerContent.Glacier: return (Throwing.Cut, HeroChest, CombatFx.Cyan);
+                case CombatState.FlyId: return (Throwing.Dagger, HeroChest, CombatFx.Curse);
+                case "wr_muralla_de_espejos": return (Throwing.Bolt, HeroChest, CombatFx.Ward);
+                case "mg_pozo_sin_fondo": return (Throwing.Bolt, HeroChest, CombatFx.Cyan);
+                case "trait_mage": return (Throwing.Bolt, HeroChest, CombatFx.Violet);
                 case "icicle": return (Throwing.Sky, HeroChest, CombatFx.Cyan);
                 case "r_pulso_venenoso": case "pocket_cobra": return (Throwing.Cut, HeroChest, CombatFx.Toxic);
                 case "m_reglas_nuevas": return (Throwing.Bolt, HeroChest, CombatFx.Ward);
@@ -128,7 +131,7 @@ namespace LastWish.Presentation
             if (AlreadyTold.Contains(source) || played != null && CardFusion.Leaves(played).Any(l => l.Id == source)) return null;
             foreach (var r in relics) if (r.Definition.Tag == source) return r.Definition.Name;
             foreach (var p in state.InPlay) if (CardFusion.Leaves(p).Any(l => l.Id == source)) return p.Name;
-            return source == CombatState.DaggerId ? "Daga Oculta" : source == "captains" ? "Capitanes" : null;
+            return source == CombatState.DaggerId ? "Daga Oculta" : source == CombatState.FlyId ? "Mosca" : LegendContent.IsTrait(source) ? LegendContent.Traits.Values.First(t => t.Tag == source).Name : null;
         }
 
         // ------------------------------------------------------------------ the blows
@@ -142,7 +145,14 @@ namespace LastWish.Presentation
             var gap = Math.Max(0.05f, Math.Min(0.24f, 1.6f / volleys.Count)); var last = at; string running = null;
             for (var k = 0; k < volleys.Count; k++)
             {
-                var source = volleys[k][0].Source; var (how, from, pal) = ThrowOf(source);
+                var source = volleys[k][0].Source;
+                if (OfLegion(source))   // they strike together, in a moment of their own
+                {
+                    var whole = new List<SideBlow>(volleys[k]); while (k + 1 < volleys.Count && volleys[k + 1][0].Source == source) whole.AddRange(volleys[++k]);
+                    if (running != null) at += 0.12f; if (whole[0].Phase == BlowPhase.Play) at = Math.Max(0f, at - RunAhead);
+                    last = Math.Max(last, TellLegion(whole, at, find, named, landed)); at += RankGap; running = null; continue;
+                }
+                var (how, from, pal) = ThrowOf(source);
                 if (source != running)
                 {
                     if (running != null) at += 0.12f;

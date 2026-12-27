@@ -9,6 +9,8 @@ namespace LastWish.Presentation
     public static class Characters
     {
         public static readonly HeroKind[] All = { HeroKind.Warrior, HeroKind.Mage, HeroKind.Rogue };
+        /// <summary>What she has and no other hero does (Domain LegendContent.Traits): «Sangre Caliente: empieza cada combate con 1 de Fuerza.»</summary>
+        public static string Trait(HeroKind kind) { var t = LegendContent.Traits[kind]; return t.Name + ": " + char.ToLowerInvariant(t.Description[0]) + t.Description.Substring(1); }
         public static string Description(HeroKind kind)
         {
             switch (kind)
@@ -107,7 +109,7 @@ namespace LastWish.Presentation
 
         private RectF DrawPanel(Canvas canvas, HeroKind kind, float x, float y, bool isSelected)
         {
-            var hero = HeroDefinition.OriginalFor(kind);
+            var hero = HeroDefinition.ExpandedFor(kind);
             var rect = new RectF(x, y, PanelW, PanelH);
             canvas.Rect(rect, Colors.BgPanel, 0, Corner);
             canvas.Rect(rect, isSelected ? Colors.TextAccent : Colors.PanelBorder, isSelected ? 2 : 1, Corner);
@@ -115,9 +117,9 @@ namespace LastWish.Presentation
             Txt.DrawAt(canvas, Fonts.Get(22), hero.Name, Anchor.Center, cx, y + 28, isSelected ? Colors.TextAccent : Colors.TextPrimary);
             canvas.Line(x + 12, y + 50, x + PanelW - 12, y + 50, Colors.PanelBorder);
             var font = Fonts.Get(11);
-            var lines = TextFit.WrapLimited(font, Characters.Description(kind), PanelW - 28, 2);
+            var lines = TextFit.WrapLimited(font, Characters.Trait(kind), PanelW - 24, 4);
             var lineH = font.LineSize;
-            var top = y + 68 - MathX.FloorDiv(lines.Count * lineH, 2);
+            var top = y + 73 - MathX.FloorDiv(lines.Count * lineH, 2);
             for (var k = 0; k < lines.Count; k++) Txt.DrawAt(canvas, font, lines[k], Anchor.MidTop, cx, top + k * lineH, Colors.TextSecondary);
             var sheets = Art.Hero(hero.AssetId);
             var idleTime = (float)MathX.PyMod(idleClock, Math.Max(1e-3, sheets.Seconds("idle")));
@@ -131,7 +133,7 @@ namespace LastWish.Presentation
             var statY = y + 218;
             foreach (var (label, value, color) in Rows)
             {
-                DrawStat(canvas, label, value(hero), Characters.All.Max(k => value(HeroDefinition.OriginalFor(k))), color, x + 14, statY);
+                DrawStat(canvas, label, value(hero), Characters.All.Max(k => value(HeroDefinition.ExpandedFor(k))), color, x + 14, statY);
                 statY += 32;
             }
             if (isSelected) Txt.DrawAt(canvas, Fonts.Get(12), "SELECCIONADO", Anchor.Center, cx, y + PanelH - 18, Colors.TextAccent);

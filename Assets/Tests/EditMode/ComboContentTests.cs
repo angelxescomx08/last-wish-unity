@@ -262,8 +262,8 @@ namespace LastWish.Tests
         { var state = Fight(HeroKind.Warrior, new[] { Filler("cost", 2) }, new[] { Owned("black_bandage") }, 50); Assert.That(state.CardCost(state.Hand[0]), Is.EqualTo(1)); var well = Fight(HeroKind.Warrior, new[] { Filler("cost", 2) }, new[] { Owned("black_bandage") }, 51); Assert.That(well.CardCost(well.Hand[0]), Is.EqualTo(2)); }
         [Test] public void CinturonDeCicatricesCarriesTheStrength()
         {
-            var run = new RunState(HeroKind.Warrior, 5, EnemyRoster.Expanded); run.AcquireRelic(ComboContent.ScarBelt); var state = run.CreateCombat(new[] { Dummy() }); state.CarryStrength(9); run.AfterCombat(state); Assert.That(run.CarriedStrength, Is.EqualTo(9)); run = RunState.FromSave(run.CreateSave()); Assert.That(run.CreateCombat(new[] { Dummy() }).Strength, Is.EqualTo(9));
-            state.CarryStrength(500); run.AfterCombat(state); Assert.That(run.CarriedStrength, Is.EqualTo(509), "no ceiling");
+            var run = new RunState(HeroKind.Warrior, 5, EnemyRoster.Expanded); run.AcquireRelic(ComboContent.ScarBelt); var state = run.CreateCombat(new[] { Dummy() }); state.CarryStrength(9); run.AfterCombat(state); Assert.That(run.CarriedStrength, Is.EqualTo(10), "and the one she is born with"); run = RunState.FromSave(run.CreateSave()); Assert.That(run.CreateCombat(new[] { Dummy() }).Strength, Is.EqualTo(11));
+            state.CarryStrength(500); run.AfterCombat(state); Assert.That(run.CarriedStrength, Is.EqualTo(510), "no ceiling");
         }
         [Test] public void AtlasElementalPaysEveryNewReaction()
         { var state = Fight(HeroKind.Mage, new[] { Element(ElementKind.Fire), Element(ElementKind.Water), Element(ElementKind.Fire), Element(ElementKind.Water) }, new[] { Owned("elemental_atlas") }); Play(state, "el0"); Play(state, "el1"); Assert.That((state.Mana, state.Hand.Count), Is.EqualTo((4, 4))); Play(state, "el0"); Play(state, "el1"); Assert.That(state.Mana, Is.EqualTo(4)); }

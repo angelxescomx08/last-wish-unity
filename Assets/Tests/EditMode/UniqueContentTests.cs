@@ -409,7 +409,7 @@ namespace LastWish.Tests
         }
         [Test] public void BalanzaRotaPaysForTheMissingLife()
         {
-            var run = new RunState(HeroKind.Warrior, 5, EnemyRoster.Expanded); run.AcquireRelic("broken_scale"); run.GainGold(200 - run.Gold); var foe = Dummy(intent: Hit(120)); var state = run.CreateCombat(new[] { foe });
+            var run = new RunState(HeroKind.Warrior, 5, EnemyRoster.Expanded); run.AcquireRelic("broken_scale"); run.Spend(run.Gold - 200); var foe = Dummy(intent: Hit(120)); var state = run.CreateCombat(new[] { foe });
             state.EndTurn(); Assert.That(state.Hp, Is.EqualTo(1)); Assert.That(run.Gold, Is.EqualTo(200 - 21 * 5), "20 too much, plus the point she keeps");
             Plan(foe, Hit(500)); var preview = state.Clone(); preview.EndTurn(); Assert.That(run.Gold, Is.EqualTo(95), "a preview never pays"); state.EndTurn(); Assert.That(state.Defeat, Is.True, "too expensive"); Assert.That(run.Gold, Is.EqualTo(95));
         }

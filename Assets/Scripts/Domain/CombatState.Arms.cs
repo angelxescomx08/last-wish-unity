@@ -57,15 +57,16 @@ namespace LastWish.Domain
                 case CommandKind.Soldiers: AddSoldiers(n); return true;
                 case CommandKind.ShieldWall: GainEffectBlock(n * soldiers); return true;
                 case CommandKind.SoldiersCharge:
-                    var charging = soldiers.Count(StrategyContent.SoldiersApart);
+                    var charging = soldiers.Count(StrategyContent.SoldiersApart); List<SideBlow> charged = null;
+                    void Charge(Big many) { var foe = enemies[target]; var (hp, opened) = (foe.Hp, foe.OpenedInAll); HeroHit(target, n, many); Went(ref charged, foe, many, hp, opened); }
                     for (var i = 0; i < charging; i++)
                     {
                         if (enemies.All(e => !e.Alive)) break;
                         if (!enemies[target].Alive) { EnsureTarget(); target = SelectedEnemy; }
-                        HeroHit(target, n);
+                        Charge(1);
                     }
-                    if (soldiers > charging && Aim(ref target)) HeroHit(target, n, soldiers - charging);
-                    Tell("soldiers_charge", null, soldiers); return true;
+                    if (soldiers > charging && Aim(ref target)) Charge(soldiers - charging);
+                    TellRanks(charged); Tell("soldiers_charge", null, soldiers); return true;
                 case CommandKind.LastQueen: queens++; return true;
                 default: return false;
             }
@@ -90,7 +91,7 @@ namespace LastWish.Domain
             equipped.Add(weapon); everEquipped.Add(weapon); var dropped = 0;
             while (mistresses <= 0 && equipped.Count > 1 + RelicPower("twin_scabbard"))
             { var old = equipped[0]; equipped.RemoveAt(0); (fleeting.Contains(old) || borrowed.Remove(old) ? exhausted : discard).Add(Behind(old)); jokers.Remove(old); dropped++; }
-            Tell("equip", null, 0, weapon.Name); EffectVersion++;
+            Tell("equip", null, 0, weapon.Name); EffectVersion++; Wake(When.Weapon);
             return dropped;
         }
 
@@ -159,6 +160,7 @@ namespace LastWish.Domain
         /// <summary>A Herida was drawn: the pride of her scars and a bead of the rosary.</summary>
         private void NoteWoundDrawn()
         {
+            Wake(When.Wound);
             if (scarPride > 0) { GainStrength(scarPride); Tell("scar_pride", null, scarPride); }
             if (!HasRelic("thorn_rosary")) return;
             pendingDraws = Few(pendingDraws + RelicPower("thorn_rosary"));
@@ -174,7 +176,7 @@ namespace LastWish.Domain
         // ------------------------------------------------------------------ La Carga
         private void GainCharge(Big amount)
         {
-            amount = Everything(amount); if (amount <= 0) return;
+            amount = Doubled(Everything(amount)); if (amount <= 0) return;
             charge = Saturate(charge + amount); HeroStatuses.Set(StatusKind.Charge, charge); Tell("charge", null, Saturate(amount));
         }
 
@@ -214,14 +216,15 @@ namespace LastWish.Domain
         private void SoldiersStrike()
         {
             if (soldiers <= 0 || enemies.All(e => !e.Alive)) return;
-            Big total = 0; var each = soldiers.Count(StrategyContent.SoldiersApart);
+            Big total = 0; var each = soldiers.Count(StrategyContent.SoldiersApart); List<SideBlow> ranks = null;
+            void Strike(EnemyState foe, Big many) { var (hp, opened) = (foe.Hp, foe.OpenedInAll); total += foe.Damage(many * SoldierBlow); Went(ref ranks, foe, many, hp, opened); }
             for (var i = 0; i < each; i++)
             {
                 var alive = enemies.Where(e => e.Alive).ToArray(); if (alive.Length == 0) break;
-                total += alive[random.Next(alive.Length)].Damage(SoldierBlow);
+                Strike(alive[random.Next(alive.Length)], 1);
             }
-            foreach (var share in InRanks(soldiers - each)) total += share.enemy.Damage(share.soldiers * SoldierBlow);
-            Tell("soldiers_strike", null, total);
+            foreach (var share in InRanks(soldiers - each)) Strike(share.enemy, share.soldiers);
+            TellRanks(ranks); Tell("soldiers_strike", null, total);
         }
 
         /// <summary>A crowd no longer strikes one by one: the living enemies share it.</summary>

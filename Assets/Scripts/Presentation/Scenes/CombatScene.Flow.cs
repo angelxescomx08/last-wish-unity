@@ -234,5 +234,23 @@ namespace LastWish.Presentation
             var burn = false; foreach (var c in state.ExhaustPile) burn |= ReferenceEquals(c, card);
             leaving.Add(new Leaving { Card = card, Pose = new CardPose(from.X, from.Y, from.Scale, from.Angle), Dmg = dmg, Blk = blk, Go = StageHold, Burn = burn, Power = card.Kind == CardKind.Power });
         }
+
+        private int burnt, goneSeen;
+        private const int MostBurning = 6;
+        private static RectF BurnRect(CardPose p) => new RectF(p.X - CardWidget.CardW * p.Scale / 2, p.Y - CardWidget.CardH * p.Scale / 2, CardWidget.CardW * p.Scale, CardWidget.CardH * p.Scale);
+        /// <summary>The cards that have left the hand for the ashes, or for good, without being played (a sacrifice, what the Quimera eats): each one burns where it was. They used to vanish.</summary>
+        private void BurnFromHand(List<CardDefinition> left)
+        {
+            var gone = state.GoneForever.Count; var eaten = gone > goneSeen; goneSeen = gone; if (left.Count == 0) return; var sound = false;
+            bool Holds(IReadOnlyList<CardDefinition> pile, CardDefinition card) { for (var i = pile.Count - 1; i >= 0; i--) if (ReferenceEquals(pile[i], card)) return true; return false; }
+            foreach (var card in left)
+            {
+                var burning = 0; var shown = false; foreach (var l in leaving) { if (l.Burn) burning++; shown |= ReferenceEquals(l.Card, card); }
+                if (shown || burning >= MostBurning || !motion.TryGetValue(card, out var from)) continue;
+                if (!Holds(state.ExhaustPile, card) && !(eaten && !Holds(state.DiscardPile, card) && !Holds(state.DrawPile, card) && !Holds(state.ActivePowers, card))) continue;
+                var (dmg, blk) = state.CardBonuses(card); leaving.Add(new Leaving { Card = card, Pose = new CardPose(from.X, from.Y - 34, Math.Max(from.Scale, StageScale), from.Angle), Dmg = dmg, Blk = blk, Go = 0, Burn = true });
+                if (!sound) { sound = true; Sound.PlayCardAsh(); }
+            }
+        }
     }
 }

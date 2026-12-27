@@ -11,7 +11,7 @@ namespace LastWish.Presentation
     public sealed partial class CombatScene
     {
         private static readonly Rgba ArcaneText = new Rgba(143, 241, 255), VioletText = new Rgba(199, 155, 255), GoldText = new Rgba(255, 214, 90), WoundText = new Rgba(255, 110, 96);
-        private EnemyAnimator ally; private bool allyTried;
+        private EnemyAnimator ally; private bool allyTried; private int fallenTold;
         /// <summary>HP a comet, the ally… took from each enemy at the start of the turn (shown when it lands, like fused powers).</summary>
         private const float CometFlight = 0.4f;
 
@@ -90,17 +90,19 @@ namespace LastWish.Presentation
                 var e = state.UniqueEvents[n]; if (e.Kind == "multi" && Later(n)) continue;   // only where it ends up
                 var (label, ink, icon, title, line) = UniqueText(e);
                 if (title.Length == 0) continue; title = Fill(title, e, "");
+                if (e.Kind == "soldiers_strike") { log.Effect(state.Turn - 1, icon, title, new[] { Fill(line, e, "") }, StruckByLegion()); continue; }   // it is said over each enemy
+                var fell = e.Kind == "soldier_falls" && fallenTold > 0; if (fell) fallenTold--;   // he has been seen to fall, with that blow
                 var name = e.EnemyId.Length > 0 ? NameOfEnemy(e.EnemyId) : "";
                 var when = e.TurnStart ? turnStartAt + 0.22f * late++ : (actedAt != null && e.EnemyId.Length > 0 ? actedAt(e.EnemyId) : null) ?? at + 0.12f * early++;
                 IRect? rect = e.EnemyId.Length > 0 ? RectOf(e.EnemyId, before) : null;
                 var onHero = !rect.HasValue || e.Kind == "steal" || e.Kind == "banner";
-                if (label.Length > 0)
+                if (label.Length > 0 && !fell)
                 {
                     if (onHero) HeroRow(Fill(label, e, name), ink, when, icon);
                     else foreach (var foe in state.Enemies) if (foe.Id == e.EnemyId) { EnemyRow(foe, rect.Value, Fill(label, e, name), ink, when, icon); break; }
                 }
                 log.Effect(state.Turn - (e.TurnStart || before == null ? 0 : 1), icon, title, new[] { Fill(line, e, name) }, null);
-                UniqueLight(e, rect, when);
+                if (!fell) UniqueLight(e, rect, when);
                 if (e.Kind == "thirteen") powerBar.Flash("r_numero_trece");
                 if (e.Kind == "ghost") powerBar.Flash("r_huella_fantasma");
                 if (e.Kind == "familiar") powerBar.Flash("mg_familiar_de_ceniza");

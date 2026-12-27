@@ -86,7 +86,7 @@ namespace LastWish.Tests
             foreach (HeroKind hero in Enum.GetValues(typeof(HeroKind)))
                 foreach (var relic in RunContent.Relics.Select(r => new[] { new RelicOffer(r) }).Append(RunContent.Relics.Select(r => new RelicOffer(r, ChromaKind.Diamond)).ToArray()))
                 {
-                    Tuning.Current.SetStartRelics(hero, relic); var run = new RunState(hero, 9, EnemyRoster.Expanded); Assert.That(run.OwnedRelics.Count, Is.EqualTo(relic.Length)); Assert.That(run.Deck.Count, Is.GreaterThan(0)); Assert.That(run.Map, Is.Not.Null);
+                    Tuning.Current.SetStartRelics(hero, relic); var run = new RunState(hero, 9, EnemyRoster.Expanded); Assert.That(run.OwnedRelics.Count, relic.Any(r => LegendContent.OnPickup.Contains(r.Definition.Tag)) ? Is.GreaterThanOrEqualTo(relic.Length) : Is.EqualTo(relic.Length)); Assert.That(run.Deck.Count, Is.GreaterThan(0)); Assert.That(run.Map, Is.Not.Null);
                     var state = run.CreateCombat(new List<EnemyState> { EnemyCatalog.Create("rata", 12, "e") }); for (var i = 0; i < state.Hand.Count; i++) if (state.CanPlay(i)) { state.Play(i, 0); break; }
                     if (state.Enemies.Any(e => e.Hp > 0)) state.EndTurn();
                 }

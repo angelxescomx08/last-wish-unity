@@ -31,8 +31,8 @@ namespace LastWish.Presentation
     {
         public const int Inset = 16, NicheH = 112, NameCy = 146, TagsY = 162, TagH = 24, RuleY = 198, TextY = 208, Line = 20, MinLines = 3, IconSize = 96;
 
-        public static int CardWidth(int count) => count <= 1 ? 360 : count == 2 ? 330 : count == 3 ? 300 : 262;
-        public static int CardGap(int count) => count == 2 ? 40 : count == 3 ? 28 : 18;
+        public static int CardWidth(int count) => count <= 1 ? 360 : count == 2 ? 330 : count == 3 ? 300 : count == 4 ? 262 : 236;
+        public static int CardGap(int count) => count == 2 ? 40 : count == 3 ? 28 : count == 4 ? 18 : 12;
 
         private static readonly Rgba Ink = Colors.Ink, Cream = Colors.Cream;
 
@@ -72,8 +72,10 @@ namespace LastWish.Presentation
                 var tags = new List<(string text, Rgba color, int gem)> { (RunContent.RarityLabel(rarity), CardWidget.RarityColor(rarity), rarity) };
                 if (offer.Chroma != ChromaKind.None) tags.Add((ChromaTag(offer.Chroma), ChromaFx.Style(offer.Chroma).Main, 0));
                 if (!string.IsNullOrEmpty(def.ClassId) && def.ClassId != "neutral") tags.Add(("Solo " + RunContent.ClassLabel(def.ClassId), new Rgba(150, 200, 255), 0));
+                var family = LegendContent.FamiliesOf(def.Tag).FirstOrDefault(); if (family != null) tags.Add((family.Name, NewFormOverlay.LightOf(family.Id), 0));   // three of a family transform her
                 int RowW() => tags.Sum(tg => TagWidth(art, tg.text, tg.gem)) + 6 * Math.Max(0, tags.Count - 1);
                 if (RowW() > inner && offer.Chroma != ChromaKind.None) tags[1] = (ChromaFx.Style(offer.Chroma).Name, tags[1].color, 0);
+                if (RowW() > inner && family != null) { tags.RemoveAt(tags.Count - 1); if (RowW() + TagWidth(art, family.Name, 0) + 6 <= inner) tags.Add((family.Name, NewFormOverlay.LightOf(family.Id), 0)); }
                 if (RowW() > inner && tags.Count > 2) tags[2] = (RunContent.ClassLabel(def.ClassId), tags[2].color, 0);
                 if (RowW() > inner && tags.Count > 2) tags.RemoveAt(2);
                 var tx = (float)Math.Floor((r.CenterX - RowW() / 2f) / 2) * 2;
@@ -112,6 +114,9 @@ namespace LastWish.Presentation
             var classRelic = !string.IsNullOrEmpty(offer.Definition.ClassId) && offer.Definition.ClassId != "neutral";
             return content.Panels.Count > 0 || classRelic ? content : null;
         }
+
+        /// <summary>The picture of a relic alone, centred.</summary>
+        public static void Icon(Canvas canvas, GameContext game, RelicDefinition relic, ChromaKind chroma, float cx, float cy, int size) => RelicViewer.DrawRelicIcon(canvas, game.Art, relic.Name, size, cx, cy, 1f, chroma);
 
         // ------------------------------------------------------------------ drawing
         public static void Draw(Canvas canvas, GameContext game, RelicCardView v, RelicOffer offer, in RelicCardLook look)

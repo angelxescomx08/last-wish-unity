@@ -6,7 +6,7 @@ using System.Linq;
 namespace LastWish.Presentation
 {
     /// <summary>What the shopkeeper reacts to.</summary>
-    public enum MerchantCue { Enter, Idle, HoverCard, HoverPack, HoverGolden, HoverPoor, BuyCard, BuyPack, BuyGolden, Poor, Sold, SoldOut }
+    public enum MerchantCue { Enter, Idle, HoverCard, HoverPack, HoverGolden, HoverPoor, BuyCard, BuyPack, BuyGolden, Poor, Sold, SoldOut, Reroll }
 
     /// <summary>The shopkeeper's lines (on screen, so in Spanish). <c>{item}</c> is the offer's name, <c>{short}</c> the gold
     /// that is missing. Lines never refer to the item with a gendered word, so any card or pack name fits.</summary>
@@ -46,7 +46,8 @@ namespace LastWish.Presentation
                 "Sin oro no hay trato, amigo.", "Te faltan {short} de oro. Vuelve con la bolsa llena.", "Mi generosidad tiene un límite: el precio.",
             },
             [MerchantCue.Sold] = new[] { "Ya lo vendí. Ni yo tengo dos.", "Agotado. Haber madrugado." },
-            [MerchantCue.SoldOut] = new[] { "¡Me dejaste sin nada! Hasta la próxima, viajero." },
+            [MerchantCue.SoldOut] = new[] { "¡Me dejaste sin nada! Hasta la próxima, viajero.", "Ni una carta me queda. Renueva y saco más." },
+            [MerchantCue.Reroll] = new[] { "¿Nada te convence? A ver qué más llevo.", "Vaciar la mochila cuesta. Cada vez un poco más.", "Todo nuevo. Bueno, nuevo para ti." },
         };
 
         public static string Fill(string line, string item, Big shortBy) =>
@@ -59,7 +60,7 @@ namespace LastWish.Presentation
     /// </summary>
     public sealed class MerchantSpeech : NpcSpeech<MerchantCue>
     {
-        public MerchantSpeech(int seed) : base(seed, MerchantLines.All, MerchantCue.Idle, MerchantLines.Fill) { }
+        public MerchantSpeech(int seed, IReadOnlyDictionary<MerchantCue, string[]> lines = null) : base(seed, lines ?? MerchantLines.All, MerchantCue.Idle, MerchantLines.Fill) { }
 
         /// <summary>The animation a line starts with: he tips his hat when you walk in, bows after a sale (and when you empty
         /// the shop), shakes his head at a refusal; other lines have none (he just talks).</summary>
@@ -69,6 +70,7 @@ namespace LastWish.Presentation
             {
                 case MerchantCue.Enter: return "greet";
                 case MerchantCue.BuyCard: case MerchantCue.BuyPack: case MerchantCue.BuyGolden: case MerchantCue.SoldOut: return "thanks";
+                case MerchantCue.Reroll: return "greet";
                 case MerchantCue.Poor: case MerchantCue.Sold: return "no";
                 default: return null;
             }
@@ -89,5 +91,32 @@ namespace LastWish.Presentation
     public static class MerchantSheet
     {
         public static NpcSheet Load(Art art) => NpcSheet.Load(art, "Shop/merchant");
+    }
+
+    /// <summary>What Don Sobre says: the packs of his house, a strategy at a time. Same rules as <see cref="MerchantLines"/>.</summary>
+    public static class PackSellerLines
+    {
+        public static readonly IReadOnlyDictionary<MerchantCue, string[]> All = new Dictionary<MerchantCue, string[]>
+        {
+            [MerchantCue.Enter] = new[] { "¡Hola, hola! Aquí todos venimos cerrados.", "Pasa. Arriba, por estrategia. Abajo, los de siempre.", "¿Buscas algo en concreto? Tengo un sobre para eso.", "¡Qué gusto! Abre lo que quieras, menos a mí." },
+            [MerchantCue.Idle] = new[] { "Yo también traigo cinco cartas dentro. No están en venta.", "Elige un camino y sigue abriendo de lo mismo. Así salen los combos.", "Cuando me río se me despega la solapa.", "Un mazo que hace de todo no hace nada.", "El Mercader vende cartas sueltas. Qué falta de misterio." },
+            [MerchantCue.HoverCard] = new[] { "¿{item}? Buena mano." },
+            [MerchantCue.HoverPack] = new[] { "¿{item}? Cinco cartas y eliges.", "Ese lo cerré yo mismo.", "Si ya llevas dos así, no lo pienses." },
+            [MerchantCue.HoverGolden] = new[] { "¡Primo mío! De los dorados te quedas más.", "Ese brilla hasta con la luz apagada." },
+            [MerchantCue.HoverPoor] = new[] { "Te faltan {short} monedas. Yo no me muevo.", "Mirar no despega la solapa." },
+            [MerchantCue.BuyCard] = new[] { "¡Para ti!" },
+            [MerchantCue.BuyPack] = new[] { "¡Rómpelo sin miedo!", "Con cuidado, que tiene familia.", "Que salga justo la que te falta." },
+            [MerchantCue.BuyGolden] = new[] { "¡Se va el dorado! Snif.", "Ábrelo con las dos manos." },
+            [MerchantCue.Poor] = new[] { "Sin oro no hay solapa que se abra.", "Te faltan {short} de oro. Te lo guardo.", "Fiado no. Ya me pasó con un esqueleto." },
+            [MerchantCue.Sold] = new[] { "Ese ya se fue de casa.", "Solo había uno así." },
+            [MerchantCue.SoldOut] = new[] { "¡Me dejaste la casa vacía! Renueva y traigo más." },
+            [MerchantCue.Reroll] = new[] { "¡Barajo la estantería! Otra vez, un poco más caro.", "A ver si ahora sale tu estrategia.", "Fuera estos, vengan otros." },
+        };
+    }
+
+    /// <summary>Don Sobre, the living pack that keeps the house of packs: Tools/VfxLab/pack_seller.py → Resources/Game/Shop.</summary>
+    public static class PackSellerSheet
+    {
+        public static NpcSheet Load(Art art) => NpcSheet.Load(art, "Shop/pack_seller");
     }
 }

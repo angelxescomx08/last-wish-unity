@@ -15,7 +15,7 @@ namespace LastWish.Presentation
     {
         private readonly List<Scene> stack = new List<Scene>();
         private readonly GameContext game;
-        public RunState Run { get; private set; }
+        public RunState Run { get => game.Run; private set => game.Run = value; }
         public bool QuitRequested { get; private set; }
         public Scene Top => stack[stack.Count - 1];
         public int Depth => stack.Count;
@@ -28,6 +28,8 @@ namespace LastWish.Presentation
         public GuideOverlay Guide { get; private set; }
         /// <summary>A card of the deck that has just become another one, shown big until it is read.</summary>
         public ChangedCardOverlay Changed { get; private set; }
+        /// <summary>Relics that have come by themselves, or what she has just become: shown until it is read.</summary>
+        public NewsOverlay News { get; private set; }
         public GoldHud GoldHud { get; }
         private (float x, float y) mouse = (-1, -1);
         private bool mouseDown;
@@ -92,7 +94,7 @@ namespace LastWish.Presentation
 
         /// <summary>The page that has to do with the screen she is on.</summary>
         private string PageHere => RoomPage(Top) ?? (Top is CombatScene ? GuidePages.Fight : null);
-        private static string RoomPage(Scene scene) => scene is MapScene ? GuidePages.Route : scene is FusionScene ? GuidePages.Fusion : scene is TreasureScene ? GuidePages.Treasure : scene is WarlockScene ? GuidePages.Upgrade : scene is ShopScene || scene is PackOpeningScene ? GuidePages.Shop
+        private static string RoomPage(Scene scene) => scene is MapScene ? GuidePages.Route : scene is FusionScene ? GuidePages.Fusion : scene is TreasureScene ? GuidePages.Treasure : scene is WarlockScene ? GuidePages.Upgrade : scene is ShopScene shop && shop.Kind == ShopKind.Cards ? GuidePages.Shop : scene is ShopScene || scene is PackOpeningScene ? GuidePages.Packs
             : scene is EventScene ? GuidePages.Event : scene is GachaScene ? GuidePages.Gacha : scene is PurgeScene ? GuidePages.Purge : scene is CombatRewardScene || scene is BossRewardScene ? GuidePages.Spoils : null;
 
         /// <summary>The first time something comes out, its page opens by itself: how to fight in the first fight, La Alquimista the first time she is visited, the Página en
@@ -119,7 +121,7 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ fingers
         /// <summary>Frames drawn so far.</summary>
         public int Frames { get; private set; }
-        private bool Covered => HeroSheet != null || MapPeek != null || Pause != null || Guide != null || Changed != null;
+        private bool Covered => HeroSheet != null || MapPeek != null || Pause != null || Guide != null || Changed != null || News != null;
         /// <summary>A finger for the screen on top; false: it is turned into the mouse (<see cref="FingerInput"/>).</summary>
         public bool OnFinger(FingerPhase phase, float x, float y) => !Covered && Top.OnFinger(phase, x, y);
         public string TapKey(float x, float y) => MapPeek != null ? MapPeek.Map.TapKey(x, y) : Covered ? null : Top.TapKey(x, y);
@@ -145,6 +147,12 @@ namespace LastWish.Presentation
             {
                 Changed.HandleEvent(e);
                 if (Changed.Dismissed) { Changed = null; Sound.PlayConfirm(); }
+                return;
+            }
+            if (News != null)
+            {
+                News.HandleEvent(e);
+                if (News.Dismissed) { News = null; Sound.PlayConfirm(); }
                 return;
             }
             if (HeroSheet != null)
@@ -197,6 +205,7 @@ namespace LastWish.Presentation
             uiTime += dt;
             if (Guide != null) { Guide.Update(dt); return; }
             if (Changed != null) { Changed.Update(dt); return; }
+            if (News != null) { News.Update(dt); return; }
             if (HeroSheet != null) { HeroSheet.Update(dt); return; }
             if (MapPeek != null) { MapPeek.Update(dt); return; }
             if (Pause != null) { Pause.Update(dt); return; }
@@ -204,10 +213,20 @@ namespace LastWish.Presentation
             top.Update(dt);
             HandleTransitions(top);
             OpenDeckChoice();
+            TellNews();
             Explain();
             UpdateGold(dt);
             CheckpointRun();
             Sound.SetMusic(MusicTracks.For(stack, Run));
+        }
+
+        /// <summary>Relics that came by themselves are shown when nothing else is going on, and then what they have made of her.</summary>
+        private void TellNews()
+        {
+            var run = Run; if (run == null || News != null || Changed != null || run.IsDead || run.Gifts.Count == 0 && run.NewForm == null) return;
+            var top = Top; if (top.HasOverlay || top is CombatScene || top is PackOpeningScene || top is DeathScene || top is MainMenuScene || top is CharacterSelectScene || top is GachaScene show && show.Phase != "idle") return;
+            if (run.Gifts.Count > 0) { var gifts = new List<RelicGift>(); while (gifts.Count < RelicGiftOverlay.Most && run.NextGift() is RelicGift gift) { gifts.Add(gift); game.Track(p => p.RelicGained(run, gift.Relic.Definition, "gift")); } News = new RelicGiftOverlay(game, gifts); Sound.PlayReward(); return; }
+            if (run.TakeNewForm() is RelicFamily form) { News = new NewFormOverlay(game, run, form); Sound.PlayFusion(); }
         }
 
         private void OpenDeckChoice()
@@ -252,6 +271,7 @@ namespace LastWish.Presentation
             if (Covered) { Touchables.Clear(); Tooltip.Shown = null; }   // what is under it is not for the finger
             Pause?.Draw(canvas);
             Changed?.Draw(canvas);
+            if (Changed == null) News?.Draw(canvas);
             Guide?.Draw(canvas);
             HeroSheet?.Draw(canvas);
             if (MapPeek != null) { MapPeek.Draw(canvas); if (!MapPeek.Map.HasOverlay) GoldHud.Draw(canvas, MapPeek.Map.GoldHudPos); }
@@ -369,6 +389,7 @@ namespace LastWish.Presentation
                     relicChoice = game.Track(p => p.OfferRelics(run, "treasure", treasure.Select(r => r.Definition)));
                     Push(new TreasureScene(game, run, treasure)); break;
                 case RoomKind.Shop: Push(new ShopScene(game, run)); break;
+                case RoomKind.Packs: Push(new ShopScene(game, run, ShopKind.Packs)); break;
                 case RoomKind.Event: Push(new EventScene(game, run, node.Id)); break;
                 case RoomKind.Warlock: Push(new WarlockScene(game, run)); break;
                 case RoomKind.Fusion: Push(new FusionScene(game, run)); break;
@@ -473,13 +494,13 @@ namespace LastWish.Presentation
             Pop();
         }
 
-        private Func<List<OfferedCard>> PackReroll(PackTheme theme, string strategy = null)
+        private Func<List<OfferedCard>> PackReroll(PackTheme theme, string strategy = null, string salt = null)
         {
             var run = Run;
             if (run == null || !run.HasRelic("loaded_die")) return null;
             return () =>
             {
-                var cards = run.PickPackCards(theme, reroll: 1, strategy: strategy);
+                var cards = run.PickPackCards(theme, reroll: 1, strategy: strategy, salt: salt);
                 var choice = cardChoice; game.Track(p => p.ReplaceOffer(choice, cards.Select(c => c.Card)));
                 return cards;
             };
@@ -491,9 +512,9 @@ namespace LastWish.Presentation
             {
                 var pack = scene.SelectedPack; scene.SelectedPack = null; var theme = pack.Definition.Theme;
                 var run = Run;
-                var cards = run.PickPackCards(theme, strategy: pack.Strategy);
+                var cards = run.PickPackCards(theme, strategy: pack.Strategy, salt: pack.Salt);
                 cardChoice = game.Track(p => p.OfferCards(run, "pack", cards.Select(c => c.Card)));
-                Push(new PackOpeningScene(game, cards, ChromaFx.Title(pack.Definition.Name, pack.Chroma, true), theme, run.Floor, pack.Chroma, CardBonus.ForRun(run), LuckReport.For(run), run.PackPicks(pack.Chroma), PackReroll(theme, pack.Strategy)));
+                Push(new PackOpeningScene(game, cards, ChromaFx.Title(pack.Name, pack.Chroma, true), theme, run.Floor, pack.Chroma, CardBonus.ForRun(run), LuckReport.For(run), run.PackPicks(pack.Chroma), PackReroll(theme, pack.Strategy, pack.Salt), pack.Strategy));
             }
             else if (scene.Cleared) { scene.Cleared = false; Pop(); }
         }

@@ -306,7 +306,7 @@ namespace LastWish.Presentation
 
         // ------------------------------------------------------------------ layout
         /// <summary>The ribbon under the title.</summary>
-        public string RibbonText => Choice != null && relics.Count > 0 ? (Choice.Kind == "mask" ? "Elige otra clase: también te saldrán sus cartas" : "Elige una Legendaria: la pata se quedará otra de tus reliquias")
+        public string RibbonText => Choice != null && relics.Count > 0 ? (Choice.Kind == "mask" ? "Elige otra clase: también te saldrán sus cartas" : Choice.Kind == "certificate" ? "Elige una Legendaria: es tuya" : "Elige una Legendaria: la pata se quedará otra de tus reliquias")
             : relics.Count == 0 ? "El cofre está vacío" : relics.Count == 1 ? "Una reliquia te espera" : "Elige una de las " + relics.Count + " reliquias";
 
         /// <summary>"Dorada ×2" / "Diamante ×3".</summary>
@@ -396,7 +396,7 @@ namespace LastWish.Presentation
         {
             canvas.BlitRect(Band(), new RectF(0, 0, Canvas.Width, 96), Rgba.White);
             Glows.Draw(canvas, Art, 640, 40, 150, new Rgba(84, 56, 18));
-            PixelUi.InkText(canvas, Art, Choice == null ? "Sala del Tesoro" : Choice.Kind == "mask" ? "Máscara Partida" : "Pata de Mono", 30, Anchor.Center, 640, 38, Gilt, true, true);
+            PixelUi.InkText(canvas, Art, Choice == null ? "Sala del Tesoro" : Choice.Kind == "mask" ? "Máscara Partida" : Choice.Kind == "certificate" ? "Último Certificado" : "Pata de Mono", 30, Anchor.Center, 640, 38, Gilt, true, true);
             PixelUi.Ribbon(canvas, Art, 640, 80, lay.Ribbon, 13);
         }
 

@@ -59,7 +59,7 @@ namespace LastWish.Tests
 
         [Test] public void ItKillsAndNobodyIsLeftOnFire()
         {
-            var g = Game(); var dying = Foe("rata", 0, (StatusKind.Fire, 400)); var s = Fight(dying, Foe("sapo", 1, (StatusKind.Fire, 2))); var scene = new CombatScene(g, s, new List<OwnedRelic>(), floor: 9); var life = dying.Hp;
+            var g = Game(); var dying = Foe("rata", 0, (StatusKind.Fire, 40000)); var s = Fight(dying, Foe("sapo", 1, (StatusKind.Fire, 2))); var scene = new CombatScene(g, s, new List<OwnedRelic>(), floor: 9); var life = dying.Hp;
             void Frame() { scene.Update(1 / 60f); g.Canvas.BeginFrame(); scene.Draw(g.Canvas); g.Canvas.EndFrame(); } for (var i = 0; i < 150; i++) Frame();
             scene.HandleEvent(new InputEvent(EventType.KeyDown, key: Key.E)); for (var i = 0; i < 900 && (i < 30 || scene.TurnPlaying); i++) Frame();
             Assert.That(dying.Alive, Is.False); Assert.That(scene.TurnPlaying, Is.False); var entry = scene.Log.Entries.Single(e => e.Title == "Fuego"); Assert.That(entry.Targets.Select(t => (t.Hp, t.Died)), Is.EqualTo(new[] { (life, true), ((Big)2, false) }), "never more than the life it had");

@@ -42,7 +42,8 @@ namespace LastWish.Tests
             Assert.That(i, Is.GreaterThanOrEqualTo(0), f.Name);
             Assert.That(state.PlayCard(i), Is.True, f.Name);
             var where = state.Hand.Concat(state.DiscardPile).Concat(state.ExhaustPile).Concat(state.ActivePowers).Concat(state.DrawPile).Count(c => c.Id == f.Id);
-            Assert.That(where, Is.EqualTo(1), f.Name + ": the card is in exactly one pile");
+            if (!f.Name.Contains("Buenas Noticias") && !f.Name.Contains("Clones de Sombra"))   // what it brings may be a Comodín, that is a copy of the last card played, or false copies of itself
+                Assert.That(where, Is.EqualTo(1), f.Name + ": the card is in exactly one pile — " + string.Join(" / ", new[] { state.Hand, state.DiscardPile, state.ExhaustPile, state.ActivePowers, state.DrawPile }.Select(p => string.Join(",", p.Select(c => c.Id)))));
             if (f.Kind == CardKind.Power) Assert.That(state.ActivePowers.Any(c => c.Id == f.Id), Is.True, f.Name);
             if (f.TurnPart != null && state.Enemies.Any(e => e.Alive)) Assert.That(state.FusionStrikes.Count, Is.GreaterThan(0), f.Name + ": its attack part acted when played");
             for (var t = 0; t < 2 && !state.Finished; t++)
@@ -59,7 +60,7 @@ namespace LastWish.Tests
         {
             var cards = AllCards(); var k = 0;
             Assert.That(cards.All(CardFusion.Fusible), Is.True);
-            Assert.That(RunContent.Cards.Where(c => !CardFusion.Fusible(c)).Select(c => c.Id), Is.EquivalentTo(UniqueContent.Cards.Concat(ComboContent.Cards).Where(c => !UniqueContent.CanFuse(c.Id)).Concat(StrategyContent.Cards.Where(c => !StrategyContent.CanFuse(c.Id))).Concat(BreakerContent.Cards.Where(c => !BreakerContent.CanFuse(c.Id))).Select(c => c.Id)), "only those");
+            Assert.That(RunContent.Cards.Where(c => !CardFusion.Fusible(c)).Select(c => c.Id), Is.EquivalentTo(UniqueContent.Cards.Concat(ComboContent.Cards).Where(c => !UniqueContent.CanFuse(c.Id)).Concat(StrategyContent.Cards.Where(c => !StrategyContent.CanFuse(c.Id))).Concat(BreakerContent.Cards.Where(c => !BreakerContent.CanFuse(c.Id))).Concat(LegendContent.Cards.Where(c => !LegendContent.CanFuse(c.Id))).Select(c => c.Id)), "only those");
             for (var i = 0; i < cards.Count; i++)
                 for (var j = i; j < cards.Count; j++)
                     foreach (var up in new[] { false, true })
@@ -147,7 +148,7 @@ namespace LastWish.Tests
         // ------------------------------------------------------------------ relics
         [Test] public void EveryPairOfRelicsFusesOneGradeUpSavesAndFights()
         {
-            var relics = RunContent.Relics.ToList();
+            var relics = RunContent.Relics.Where(r => !LegendContent.OnPickup.Contains(r.Tag) && r.Tag != LegendContent.Sword).ToList();   // those bring others with them the moment they are taken (LegendContentTests)
             for (var i = 0; i < relics.Count; i++)
                 for (var j = i + 1; j < relics.Count; j++)
                 {
@@ -157,7 +158,7 @@ namespace LastWish.Tests
                     var to = Math.Min(3, Math.Max(run.OwnedRelics[0].Multiplier, run.OwnedRelics[1].Multiplier) + 1);
                     var slot = run.FuseRelics(0, 1);
                     Assert.That(slot, Is.Not.Null, relics[i].Tag + " + " + relics[j].Tag);
-                    Assert.That(run.RelicSlots.Count, Is.EqualTo(1));
+                    Assert.That(run.RelicSlots.Count, Is.EqualTo(1), relics[i].Tag + " + " + relics[j].Tag);
                     Assert.That(run.OwnedRelics.Select(r => r.Multiplier), Is.All.EqualTo(to), slot.Name);
                     var restored = RunState.FromSave(run.CreateSave());
                     Assert.That(restored.RelicSlots.Count, Is.EqualTo(1)); Assert.That(restored.OwnedRelics.Select(r => r.Multiplier), Is.All.EqualTo(to));
@@ -211,14 +212,14 @@ namespace LastWish.Tests
             Assert.That(run.FuseCards(0, 1, 1), Is.Null); Assert.That(run.CardFusionBlock(0, 1, 1), Is.EqualTo("No tienes suficiente oro."));
         }
 
-        [Test] public void TheRoomIsOnEveryFloorOfTheMenuRunAndChangesOnlyOneRoom()
+        [Test] public void TheTwoRoomsAreOnEveryFloorOfTheMenuRunAndNothingElseChanges()
         {
             for (var seed = 0; seed < 150; seed++)
             {
                 var expanded = new RunState(HeroKind.Mage, seed, EnemyRoster.Expanded); var original = new RunState(HeroKind.Mage, seed);
-                Assert.That(original.Map.Nodes.Any(n => n.Kind == RoomKind.Fusion), Is.False, "parity: the original roster is untouched");
-                Assert.That(expanded.Map.Nodes.Zip(original.Map.Nodes, (a, b) => a.Kind != b.Kind).Count(d => d), Is.EqualTo(1), "only one combat room changes");
-                for (var floor = 1; floor <= 4; floor++) { Assert.That(expanded.Map.Nodes.Count(n => n.Kind == RoomKind.Fusion), Is.EqualTo(1)); expanded.AdvanceFloor(); }
+                Assert.That(original.Map.Nodes.Any(n => n.Kind == RoomKind.Fusion || n.Kind == RoomKind.Packs), Is.False, "parity: the original roster is untouched");
+                Assert.That(expanded.Map.Nodes.Zip(original.Map.Nodes, (a, b) => (a.Kind, b.Kind)).Where(d => d.Item1 != d.Item2), Is.EquivalentTo(new[] { (RoomKind.Fusion, RoomKind.Combat), (RoomKind.Packs, original.Map.Nodes.Zip(expanded.Map.Nodes, (a, b) => (a.Kind, b.Kind)).First(d => d.Item2 == RoomKind.Packs).Item1) }), "La Alquimista and the house of packs, and nothing else"); Assert.That(original.Map.Nodes.Zip(expanded.Map.Nodes, (a, b) => (a.Kind, b.Kind)).First(d => d.Item2 == RoomKind.Packs).Item1, Is.EqualTo(RoomKind.Combat).Or.EqualTo(RoomKind.Event), "a fight; on the narrowest floors, one of two events");
+                for (var floor = 1; floor <= 4; floor++) { foreach (var kind in new[] { RoomKind.Fusion, RoomKind.Packs, RoomKind.Shop, RoomKind.Gacha }) Assert.That(expanded.Map.Nodes.Count(n => n.Kind == kind), Is.EqualTo(1), kind.ToString()); expanded.AdvanceFloor(); }
             }
         }
 

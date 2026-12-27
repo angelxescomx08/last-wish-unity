@@ -21,7 +21,9 @@ namespace LastWish.Domain
         // the horde (EnemyCatalog.Horde): enemy buffs
         Crows, Faces, Lives, Sap, Lantern, Spite, Scales, Flight, Sand, Inertia, Drift, Buried, Countdown, Boil, Mimicry, Swarm, Gel, Tax, Reaping, Hollow,
         // BreakerContent cards: states of the hero, then the ice an enemy keeps
-        Everything, FightLuck, Rigged, Gamble, Captains, Generals, Burnt, RuleOfTurn, IceStore }
+        Everything, FightLuck, Rigged, Gamble, Captains, Generals, Burnt, RuleOfTurn, IceStore,
+        // LegendContent cards and relics: states of the hero, then the order an enemy has to obey
+        Form, SecondGear, Asleep, Libero, SavedMana, SavedMulti, SavedCards, Obeying }
     public enum ElementKind { Fire, Water, Earth, Air }
     public enum IntentKind { Unknown, Attack, Block, Buff, Debuff, Summon, Stun }
 
@@ -214,6 +216,8 @@ namespace LastWish.Domain
         internal Big Heaviest;
         /// <summary>Corazón de Glaciar: while it is Frozen, what it takes is kept in the ice.</summary>
         internal bool Glacier;
+        /// <summary>Orden Absoluta: it has already obeyed once, and never again.</summary>
+        internal bool Obeyed;
         internal Big IceHeld;
         // ---- StrategyContent state
         /// <summary>Era Glacial: Frozen does not wear off by itself (a blow wakes a normal enemy; bosses and elites take double damage).</summary>
@@ -254,7 +258,7 @@ namespace LastWish.Domain
             copy.Stage = Stage; copy.MinionsLost = MinionsLost; copy.ReflectPending = ReflectPending; copy.HeadsCut = HeadsCut; copy.Bound = Bound;
             copy.RageStrength = RageStrength; copy.RageGained = RageGained; copy.HpAtTurnStart = HpAtTurnStart;
             copy.Fled = Fled; copy.Grounded = Grounded; copy.Pushed = Pushed; copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
-            copy.Sheltered = Sheltered; copy.Overkill = Overkill; copy.IceAge = IceAge; copy.Brittle = Brittle; copy.Struck = Struck; copy.Fresh = Fresh; copy.Heaviest = Heaviest; copy.Glacier = Glacier; copy.IceHeld = IceHeld;
+            copy.Sheltered = Sheltered; copy.Overkill = Overkill; copy.IceAge = IceAge; copy.Brittle = Brittle; copy.Struck = Struck; copy.Fresh = Fresh; copy.Heaviest = Heaviest; copy.Glacier = Glacier; copy.Obeyed = Obeyed; copy.IceHeld = IceHeld;
             copy.Stomach = new List<CardDefinition>(Stomach);
             return copy;
         }

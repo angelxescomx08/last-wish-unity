@@ -88,7 +88,7 @@ namespace LastWish.Tests
             Play(state, "mg_carta_al_futuro"); Play(state, "mg_escudo_de_manana"); Play(state, "mg_meteoro_perezoso"); Assert.That(state.Dates.Select(d => d.Turns), Is.EqualTo(new[] { 1, 2, 2, 3 })); Assert.That(state.HeroStatuses[StatusKind.Dates], Is.EqualTo(4));
             state.EndTurn(); Assert.That(state.Block, Is.EqualTo(10 + 10), "the shield and the Agenda"); Assert.That(state.Mana, Is.EqualTo(3)); Assert.That(state.Hand.Count, Is.EqualTo(5));
             state.EndTurn(); Assert.That(state.Block, Is.EqualTo(10 + 20)); Assert.That(state.Mana, Is.EqualTo(6)); Assert.That(state.Hand.Count, Is.EqualTo(8));
-            state.EndTurn(); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 30, 30 })); Assert.That(state.Dates, Is.Empty); Assert.That(state.HeroStatuses[StatusKind.Dates], Is.EqualTo(0));
+            state.EndTurn(); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 40, 40 })); Assert.That(state.Dates, Is.Empty); Assert.That(state.HeroStatuses[StatusKind.Dates], Is.EqualTo(0));
         }
         [Test] public void AStolenTurnAndTheClockBringThemCloser()
         {
@@ -100,9 +100,9 @@ namespace LastWish.Tests
         {
             var state = Deck(HeroKind.Mage, new[] { Card("mg_meteoro_perezoso"), Card("mg_cita_doble"), Card("mg_el_dia_senalado") }, With("energy_stone", "combat_amulet", "combat_amulet", "combat_amulet"));
             Play(state, "mg_meteoro_perezoso"); Play(state, "mg_cita_doble"); Assert.That(state.Dates.Count, Is.EqualTo(2)); Assert.That(state.ExhaustPile, Is.Empty, "it can double them again"); Play(state, "mg_el_dia_senalado");
-            state.EndTurn(); Assert.That(1000 - state.EnemyHp, Is.EqualTo(72), "the two of 12 that it brings"); state.EndTurn(); state.EndTurn(); Assert.That(1000 - state.EnemyHp, Is.EqualTo(72 + 180), "two are enough");
+            state.EndTurn(); Assert.That(1000 - state.EnemyHp, Is.EqualTo(72), "the two of 12 that it brings"); state.EndTurn(); state.EndTurn(); Assert.That(1000 - state.EnemyHp, Is.EqualTo(72 + 240), "two are enough");
             var day = Deck(HeroKind.Mage, new[] { Card("mg_meteoro_perezoso"), Card("mg_meteoro_perezoso"), Card("mg_meteoro_perezoso"), Card("mg_el_dia_senalado") }, With("combat_amulet", "combat_amulet", "combat_amulet"));
-            Play(day, "mg_el_dia_senalado"); for (var i = 0; i < 3; i++) Play(day, "mg_meteoro_perezoso"); for (var i = 0; i < 3; i++) day.EndTurn(); Assert.That(1000 - day.EnemyHp, Is.EqualTo(72 + 30 * 9)); Assert.That(Told(day, "marked_day"), Is.True);
+            Play(day, "mg_el_dia_senalado"); for (var i = 0; i < 3; i++) Play(day, "mg_meteoro_perezoso"); for (var i = 0; i < 3; i++) day.EndTurn(); Assert.That(1000 - day.EnemyHp, Is.EqualTo(72 + 40 * 9)); Assert.That(Told(day, "marked_day"), Is.True);
         }
         [Test] public void ALateCitaCompletesTheMarkedDay()
         {
@@ -167,7 +167,7 @@ namespace LastWish.Tests
         {
             var state = Fight(HeroKind.Mage, new[] { Card("mg_numeros_locos"), Filler("hit", 0, 100), Filler("guard", 0, 0, 100), Card("mg_embargo") }); Play(state, "mg_numeros_locos");
             var hit = state.Hand.Single(c => c.Id == "hit"); Assert.That(hit.Damage.Value.Count(), Is.InRange(100, 300)); Assert.That(hit.Damage.Value.Count(), Is.EqualTo(hit.NumberScale)); Assert.That(state.Hand.Single(c => c.Id == "guard").Block, Is.InRange((Big)100, (Big)300));
-            var seize = state.Hand.Single(c => c.Id == "mg_embargo"); Assert.That(seize.Effects[0].Commands[0].Amount, Is.EqualTo(CardDefinition.ScaleNumber(22, seize.NumberScale))); Assert.That(state.HandChanges.Count, Is.GreaterThan(3));
+            var seize = state.Hand.Single(c => c.Id == "mg_embargo"); Assert.That(seize.Effects[0].Commands[0].Amount, Is.EqualTo(CardDefinition.ScaleNumber(30, seize.NumberScale))); Assert.That(state.HandChanges.Count, Is.GreaterThan(3));
         }
         [Test] public void WildMagicTurnsWhatIsPlayedIntoAnotherCardOfTheClass()
         {
@@ -194,7 +194,7 @@ namespace LastWish.Tests
         [Test] public void SeizureTurnsTheDebtIntoDamage()
         {
             var foes = new[] { Dummy("a"), Dummy("b") }; var state = Fight(HeroKind.Mage, new[] { Card("mg_fiado"), Card("mg_fiado"), Card("mg_embargo") }, null, -1, foes); Play(state, "mg_fiado"); Play(state, "mg_fiado"); Play(state, "mg_embargo");
-            Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 88, 88 })); Assert.That(state.ManaOwed, Is.EqualTo(0)); Assert.That(state.ExhaustPile.Single().Id, Is.EqualTo("mg_embargo"));
+            Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 120, 120 })); Assert.That(state.ManaOwed, Is.EqualTo(0)); Assert.That(state.ExhaustPile.Single().Id, Is.EqualTo("mg_embargo"));
         }
         [Test] public void BankruptcyLendsEverythingAndKillsPastTwelve()
         {

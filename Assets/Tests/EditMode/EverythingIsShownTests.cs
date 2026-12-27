@@ -55,7 +55,8 @@ namespace LastWish.Tests
             {
                 var state = Fight(card, out _); var k = state.Hand.ToList().FindIndex(c => c.Id == card.Id); if (k < 0 || !state.CanPlay(k)) continue;
                 state.Filming = true; state.Play(k, 0);
-                foreach (var made in state.MadeCards) if (CardMakes.Of(card).All(m => m.Card.Id != made.Card.Id)) wrong.Add(card.Id + " → " + made.Card.Id);
+                foreach (var made in state.MadeCards) if (CardMakes.Of(card).All(m => m.Card.Id != made.Card.Id) && (card.Id != "m_buenas_noticias" || made.Card.Id == StrategyContent.Wound))   // the others are any card in the game
+                        wrong.Add(card.Id + " → " + made.Card.Id);
             }
             Assert.That(wrong.Distinct(), Is.Empty);
         }
@@ -191,8 +192,8 @@ namespace LastWish.Tests
         [Test] public void ARunBeginsWithLittleGoldAndEveryFightPays()
         {
             var run = new RunState(HeroKind.Warrior, 5, EnemyRoster.Expanded);
-            Assert.That(run.Gold, Is.EqualTo((Big)Tuning.DefaultStartingGold)); Assert.That(run.Gold, Is.InRange((Big)100, (Big)250), "one relic or two packs");
-            foreach (var foe in EnemyCatalog.Regulars) Assert.That(run.CombatGold(new[] { EnemyCatalog.Create(foe.Ai, 1, "e") }), Is.InRange((Big)20, (Big)60), foe.Ai + ": some five fights buy a relic");
+            Assert.That(run.Gold, Is.EqualTo((Big)Tuning.DefaultStartingGold)); Assert.That(run.Gold, Is.InRange((Big)250, (Big)350), "a themed pull, a pack and a card (user, 2026-12-27: more gold)");
+            foreach (var foe in EnemyCatalog.Regulars) Assert.That(run.CombatGold(new[] { EnemyCatalog.Create(foe.Ai, 1, "e") }), Is.InRange((Big)30, (Big)70), foe.Ai + ": some two fights buy a relic");
         }
 
         [Test] public void ASavedPurseOfBeforeBecomesTheNewOne()

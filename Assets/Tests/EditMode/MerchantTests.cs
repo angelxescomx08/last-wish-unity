@@ -160,7 +160,7 @@ namespace LastWish.Tests
             var want = new Dictionary<MerchantCue, string>
             {
                 [MerchantCue.Enter] = "greet", [MerchantCue.BuyCard] = "thanks", [MerchantCue.BuyPack] = "thanks", [MerchantCue.BuyGolden] = "thanks",
-                [MerchantCue.SoldOut] = "thanks", [MerchantCue.Poor] = "no", [MerchantCue.Sold] = "no",
+                [MerchantCue.SoldOut] = "thanks", [MerchantCue.Poor] = "no", [MerchantCue.Sold] = "no", [MerchantCue.Reroll] = "greet",
             };
             foreach (MerchantCue cue in Enum.GetValues(typeof(MerchantCue)))
                 Assert.That(MerchantSpeech.ReactionOf(cue), Is.EqualTo(want.TryGetValue(cue, out var r) ? r : null), cue.ToString());

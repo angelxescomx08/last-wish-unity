@@ -14,6 +14,8 @@ namespace LastWish.Domain
         public string Source; public string EnemyId; public Big Lost; /* damage its weak points added */ public Big Opened; public bool Killed; public BlowPhase Phase;
         /// <summary>Blows of one volley land together (a rain on everybody). Cast: which cast of a golden card it belongs to.</summary>
         public int Volley, Cast;
+        /// <summary>How many struck in it: her Soldados are told as one blow for each enemy, however many they are.</summary>
+        public Big Count = 1;
     }
 
     /// <summary>What a power did by itself as a turn began or ended, for the screen: what it gave the hero and the statuses it left.</summary>
@@ -67,6 +69,23 @@ namespace LastWish.Domain
             if (!Filming || source == null) return lost;
             sideBlows.Add(new SideBlow { Source = source, EnemyId = enemy.Id, Lost = lost, Opened = enemy.OpenedInAll - opened, Killed = !enemy.Alive, Phase = blowPhase, Volley = together ? volley : ++volley, Cast = castNow });
             return lost;
+        }
+
+        /// <summary>Source of the blows of her Soldados and of her Capitanes.</summary>
+        public const string SoldiersId = "soldiers", CaptainsId = "captains";
+        /// <summary><paramref name="count"/> of her Soldados have gone for <paramref name="enemy"/>, that had <paramref name="hp"/>. It only takes note for the screen: the rules do not change.</summary>
+        private void Went(ref List<SideBlow> ranks, EnemyState enemy, Big count, Big hp, Big opened)
+        {
+            if (!Filming || count <= 0) return;
+            ranks = ranks ?? new List<SideBlow>(); var blow = ranks.Find(b => b.EnemyId == enemy.Id);
+            if (blow == null) ranks.Add(blow = new SideBlow { Source = SoldiersId, EnemyId = enemy.Id, Phase = blowPhase, Cast = castNow, Count = 0 });
+            blow.Count += count; blow.Lost += Big.Positive(hp - enemy.Hp); blow.Opened += enemy.OpenedInAll - opened; blow.Killed = !enemy.Alive;
+        }
+        /// <summary>The blows of one charge, that land together.</summary>
+        private void TellRanks(List<SideBlow> ranks)
+        {
+            if (ranks == null) return; volley++;
+            foreach (var blow in ranks) { blow.Volley = volley; sideBlows.Add(blow); }
         }
 
         private PowerAct BeginAct(CardDefinition power, out StatusSet[] before)

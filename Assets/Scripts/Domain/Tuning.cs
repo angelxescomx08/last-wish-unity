@@ -10,7 +10,8 @@ namespace LastWish.Domain
     /// </summary>
     public sealed class Tuning
     {
-        public const int DefaultStartingGold = 150;
+        /// <summary>What she sets out with: two pulls of the first gachapón and something left (user, 2026-12-27: «en el primer gachapón te cuesta muchísimo llegar»; it was 150).</summary>
+        public const int DefaultStartingGold = 300;
         public static readonly string[] ChromaKinds = { "card", "relic", "pack" };
         public static Tuning Current { get; private set; } = new Tuning();
 

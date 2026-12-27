@@ -49,6 +49,20 @@ namespace LastWish.Domain
                 default: throw new ArgumentOutOfRangeException(nameof(kind));
             }
         }
+        /// <summary>
+        /// The heroes of the runs of the menu, shared out better (user, 2026-12-27: they varied too much, the Mage hit too little at first and could not defend herself). All have the same mana,
+        /// always: 3. What each has that no other does is not here: it is their trait (<see cref="LegendContent.Traits"/>).
+        /// </summary>
+        public static HeroDefinition ExpandedFor(HeroKind kind)
+        {
+            switch (kind)
+            {
+                case HeroKind.Warrior: return new HeroDefinition(kind, "La Guerrera", 100, 3, 6, 4, 4);
+                case HeroKind.Mage: return new HeroDefinition(kind, "El Mago", 80, 3, 8, 3, 6);
+                case HeroKind.Rogue: return new HeroDefinition(kind, "La Pícara", 90, 3, 6, 3, 8);
+                default: throw new ArgumentOutOfRangeException(nameof(kind));
+            }
+        }
         public static HeroDefinition For(HeroKind kind)
         {
             switch (kind)
@@ -124,7 +138,7 @@ namespace LastWish.Domain
         {
             if (Upgraded) return this;
             if (upgradedMemo != null) return upgradedMemo;   // the card never changes, so neither does its upgrade
-            var unique = UniqueContent.UpgradeOf(this) ?? ComboContent.UpgradeOf(this) ?? StrategyContent.UpgradeOf(this) ?? BreakerContent.UpgradeOf(this);   // the number is in its rule: its own upgrade
+            var unique = UniqueContent.UpgradeOf(this) ?? ComboContent.UpgradeOf(this) ?? StrategyContent.UpgradeOf(this) ?? BreakerContent.UpgradeOf(this) ?? LegendContent.UpgradeOf(this);   // the number is in its rule: its own upgrade
             if (unique != null) return upgradedMemo = unique;
             return upgradedMemo = parts != null ? CardFusion.Upgrade(this).Scaled(NumberScale) : new CardDefinition(Id, Name + "+", Damage.Value == 0 && Block == 0 && Cost > 0 ? Cost - 1 : Cost,
                 Damage.Value > 0 ? Damage.Value + Num.Max(3, Damage.Value / 3) : Damage.Value,

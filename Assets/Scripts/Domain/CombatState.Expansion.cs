@@ -93,7 +93,7 @@ namespace LastWish.Domain
                 var stolen = Num.Min(Strength, x.StealStrength);
                 if (stolen > 0)
                 {
-                    Strength -= stolen; HeroStatuses.Set(StatusKind.Strength, Strength);
+                    if (!Floored) Strength -= stolen; HeroStatuses.Set(StatusKind.Strength, Strength);
                     enemy.Statuses.Add(StatusKind.Strength, stolen); action.StrengthStolen = stolen;
                 }
                 else if (x.StrengthFallback > 0) { enemy.Statuses.Add(StatusKind.Strength, x.StrengthFallback); action.StrengthGained = x.StrengthFallback; }

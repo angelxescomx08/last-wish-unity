@@ -44,12 +44,12 @@ namespace LastWish.Presentation
         public static HeroSheetData For(GameContext game, RunState run, CombatState state = null)
         {
             var hero = run.Hero; var t = Tuning.Current; var relics = run.OwnedRelics; var g = game.Data.Glossary;
-            var sheet = new HeroSheetData { Name = hero.Name, Title = Characters.Description(run.HeroKind) };
+            var sheet = new HeroSheetData { Name = hero.Name, Title = run.Trait != null ? Characters.Trait(run.HeroKind) : Characters.Description(run.HeroKind) };
 
             var hpSources = PerRelic(relics, r => Tag(r, "iron_heart", 35) + Tag(r, "vitality_amulet", 20) + Tag(r, "wild_fruit", 15) + Tag(r, "stone_heart", 60));
             hpSources.AddRange(Pruebas(t.ExtraMaxHp));
             if (run.PermanentMaxHpAdjustment != 0) hpSources.Add(new StatSource("Partida", run.PermanentMaxHpAdjustment));
-            var maxHp = run.MaxHp; var current = run.Hp;
+            var maxHp = run.MaxHp; var current = run.Hp; var others = maxHp - hero.MaxHp - Sum(hpSources); if (others != 0) hpSources.Add(new StatSource("Otras reliquias", others));
             if (state != null)
             {
                 if (state.Hero.MaxHp != maxHp) { hpSources.Add(new StatSource("Este combate", state.Hero.MaxHp - maxHp)); maxHp = state.Hero.MaxHp; }

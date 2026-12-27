@@ -59,6 +59,7 @@ namespace LastWish.Domain
                 if (HasKeyword(resolvingCard, EffectCondition.Endure)) bonus += RelicPower("wristguard", 9);
                 if (resolvingCard.Upgraded) bonus += RelicPower("touchstone", 9);
                 if (KeywordResolved(EffectCondition.Combo)) bonus += RelicPower("duelist_scarf", 4);
+                bonus += LegendBlock(resolvingCard);
             }
             return Saturate(bonus);
         }
@@ -107,7 +108,7 @@ namespace LastWish.Domain
                 var twins=RelicPower("twin_daggers");var others=enemies.Where(e=>e.Alive&&e!=enemy).ToArray();
                 if(twins>0&&others.Length>0)Throw(others[random.Next(others.Length)],damage*twins,DaggerId,true);
             }
-            daggersDrawn++;HideDaggers(daggersOnDraw);
+            daggersDrawn++;HideDaggers(daggersOnDraw);Wake(When.Dagger);
         }
         private void OpeningHandRelics()
         {
@@ -197,10 +198,10 @@ namespace LastWish.Domain
         private void CheckRelicDeaths(bool later = false)
         {
             foreach(var enemy in enemies) if(!enemy.Alive&&checkedDeaths.Add(enemy))
-            { lastFallen=enemy;RaiseFallen(enemy);HealHero(RelicPower("dandelion",5));GainStrength(RelicPower("fang_necklace",3));if(enemy.Statuses[StatusKind.Poison]>0&&HasRelic("thief_king_crown")) { var loot=RelicPower("thief_king_crown",2);if(later)storedMana=Saturate(storedMana+loot);else GainManaOver(loot);pendingDraws=Few(pendingDraws+loot); } }
+            { lastFallen=enemy;RaiseFallen(enemy);Wake(When.Kill,default,enemy);HealHero(RelicPower("dandelion",5));GainStrength(RelicPower("fang_necklace",3));if(enemy.Statuses[StatusKind.Poison]>0&&HasRelic("thief_king_crown")) { var loot=RelicPower("thief_king_crown",2);if(later)storedMana=Saturate(storedMana+loot);else GainManaOver(loot);pendingDraws=Few(pendingDraws+loot); } }
         }
         private void PoisonEnemy(EnemyState enemy, Big amount)
-        { amount=Everything(amount);if(enemy==null||!enemy.Alive||amount<=0)return; if(enemy.Statuses[StatusKind.Marked]>0)amount=Saturate(amount*(1+RelicPower("scorpion_venom",2)));enemy.Statuses.Add(StatusKind.Poison,amount); }
+        { amount=Everything(amount);if(amount>0)amount+=RelicPower(LegendContent.SnakeOil,2);if(enemy==null||!enemy.Alive||amount<=0)return; if(enemy.Statuses[StatusKind.Marked]>0)amount=Saturate(amount*(1+RelicPower("scorpion_venom",2)));enemy.Statuses.Add(StatusKind.Poison,amount); }
         private void SpreadPoison()
         {
             var multiplier=RelicPower("viper_fang");if(multiplier<=0)return;
@@ -219,9 +220,9 @@ namespace LastWish.Domain
                 if(!firstHitTaken) { firstHitTaken=true;damage=Num.Max(0,damage-RelicPower("white_flag",12)); }
                 if(Turn==1&&HasRelic("capuche")) damage/=2;
             }
-            attacker.Damage(RelicPower("thorn_crown",7));return damage;
+            attacker.Damage(RelicPower("thorn_crown",7));return LegendIncoming(damage);
         }
         private int OnReshuffle()
-        { AddBlock(RelicPower("tidy_pile",12));var wheel=RelicPower("perpetual_wheel",2);GainManaOver(wheel);if(reshuffled)return wheel;reshuffled=true;return Few((long)wheel+RelicPower("magic_deck",2)); }
+        { Wake(When.Shuffle); AddBlock(RelicPower("tidy_pile",12));var wheel=RelicPower("perpetual_wheel",2);GainManaOver(wheel);if(reshuffled)return wheel;reshuffled=true;return Few((long)wheel+RelicPower("magic_deck",2)); }
     }
 }

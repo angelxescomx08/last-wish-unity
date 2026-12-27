@@ -24,8 +24,9 @@ namespace LastWish.Domain
             if (floor >= 1 && floor <= FightLife.Length) foreach (var enemy in enemies) enemy.Toughen(FightLife[floor - 1], FightBlow[floor - 1]);
             return enemies;
         }
-        /// <summary>Extra over the floor before on floor 5, and by how much the step (as a power of ten) is multiplied on each floor after it.</summary>
-        public const double LifeStart = .28, LifeRise = 1.12, BlowStart = .16, BlowRise = 1.12;
+        /// <summary>Extra over the floor before on floor 5, and by how much the step (as a power of ten) is multiplied on each floor after it. Steeper since the big lot of 2026-12-27: with 500 cards
+        /// and 421 relics to choose from whoever got past the fourth floor finished the run almost always, novice included, and the user wants a novice to rarely complete it and an expert almost always. A little steeper again that afternoon (it was .55 and .32), with more gold and shops where a strategy can be looked for.</summary>
+        public const double LifeStart = .70, LifeRise = 1.12, BlowStart = .38, BlowRise = 1.12;
         private const int Known = 512;
         private static readonly double[] LifePower = Powers(EarlyLife, LifeStart, LifeRise), BlowPower = Powers(EarlyBlow, BlowStart, BlowRise);
 

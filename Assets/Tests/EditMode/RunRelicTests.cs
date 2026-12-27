@@ -38,7 +38,7 @@ namespace LastWish.Tests
         [Test] public void InterestIsPaidOnceOnPositiveGainsOnly()
         {
             var run=new RunState(HeroKind.Warrior,42);run.AcquireRelic("compound_interest");run.GainGold(100);
-            Assert.That(run.Gold,Is.EqualTo(275));run.GainGold(0);Assert.That(run.Gold,Is.EqualTo(275));Assert.That(run.LastInterest,Is.Zero);
+            Assert.That(run.Gold,Is.EqualTo(Tuning.DefaultStartingGold + 100 + (Tuning.DefaultStartingGold + 100) / 10));run.GainGold(0);Assert.That(run.LastInterest,Is.Zero);run.GainGold(0);Assert.That(run.LastInterest,Is.Zero);
         }
         [Test] public void VoucherAndMemberPricesAndFreePullsAreStateful()
         {

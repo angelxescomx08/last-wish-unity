@@ -27,8 +27,8 @@ namespace LastWish.Presentation
     public static class Guide
     {
         public const string Fight = "combate", Cards = "cartas", Words = "palabras", Enemies = "enemigos", Elements = "elementos", Fusion = "fusion", Page = "pagina", Multi = "multi_2",
-            Route = "mapa", Spoils = "recompensa", Treasure = "tesoro", Upgrade = "mejorar", Shop = "tienda_2", Event = "evento", Gacha = "gachapon", Purge = "purga";
-        private static readonly Rgba Gold = new Rgba(246, 204, 92), Pink = new Rgba(255, 150, 206), Violet = new Rgba(199, 170, 255), Sky = new Rgba(150, 214, 255), Coral = new Rgba(255, 150, 120), Green = new Rgba(150, 226, 150);
+            Route = "mapa", Spoils = "recompensa", Treasure = "tesoro", Upgrade = "mejorar", Shop = "tienda_3", Packs = "sobres", Event = "evento", Gacha = "gachapon_2", Purge = "purga";
+        private static readonly Rgba Gold = new Rgba(246, 204, 92), Pink = new Rgba(255, 150, 206), Violet = new Rgba(199, 170, 255), Sky = new Rgba(150, 214, 255), Coral = new Rgba(255, 150, 120), Green = new Rgba(150, 226, 150), Teal = new Rgba(110, 226, 206);
 
         public static readonly IReadOnlyList<Lesson> Lessons = new[] {
             new Lesson { Id = Fight, Title = "Cómo se pelea", Icon = "attack_2", Ink = Gold, Lead = "Juega cartas con tu maná y termina el turno. Entonces actúan los enemigos.",
@@ -73,7 +73,7 @@ namespace LastWish.Presentation
                     ("combo", "Puedes entrar en cualquier sala iluminada, y volver más tarde a por las que dejaste. Cada sala que visitas ilumina las que están unidas a ella."),
                     ("lethal", "Vencer al jefe te lleva al piso siguiente, y las salas que no visitaste se pierden."),
                     ("heal", "La vida no se recupera al ganar: llegas al siguiente combate con la que te quede. Las élites son más duras, pero dan una reliquia."),
-                    ("unknown", "Pon el ratón sobre una sala para ver qué hay dentro y haz clic para entrar.|Toca una sala para ver qué hay dentro. Tócala otra vez para entrar."),
+                    ("unknown", "La lista «Salas», a la derecha, dice qué es cada icono. Haz clic en una sala iluminada para entrar.|La lista «Salas», a la derecha, dice qué es cada icono. Toca una sala iluminada para entrar."),
                 } },
             new Lesson { Id = Spoils, Room = true, Title = "La recompensa", Icon = "draw", Ink = Gold, Lead = "Al ganar un combate cobras oro y eliges una carta. Se queda en tu mazo toda la partida.",
                 Points = new[] {
@@ -87,12 +87,19 @@ namespace LastWish.Presentation
                     ("crit", "Si sale Dorada hace el doble, y si es de Diamante, el triple."),
                     ("fist", "Haz clic en una para marcarla y otra vez para llevártela. Las que ya tienes se ven arriba en el combate y en el mapa.|Un toque la explica y dos seguidos se la llevan. Las que ya tienes se ven arriba en el combate y en el mapa."),
                 } },
-            new Lesson { Id = Shop, Room = true, Title = "La tienda", Icon = "coin", Ink = Gold, Lead = "Cambia tu oro por cartas sueltas o por sobres. Cada cosa se vende una sola vez.",
+            new Lesson { Id = Shop, Room = true, Title = "La tienda", Icon = "coin", Ink = Gold, Lead = "Cambia tu oro por cartas sueltas: te llevas justo la que ves.",
                 Points = new[] {
-                    ("cards", "Un sobre abre " + RunState.PackSize + " cartas de su tema y te quedas con 1. De un sobre dorado te quedas con 2."),
-                    ("deck", "Una carta suelta es justo la que ves. Cuanto más rara es, más cuesta."),
-                    ("singular", "El Sobre a Medida trae cartas de la estrategia que más lleva tu mazo: sirve para completar un combo."),
+                    ("deck", "Cuanto más rara es una carta, más cuesta. Las doradas cuestan el doble, y hacen el doble."),
+                    ("singular", "Bajo una carta sale el nombre de tu estrategia cuando combina con lo que ya llevas."),
+                    ("dice", "«Renovar todo» cambia las diez cartas por otras. Cada vez cuesta un poco más, y en la próxima tienda vuelve a empezar barato."),
                     ("coin", "El oro que no gastes sigue contigo en el siguiente piso. No hace falta comprar algo cada vez."),
+                } },
+            new Lesson { Id = Packs, Room = true, Title = "La Casa de Sobres", Icon = "cards", Ink = Teal, Lead = "Un sobre abre " + RunState.PackSize + " cartas y te quedas con 1. Si es dorado, con 2.",
+                Points = new[] {
+                    ("singular", "Los de arriba son de una sola estrategia. Cuanto más lleves de una, más fácil es que salga su sobre: dirá «Va con tu mazo»."),
+                    ("fist", "¿Todavía sin camino? Elige una estrategia que te guste y abre dos o tres sobres suyos: así empieza un combo."),
+                    ("deck", "Los de abajo son los de siempre: ataques, defensa, magia, Poderes o cartas de tu clase."),
+                    ("dice", "¿No está la que buscas? «Renovar todo» trae otros sobres."),
                 } },
             new Lesson { Id = Upgrade, Room = true, Title = "Mejorar cartas", Icon = "forged", Ink = Green, Lead = "El Brujo mejora tus cartas a cambio de oro. La mejora dura toda la partida.",
                 Points = new[] {
@@ -115,6 +122,7 @@ namespace LastWish.Presentation
                 } },
             new Lesson { Id = Gacha, Room = true, Title = "El gachapón", Icon = "dice", Ink = Pink, Lead = "Pagas, giras la manivela y sale una cápsula con una reliquia al azar.",
                 Points = new[] {
+                    ("singular", "La tirada general es la más barata y trae de todo. Las de un tema cuestan algo más, pero 3 de cada 4 veces sale algo suyo."),
                     ("clover", "Cuanta más Suerte tengas, más fácil es que salga una rara. Las probabilidades de ahora se ven en la sala."),
                     ("coin", "Cada tirada sube el precio de todas las siguientes, también en los próximos pisos."),
                     ("void", "Si no la quieres puedes rechazarla, pero el oro no vuelve."),
@@ -182,7 +190,7 @@ namespace LastWish.Presentation
         /// <summary>The two lists of the book: the fight and the rooms.</summary>
         public RectF Tab(bool rooms) => new RectF(Panel.X + 22 + (rooms ? (ListW - 20) / 2 : 0), Panel.Y + 64, (ListW - 32) / 2, 42);
         /// <summary>The button of a page in the list of its own kind.</summary>
-        public RectF ListRow(int i) => new RectF(Panel.X + 22, Panel.Y + 118 + pages.Take(i).Count(p => p.Room == pages[i].Room) * 50, ListW - 26, 44);
+        public RectF ListRow(int i) => new RectF(Panel.X + 22, Panel.Y + 118 + pages.Take(i).Count(p => p.Room == pages[i].Room) * 46, ListW - 26, 44);
         public bool Listed(int i) => Book && pages[i].Room == Current.Room;
 
         // ------------------------------------------------------------------ input
@@ -274,7 +282,7 @@ namespace LastWish.Presentation
         }
 
         // ------------------------------------------------------------------ pictures
-        private CardShow Bonus => new CardShow { BonusDamage = HeroDefinition.OriginalFor(hero).AttackBonus, BonusBlock = HeroDefinition.OriginalFor(hero).Dexterity };
+        private CardShow Bonus => new CardShow { BonusDamage = HeroDefinition.ExpandedFor(hero).AttackBonus, BonusBlock = HeroDefinition.ExpandedFor(hero).Dexterity };
         private CardShow ShowOf(CardDefinition card) => new CardShow { BonusDamage = card.Damage.Value > 0 ? Bonus.BonusDamage : 0, BonusBlock = card.Block > 0 ? Bonus.BonusBlock : 0 };
         private void Card(Canvas canvas, CardDefinition card, float x, float y, float scale = 1f, uint ready = 0) { var show = ShowOf(card); show.Ready = ready; CardWidget.DrawAt(canvas, game, card, x, y, show, scale); }
         private void Label(Canvas canvas, string text, float x, float y, Rgba ink) => PixelUi.InkText(canvas, game.Art, text, 14, Anchor.Center, x, y, ink, true, true);
@@ -327,10 +335,16 @@ namespace LastWish.Presentation
                     }
                     break;
                 case Guide.Shop:
-                    PackArt.Draw(canvas, game.Art, PackTheme.Magia, 150, cx - 250, cy, ChromaKind.None, t); Arrow(canvas, cx - 140, cy, lesson.Ink);
+                {
+                    var cards = Three(); for (var i = 0; i < 3; i++) Card(canvas, cards[i], cx - 270 + i * 128, cy, 0.8f); Arrow(canvas, cx + 104, cy, lesson.Ink);
+                    Glows.Draw(canvas, game.Art, cx + 220, cy, 110, Glows.Scaled(new Rgba(120, 90, 30), 0.8 + 0.2 * Math.Sin(t * 2.4))); Big(canvas, "deck", cx + 220, cy - 14, 5); Label(canvas, "directa a tu mazo", cx + 220, cy + 56, Cream);
+                    break;
+                }
+                case Guide.Packs:
+                    PackArt.Draw(canvas, game.Art, Roads.PackKey(game.Art, PackTheme.Medida, "veneno"), 150, cx - 250, cy, ChromaKind.None, t); Arrow(canvas, cx - 140, cy, lesson.Ink);
                     for (var i = 0; i < RunState.PackSize; i++) { var x = cx - 68 + i * 52; var up = i == 2; canvas.Fill(new RectF(x - 21, cy - 32 - (up ? 14 : 0), 42, 62), new Rgba(10, 8, 16)); canvas.Fill(new RectF(x - 19, cy - 30 - (up ? 14 : 0), 38, 58), up ? new Rgba(214, 164, 62) : new Rgba(72, 58, 92)); canvas.Fill(new RectF(x - 15, cy - 26 - (up ? 14 : 0), 30, 24), up ? new Rgba(96, 62, 24) : new Rgba(44, 36, 60)); }
                     Label(canvas, RunState.PackSize + " cartas", cx + 36, cy - 76, Cream); Label(canvas, "te quedas con 1", cx + 36, cy + 56, lesson.Ink);
-                    Card(canvas, Three()[1], cx + 278, cy - 14, 0.72f); Label(canvas, "o una carta suelta", cx + 278, cy + 76, Cream);
+                    Glows.Draw(canvas, game.Art, cx + 270, cy - 6, 70, Glows.Scaled(Roads.Color("veneno"), 0.4)); Label(canvas, "todas de", cx + 270, cy - 20, Cream); Label(canvas, StrategyContent.StrategyNames["veneno"], cx + 270, cy + 8, Roads.Color("veneno"));
                     break;
                 case Guide.Upgrade:
                 {
@@ -447,7 +461,7 @@ namespace LastWish.Presentation
         {
             var art = game.Art; var ground = r.Bottom - 34;
             canvas.Fill(new RectF(r.X, ground - 8, r.W, r.Bottom - ground + 8), new Rgba(38, 30, 48));
-            Looks.Hero(canvas, art, HeroDefinition.OriginalFor(hero).Name, 192, t, r.X + 210, ground + 18, shadow: true);
+            Looks.Hero(canvas, art, HeroDefinition.ExpandedFor(hero).Name, 192, t, r.X + 210, ground + 18, shadow: true);
             var sheet = art.SheetForEnemy("Espectro"); if (sheet != null) Stand(canvas, sheet, r.X + 540, ground);
             Big(canvas, "attack_2", r.X + 628, r.Y + 72, 2); PixelUi.InkText(canvas, art, "8", 20, Anchor.MidLeft, r.X + 648, r.Y + 71, Cream, true, true);
             PixelUi.InkText(canvas, art, "Te va a pegar 8", 14, Anchor.Center, r.X + 646, r.Y + 102, new Rgba(255, 150, 130), true);

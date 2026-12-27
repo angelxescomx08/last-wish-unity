@@ -1,4 +1,10 @@
 {
+ "Aceite de Serpiente": [
+  320,
+  800,
+  32,
+  32
+ ],
  "Afiladora de Bolsillo": [
   0,
   0,
@@ -11,15 +17,33 @@
   32,
   32
  ],
+ "Agujero Negro en un Frasco": [
+  224,
+  768,
+  32,
+  32
+ ],
  "Alambique de Cobre": [
   416,
   384,
   32,
   32
  ],
+ "Alas de Cera": [
+  128,
+  608,
+  32,
+  32
+ ],
  "Altavoz": [
   96,
   448,
+  32,
+  32
+ ],
+ "Amoladera Negra": [
+  256,
+  704,
   32,
   32
  ],
@@ -53,9 +77,27 @@
   32,
   32
  ],
+ "Anillo Hueco": [
+  160,
+  800,
+  32,
+  32
+ ],
+ "Anillo de Aprendiz": [
+  320,
+  736,
+  32,
+  32
+ ],
  "Anillo de Oro": [
   224,
   0,
+  32,
+  32
+ ],
+ "Anillo de la Alquimista": [
+  192,
+  544,
   32,
   32
  ],
@@ -71,9 +113,21 @@
   32,
   32
  ],
+ "Antena Torcida": [
+  160,
+  640,
+  32,
+  32
+ ],
  "Antídoto": [
   288,
   0,
+  32,
+  32
+ ],
+ "Arca Rebosante": [
+  160,
+  576,
   32,
   32
  ],
@@ -101,15 +155,45 @@
   32,
   32
  ],
+ "Aureola": [
+  480,
+  576,
+  32,
+  32
+ ],
+ "Balanza Equilibrada": [
+  288,
+  512,
+  32,
+  32
+ ],
  "Balanza Rota": [
   448,
   320,
   32,
   32
  ],
+ "Banda de la Aldea": [
+  448,
+  608,
+  32,
+  32
+ ],
  "Bandera Blanca": [
   352,
   0,
+  32,
+  32
+ ],
+ "Bandera de la Victoria": [
+  224,
+  736,
+  32,
+  32
+ ],
+ "Baraja Marcada": [
+  96,
+  800,
   32,
   32
  ],
@@ -122,6 +206,18 @@
  "Baraja de Otro": [
   224,
   320,
+  32,
+  32
+ ],
+ "Baraja de los Cien Poemas": [
+  128,
+  576,
+  32,
+  32
+ ],
+ "Barra de Uranio": [
+  224,
+  640,
   32,
   32
  ],
@@ -155,6 +251,36 @@
   32,
   32
  ],
+ "Bola de Adivina": [
+  160,
+  768,
+  32,
+  32
+ ],
+ "Bola de Boliche": [
+  32,
+  544,
+  32,
+  32
+ ],
+ "Bola de Nieve de Cristal": [
+  480,
+  736,
+  32,
+  32
+ ],
+ "Bola de Pelo": [
+  384,
+  576,
+  32,
+  32
+ ],
+ "Boleto Dorado": [
+  96,
+  576,
+  32,
+  32
+ ],
  "Bolsa Agujereada": [
   448,
   0,
@@ -185,6 +311,24 @@
   32,
   32
  ],
+ "Bomba de Humo": [
+  32,
+  640,
+  32,
+  32
+ ],
+ "Bomba de Sangre": [
+  480,
+  704,
+  32,
+  32
+ ],
+ "Bonsái": [
+  224,
+  576,
+  32,
+  32
+ ],
  "Botas Silenciosas": [
   128,
   32,
@@ -197,15 +341,33 @@
   32,
   32
  ],
+ "Botas de Recluta": [
+  192,
+  704,
+  32,
+  32
+ ],
  "Bote de Pegamento": [
   320,
   448,
   32,
   32
  ],
+ "Botón de la Suerte": [
+  0,
+  800,
+  32,
+  32
+ ],
  "Brasero": [
   160,
   32,
+  32,
+  32
+ ],
+ "Brasero de Papel": [
+  64,
+  704,
   32,
   32
  ],
@@ -221,9 +383,45 @@
   32,
   32
  ],
+ "Brazo Doblador": [
+  128,
+  640,
+  32,
+  32
+ ],
  "Broche de Evasión": [
   256,
   32,
+  32,
+  32
+ ],
+ "Brújula del Gran Mar": [
+  320,
+  640,
+  32,
+  32
+ ],
+ "Bufanda Roja": [
+  256,
+  736,
+  32,
+  32
+ ],
+ "Bufanda de Lana": [
+  352,
+  736,
+  32,
+  32
+ ],
+ "Cabeza de Cabra": [
+  288,
+  608,
+  32,
+  32
+ ],
+ "Cabeza de Jefe": [
+  448,
+  640,
   32,
   32
  ],
@@ -233,9 +431,21 @@
   32,
   32
  ],
+ "Cafetera de Cien Tazas": [
+  96,
+  512,
+  32,
+  32
+ ],
  "Caja Fuerte": [
   480,
   448,
+  32,
+  32
+ ],
+ "Caja de Karuta": [
+  288,
+  672,
   32,
   32
  ],
@@ -263,9 +473,27 @@
   32,
   32
  ],
+ "Cancionero": [
+  416,
+  608,
+  32,
+  32
+ ],
+ "Canción del Gato Apestoso": [
+  448,
+  576,
+  32,
+  32
+ ],
  "Cantimplora": [
   416,
   32,
+  32,
+  32
+ ],
+ "Caos": [
+  64,
+  576,
   32,
   32
  ],
@@ -287,6 +515,18 @@
   32,
   32
  ],
+ "Carné del Mercado Negro": [
+  352,
+  800,
+  32,
+  32
+ ],
+ "Carrete de Hilo": [
+  192,
+  800,
+  32,
+  32
+ ],
  "Carretilla": [
   384,
   416,
@@ -302,6 +542,12 @@
  "Cartas de Diamante": [
   32,
   64,
+  32,
+  32
+ ],
+ "Cartel de Recompensa": [
+  256,
+  640,
   32,
   32
  ],
@@ -323,6 +569,24 @@
   32,
   32
  ],
+ "Cetro de Estrella": [
+  448,
+  768,
+  32,
+  32
+ ],
+ "Champiñón Mágico": [
+  32,
+  672,
+  32,
+  32
+ ],
+ "Chupón": [
+  192,
+  672,
+  32,
+  32
+ ],
  "Cicatriz": [
   128,
   64,
@@ -341,6 +605,12 @@
   32,
   32
  ],
+ "Cinturón Negro": [
+  192,
+  576,
+  32,
+  32
+ ],
  "Cinturón de Campeón": [
   192,
   480,
@@ -353,6 +623,12 @@
   32,
   32
  ],
+ "Cirio Negro": [
+  224,
+  608,
+  32,
+  32
+ ],
  "Cobra de Bolsillo": [
   384,
   480,
@@ -362,6 +638,18 @@
  "Cola de Zorro": [
   192,
   64,
+  32,
+  32
+ ],
+ "Cola del Gato": [
+  256,
+  576,
+  32,
+  32
+ ],
+ "Collar con Cascabel": [
+  320,
+  576,
   32,
   32
  ],
@@ -386,6 +674,12 @@
  "Colmillo de Víbora": [
   288,
   64,
+  32,
+  32
+ ],
+ "Compostera": [
+  128,
+  544,
   32,
   32
  ],
@@ -419,6 +713,12 @@
   32,
   32
  ],
+ "Corazón Sagrado": [
+  96,
+  608,
+  32,
+  32
+ ],
  "Corazón de Cristal": [
   352,
   352,
@@ -449,9 +749,33 @@
   32,
   32
  ],
+ "Corazón de Yunque": [
+  448,
+  704,
+  32,
+  32
+ ],
+ "Corneta Abollada": [
+  352,
+  704,
+  32,
+  32
+ ],
+ "Corona Averiada": [
+  480,
+  544,
+  32,
+  32
+ ],
  "Corona de Espinas": [
   32,
   96,
+  32,
+  32
+ ],
+ "Corona de Espinos Negros": [
+  0,
+  832,
   32,
   32
  ],
@@ -464,6 +788,12 @@
  "Corona del Solitario": [
   64,
   320,
+  32,
+  32
+ ],
+ "Costra": [
+  288,
+  704,
   32,
   32
  ],
@@ -515,6 +845,12 @@
   32,
   32
  ],
+ "Cápsula de Mil Años": [
+  192,
+  640,
+  32,
+  32
+ ],
  "Dado Cargado": [
   224,
   96,
@@ -536,6 +872,18 @@
  "Dado de Veinte Caras": [
   288,
   96,
+  32,
+  32
+ ],
+ "Dados en Cadena": [
+  128,
+  832,
+  32,
+  32
+ ],
+ "Daga Oxidada": [
+  480,
+  768,
   32,
   32
  ],
@@ -569,15 +917,45 @@
   32,
   32
  ],
+ "Dientes Postizos": [
+  128,
+  800,
+  32,
+  32
+ ],
  "Disco Rayado": [
   480,
   384,
   32,
   32
  ],
+ "Doble Fondo": [
+  224,
+  800,
+  32,
+  32
+ ],
+ "Dínamo": [
+  192,
+  768,
+  32,
+  32
+ ],
  "Eco Lejano": [
   480,
   480,
+  32,
+  32
+ ],
+ "El Dinero es Poder": [
+  256,
+  512,
+  32,
+  32
+ ],
+ "El Gran Tesoro": [
+  416,
+  640,
   32,
   32
  ],
@@ -605,9 +983,33 @@
   32,
   32
  ],
+ "Escudo de Madera": [
+  128,
+  704,
+  32,
+  32
+ ],
  "Escudo del Mártir": [
   480,
   96,
+  32,
+  32
+ ],
+ "Escudo del Tiempo": [
+  416,
+  512,
+  32,
+  32
+ ],
+ "Espada Colgante": [
+  352,
+  544,
+  32,
+  32
+ ],
+ "Espada de Dos Filos": [
+  0,
+  736,
   32,
   32
  ],
@@ -623,6 +1025,12 @@
   32,
   32
  ],
+ "Esquirla de Espejo": [
+  416,
+  736,
+  32,
+  32
+ ],
  "Estandarte Desgarrado": [
   96,
   128,
@@ -635,9 +1043,33 @@
   32,
   32
  ],
+ "Estante Vacío": [
+  160,
+  544,
+  32,
+  32
+ ],
  "Estómago de Piedra": [
   64,
   480,
+  32,
+  32
+ ],
+ "Exponente": [
+  320,
+  768,
+  32,
+  32
+ ],
+ "Falange": [
+  64,
+  736,
+  32,
+  32
+ ],
+ "Faltriquera": [
+  32,
+  800,
   32,
   32
  ],
@@ -653,9 +1085,27 @@
   32,
   32
  ],
+ "Fila de Fichas": [
+  32,
+  704,
+  32,
+  32
+ ],
+ "Fotocopiadora": [
+  224,
+  544,
+  32,
+  32
+ ],
  "Frasco de Neblina": [
   160,
   128,
+  32,
+  32
+ ],
+ "Frasco de Rocío": [
+  384,
+  736,
   32,
   32
  ],
@@ -668,6 +1118,12 @@
  "Fruta Silvestre": [
   224,
   128,
+  32,
+  32
+ ],
+ "Fruta del Mar": [
+  352,
+  640,
   32,
   32
  ],
@@ -701,9 +1157,21 @@
   32,
   32
  ],
+ "Gafas Gruesas": [
+  416,
+  672,
+  32,
+  32
+ ],
  "Ganzúa": [
   320,
   128,
+  32,
+  32
+ ],
+ "Garantía de Devolución": [
+  320,
+  544,
   32,
   32
  ],
@@ -713,15 +1181,45 @@
   32,
   32
  ],
+ "Gato de Nueve Vidas": [
+  416,
+  576,
+  32,
+  32
+ ],
  "Gema de Sangre": [
   384,
   128,
   32,
   32
  ],
+ "Gema del Alma": [
+  352,
+  512,
+  32,
+  32
+ ],
  "Gemelo Malvado": [
   32,
   512,
+  32,
+  32
+ ],
+ "Gotero de Sangre": [
+  160,
+  704,
+  32,
+  32
+ ],
+ "Gremio de Ladrones": [
+  96,
+  832,
+  32,
+  32
+ ],
+ "Grial": [
+  64,
+  608,
   32,
   32
  ],
@@ -773,6 +1271,12 @@
   32,
   32
  ],
+ "Hebilla de Gigante": [
+  320,
+  704,
+  32,
+  32
+ ],
  "Herradura de Plata": [
   96,
   160,
@@ -803,6 +1307,12 @@
   32,
   32
  ],
+ "Hoja de Maná": [
+  128,
+  768,
+  32,
+  32
+ ],
  "Hucha": [
   256,
   160,
@@ -815,9 +1325,21 @@
   32,
   32
  ],
+ "Huevo de Oro": [
+  448,
+  672,
+  32,
+  32
+ ],
  "Imprenta de Bolsillo": [
   320,
   416,
+  32,
+  32
+ ],
+ "Incinerador": [
+  96,
+  544,
   32,
   32
  ],
@@ -827,15 +1349,57 @@
   32,
   32
  ],
+ "Ira sin Fondo": [
+  128,
+  736,
+  32,
+  32
+ ],
  "Jaula Vacía": [
   256,
   320,
   32,
   32
  ],
+ "Juego de Ganzúas": [
+  384,
+  800,
+  32,
+  32
+ ],
+ "La Mano Más Rápida": [
+  480,
+  800,
+  32,
+  32
+ ],
  "Lanza de Ruptura": [
   352,
   160,
+  32,
+  32
+ ],
+ "Las Ocho Llaves": [
+  416,
+  704,
+  32,
+  32
+ ],
+ "Lastre de Plomo": [
+  224,
+  704,
+  32,
+  32
+ ],
+ "Lata sin Marca": [
+  0,
+  672,
+  32,
+  32
+ ],
+ "Leche de Soja": [
+  192,
+  512,
   32,
   32
  ],
@@ -887,6 +1451,12 @@
   32,
   32
  ],
+ "Lluvia de Acero": [
+  32,
+  832,
+  32,
+  32
+ ],
  "Lupa del Tasador": [
   480,
   160,
@@ -905,9 +1475,63 @@
   32,
   32
  ],
+ "Lámpara de Lectura": [
+  0,
+  704,
+  32,
+  32
+ ],
  "Lápiz Mágico": [
   320,
   480,
+  32,
+  32
+ ],
+ "Línea de Maná": [
+  384,
+  768,
+  32,
+  32
+ ],
+ "Mancha Oscura": [
+  320,
+  608,
+  32,
+  32
+ ],
+ "Mancha de Tinta": [
+  416,
+  768,
+  32,
+  32
+ ],
+ "Mandoble Partido": [
+  192,
+  736,
+  32,
+  32
+ ],
+ "Manga Cargada": [
+  448,
+  800,
+  32,
+  32
+ ],
+ "Manto Sagrado": [
+  0,
+  608,
+  32,
+  32
+ ],
+ "Manual de Travesuras": [
+  352,
+  608,
+  32,
+  32
+ ],
+ "Mapa Estelar": [
+  352,
+  768,
   32,
   32
  ],
@@ -917,9 +1541,33 @@
   32,
   32
  ],
+ "Mapa del Tesoro": [
+  384,
+  640,
+  32,
+  32
+ ],
+ "Marcador": [
+  384,
+  672,
+  32,
+  32
+ ],
  "Marcapáginas": [
   96,
   384,
+  32,
+  32
+ ],
+ "Marea de Maná": [
+  288,
+  768,
+  32,
+  32
+ ],
+ "Marioneta": [
+  416,
+  800,
   32,
   32
  ],
@@ -956,6 +1604,12 @@
  "Moneda Trucada": [
   32,
   384,
+  32,
+  32
+ ],
+ "Moneda con Hilo": [
+  256,
+  544,
   32,
   32
  ],
@@ -1043,6 +1697,12 @@
   32,
   32
  ],
+ "Máscara del Rebelde": [
+  256,
+  672,
+  32,
+  32
+ ],
  "Navaja Plegable": [
   256,
   192,
@@ -1052,6 +1712,12 @@
  "Nudillos de Plomo": [
   192,
   416,
+  32,
+  32
+ ],
+ "Oblea": [
+  32,
+  608,
   32,
   32
  ],
@@ -1067,9 +1733,27 @@
   32,
   32
  ],
+ "Ojo Copiador": [
+  0,
+  640,
+  32,
+  32
+ ],
+ "Ojo de Gato": [
+  352,
+  576,
+  32,
+  32
+ ],
  "Ojo de Vidrio": [
   384,
   448,
+  32,
+  32
+ ],
+ "Ojo del Mandato": [
+  384,
+  512,
   32,
   32
  ],
@@ -1085,9 +1769,39 @@
   32,
   32
  ],
+ "Pacto Firmado": [
+  192,
+  608,
+  32,
+  32
+ ],
+ "Pagaré": [
+  32,
+  768,
+  32,
+  32
+ ],
+ "Palanca Atascada": [
+  288,
+  544,
+  32,
+  32
+ ],
+ "Palomitas": [
+  96,
+  672,
+  32,
+  32
+ ],
  "Panacea": [
   384,
   192,
+  32,
+  32
+ ],
+ "Pareja de Langostas": [
+  320,
+  512,
   32,
   32
  ],
@@ -1103,6 +1817,18 @@
   32,
   32
  ],
+ "Pata del Gato": [
+  288,
+  576,
+  32,
+  32
+ ],
+ "Patito de Hule": [
+  320,
+  672,
+  32,
+  32
+ ],
  "Pañuelo Envenenado": [
   448,
   192,
@@ -1115,15 +1841,51 @@
   32,
   32
  ],
+ "Pentagrama": [
+  160,
+  608,
+  32,
+  32
+ ],
+ "Peonza Eterna": [
+  64,
+  512,
+  32,
+  32
+ ],
+ "Pergamino Prohibido": [
+  384,
+  608,
+  32,
+  32
+ ],
  "Pergamino Viejo": [
   32,
   224,
   32,
   32
  ],
+ "Pesa Oxidada": [
+  96,
+  704,
+  32,
+  32
+ ],
+ "Pesas en los Tobillos": [
+  64,
+  640,
+  32,
+  32
+ ],
  "Peto Abollado": [
   64,
   224,
+  32,
+  32
+ ],
+ "Pez de Tres Ojos": [
+  64,
+  544,
   32,
   32
  ],
@@ -1148,6 +1910,12 @@
  "Piedra de Afilar": [
   128,
   224,
+  32,
+  32
+ ],
+ "Piedra de Azufre": [
+  256,
+  608,
   32,
   32
  ],
@@ -1193,6 +1961,18 @@
   32,
   32
  ],
+ "Pila de Nueve Voltios": [
+  96,
+  640,
+  32,
+  32
+ ],
+ "Pluma de Cuervo": [
+  0,
+  544,
+  32,
+  32
+ ],
  "Pluma de Fénix": [
   352,
   224,
@@ -1217,9 +1997,21 @@
   32,
   32
  ],
+ "Premio Gordo": [
+  64,
+  832,
+  32,
+  32
+ ],
  "Prisma": [
   448,
   224,
+  32,
+  32
+ ],
+ "Pulmón de Hierro": [
+  384,
+  704,
   32,
   32
  ],
@@ -1247,9 +2039,27 @@
   32,
   32
  ],
+ "Red de Gladiador": [
+  160,
+  736,
+  32,
+  32
+ ],
+ "Red de Voleibol": [
+  448,
+  512,
+  32,
+  32
+ ],
  "Relicario Viviente": [
   96,
   480,
+  32,
+  32
+ ],
+ "Reloj Congelado": [
+  256,
+  768,
   32,
   32
  ],
@@ -1283,6 +2093,12 @@
   32,
   32
  ],
+ "Reloj sin Agujas": [
+  448,
+  736,
+  32,
+  32
+ ],
  "Rodela Gastada": [
   96,
   256,
@@ -1292,6 +2108,12 @@
  "Rosario de Espinas": [
   64,
   416,
+  32,
+  32
+ ],
+ "Rosquilla Rosa": [
+  480,
+  640,
   32,
   32
  ],
@@ -1325,9 +2147,21 @@
   32,
   32
  ],
+ "Sangre de Titán": [
+  96,
+  736,
+  32,
+  32
+ ],
  "Sanguijuela": [
   384,
   288,
+  32,
+  32
+ ],
+ "Saxofón Azul": [
+  160,
+  672,
   32,
   32
  ],
@@ -1349,15 +2183,63 @@
   32,
   32
  ],
+ "Semilla de Pena": [
+  224,
+  672,
+  32,
+  32
+ ],
  "Signo de Multiplicar": [
   64,
   448,
   32,
   32
  ],
+ "Silbato de Hojalata": [
+  352,
+  672,
+  32,
+  32
+ ],
+ "Silbato de Vapor": [
+  480,
+  672,
+  32,
+  32
+ ],
+ "Sofá del Café": [
+  480,
+  512,
+  32,
+  32
+ ],
  "Sombrero Puntiagudo": [
   288,
   256,
+  32,
+  32
+ ],
+ "Sombrero de Paja": [
+  288,
+  640,
+  32,
+  32
+ ],
+ "Sombrero de Tres Picos": [
+  0,
+  768,
+  32,
+  32
+ ],
+ "Suscripción Mensual": [
+  448,
+  544,
+  32,
+  32
+ ],
+ "Sándwich del Día Siguiente": [
+  64,
+  672,
   32,
   32
  ],
@@ -1397,6 +2279,18 @@
   32,
   32
  ],
+ "Tazón de Fideos": [
+  480,
+  608,
+  32,
+  32
+ ],
+ "Tecla de Reinicio": [
+  0,
+  576,
+  32,
+  32
+ ],
  "Tercera Mano": [
   128,
   352,
@@ -1421,6 +2315,36 @@
   32,
   32
  ],
+ "Tirachinas de Bolsillo": [
+  128,
+  672,
+  32,
+  32
+ ],
+ "Tocar Fondo": [
+  128,
+  512,
+  32,
+  32
+ ],
+ "Tormenta Embotellada": [
+  64,
+  768,
+  32,
+  32
+ ],
+ "Tragaperras": [
+  256,
+  800,
+  32,
+  32
+ ],
+ "Tricornio del General": [
+  32,
+  736,
+  32,
+  32
+ ],
  "Trofeo de Caza": [
   0,
   288,
@@ -1436,6 +2360,18 @@
  "Tótem Roto": [
   448,
   256,
+  32,
+  32
+ ],
+ "Un Solo Ojo": [
+  224,
+  512,
+  32,
+  32
+ ],
+ "Una Caja Dentro de Otra": [
+  416,
+  544,
   32,
   32
  ],
@@ -1475,6 +2411,18 @@
   32,
   32
  ],
+ "Varita de Cobre": [
+  288,
+  736,
+  32,
+  32
+ ],
+ "Varita de Dos Puntas": [
+  96,
+  768,
+  32,
+  32
+ ],
  "Varita de Sauce": [
   96,
   288,
@@ -1490,6 +2438,12 @@
  "Vela al Revés": [
   384,
   320,
+  32,
+  32
+ ],
+ "Velo de Sombra": [
+  288,
+  800,
   32,
   32
  ],
@@ -1523,6 +2477,18 @@
   32,
   32
  ],
+ "Visión Doble": [
+  384,
+  544,
+  32,
+  32
+ ],
+ "Vista Perfecta": [
+  160,
+  512,
+  32,
+  32
+ ],
  "Yelmo del Berserker": [
   288,
   288,
@@ -1541,9 +2507,21 @@
   32,
   32
  ],
+ "Zapatillas de Trapo": [
+  64,
+  800,
+  32,
+  32
+ ],
  "Ábaco Quemado": [
   416,
   320,
+  32,
+  32
+ ],
+ "Último Certificado": [
+  32,
+  576,
   32,
   32
  ]

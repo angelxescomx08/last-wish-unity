@@ -67,6 +67,8 @@ namespace LastWish.Presentation
         public IStorage Storage { get; }
         /// <summary>Exported presentation tables (card faces, glossary, relics, enemies).</summary>
         public GameData Data { get; set; }
+        /// <summary>The run being played, or null (what an explanation says may depend on what she already has).</summary>
+        public RunState Run { get; set; }
         /// <summary>Seconds since start (wall clock of the presentation).</summary>
         public float Time { get; set; }
         public float Fps { get; set; }

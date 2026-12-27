@@ -155,6 +155,9 @@ namespace LastWish.Tests
             ["mg_tinta_roja"] = ("@mg_pagina_en_blanco", "mg_pagina_en_blanco"), ["mg_tinta_elemental"] = ("fire @mg_pagina_en_blanco", "mg_pagina_en_blanco"), ["mg_meteoro_perezoso"] = ("god=1", ""), ["mg_hacer_anicos"] = ("frozen=1", ""), ["mg_intereses"] = ("Credit:4", ""), ["mg_embargo"] = ("Credit:4", ""),
             ["mg_numeros_rojos"] = ("@5", "mana=0 five"), ["mg_bancarrota"] = ("", "Credit:7 Credit:7"), ["wr_cambiar_de_arma"] = ("#wr_hacha_de_verdugo deck+wr_mangual", ""), ["wr_costuras"] = ("@status_herida", ""), ["wr_orgullo_de_cicatrices"] = ("deck=small SwallowPain:3", ""),
             ["wr_dolor_util"] = ("deck=small", ""), ["wr_muro_de_escudos"] = ("Soldiers:3", ""), ["wr_a_la_carga"] = ("Soldiers:3", ""), ["wr_palanca"] = ("Strength:20", ""), ["mg_ecuacion"] = ("mana=3", ""), ["mg_invocar_hechizo"] = ("mana=3", ""), ["a_vitrina"] = ("relics=2", ""),
+            // the third lot
+            ["wr_embestida_a_caballo"] = ("Charge:10", ""), ["wr_formacion_tortuga"] = ("Soldiers:3", ""), ["wr_lanzar_el_arma"] = ("#wr_hacha_de_verdugo", ""), ["wr_mil_heridas"] = ("@status_herida", ""), ["mg_varita_de_feria"] = ("god=1", ""),
+            ["mg_flecha_de_estrellas"] = ("#mg_archimago", ""), ["r_hilo_de_marioneta"] = ("", "#r_clones_de_sombra"), ["r_tirar_hasta_ganar"] = ("god=1", ""), ["r_sombra_larga"] = ("", "#r_navajazo"), ["a_enviar_la_carta"] = ("", "hurt"), ["m_memorizar"] = ("", "costs"),
             ["wr_todo_el_arsenal"] = ("#wr_hacha_de_verdugo", ""), ["mg_cero_absoluto"] = ("fire=2", ""), ["r_todo_o_nada"] = ("enemy=55", "hit"), ["r_moneda_al_aire"] = ("", ""), ["m_brujula_vieja"] = ("", "") };
 
         private static string Tale(CardDefinition card, CardDefinition played, int script)
@@ -197,6 +200,11 @@ namespace LastWish.Tests
             void Play(string id)
             {
                 if (id == "all") { for (var k = 0; k < 40; k++) { var other = s.Hand.ToList().FindIndex(c => c.Id != card.Id && c.Cost == 0); if (other < 0 || s.Finished) break; s.Play(other, 0); } Note(); return; }
+                if (id == "costs") { s.EndTurn(); tale.Append(string.Join(",", s.Hand.Select(c => s.CardCost(c)))); return; }   // what the cards of the next hand ask for
+                if (id == "hurt")   // once more, with a Herida at the end of the hand
+                {
+                    var held = (List<CardDefinition>)typeof(CombatState).GetField("hand", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(s); held.Clear(); held.Add(played.Copy()); held.Add(CombatState.StatusCard("status_herida")); id = card.Id;
+                }
                 if (id == "mana=0") { StrategyContentTests.Set(s, "Mana", 0); return; }
                 var at = s.Hand.ToList().FindIndex(c => c.Id == id); if (at < 0 || s.Finished || !s.CanPlay(at)) return; s.Play(at, s.Enemies[0].Alive ? 0 : 1); Note();
             }

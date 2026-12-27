@@ -71,7 +71,7 @@ namespace LastWish.Presentation
         public void ShowHero(HeroKind hero)
         {
             Hero = hero; listScroll = 0; flights.Clear(); pulses.Clear(); cards.ShowClass(RunContent.ClassOf(hero)); relicWall?.ShowClass(RunContent.ClassOf(hero));
-            var definition = HeroDefinition.OriginalFor(hero); cards.Bonus = new CardBonus(definition.AttackBonus + Tuning.Current.ExtraDamage, definition.Dexterity + Tuning.Current.ExtraDexterity);
+            var definition = HeroDefinition.ExpandedFor(hero); cards.Bonus = new CardBonus(definition.AttackBonus + Tuning.Current.ExtraDamage, definition.Dexterity + Tuning.Current.ExtraDexterity);
             Recount();
         }
 

@@ -1,0 +1,91 @@
+{
+ "cell_w": 72,
+ "cell_h": 64,
+ "anchor": [
+  40,
+  58
+ ],
+ "scale": 2,
+ "sheet": "legion_sheet.png",
+ "strike": 4,
+ "animations": {
+  "soldier_run": {
+   "row": 0,
+   "frames": 6,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "soldier_attack": {
+   "row": 1,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "soldier_fall": {
+   "row": 2,
+   "frames": 9,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "captain_run": {
+   "row": 3,
+   "frames": 6,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "captain_attack": {
+   "row": 4,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  }
+ },
+ "style": "docs/art-style.md",
+ "generator": "Tools/SpriteEnemies/legion.py (soldier.sprite, captain.sprite)"
+}

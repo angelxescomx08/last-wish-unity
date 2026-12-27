@@ -83,8 +83,8 @@ namespace LastWish.Presentation
             foreach (var pair in Json.Obj(Json.Parse(source.ReadText("Data/relics")))) RelicsByTag[pair.Key] = ParseRelic(pair.Key, pair.Value);
             // The Unity cards and relics (Domain SynergyContent): faces written by hand in the same format as the export.
             // unique.json: the ones with one-of-a-kind effects (Domain UniqueContent); combo.json: the wild combos (Domain ComboContent);
-            // strategy.json: the ones that make whole strategies (Domain StrategyContent); breaker.json: the second lot made to break the game (Domain BreakerContent).
-            foreach (var file in new[] { "Data/synergy", "Data/unique", "Data/combo", "Data/strategy", "Data/breaker" })
+            // strategy.json: the ones that make whole strategies (Domain StrategyContent); breaker.json: the second lot made to break the game (Domain BreakerContent); legend.json: the third (Domain LegendContent).
+            foreach (var file in new[] { "Data/synergy", "Data/unique", "Data/combo", "Data/strategy", "Data/breaker", "Data/legend" })
             {
                 var added = Json.Obj(Json.Parse(source.ReadText(file)));
                 foreach (var pair in Json.Obj(added.Get("cards"))) Cards[pair.Key] = ParseCard(pair.Value);

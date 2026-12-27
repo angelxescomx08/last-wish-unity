@@ -232,6 +232,26 @@ namespace LastWish.Presentation
                 Rule = "El hielo guarda el daño que le haces mientras está Congelado. Al descongelarse lo recibe otra vez, al doble." },
         };
 
+        /// <summary>What the cards and relics of Domain LegendContent leave on the hero, and the order an enemy has to obey.</summary>
+        private static readonly StatusEntry[] LegendStatuses = {
+            new StatusEntry { Kind = StatusKind.Form, Icon = "form", Short = "te has transformado",
+                Rule = "Llevas 3 reliquias o más de una misma familia: te has convertido en otra cosa." },
+            new StatusEntry { Kind = StatusKind.SecondGear, Icon = "second_gear", Short = "tus Ataques se lanzan {n} más",
+                Rule = "Este turno, cada Ataque que juegues se lanza una vez más por cada 1." },
+            new StatusEntry { Kind = StatusKind.Asleep, Icon = "asleep", Short = "ningún golpe te alcanza",
+                Rule = "Hasta tu próximo turno, los golpes de los enemigos no te hacen nada." },
+            new StatusEntry { Kind = StatusKind.Libero, Icon = "libero", Short = "robas {n} por golpe bloqueado",
+                Rule = "Hasta tu próximo turno, cada golpe que bloquees entero te hace robar 1 carta más al empezarlo." },
+            new StatusEntry { Kind = StatusKind.SavedMana, Icon = "mana", Short = "+{n} de maná el próximo turno",
+                Rule = "Maná que has guardado: lo tendrás al empezar tu próximo turno, aunque pase de tu máximo." },
+            new StatusEntry { Kind = StatusKind.SavedMulti, Icon = "multi", Short = "+{n} Multi el próximo turno",
+                Rule = "Energía que has reunido: tu próximo turno empieza con ese Multi de más." },
+            new StatusEntry { Kind = StatusKind.SavedCards, Icon = "draw", Short = "robas {n} más el próximo turno",
+                Rule = "Cartas de más que robarás al empezar tu próximo turno." },
+            new StatusEntry { Kind = StatusKind.Obeying, Icon = "obeying", Debuff = true, Short = "su próxima acción cae sobre los suyos",
+                Rule = "Tiene que obedecer: en su próximo turno golpea a los demás enemigos, o a sí mismo si está solo, y no te hace nada." },
+        };
+
         private static Regex WordPattern(string name) =>
             new Regex("(?<![\\wÁÉÍÓÚáéíóúñÑ])(" + Regex.Escape(name) + ")(?![\\wáéíóúñ])", RegexOptions.CultureInvariant);
 
@@ -275,6 +295,7 @@ namespace LastWish.Presentation
             foreach (var s in ComboStatuses) Register(g, s, ComboContent.StatusNames[s.Kind]);
             foreach (var s in StrategyStatuses) Register(g, s, StrategyContent.StatusNames[s.Kind]);
             foreach (var s in BreakerStatuses) Register(g, s, BreakerContent.StatusNames[s.Kind]);
+            foreach (var s in LegendStatuses) Register(g, s, LegendContent.StatusNames[s.Kind]);
             g.AllTerms.Add(new Term { Name = "Multi", Rule = "Multiplica el daño de tus Ataques. Empieza cada turno en ×1. Cada Ataque gasta la mitad de lo que pase de ×1 (de ×3 pasa a ×2) y al terminar tu turno vuelve a ×1. Primero se suma y después se multiplica.", Icon = "multi", Color = g.Keyword, Pattern = WordPattern("Multi"), Lines = Array.Empty<string>() });
             g.AllTerms.Add(new Term { Name = "Crítico", Rule = "Un Ataque que hace el doble de daño. Cada 100 de Suerte es un Crítico seguro, y lo que sobra es la probabilidad de uno más.", Icon = "crit", Color = g.Keyword,
                 Pattern = new Regex("(?<![\\wÁÉÍÓÚáéíóúñÑ])(Críticos?)(?![\\wáéíóúñ])", RegexOptions.CultureInvariant), Lines = Array.Empty<string>() });

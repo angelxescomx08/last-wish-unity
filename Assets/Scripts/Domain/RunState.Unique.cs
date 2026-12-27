@@ -121,7 +121,8 @@ namespace LastWish.Domain
                 return RunContent.Relics.Where(r => UniqueContent.IsMaskVariant(r.Id) && r.Tag != UniqueContent.MaskPrefix + own && !owned.Contains(r.Tag)).Select(r => new RelicOffer(r)).ToList();
             var pool = RunContent.Relics.Where(r => r.Rarity == 5 && (r.ClassId == "neutral" || r.ClassId == own) && r.Tag != UniqueContent.MonkeyPaw && !owned.Contains(r.Tag) && Offers(r.Id)).ToList();
             var paw = ownedRelics.LastOrDefault(r => r.Definition.Tag == UniqueContent.MonkeyPaw);
-            var rng = new PyRandom("paw:" + Seed + ":" + ownedRelics.Count);
+            if (choice.Kind == "certificate") { pool.RemoveAll(r => LegendContent.OnPickup.Contains(r.Tag) || r.Tag == UniqueContent.SplitMask); paw = ownedRelics.LastOrDefault(r => r.Definition.Tag == LegendContent.Certificate2); }
+            var rng = new PyRandom(choice.Kind + ":" + Seed + ":" + ownedRelics.Count);
             return PickRelics(pool, 3, rng, 0).Select(r => new RelicOffer(r, paw?.Chroma ?? ChromaKind.None)).ToList();
         }
 
@@ -137,6 +138,7 @@ namespace LastWish.Domain
                 AcquireRelic(new RelicOffer(offer.Definition, mask?.Chroma ?? offer.Chroma));
                 return null;
             }
+            if (choice.Kind == "certificate") { AcquireRelic(offer); return null; }
             var lost = ownedRelics.Where(r => r.Definition.Tag != UniqueContent.MonkeyPaw).ToList();
             var gone = lost.Count == 0 ? null : new PyRandom("paw_price:" + Seed + ":" + ownedRelics.Count).Choice(lost);
             if (gone != null) LoseRelic(gone);

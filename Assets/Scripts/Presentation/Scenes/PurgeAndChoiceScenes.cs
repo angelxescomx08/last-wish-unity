@@ -1,70 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using LastWish.Domain;
 
 namespace LastWish.Presentation
 {
-    /// <summary>fx/card_burn.py: a card burns away in 6-px blocks from the bottom up, with an ember edge.</summary>
-    public sealed class CardBurn
-    {
-        public const int Cell = 6; public const double Edge = 0.09; public const float BurnSeconds = 1.6f;
-        public static readonly Rgba[] Ember = { new Rgba(255, 250, 220), new Rgba(255, 200, 90), new Rgba(240, 120, 30), new Rgba(150, 40, 20) };
-        public readonly Sprite Face; public readonly int W, H, Cols, Rows;
-        private readonly double[,] threshold;
-
-        public CardBurn(Sprite face, int w, int h, int seed = 0)
-        {
-            Face = face; W = w; H = h;
-            var rng = new PyRandom(seed);
-            Cols = Math.Max(1, (w + Cell - 1) / Cell); Rows = Math.Max(1, (h + Cell - 1) / Cell);
-            threshold = new double[Rows, Cols];
-            for (var r = 0; r < Rows; r++) for (var c = 0; c < Cols; c++) threshold[r, c] = 0.72 * (1.0 - (r + 0.5) / Rows) + 0.28 * rng.Random();
-        }
-        public bool Gone(double progress) => progress >= 1.0 + Edge;
-
-        /// <summary>Draw the card at <paramref name="progress"/> with its top-left at (x, y): runs of intact blocks are one quad.</summary>
-        public void Draw(Canvas canvas, int x, int y, double progress)
-        {
-            float su = Face.W / (float)W, sv = Face.H / (float)H;
-            for (var r = 0; r < Rows; r++)
-            {
-                var top = r * Cell; var bh = Math.Min(Cell, H - top);
-                var c = 0;
-                while (c < Cols)
-                {
-                    var t = threshold[r, c];
-                    if (progress > 0 && t < progress) { c++; continue; }
-                    if (progress > 0 && t < progress + Edge)
-                    {
-                        var k = (t - progress) / Edge;
-                        var bw0 = Math.Min(Cell, W - c * Cell);
-                        canvas.Fill(new RectF(x + c * Cell, y + top, bw0, bh), Ember[Math.Min(Ember.Length - 1, (int)(k * Ember.Length))]);
-                        c++; continue;
-                    }
-                    var start = c;
-                    while (c < Cols && (progress <= 0 || threshold[r, c] >= progress + Edge)) c++;
-                    var left = start * Cell; var width = Math.Min(c * Cell, W) - left;
-                    canvas.BlitRect(Face.Sub((int)(left * su), (int)(top * sv), Math.Max(1, (int)Math.Round(width * su)), Math.Max(1, (int)Math.Round(bh * sv))),
-                        new RectF(x + left, y + top, width, bh), Rgba.White);
-                }
-            }
-        }
-
-        public List<(int x, int y)> EdgePoints(double progress, int limit = 12)
-        {
-            var pts = new List<(int, int)>();
-            for (var r = 0; r < Rows; r++) for (var c = 0; c < Cols; c++)
-            { var t = threshold[r, c]; if (progress <= t && t < progress + Edge * 0.5) pts.Add((c * Cell + Cell / 2, r * Cell + Cell / 2)); }
-            if (pts.Count > limit)
-            {
-                var step = pts.Count / (double)limit; var picked = new List<(int, int)>();
-                for (var i = 0; i < limit; i++) picked.Add(pts[(int)(i * step)]);
-                return picked;
-            }
-            return pts;
-        }
-    }
-
     internal sealed class PurgeGrid : PileViewer
     {
         private static readonly Rgba Gold = new Rgba(235, 195, 70), Bad = new Rgba(220, 90, 80);
@@ -73,7 +13,7 @@ namespace LastWish.Presentation
         public override string CloseLabel => "Salir";
         public override string HintText => Device.Say("Haz clic en la carta que quieras eliminar  ·  Rueda / ↑ ↓ para desplazarte", "Toca una carta para verla y tócala otra vez para eliminarla  ·  Desliza para ver más");
         public override bool CloseOnOutsideClick => false;
-        public override string FooterText => "Solo puedes eliminar una carta en este altar  ·  Precio: " + run.PurgePrice + " de oro  ·  Siempre te queda al menos 1 carta";
+        public override string FooterText => (run.EndlessPurge ? "Tu Incinerador no se apaga: elimina cuantas quieras" : "Solo puedes eliminar una carta en este altar") + "  ·  Precio: " + run.PurgePrice + " de oro  ·  Siempre te queda al menos 1 carta";
         public PurgeGrid(GameContext game, RunState run) : base(game, "Altar de Purga", run.Deck, CardBonus.ForRun(run)) { this.run = run; }
         public void Sync() { Items.Clear(); Items.AddRange(run.Deck); Recount(); }
         public void ClearMouse() => MousePos = (-1, -1);
@@ -103,18 +43,18 @@ namespace LastWish.Presentation
         }
     }
 
-    /// <summary>scenes/purge_scene.py: Altar de Purga, one card per altar, then it burns.</summary>
+    /// <summary>scenes/purge_scene.py: Altar de Purga, one card per altar (as many as she pays for with the Incinerador), and it burns.</summary>
     public sealed class PurgeScene : Scene
     {
         private static readonly Rgba Accent = new Rgba(240, 130, 50), Gold = new Rgba(235, 195, 70), Bad = new Rgba(220, 90, 80);
         private static readonly IRect PanelRect = new IRect(390, 100, 500, 520);
-        private const int BtnW = 200, BtnH = 44; private const float BurnScale = 1.5f, AfterBurn = 0.7f;
+        private const int BtnW = 200, BtnH = 44; private const float BurnScale = 1.35f, AfterBurn = 0.14f, Grow = 0.1f;
         private const int BurnCx = 640, BurnCy = 330;
         private readonly RunState run; private readonly PurgeGrid grid;
         private int? selected; private IRect? confirmRect, cancelRect; private string message = "";
         private CardBurn burn; private float burnT; private string burntName = "";
-        private readonly BurstParticles particles = new BurstParticles(500, 17);
-        private readonly PyRandom rng = new PyRandom(23);
+        private readonly BurstParticles particles = new BurstParticles(700, 17);
+        private readonly Rng rng = new Rng(23);
         public CardDefinition Removed { get; private set; }
         public bool Cleared { get; set; }
         public bool Burning => burn != null;
@@ -141,15 +81,15 @@ namespace LastWish.Presentation
             var removed = run.PurgeCard(selected.Value);
             if (removed == null) { var r = run.PurgeBlockReason(); message = r.Length > 0 ? r : "No se pudo eliminar"; Sound.PlayError(); return false; }
             Removed = removed; selected = null; grid.Sync();
-            burn = new CardBurn(face, MathX.Round(CardWidget.CardW * BurnScale), MathX.Round(CardWidget.CardH * BurnScale), run.Deck.Count);
+            burn = new CardBurn(face, run.Deck.Count);
             burnT = 0; burntName = removed.Name;
-            Sound.PlayPurchase(); Sound.PlayCardBurn();
+            Sound.PlayPurchase(); Sound.PlayCardAsh();
             return true;
         }
 
         public void Cancel() { if (selected.HasValue) { selected = null; Sound.PlayCancel(); } }
         public override string TapKey(float x, float y) => burn != null || selected.HasValue ? null : grid.KeyAt(x, y);
-        public void SkipBurn() { if (burn != null) { burnT = CardBurn.BurnSeconds + AfterBurn; Sound.StopCardBurn(); } }
+        public void SkipBurn() { if (burn != null) burnT = CardBurn.Seconds + AfterBurn; }
 
         public override void HandleEvent(in InputEvent e)
         {
@@ -175,15 +115,18 @@ namespace LastWish.Presentation
             dt = Math.Max(0f, Math.Min(dt, 0.1f));
             particles.Update(dt);
             if (burn == null) return;
-            burnT += dt;
-            var progress = burnT / CardBurn.BurnSeconds;
-            int x0 = BurnCx - burn.W / 2, y0 = BurnCy - burn.H / 2;
-            foreach (var (px, py) in burn.EdgePoints(progress, 6))
+            burn.Shed(particles, rng, BurnRect, burnT, dt); burnT += dt;
+            if (burnT < CardBurn.Seconds + AfterBurn) return;
+            burn = null; if (run.EndlessPurge && run.CanPurge) message = ""; else Cleared = true;   // the Incinerador goes on: straight to the next one
+        }
+        /// <summary>It burns where she was looking at it: from its place in the question to the middle, a little bigger.</summary>
+        private RectF BurnRect
+        {
+            get
             {
-                var vx = rng.Uniform(-30, 30); var vy = rng.Uniform(-160, -60); var life = rng.Uniform(0.5, 1.1); var size = rng.Uniform(1.5, 3.0);
-                particles.Emit(x0 + px, y0 + py, (float)vx, (float)vy, (float)life, CardBurn.Ember, (float)size, ParticleStyle.Square, 1.2f);
+                var k = Math.Min(1f, burnT / Grow); k = 1 - (1 - k) * (1 - k); var scale = 1 + (BurnScale - 1) * k; var from = PanelRect.Y + 66 + CardWidget.CardH / 2f; float w = CardWidget.CardW * scale, h = CardWidget.CardH * scale;
+                return new RectF(BurnCx - w / 2, from + (BurnCy - from) * k - h / 2, w, h);
             }
-            if (burnT >= CardBurn.BurnSeconds + AfterBurn) { burn = null; Cleared = true; }
         }
 
         public override void Draw(Canvas canvas)
@@ -207,7 +150,7 @@ namespace LastWish.Presentation
             Fonts.Get(16).DrawMidTop(canvas, "Sale de tu mazo para siempre.", cx, y, Colors.TextPrimary);
             var price = run.PurgePrice;
             Fonts.Get(15).DrawMidTop(canvas, "Precio: " + price + " de oro  ·  Tienes: " + run.Gold, cx, y + 28, Gold);
-            Fonts.Get(13).DrawMidTop(canvas, "Solo una carta por altar", cx, y + 52, Colors.TextSecondary);
+            Fonts.Get(13).DrawMidTop(canvas, run.EndlessPurge ? "Con tu Incinerador puedes seguir" : "Solo una carta por altar", cx, y + 52, Colors.TextSecondary);
             var by = PanelRect.Bottom - BtnH - 22;
             var ok = new IRect(cx - BtnW - 12, by, BtnW, BtnH); var no = new IRect(cx + 12, by, BtnW, BtnH);
             confirmRect = ok; cancelRect = no; Touchables.Clear(); Touchables.Button(canvas, ok); Touchables.Button(canvas, no);
@@ -219,16 +162,9 @@ namespace LastWish.Presentation
 
         private void DrawBurn(Canvas canvas)
         {
-            canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(0, 0, 0, 190));
-            var progress = burnT / CardBurn.BurnSeconds;
-            var flicker = 0.5 + 0.5 * Math.Sin(burnT * 23.0);
-            var heat = Math.Max(0.0, 1.0 - Math.Abs(progress - 0.5) * 1.6) * (0.75 + 0.25 * flicker);
-            var level = Math.Max(1, Math.Min(8, MathX.Round(8 * heat)));
-            Glows.Draw(canvas, Art, BurnCx, BurnCy, 220, new Rgba(150 * level / 8, 60 * level / 8, 18 * level / 8));
-            if (!burn.Gone(progress)) burn.Draw(canvas, BurnCx - burn.W / 2, BurnCy - burn.H / 2, progress);
-            var below = BurnCy + CardWidget.CardH * BurnScale / 2;
-            Fonts.Get(22).DrawMidTop(canvas, burntName + " se consume en el altar", 640, (int)(below + 24), Accent);
-            Fonts.Get(13).DrawMidTop(canvas, Device.Say("Clic para continuar", "Toca para continuar"), 640, (int)(below + 56), Colors.TextSecondary);
+            var dark = Math.Min(1f, Math.Max(0f, (CardBurn.Seconds + AfterBurn - burnT) / 0.2f)); canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(0, 0, 0, (int)(170 * dark)));
+            if (!CardBurn.Over(burnT)) burn.Draw(canvas, Art, BurnRect, burnT);
+            Fonts.Get(22).DrawMidTop(canvas, burntName + " arde", 640, (int)(BurnCy + CardWidget.CardH * BurnScale / 2 + 24), Accent);
         }
     }
 
@@ -276,6 +212,9 @@ namespace LastWish.Presentation
         public override RectF? PauseButtonRect => new RectF(78, 652, 64, 36);
         public override (Anchor anchor, float x, float y)? GoldHudPos => (Anchor.BottomRight, 1268, 708);
 
+        private readonly List<(CardBurn fire, RectF rect)> burning = new List<(CardBurn, RectF)>(); private float burnT; private const float Apart = 0.05f;
+        private readonly BurstParticles ashes = new BurstParticles(700, 19); private readonly Rng rng = new Rng(29);
+        public bool Burning => burning.Count > 0;
         public DeckChoiceScene(GameContext game, RunState run, string kind, int count) : base(game)
         {
             this.run = run; Kind = kind; Limit = run.ChoiceLimit(kind, count);
@@ -291,11 +230,25 @@ namespace LastWish.Presentation
         }
 
         public override string TapKey(float x, float y) => grid.KeyAt(x, y);
-        public void Confirm() { run.ApplyChoice(Kind, Selected); Cleared = true; Sound.PlayPurchase(); }
+        public void Confirm()
+        {
+            if (Burning) return; var gone = Kind == "remove" ? Selected.Where(i => i >= 0 && i < run.Deck.Count).Select(i => run.Deck[i]).ToList() : new List<CardDefinition>(); var bonus = CardBonus.ForRun(run);
+            run.ApplyChoice(Kind, Selected); Sound.PlayPurchase(); if (gone.Count == 0) { Cleared = true; return; }
+            var n = Math.Min(gone.Count, 6); var scale = n <= 3 ? 1.3f : n == 4 ? 1.15f : 0.95f; float w = CardWidget.CardW * scale, h = CardWidget.CardH * scale, x = 640 - (n * w + (n - 1) * 22) / 2;
+            for (var k = 0; k < n; k++) burning.Add((new CardBurn(CardWidget.Face(Game, gone[k], bonus.For(gone[k])), k + 3, n > 3 ? 30 : 42), new RectF(x + k * (w + 22), 340 - h / 2, w, h)));
+            Sound.PlayCardAsh();
+        }
+        public override void Update(float dt)
+        {
+            dt = Math.Max(0f, Math.Min(dt, 0.1f)); ashes.Update(dt); if (!Burning) return;
+            for (var k = 0; k < burning.Count; k++) if (burnT >= k * Apart) burning[k].fire.Shed(ashes, rng, burning[k].rect, burnT - k * Apart, dt);
+            burnT += dt; if (burnT >= CardBurn.Seconds + Apart * (burning.Count - 1) + 0.14f) { burning.Clear(); Cleared = true; }
+        }
 
         public override void HandleEvent(in InputEvent e)
         {
             if (Cleared) return;
+            if (Burning) { if (e.Type == EventType.MouseDown || e.Type == EventType.KeyDown) burnT = 9; return; }
             if (e.Type == EventType.KeyDown && (e.Key == Key.Return || e.Key == Key.KeypadEnter)) { Confirm(); return; }
             grid.HandleEvent(e);
             if (grid.Clicked.HasValue) { var i = grid.Clicked.Value; grid.Clicked = null; Toggle(i); }
@@ -305,7 +258,10 @@ namespace LastWish.Presentation
         public override void Draw(Canvas canvas)
         {
             canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), Colors.BgDark);
-            grid.Draw(canvas);
+            grid.Draw(canvas); if (!Burning) return;
+            canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(0, 0, 0, 170));
+            for (var k = 0; k < burning.Count; k++) { var t = Math.Max(0f, burnT - k * Apart); if (!CardBurn.Over(t)) burning[k].fire.Draw(canvas, Art, burning[k].rect, t); }
+            ashes.Draw(canvas, Art);
         }
     }
 }

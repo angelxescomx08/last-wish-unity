@@ -26,7 +26,7 @@ namespace LastWish.Domain
         /// <summary>The Multi now, in hundredths (100: ×1).</summary>
         public Big MultiNow => multi;
         /// <summary>Her Ataques do not spend it (Nota Sostenida).</summary>
-        public bool MultiHeld => sustains > 0;
+        public bool MultiHeld => sustains > 0 || Floored;
         /// <summary>What an Ataque that does not raise it would leave of it, in hundredths.</summary>
         public Big MultiAfterAttack => MultiHeld || multi <= BreakerContent.One ? multi : Spent(multi, multi);
         /// <summary>The highest Multi of this fight, in hundredths.</summary>
@@ -35,7 +35,7 @@ namespace LastWish.Domain
         public int LuckNow => Few((long)Hero.Luck + luckBonus);
         public int LuckBonus => luckBonus;
         /// <summary>Her Ataques can be Críticos (Dama de la Suerte, Dado de Marfil).</summary>
-        public bool CanCrit => ladies > 0 || HasRelic("ivory_die");
+        public bool CanCrit => ladies > 0 || HasRelic("ivory_die") || HasRelic("cat_eye") || HasRelic("jackpot");
         /// <summary>Críticos every Ataque lands for sure and the chance (0–99) of one more.</summary>
         public (int sure, int chance) CritOdds { get { var luck = CanCrit ? (long)LuckNow * Math.Max(1, ladies) : 0; return (Few(luck / 100), (int)(luck % 100)); } }
         /// <summary>What a Crítico multiplies by.</summary>
@@ -94,7 +94,7 @@ namespace LastWish.Domain
         public Big ForceOf(CardDefinition card)
         {
             if (card == null || !card.IsAttack && everything <= 0) return BreakerContent.One;
-            var m = After(MultiBefore(card)); return FinishesWith(card, ActiveConditions(card)) ? Multiplied(m, m) : m;
+            var m = After(MultiBefore(card)); var mask = ActiveConditions(card); return Multiplied(FinishesWith(card, mask) ? Multiplied(m, m) : m, LegendForce(card, mask));
         }
         /// <summary>The factor of the block a card gives if it were played now (Altavoz, Todo Cuenta).</summary>
         public Big BlockForceOf(CardDefinition card) => BlockForce(After(MultiBefore(card)), everything > 0);
@@ -115,7 +115,7 @@ namespace LastWish.Domain
         private Big StrikingForce()
         {
             var m = FinishesWith(resolvingCard, resolvingMask) ? Multiplied(multi, multi) : multi;
-            return Multiplied(Multiplied(m, critForce), gambleForce);
+            return Multiplied(Multiplied(Multiplied(m, critForce), gambleForce), LegendForce(resolvingCard, resolvingMask));
         }
         /// <summary>Every enemy applies this factor to the blows it takes from now on. Returns the one before.</summary>
         private Big SetForce(Big now) { var before = force; if (before == now) return before; force = now; foreach (var enemy in enemies) enemy.Force = now; return before; }
@@ -179,7 +179,7 @@ namespace LastWish.Domain
             if (crits <= 0) return BreakerContent.One;
             critsNow += crits; critsCombat += crits; Big factor = BreakerContent.One; var times = CritTimes;
             if (crits <= 64) for (var k = 0; k < crits; k++) factor *= times; else factor *= Big.Scaled(Math.Pow(10, crits * Math.Log10(times) % 1), Math.Floor(crits * Math.Log10(times)));
-            Tell("crit", null, factor, crits.ToString()); GainLuck(crits * RelicPower("lucky_sock", BreakerContent.SockLuck));
+            Tell("crit", null, factor, crits.ToString()); GainLuck(crits * RelicPower("lucky_sock", BreakerContent.SockLuck)); Wake(When.Crit, crits);
             return factor;
         }
 
@@ -208,7 +208,7 @@ namespace LastWish.Domain
         private void SettleMulti()
         {
             everything = gambles = gambleTimes = rigged = 0; foreach (var kind in new[] { StatusKind.Everything, StatusKind.Gamble, StatusKind.Rigged }) HeroStatuses.Remove(kind);
-            Big kept = BreakerContent.One; if (sustains > 0) kept = Num.Max(kept, multi - multi / Big.PowerOfTwo(sustains));
+            if (Floored) return; Big kept = BreakerContent.One; if (sustains > 0) kept = Num.Max(kept, multi - multi / Big.PowerOfTwo(sustains));
             if (kept != multi) { multi = kept; EffectVersion++; }
         }
 

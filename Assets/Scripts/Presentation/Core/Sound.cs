@@ -32,7 +32,7 @@ namespace LastWish.Presentation
         /// them the first time they are asked for (<see cref="Preload"/>).</summary>
         public static readonly string[] Effects = {
             "card", "attack", "block", "death", "end_turn", "hit", "win", "nav", "confirm", "cancel", "purchase", "open_pack", "reward", "error", "travel",
-            "card_lift", "card_play", "card_draw", "card_burn", "attack_warrior", "attack_rogue", "attack_mage", "poison", "self_wound",
+            "card_lift", "card_play", "card_draw", "card_burn", "card_ash", "attack_warrior", "attack_rogue", "attack_mage", "poison", "self_wound",
             "guard_hit", "guard_break", "enemy_guard", "buff", "debuff", "reaction", "upgrade_cast", "upgrade", "fusion_swirl", "fusion",
             "gacha_coin_toss", "gacha_coin_slot", "gacha_churn", "gacha_crank", "gacha_zap", "gacha_tease", "gacha_thunk", "gacha_pop",
             "gacha_bounce", "gacha_hop", "gacha_wobble", "gacha_open", "gacha_tier", "gacha_golden", "gacha_keep", "gacha_stash", "gacha_dust" };
@@ -44,7 +44,7 @@ namespace LastWish.Presentation
         public const int CombatVoices = 5;
         private static readonly HashSet<string> Combat = new HashSet<string> {
             "attack", "hit", "block", "death", "guard_hit", "guard_break", "enemy_guard", "buff", "debuff", "reaction",
-            "attack_warrior", "attack_rogue", "attack_mage", "card_lift", "card_play", "card_draw", "card_burn", "poison", "self_wound" };
+            "attack_warrior", "attack_rogue", "attack_mage", "card_lift", "card_play", "card_draw", "card_burn", "card_ash", "poison", "self_wound" };
         /// <summary>Folder of the per-enemy sounds (combat voices too).</summary>
         public const string EnemyPrefix = "Enemies/";
         /// <summary>Gain of the small electric arcs (the big Épica+ arcs play at full gain).</summary>
@@ -108,6 +108,8 @@ namespace LastWish.Presentation
         /// <summary>Card <paramref name="step"/> (0, 1, 2…) of one draw reaches the hand; the pitch climbs with the step.</summary>
         public void PlayCardDraw(int step) => PlayStep("card_draw", step, 5);
         /// <summary>The purge: the card burns to ash (lasts the burn); in a fight, the Fuego of an enemy burns it.</summary>
+        /// <summary>A card goes up in flames: a short breath of fire (the Fuego of an enemy keeps <see cref="PlayCardBurn"/>).</summary>
+        public void PlayCardAsh() => Play(Has("card_ash") ? "card_ash" : Has("card_burn") ? "card_burn" : "death");
         public void PlayCardBurn() => Play(Has("card_burn") ? "card_burn" : "death");
         /// <summary>Skipping the burn cuts its sound with a short fade.</summary>
         public void StopCardBurn() => Stop("card_burn");

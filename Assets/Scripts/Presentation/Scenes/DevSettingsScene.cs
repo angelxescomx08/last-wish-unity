@@ -18,7 +18,10 @@ namespace LastWish.Presentation
             d = Math.Max(lo, Math.Min(hi, d));
             return integer ? (object)(int)d : d;
         }
+        /// <summary>Goes up when the starting purse changes: a saved one that nobody touched by hand follows it.</summary>
+        private const int Economy = 4;
         private const int OldStartingGold = 2000;
+        private static readonly int[] SmallerPurses = { 150, 240 };
         public static void Apply(object raw)
         {
             Tuning.Reset();
@@ -30,6 +33,7 @@ namespace LastWish.Presentation
             t.Invincible = data.Get("invincible") is bool b && b;
             t.StartingGold = (int)Num(data.Get("starting_gold"), t.StartingGold, 0, 1000000, true);
             if (data.Get("economy") == null && t.StartingGold == OldStartingGold) t.StartingGold = Tuning.DefaultStartingGold;   // saved before the purse got smaller, and never touched by hand
+            if ((double)Num(data.Get("economy"), 1.0, 0, 100, false) < Economy && Array.IndexOf(SmallerPurses, t.StartingGold) >= 0) t.StartingGold = Tuning.DefaultStartingGold;   // and before it got a little bigger
             t.GoldMultiplier = (double)Num(data.Get("gold_multiplier"), 1.0, 0, 100, false);
             t.ExtraMana = (int)Num(data.Get("extra_mana"), 0, 0, 20, true);
             t.ExtraDraw = (int)Num(data.Get("extra_draw"), 0, 0, 20, true);
@@ -59,7 +63,7 @@ namespace LastWish.Presentation
             var t = Tuning.Current;
             storage?.Write(File, Json.Write(new Dictionary<string, object> {
                 { "chroma_chances", t.ChromaChances.ToDictionary(p => p.Key, p => (object)p.Value) }, { "all_class_cards", t.AllClassCards },
-                { "economy", 2 }, { "starting_gold", t.StartingGold }, { "gold_multiplier", t.GoldMultiplier }, { "invincible", t.Invincible },
+                { "economy", Economy }, { "starting_gold", t.StartingGold }, { "gold_multiplier", t.GoldMultiplier }, { "invincible", t.Invincible },
                 { "extra_mana", t.ExtraMana }, { "extra_draw", t.ExtraDraw }, { "extra_max_hp", t.ExtraMaxHp }, { "extra_luck", t.ExtraLuck },
                 { "extra_damage", t.ExtraDamage }, { "extra_dexterity", t.ExtraDexterity }, { "forced_boss", t.ForcedBoss },
                 { "forced_encounter", t.ForcedEncounter }, { "boss_rooms", t.BossRooms }, { "forced_elite", t.ForcedElite },
@@ -318,7 +322,7 @@ namespace LastWish.Presentation
         {
             foreach (var kind in Characters.All)
             {
-                var hero = HeroDefinition.OriginalFor(kind);
+                var hero = HeroDefinition.ExpandedFor(kind);
                 var luck = Tuning.HeroLuck(hero.Luck);
                 var weights = Enumerable.Range(1, 5).Select(t => RunState.RarityWeight(t, luck)).ToArray(); var total = weights.Sum();
                 var boost = RunState.LuckChromaMultiplier(luck);

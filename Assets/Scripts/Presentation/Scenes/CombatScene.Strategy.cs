@@ -96,7 +96,7 @@ namespace LastWish.Presentation
                 case "date_meteor": All(CombatFx.Ember, true); break;
                 case "judgment": All(CombatFx.Gold, true); break;
                 case "seize": All(CombatFx.Gold, false); break;
-                case "soldiers_strike": All(CombatFx.Warm, false); break;
+                case "soldiers_strike": break;   // they are seen (TellLegion)
                 case "shatter": case "blizzard": if (rect.HasValue) { combatFx.Impact(Mid(rect.Value), when, CombatFx.Cyan); if (e.Kind == "shatter") combatFx.Slash(rect.Value, when, CombatFx.Cyan); } break;
                 case "polymorph": case "queen": if (rect.HasValue) { combatFx.Impact(Mid(rect.Value), when, CombatFx.Violet); bursts.Burst(rect.Value.CenterX, rect.Value.CenterY, 26, CombatFx.Violet, (60f, 220f), null, (0.35f, 0.8f), (2f, 4f), ParticleStyle.Square, 2.5f); } break;
                 case "oath_dagger": case "reap": case "release": if (rect.HasValue) combatFx.Slash(rect.Value, when, e.Kind == "oath_dagger" ? CombatFx.Blood : CombatFx.Gold); break;

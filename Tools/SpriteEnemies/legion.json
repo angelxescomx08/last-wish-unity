@@ -1,0 +1,18 @@
+{
+ "anchor": [
+  40,
+  58
+ ],
+ "strike": 4,
+ "clips": {
+  "soldier": {
+   "run": 6,
+   "attack": 10,
+   "fall": 9
+  },
+  "captain": {
+   "run": 6,
+   "attack": 10
+  }
+ }
+}

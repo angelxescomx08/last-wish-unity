@@ -83,6 +83,7 @@ namespace LastWish.Domain
         /// <summary>Price after Máscara del Ladrón and, for the first fusion in the room, Tarjeta de Socio.</summary>
         public Big FusionPrice(Big basePrice, int purchases)
         {
+            if (HasRelic(LegendContent.AlchemistRing)) return 0;   // Anillo de la Alquimista
             var price = ShopPrice(basePrice);
             if (purchases == 0 && HasRelic("member_card")) price = Num.Max(1, price / 2);
             return price;
@@ -185,25 +186,26 @@ namespace LastWish.Domain
         }
 
         // ------------------------------------------------------------ the room on the map
-        /// <summary>The floor map; the menu run turns one combat room in the middle rows into La Alquimista's room, chosen by
+        /// <summary>The floor map; the menu run turns two combat rooms in the middle rows into La Alquimista's room and the house of packs, each chosen by
         /// its own seeded generator so every other room of the floor stays as it was.</summary>
         private RunMap GenerateMap()
         {
-            var map = RunMap.Generate(Seed, Floor);
-            if (Roster == EnemyRoster.Expanded) PlaceFusionRoom(map);
+            var map = RunMap.Generate(Seed + Restarts * 6700417L, Floor);
+            if (Roster == EnemyRoster.Expanded) { PlaceRoom(map, RoomKind.Fusion, "fusion:", RoomKind.Shop, RoomKind.Warlock); PlaceRoom(map, RoomKind.Packs, "packs:", RoomKind.Shop, RoomKind.Gacha); }
             return map;
         }
 
-        private void PlaceFusionRoom(RunMap map)
+        /// <summary>One combat room of the middle rows becomes a room of <paramref name="kind"/>, away from the rows of <paramref name="apart"/> if it can be.</summary>
+        private void PlaceRoom(RunMap map, RoomKind kind, string dice, params RoomKind[] apart)
         {
             var rows = RunMap.RowsForFloor(Floor);
-            var busy = new HashSet<int>(map.Nodes.Where(n => n.Kind == RoomKind.Shop || n.Kind == RoomKind.Warlock).Select(n => n.Row));
+            var busy = new HashSet<int>(map.Nodes.Where(n => apart.Contains(n.Kind)).Select(n => n.Row));
             var combats = map.Nodes.Where(n => n.Kind == RoomKind.Combat && n.Row >= 1 && n.Row <= rows - 3).OrderBy(n => n.Id, StringComparer.Ordinal).ToList();
             var preferred = combats.Where(n => !busy.Contains(n.Row)).ToList();
             var options = preferred.Count > 0 ? preferred : combats.Count > 0 ? combats
                 : map.Nodes.Where(n => n.Kind == RoomKind.Combat && n.Row > 0 && n.Row < rows - 1).OrderBy(n => n.Id, StringComparer.Ordinal).ToList();
-            if (options.Count == 0) return;
-            options[(int)(new PyRandom("fusion:" + Seed + ":" + Floor).Random() * options.Count) % options.Count].Kind = RoomKind.Fusion;
+            if (options.Count == 0) { var events = map.Nodes.Where(n => n.Kind == RoomKind.Event).OrderBy(n => n.Id, StringComparer.Ordinal).ToList(); if (events.Count < 2) return; options = events; }   // a floor so narrow that no fight is left: one of its two events
+            options[(int)(new PyRandom(dice + Seed + ":" + Floor).Random() * options.Count) % options.Count].Kind = kind;
         }
 
         // ------------------------------------------------------------ checkpoint

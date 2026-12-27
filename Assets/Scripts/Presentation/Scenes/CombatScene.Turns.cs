@@ -163,7 +163,7 @@ namespace LastWish.Presentation
             }
             liveKeys.Clear(); foreach (var c in state.Hand) liveKeys.Add(c);
             staleKeys.Clear(); foreach (var key in motion.Keys) if (!liveKeys.Contains(key)) staleKeys.Add(key);
-            foreach (var key in staleKeys) motion.Remove(key);
+            BurnFromHand(staleKeys); foreach (var key in staleKeys) motion.Remove(key);
             staleKeys.Clear(); foreach (var key in deals.Keys) if (!liveKeys.Contains(key)) staleKeys.Add(key);
             foreach (var key in staleKeys) deals.Remove(key);
             float dx, dy;
@@ -174,14 +174,13 @@ namespace LastWish.Presentation
                 if (ghost.Age < ghost.Go) { p.X += (PlayStage.x - p.X) * k; p.Y += (PlayStage.y - p.Y) * k; p.Scale += (StageScale - p.Scale) * k; p.Angle += (0f - p.Angle) * k; continue; }
                 if (ghost.Burn)
                 {
-                    p.Y -= 26 * dt;
-                    bursts.Emit(p.X + rng.UniformF(-44, 44), p.Y + rng.UniformF(-60, 60), rng.UniformF(-20, 20), rng.UniformF(-70, -20), rng.UniformF(0.3f, 0.6f), CombatFx.Ember, rng.UniformF(2f, 3.5f), ParticleStyle.Square, 2f);
+                    ghost.Fire?.Shed(bursts, rng, BurnRect(p), ghost.Age - ghost.Go, dt); p.Angle += (0f - p.Angle) * Math.Min(1f, k * 1.6f);
                     continue;
                 }
                 var (tx, ty) = ghost.Power && BadgeOf(ghost.Card) is (float bx, float by) ? (bx, by) : ghost.Power ? HeroFeet : (dx, dy);
                 p.X += (tx - p.X) * k; p.Y += (ty - p.Y) * k; p.Scale += ((ghost.Power ? 0.15f : 0.25f) - p.Scale) * k; p.Angle += (0f - p.Angle) * k;
             }
-            leaving.RemoveAll(g => g.Age >= g.Go + LeaveSeconds);
+            leaving.RemoveAll(g => g.Age >= g.Go + (g.Burn ? CardBurn.Seconds : LeaveSeconds));
         }
 
         private CardPose HeldPose()
@@ -1324,7 +1323,7 @@ namespace LastWish.Presentation
             var T = state.StaticDealt > 0 ? zapAt + 0.4f : burned > 0 || state.EmbersBurned > 0 ? emberAt + 0.4f : frost > 0 ? 0.4f : TurnOpen; var fallen = false; var last = opening;
             int? BeforeOf(string id) { var at = before.FindIndex(e => e.Id == id); return at < 0 ? (int?)null : at; }
             var told = new HashSet<int>(); var landed = film.Count > 0 ? new List<(float at, string id, Big lost)>() : null;
-            var closing = TellActs(BlowPhase.TurnEnd, 0.15f, BeforeOf, told, landed);
+            var closing = TellActs(BlowPhase.TurnEnd, 0.15f, BeforeOf, told, landed); fallenTold = 0;
             closing = Math.Max(closing, TellBlows(state.SideBlows.Where(b => b.Phase == BlowPhase.TurnEnd && !told.Contains(b.Volley)).ToList(), told.Count > 0 ? closing : 0.15f, BeforeOf, null, true, landed));
             if (closing > 0.15f) T = Math.Max(T, closing + 0.25f);
             if (film.Count > 0)
@@ -1372,7 +1371,7 @@ namespace LastWish.Presentation
                     for (var j = 0; j < hits; j++)
                     {
                         var cut = film[f + j]; var t = times.Length > 0 ? times[Math.Min(j, times.Length - 1)] : start + 0.15f + 0.14f * j; var lost = j < action.Hits.Count ? action.Hits[j] : 0;
-                        cuts.Add((t, cut)); blows.Add(new Blow(t, lost, from)); shownSum += lost;
+                        cuts.Add((t, cut)); blows.Add(new Blow(t, lost, from)); shownSum += lost; fallenTold += TellFallen(last, cut, t);
                         TellChange(last, cut, t, before, domainToView, frame.Actor, exploded); last = cut;   // Espinas, a decoy, the flames of her cloak
                         if (lost > 0 && playerRect.HasValue) fx.AddHitFlash(playerRect.Value, lost, (j - (hits - 1) / 2f) * NumberStep, t, heroFx == null && j == 0, true);
                         if (lost > 0 && !wounded || cut.Hp <= 0 && !fallen) { HurtHero(t, cut.Hp <= 0); wounded = true; }
