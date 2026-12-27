@@ -5,12 +5,12 @@ using System.Linq;
 namespace LastWish.Domain
 {
     /// <summary>
-    /// What is sold for gold, in two rooms (user, 2026-12-26: «una tienda aparte que venda cartas y sobres […] y el otro que sería de puras reliquias, que serían los gachapones»):
-    /// the shop has loose cards and packs, and the room of the machine has relics, some of them in sight at a fixed price.
+    /// What the shop sells for gold: loose cards and packs (user, 2026-12-26: «una tienda aparte que venda cartas y sobres […] y el otro que sería de puras reliquias, que serían los
+    /// gachapones»). The relics are only in the machine, by pulls: none is sold as it is («nada más son con tiradas, no compradas»).
     /// </summary>
     public sealed partial class RunState
     {
-        public const int ShopCards = 5, ShopPacks = 5, ShowcaseRelics = 3, RelicPrice = 150;
+        public const int ShopCards = 5, ShopPacks = 5;
         private static readonly int[] CardPrices = { 40, 60, 110, 180, 300 };
 
         /// <summary>What a loose card costs before discounts: by its stars, and as many times as a golden one or a diamond one does.</summary>
@@ -27,9 +27,6 @@ namespace LastWish.Domain
             return (chosen.Select(c => c.WithChroma(RollChroma(rng, "card", Luck))).ToList(),
                 packs.Select(p => new PackOffer(p, RollChroma(rng, "pack", Luck), p.Theme == PackTheme.Medida ? TailoredStrategy(rng) : "")).ToList());
         }
-
-        /// <summary>The relics in sight in the room of the machine.</summary>
-        public List<RelicOffer> PickShowcase() => PickShopStock().relics;
 
         /// <summary>The strategy of a Sobre a Medida: the one her deck holds the most cards of, if there are enough cards of it to choose from; if she has none yet, any that has them.</summary>
         private string TailoredStrategy(PyRandom rng)

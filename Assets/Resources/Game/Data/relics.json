@@ -714,7 +714,7 @@
  "voucher": {
   "id": "r_voucher",
   "name": "Vale de Descuento",
-  "description": "En la próxima sala del gachapón, una de las reliquias a la vista es gratis (se gasta al usarlo).",
+  "description": "Tu próxima tirada del gachapón es gratis, también la estelar (se gasta al usarlo).",
   "rarity": 1,
   "class": "neutral",
   "sprite": "Vale de Descuento"
@@ -762,7 +762,7 @@
  "member_card": {
   "id": "r_member_card",
   "name": "Tarjeta de Socio",
-  "description": "La primera compra en cada tienda, y la primera reliquia a la vista de cada gachapón, cuestan la mitad.",
+  "description": "La primera compra en cada tienda, y la primera fusión en cada sala de la Alquimista, cuestan la mitad.",
   "rarity": 3,
   "class": "neutral",
   "sprite": "Tarjeta de Socio"

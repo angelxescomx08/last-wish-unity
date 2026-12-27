@@ -9,17 +9,15 @@ namespace LastWish.Presentation
     public sealed class OfferView
     {
         public IRect Rect; public RectF Art, Name, Button; public string Title; public List<(string text, Rgba color, int gem, RectF rect)> Tags = new List<(string, Rgba, int, RectF)>();
-        public List<RichLine> Lines = new List<RichLine>(); public List<string> Plain = new List<string>(); public RectF Text;
+        public List<string> Plain = new List<string>();
         public Big Price, BasePrice; public bool Sold, Affordable, Golden;
     }
 
     /// <summary>
-    /// How the things for sale are drawn in the two rooms that sell (<see cref="ShopScene"/>, <see cref="RelicShowcase"/>): the price as a button of the kit, the tags, the frame of the
-    /// golden ones, and the iron card of a relic: a lit niche with its velvet cushion, name, rarity and rule text.
+    /// How the things for sale are drawn in the shop (<see cref="ShopScene"/>): the price as a button of the kit, the tags and the frame of the golden ones.
     /// </summary>
     public sealed class OfferPanel
     {
-        public const int Inset = 14, Niche = 76, NicheH = 88, ButtonH = 36, DescTop = 113, DescLine = 20;
         public static readonly Rgba Ink = Colors.Ink, Cream = Colors.Cream, Dim = new Rgba(186, 176, 160), Gilt = new Rgba(255, 214, 120), Short = new Rgba(255, 140, 118);
 
         private readonly GameContext game;
@@ -28,22 +26,6 @@ namespace LastWish.Presentation
 
         /// <summary>"Dorada ×2" / "Diamante ×3": short enough to share a row with the rarity tag.</summary>
         public static string ChromaTag(ChromaKind chroma) => ChromaFx.Style(chroma).Name + " ×" + ((int)chroma + 1);
-
-        /// <summary>The card of a relic for sale: niche, name, tags, price button and rule text.</summary>
-        public OfferView Relic(RelicOffer offer, IRect r, Big price, Big basePrice, Big gold, bool sold)
-        {
-            var def = offer.Definition; var v = new OfferView { Rect = r, Title = def.Name, Price = price, BasePrice = basePrice, Sold = sold, Golden = offer.Chroma != ChromaKind.None, Affordable = gold >= price };
-            v.Art = new RectF(r.X + Inset, r.Y + Inset, Niche, NicheH);
-            var rx = r.X + Inset + Niche + 12; var rw = r.Right - Inset - rx;
-            v.Name = Txt.Place(PixelUi.InkTextWidth(Art, def.Name, 16, true), game.Fonts.Bold(16).Height + 2, Anchor.MidLeft, rx, r.Y + Inset + 10);
-            var rarity = Math.Max(1, Math.Min(5, def.Rarity)); var tags = new List<(string, Rgba, int)> { (RunContent.RarityLabel(rarity), CardWidget.RarityColor(rarity), rarity) };
-            if (offer.Chroma != ChromaKind.None) tags.Add((ChromaTag(offer.Chroma), ChromaFx.Style(offer.Chroma).Main, 0));
-            float x = rx; foreach (var (text, color, gem) in tags) { var w = TagWidth(text, gem); v.Tags.Add((text, color, gem, new RectF(x, r.Y + Inset + 24, w, 24))); x += w + 6; }
-            v.Button = new RectF(rx, r.Y + Inset + NicheH - ButtonH, rw, ButtonH);
-            v.Text = new RectF(r.X + Inset + 2, r.Y + DescTop - 6, r.W - 2 * Inset - 4, r.Bottom - 8 - (r.Y + DescTop - 6));
-            if (game.Data != null) v.Lines = RichText.Lines(game.Data.Glossary, def.Description, game.Fonts.Get(13), (int)v.Text.W, Cream).ToList(); else v.Plain = TextFit.Wrap(game.Fonts.Get(13), def.Description, (int)v.Text.W);
-            return v;
-        }
 
         public int TagWidth(string text, int gem) => PixelUi.InkTextWidth(Art, text, 13) + 16 + (gem > 0 ? 12 : 0);
 
@@ -99,33 +81,6 @@ namespace LastWish.Presentation
             if (coin.Valid && v.Price > 0) { canvas.BlitRect(coin, new RectF(x, (float)Math.Floor(cy) - coin.H, coin.W * 2, coin.H * 2), state == ButtonState.Off ? new Rgba(150, 150, 150) : Rgba.White); x += 32; }
             var pr = PixelUi.InkText(canvas, Art, label, size, Anchor.MidLeft, x, cy, state == ButtonState.Off ? new Rgba(196, 190, 184) : Cream);
             if (shortBy != null) PixelUi.InkText(canvas, Art, shortBy, 13, Anchor.MidLeft, pr.Right + 8, cy, Short);
-        }
-
-        public void DrawRelic(Canvas canvas, OfferView v, RelicOffer offer, bool hovered, bool busy, bool away, float shake, Big gold, float time, float phase)
-        {
-            var r = Plate(canvas, v, offer.Chroma, hovered, shake); var (dx, dy) = (r.X - v.Rect.X, r.Y - v.Rect.Y); RectF M(RectF q) => q.Move(dx, dy);
-            DrawNiche(canvas, M(v.Art), offer, v.Sold || away, time);
-            PixelUi.InkText(canvas, Art, v.Title, 16, Anchor.MidLeft, M(v.Name).X, M(v.Name).CenterY - 1, v.Sold ? Dim : v.Golden ? new Rgba(255, 226, 140) : Cream, false, true);
-            foreach (var (text, color, gem, rect) in v.Tags) Tag(canvas, text, color, gem, M(rect));
-            for (var x = (int)(r.X + Inset); x < r.Right - Inset - 1; x += 4) canvas.Fill(new RectF(x, (float)Math.Floor((r.Y + DescTop - 9) / 2) * 2, 2, 2), new Rgba(110, 88, 60));
-            var y = M(v.Text).Y;
-            foreach (var line in v.Lines) { line.Draw(canvas, M(v.Text).X, y, v.Sold ? 0.45f : 1f); y += DescLine; }
-            foreach (var line in v.Plain) { game.Fonts.Get(13).Draw(canvas, line, M(v.Text).X, y, v.Sold ? Dim : Cream); y += DescLine; }
-            if (v.Sold) canvas.Fill(r.Inflate(-8, -8), new Rgba(8, 6, 12, 120)); else Gilded(canvas, r, offer.Chroma, phase);
-            Price(canvas, v, M(v.Button), hovered, busy, gold, phase * 0.5f, "¡Vendida!");
-        }
-
-        /// <summary>The lit niche of a relic: dark box, rarity-coloured light, a velvet cushion, the relic bobbing on it.</summary>
-        private void DrawNiche(Canvas canvas, RectF n, RelicOffer offer, bool empty, float time)
-        {
-            var rc = CardWidget.RarityColor(Math.Max(1, Math.Min(5, offer.Definition.Rarity)));
-            PixelUi.PixelBox(canvas, n, new Rgba(14, 10, 18), Ink, new Rgba(34, 26, 40)); canvas.PushClip(n.Inflate(-4, -4));
-            Glows.Draw(canvas, Art, n.CenterX, n.CenterY + 4, 46, Glows.Scaled(rc, empty ? 0.12 : 0.38 + 0.08 * Math.Sin(time * 2.0))); canvas.PopClip();
-            var cushion = ShopStall.CushionSprite(Art);
-            canvas.BlitRect(cushion, new RectF((float)Math.Floor(n.CenterX - cushion.W), n.Bottom - 6 - cushion.H * 2, cushion.W * 2, cushion.H * 2), empty ? new Rgba(120, 120, 120) : Rgba.White);
-            if (empty) return;
-            RelicViewer.DrawRelicIcon(canvas, Art, offer.Definition.Name, 64, n.CenterX, n.CenterY - 6 + (float)Math.Round(Math.Sin(time * 1.8 + n.Y * 0.01) * 1.2) * 2, 1f, offer.Chroma);
-            if (offer.Chroma != ChromaKind.None) ChromaFx.Sheen(canvas, n.Inflate(-4, -4), offer.Chroma, game.Time);
         }
 
         private static readonly (float u, float v, float ph)[] FrameStars = { (0f, 0f, 0f), (1f, 0.3f, 1.7f), (0.32f, 1f, 3.1f), (0f, 0.72f, 4.4f), (0.74f, 0f, 2.3f), (1f, 1f, 5.2f) };

@@ -1607,8 +1607,9 @@ todo el turno […] y aparte hay cartas que cuestan 0», «sí hay que o subirle
 * **Three new packs** (`PackTheme`): Sobre de Poderes (only Poderes, 100), Sobre del Héroe (no neutral cards, 90) and Sobre a Medida (120): cards of one strategy, the one the deck holds the most cards of, or
   any if it has none (`RunState.TailoredStrategy`, `StrategyContent.StrategyNames`). `PackOffer.Strategy` carries it to `PickPackCards`. Their art is made by `Tools/VfxLab/export_shop_packs.py [--check]` from the
   Sobre de Magia. The original roster keeps its four packs (`RunContent.OriginalPacks`) and `PickShopStock` keeps parity with Python.
-* **The room of the machine sells the relics** (`RelicShowcase`, inside `GachaScene`): the three that were in the shop, in sight, at 150. They go away while the machine turns. The Vale de Descuento and the Tarjeta
-  de Socio say so. What draws a thing for sale is shared (`OfferPanel`).
+* **Relics are only in the machine, by pulls** (user, the same afternoon: «nada más son con tiradas, no compradas»): none is sold as it is, neither here nor in `GachaScene`. For a few hours the room of the
+  machine had three in sight at 150 (`RelicShowcase`, removed). The Vale de Descuento now pays for one pull of either kind (after the free one of the Moneda de Dos Caras), and the Tarjeta de Socio halves the first
+  purchase of each shop and the first fusion of each Alquimista, which its text now says.
 * **The Multi is spent** (`CombatState.SpendMulti`): every Ataque takes half of what the Multi it struck with passed ×1 by; under ×1,1 it is ×1. A card cast twice spends once, and what the card itself raises stays.
   **Nota Sostenida** now also keeps the Ataques from spending it (`MultiHeld`). The counter says where the next Ataque leaves it (`MultiAfterAttack`), and the page of the guide has a new id so that it is shown again.
 * **Harder floors** (`FloorCurve`): the first is as it was; life ×1,75, ×2,25 and ×2,9 on floors 2 to 4 (×1,6, ×1,8, ×2,05), blows ×1,6, ×1,95 and ×2,4 (×1,5, ×1,65, ×1,85), and from the fifth +23 % and +14 % a floor

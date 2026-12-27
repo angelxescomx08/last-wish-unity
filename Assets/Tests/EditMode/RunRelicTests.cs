@@ -43,9 +43,12 @@ namespace LastWish.Tests
         [Test] public void VoucherAndMemberPricesAndFreePullsAreStateful()
         {
             var run=new RunState(HeroKind.Warrior,42);run.AcquireRelic("member_card");run.AcquireRelic("voucher");
-            Assert.That(run.ShopOfferPrice(150,true,0),Is.Zero);Assert.That(run.ShopOfferPrice(150,false,0),Is.EqualTo(75));Assert.That(run.ShopOfferPrice(150,false,1),Is.EqualTo(150));
-            Assert.That(run.UseVoucher(),Is.True);Assert.That(run.ShopOfferPrice(150,true,1),Is.EqualTo(150));
-            run.AcquireRelic("two_faced_coin");Assert.That(run.GachaPrice(PullKind.Normal),Is.Zero);Assert.That(run.Pull(PullKind.Normal).Success,Is.True);Assert.That(run.GachaPrice(PullKind.Normal),Is.EqualTo(120));
+            Assert.That(run.ShopOfferPrice(150,0),Is.EqualTo(75));Assert.That(run.ShopOfferPrice(150,1),Is.EqualTo(150));
+            // the Vale pays for one pull of either kind, and is not spent while the coin's free one of the floor is there
+            var gold=run.Gold;run.AcquireRelic("two_faced_coin");Assert.That(run.GachaPrice(PullKind.Normal),Is.Zero);Assert.That(run.GachaPrice(PullKind.Stellar),Is.Zero);
+            Assert.That(run.Pull(PullKind.Normal).Success,Is.True);Assert.That(run.HasRelic("voucher"),Is.True,"the coin paid");Assert.That(run.GachaPrice(PullKind.Stellar),Is.Zero);
+            var pull=run.Pull(PullKind.Stellar);Assert.That(pull.Success,Is.True);Assert.That(pull.Price,Is.Zero);Assert.That(run.Gold,Is.EqualTo(gold));Assert.That(run.HasRelic("voucher"),Is.False,"and now the Vale");
+            Assert.That(run.GachaPrice(PullKind.Normal),Is.EqualTo(180));Assert.That(run.GachaPrice(PullKind.Stellar),Is.EqualTo(430));
         }
         [Test] public void CheckpointDoesNotReplayPickupEffectsAndPreservesRelicChargesAndChromas()
         {

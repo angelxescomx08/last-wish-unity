@@ -100,7 +100,7 @@ namespace LastWish.Tests
                 {
                     var p = Arr(praw);
                     var kind = Str(p[0]) == "stellar" ? PullKind.Stellar : PullKind.Normal;
-                    if (run.RelicEffect("thief_mask") == 0) Assert.That(run.GachaPrice(kind), Is.EqualTo(Int(p[1])), label + " pull price " + i2);   // the mask bargains better than in the original
+                    if (run.RelicEffect("thief_mask") == 0 && !run.HasRelic("voucher")) Assert.That(run.GachaPrice(kind), Is.EqualTo(Int(p[1])), label + " pull price " + i2);   // the mask bargains better than in the original, and the Vale pays for a pull
                     var result = run.Pull(kind);
                     Assert.That(result.Relic.Definition.Tag + "|" + ChromaId(result.Relic.Chroma) + "|" + result.Duplicate, Is.EqualTo(Str(p[2]) + "|" + Str(p[3]) + "|" + (bool)p[4]), label + " pull " + i2);
                     if (i2 % 2 == 0) { run.AcceptPull(result); OldLuck(); }

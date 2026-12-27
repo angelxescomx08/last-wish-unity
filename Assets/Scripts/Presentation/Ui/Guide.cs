@@ -27,7 +27,7 @@ namespace LastWish.Presentation
     public static class Guide
     {
         public const string Fight = "combate", Cards = "cartas", Words = "palabras", Enemies = "enemigos", Elements = "elementos", Fusion = "fusion", Page = "pagina", Multi = "multi_2",
-            Route = "mapa", Spoils = "recompensa", Treasure = "tesoro", Upgrade = "mejorar", Shop = "tienda_2", Event = "evento", Gacha = "gachapon_2", Purge = "purga";
+            Route = "mapa", Spoils = "recompensa", Treasure = "tesoro", Upgrade = "mejorar", Shop = "tienda_2", Event = "evento", Gacha = "gachapon", Purge = "purga";
         private static readonly Rgba Gold = new Rgba(246, 204, 92), Pink = new Rgba(255, 150, 206), Violet = new Rgba(199, 170, 255), Sky = new Rgba(150, 214, 255), Coral = new Rgba(255, 150, 120), Green = new Rgba(150, 226, 150);
 
         public static readonly IReadOnlyList<Lesson> Lessons = new[] {
@@ -113,7 +113,7 @@ namespace LastWish.Presentation
                     ("spoil", "«Sigue la historia» quiere decir que lo que hagas volverá en otro suceso, a veces varios pisos después."),
                     ("exhaust", "Algunas piden vida, oro o una carta. Pon el ratón sobre una ficha para ver de qué carta o reliquia habla.|Algunas piden vida, oro o una carta. Toca una ficha para ver de qué carta o reliquia habla."),
                 } },
-            new Lesson { Id = Gacha, Room = true, Title = "El gachapón y las reliquias", Icon = "dice", Ink = Pink, Lead = "Aquí se compran reliquias: una de las tres que ves o la que salga de la máquina, al azar.",
+            new Lesson { Id = Gacha, Room = true, Title = "El gachapón", Icon = "dice", Ink = Pink, Lead = "Pagas, giras la manivela y sale una cápsula con una reliquia al azar.",
                 Points = new[] {
                     ("clover", "Cuanta más Suerte tengas, más fácil es que salga una rara. Las probabilidades de ahora se ven en la sala."),
                     ("coin", "Cada tirada sube el precio de todas las siguientes, también en los próximos pisos."),

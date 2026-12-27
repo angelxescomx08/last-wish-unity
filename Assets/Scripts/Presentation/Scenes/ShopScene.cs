@@ -33,7 +33,7 @@ namespace LastWish.Presentation
     }
 
     /// <summary>
-    /// The traveller's shop (interface redesigned 2026-11-04; since 2026-12-26 it sells cards and packs, and the relics are in the room of the machine, <see cref="RelicShowcase"/>): the
+    /// The traveller's shop (interface redesigned 2026-11-04; since 2026-12-26 it sells cards and packs, and the relics are only in the machine): the
     /// dungeon room behind a warm focus, a title band, a striped awning and two wooden shelves drawn by code (<see cref="ShopStall"/>): five loose cards above, as they are, and five
     /// packs below, each with its price as a kit button. Each offer sells once; a bought card flies to the deck, a bought pack rises and opens. Prices, stock and rules are the domain's
     /// (<see cref="RunState.PickTraderStock"/>).
@@ -140,8 +140,8 @@ namespace LastWish.Presentation
 
         private bool AllSold => soldCards.Count >= cards.Count && soldPacks.Count >= packs.Count;
 
-        public Big CardPrice(int i) => run.ShopOfferPrice(RunState.CardPrice(cards[i]), false, purchases);
-        public Big PackPrice(int i) => run.ShopOfferPrice(packs[i].Definition.Cost, false, purchases);
+        public Big CardPrice(int i) => run.ShopOfferPrice(RunState.CardPrice(cards[i]), purchases);
+        public Big PackPrice(int i) => run.ShopOfferPrice(packs[i].Definition.Cost, purchases);
 
         private void Click(float x, float y)
         {
@@ -422,8 +422,8 @@ namespace LastWish.Presentation
 
     /// <summary>
     /// The stall of the shop, drawn by code in native pixels (shown ×2, docs/art-style.md): a crimson and bone striped awning
-    /// on a wooden rod with a scalloped, gold-hemmed edge; oak shelves with a lit top face, grain, nails and iron brackets; and
-    /// the small velvet cushion the relics of the showcase rest on (<see cref="OfferPanel"/>). Light from the upper left, Bayer dither, one ink outline.
+    /// on a wooden rod with a scalloped, gold-hemmed edge, and
+    /// oak shelves with a lit top face, grain, nails and iron brackets. Light from the upper left, Bayer dither, one ink outline.
     /// </summary>
     public static class ShopStall
     {
@@ -439,7 +439,6 @@ namespace LastWish.Presentation
 
         public static Sprite AwningSprite(Art art) => new Sprite(art.Procedural("shop_awning", AwningW, AwningH, Awning));
         public static Sprite PlankSprite(Art art) => new Sprite(art.Procedural("shop_plank", PlankW, PlankH, Plank));
-        public static Sprite CushionSprite(Art art) => new Sprite(art.Procedural("shop_cushion", 30, 8, Cushion));
 
         private static bool InCloth(int x, int y)
         {
@@ -516,23 +515,6 @@ namespace LastWish.Presentation
                     px[i] = Wood[Math.Max(1, Math.Min(3, (int)Math.Round(tone)))];
                     if (x % 68 == 34 && y == 6) px[i] = Bone[4];
                     if (x % 68 == 35 && y == 6 || x % 68 == 34 && y == 7) px[i] = Wood[0];
-                }
-            return px;
-        }
-
-        /// <summary>The velvet cushion under a relic (30×8 native).</summary>
-        public static Rgba[] Cushion()
-        {
-            const int w = 30, h = 8; var px = new Rgba[w * h];
-            bool In(int x, int y) { var dx = (x + 0.5f - w / 2f) / (w / 2f); var dy = (y + 0.5f - h / 2f) / (h / 2f); return dx * dx + dy * dy <= 1f; }
-            for (var y = 0; y < h; y++)
-                for (var x = 0; x < w; x++)
-                {
-                    if (!In(x, y)) continue;
-                    var edge = !In(x - 1, y) || !In(x + 1, y) || !In(x, y - 1) || !In(x, y + 1);
-                    var tone = 3 - y * 0.45f + (x < w / 2 ? 0.4f : -0.2f) + (B(x, y) - 0.5f) * 0.7f;
-                    px[y * w + x] = edge ? Ink : Crimson[Math.Max(0, Math.Min(4, (int)Math.Round(tone)))];
-                    if (!edge && y == 2 && x > 8 && x < 14) px[y * w + x] = Crimson[4];
                 }
             return px;
         }

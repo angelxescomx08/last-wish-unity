@@ -7,8 +7,8 @@ using NUnit.Framework;
 
 namespace LastWish.Tests
 {
-    /// <summary>The two rooms that sell: the shop (loose cards and packs) and the relics in sight beside the machine. Everything fits its card (whole name, every word of the rule text), prices
-    /// never leave their button, the boxes of the rooms never overlap, purchases charge once and animate (card to the deck, relic to the counter, pack rising before it opens), what is on sale
+    /// <summary>The shop: loose cards and packs. Everything fits its card (whole name, every word of the rule text), prices
+    /// never leave their button, the boxes of the room never overlap, purchases charge once and animate (card to the deck, pack rising before it opens), what is on sale
     /// is what it says and every state draws (null renderer, real fonts).</summary>
     public sealed class ShopLayoutTests
     {
@@ -28,56 +28,14 @@ namespace LastWish.Tests
         private static void SetGold(RunState run, int gold) => typeof(RunState).GetProperty("Gold").SetValue(run, (Big)gold);
         private static RunState Run(int gold, HeroKind hero = HeroKind.Rogue, int seed = 5) { var run = new RunState(hero, seed); SetGold(run, gold); return run; }
         private static ShopScene Shop(RunState run, IList<PackOffer> packs = null, IList<CardDefinition> cards = null) => new ShopScene(Game(), run, packs, cards);
-        private static RelicShowcase Showcase(RunState run, params RelicOffer[] relics) => new RelicShowcase(Game(), run, relics.Length == 0 ? null : relics);
 
         private static bool Inside(RectF inner, RectF outer) => inner.X >= outer.X - 0.01f && inner.Y >= outer.Y - 0.01f && inner.Right <= outer.Right + 0.01f && inner.Bottom <= outer.Bottom + 0.01f;
-        /// <summary>The letters of a text without its spaces (rich text splits punctuation into runs of its own).</summary>
-        private static string Words(string text) => new string((text ?? "").Where(c => !char.IsWhiteSpace(c)).ToArray());
-        private static string Shown(OfferView v) => Words(string.Concat(v.Lines.SelectMany(l => l.Runs.Select(r => r.text))) + string.Concat(v.Plain));
         private static string Num(int n) => n.ToString("#,0", System.Globalization.CultureInfo.InvariantCulture).Replace(",", " ");
         private static void Click(Scene scene, IRect r) => scene.HandleEvent(new InputEvent(EventType.MouseDown, r.CenterX, r.CenterY, 1));
 
-        // ------------------------------------------------------------------ the relics in sight beside the machine
-        [Test] public void EveryRelicFitsItsCardInEveryChroma()
+        [Test] public void DiscountsShowTheOldPriceAndTheVoucherIsForTheMachine()
         {
-            var run = Run(200);
-            foreach (var def in RunContent.Relics)
-                foreach (var chroma in new[] { ChromaKind.None, ChromaKind.Golden, ChromaKind.Diamond })
-                {
-                    var v = Showcase(run, new RelicOffer(def, chroma)).View(0); var label = def.Name + " " + chroma; var card = ((RectF)v.Rect).Inflate(-12, -12);
-                    Assert.That(v.Title, Is.EqualTo(def.Name), label); Assert.That(Shown(v), Is.EqualTo(Words(def.Description)), label + ": every word"); Assert.That(v.Tags.Count, Is.EqualTo(chroma == ChromaKind.None ? 1 : 2), label);
-                    Assert.That(Inside(v.Art, card) && Inside(v.Name, card) && Inside(v.Button, card), Is.True, label); Assert.That(v.Name.X, Is.GreaterThanOrEqualTo(v.Art.Right), label + ": name right of the art"); Assert.That(v.Name.Bottom, Is.LessThanOrEqualTo(v.Tags.Min(t => t.rect.Y)), label + ": name over the tags");
-                    foreach (var t in v.Tags) { Assert.That(Inside(t.rect, card), Is.True, label + ": tag " + t.text); Assert.That(t.rect.Bottom, Is.LessThanOrEqualTo(v.Button.Y), label + ": tag over the price"); }
-                    Assert.That(v.Text.Y, Is.GreaterThan(v.Button.Bottom), label + ": text under the price"); Assert.That(v.Lines.Count, Is.InRange(1, 3), label); Assert.That(v.Lines.All(l => l.Width <= v.Text.W), Is.True, label + ": lines inside the column");
-                    Assert.That(v.Text.Y + (v.Lines.Count - 1) * OfferPanel.DescLine + 16, Is.LessThanOrEqualTo(v.Rect.Bottom - 6), label + ": text inside the card");
-                }
-        }
-
-        [Test] public void TheRelicsStandBetweenTheMachineAndItsButtons()
-        {
-            for (var i = 0; i < RunState.ShowcaseRelics; i++)
-            {
-                var r = (RectF)RelicShowcase.RectOf(i); Assert.That(Inside(r, new RectF(0, 100, Canvas.Width, Canvas.Height - 100)), Is.True); Assert.That(r.X, Is.GreaterThanOrEqualTo(530), "right of the machine");
-                foreach (var other in new[] { GachaScene.PullButton(PullKind.Normal), GachaScene.PullButton(PullKind.Stellar), GachaScene.OddsBox, GachaScene.ExitButton }) Assert.That(r.Intersects(other), Is.False);
-                if (i > 0) Assert.That(r.Y, Is.GreaterThan(RelicShowcase.RectOf(i - 1).Bottom));
-            }
-        }
-
-        [Test] public void BuyingARelicInSightChargesOnceAndFliesToTheCounter()
-        {
-            var run = Run(400); var game = Game(); var room = new GachaScene(game, run); var card = RelicShowcase.RectOf(1); var price = room.Showcase.Price; Assert.That(room.Showcase.Relics.Count, Is.EqualTo(RunState.ShowcaseRelics));
-            Click(room, card); Assert.That(run.Gold, Is.EqualTo(400 - price)); Assert.That(run.OwnedRelics.Single().Definition.Id, Is.EqualTo(room.Showcase.Relics[1].Definition.Id)); Assert.That(room.Showcase.Sold(1), Is.True);
-            Click(room, card); Assert.That(run.Gold, Is.EqualTo(400 - price), "a sold relic is not charged again"); Assert.That(run.OwnedRelics.Count, Is.EqualTo(1));
-            for (var t = 0f; t < RelicShowcase.FlyT + 0.3f; t += 0.05f) { room.Update(0.05f); game.Canvas.BeginFrame(); room.Draw(game.Canvas); game.Canvas.EndFrame(); }
-            Assert.That(room.Showcase.Flying, Is.EqualTo(-1)); typeof(RunState).GetProperty("Gold").SetValue(run, (Big)90); Click(room, RelicShowcase.RectOf(0)); Assert.That(room.Showcase.Sold(0), Is.False, "she cannot pay it");
-            Assert.That(room.StartPull(PullKind.Normal), Is.True); Click(room, RelicShowcase.RectOf(0)); Assert.That(run.OwnedRelics.Count, Is.EqualTo(1), "while the machine turns nothing else is sold");
-        }
-
-        [Test] public void DiscountsShowTheOldPriceAndTheVoucherMakesOneRelicFree()
-        {
-            var run = Run(400); run.AcquireRelic("voucher"); run.AcquireRelic("member_card"); var relics = Showcase(run); var v = relics.View(0);
-            Assert.That(v.Price, Is.Zero); Assert.That(relics.Panel.PriceLine(v.Price, v.BasePrice, run.Gold, v.Button.W - 20).label, Is.EqualTo("¡Gratis!"));
-            Assert.That(relics.Buy(0), Is.Null); Assert.That(run.Gold, Is.EqualTo(400)); Assert.That(relics.View(1).Price, Is.GreaterThan((Big)RunState.RelicPrice / 2), "the voucher is spent, and it was the first purchase");
+            var run = Run(400); run.AcquireRelic("voucher"); run.AcquireRelic("member_card");
             var shop = Shop(run); var pack = shop.PackView(0); Assert.That(pack.Price, Is.LessThan(pack.BasePrice)); Assert.That(shop.Panel.PriceLine(pack.Price, pack.BasePrice, run.Gold, pack.Button.W - 20).was, Is.EqualTo(pack.BasePrice.ToString()));
             Assert.That(shop.CardView(0).Price, Is.LessThanOrEqualTo(shop.CardView(0).BasePrice / 2), "half, like the first thing of every shop");
         }
@@ -160,7 +118,7 @@ namespace LastWish.Tests
         public void PricesNeverLeaveTheirButton(int price, int basePrice, int gold)
         {
             var run = Run(gold); var shop = Shop(run);
-            foreach (var room in new[] { shop.CardView(0).Button.W - 20, shop.PackView(0).Button.W - 20, Showcase(run).View(0).Button.W - 20 })
+            foreach (var room in new[] { shop.CardView(0).Button.W - 20, shop.PackView(0).Button.W - 20 })
             {
                 var (label, size, shortBy, was, width) = shop.Panel.PriceLine(price, basePrice, gold, room);
                 Assert.That(width, Is.LessThanOrEqualTo(room));
@@ -242,21 +200,19 @@ namespace LastWish.Tests
                     for (var i = 0; i < 5; i++) { Click(shop, ShopScene.CardRect(i)); Frames(4); Click(shop, ShopScene.PackRect(i)); Frames(14); shop.SelectedPack = null; }
                     Frames(20);
                 }
-                var room = new GachaScene(game, run, 3, RunContent.Relics.Take(3).Select((d, k) => new RelicOffer(d, (ChromaKind)k)).ToList());
-                for (var i = 0; i < 3; i++) { var r = RelicShowcase.RectOf(i); room.HandleEvent(new InputEvent(EventType.MouseMove, r.CenterX, r.CenterY)); Click(room, r); for (var k = 0; k < 6; k++) { room.Update(0.05f); game.Canvas.BeginFrame(); room.Draw(game.Canvas); game.Canvas.EndFrame(); } }
             }
         }
 
         [Test] public void TheStallArtFollowsTheStyleRules()
         {
-            var awning = ShopStall.Awning(); var plank = ShopStall.Plank(); var cushion = ShopStall.Cushion();
+            var awning = ShopStall.Awning(); var plank = ShopStall.Plank();
             Assert.That(awning.Length, Is.EqualTo(ShopStall.AwningW * ShopStall.AwningH));
             Assert.That(plank.Length, Is.EqualTo(ShopStall.PlankW * ShopStall.PlankH));
             Assert.That(ShopStall.AwningW * 2, Is.EqualTo(ShopScene.StallW), "shown ×2 over the whole stall");
             // the rod is solid, the scallops leave gaps at the bottom between stripes, every pixel is opaque or empty
             for (var x = 0; x < ShopStall.AwningW; x++) Assert.That(awning[x].A, Is.EqualTo(255), "rod " + x);
             Assert.That(Enumerable.Range(0, ShopStall.AwningW).Count(x => awning[(ShopStall.AwningH - 1) * ShopStall.AwningW + x].A == 0), Is.GreaterThanOrEqualTo(ShopStall.AwningW / 3), "scallops");
-            foreach (var px in awning.Concat(plank).Concat(cushion)) Assert.That(px.A == 0 || px.A == 255, Is.True);
+            foreach (var px in awning.Concat(plank)) Assert.That(px.A == 0 || px.A == 255, Is.True);
             Assert.That(awning.Count(p => p.A == 255 && p.R == 7 && p.G == 5 && p.B == 12), Is.GreaterThan(ShopStall.AwningW), "one ink outline");
         }
     }

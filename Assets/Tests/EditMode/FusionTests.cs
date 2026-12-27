@@ -175,7 +175,7 @@ namespace LastWish.Tests
             Assert.That(run.OwnedRelics[0].Active, Is.True, "a spent Ankh gets the uses of its new chroma");
             Assert.That(run.RelicEffect("fire_orb", 2), Is.EqualTo(6), "Diamante is the top");
             var voucher = new RunState(HeroKind.Warrior, 9, EnemyRoster.Expanded);
-            voucher.AcquireRelic("voucher"); voucher.UseVoucher(); voucher.AcquireRelic("fire_orb"); voucher.FuseRelics(0, 1);
+            voucher.AcquireRelic("voucher"); voucher.Pull(PullKind.Normal); voucher.AcquireRelic("fire_orb"); voucher.FuseRelics(0, 1);
             Assert.That(voucher.OwnedRelics[0].Active, Is.False, "a used Vale stays used");
             Assert.That(RunState.RelicFusionGain(voucher.OwnedRelics[0], ChromaKind.Golden), Is.EqualTo("sin cambio"));
         }

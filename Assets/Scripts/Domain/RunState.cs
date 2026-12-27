@@ -452,8 +452,8 @@ namespace LastWish.Domain
             return Num.Max(1, value.Times(1.0 - discount));
         }
 
-        /// <summary>run_manager.pick_shop_stock: three packs and three relics, stable for this room. The room of the machine shows these relics (<see cref="PickShowcase"/>); what the
-        /// shop sells now is <see cref="PickTraderStock"/>.</summary>
+        /// <summary>run_manager.pick_shop_stock: three packs and three relics, stable for this room. Kept for the parity with the original: what the shop sells now is
+        /// <see cref="PickTraderStock"/>.</summary>
         public (List<PackOffer> packs, List<RelicOffer> relics) PickShopStock()
         {
             var rng = new PyRandom("shop:" + Seed + ":" + Floor + ":" + (CurrentRoomId ?? "None"));
@@ -464,16 +464,16 @@ namespace LastWish.Domain
             return (packOffers, relics);
         }
 
-        /// <summary>The price now of something sold for a fixed amount, in the shop or in the showcase of relics: Máscara del Ladrón, Tarjeta de Socio (first purchase half), Vale de Descuento.</summary>
-        public Big ShopOfferPrice(int basePrice, bool relic, int purchases)
+        /// <summary>The price now of something the shop sells: Máscara del Ladrón and Tarjeta de Socio (first purchase half).</summary>
+        public Big ShopOfferPrice(int basePrice, int purchases)
         {
-            if (relic && HasRelic("voucher")) return 0;
             var price = ShopPrice(basePrice);
             if (purchases == 0 && HasRelic("member_card")) price = Num.Max(1, price / 2);
             return price;
         }
 
-        public bool UseVoucher()
+        /// <summary>Spends a Vale de Descuento, which pays for a pull of the machine; false: she has none left.</summary>
+        private bool UseVoucher()
         {
             var voucher = ownedRelics.FirstOrDefault(r => r.Active && r.Definition.Tag == "voucher");
             if (voucher == null) return false;
@@ -604,7 +604,7 @@ namespace LastWish.Domain
         }
 
         public bool FreePullReady(PullKind kind) => kind == PullKind.Normal && FreeGachaFloor != Floor && HasRelic("two_faced_coin");
-        public Big GachaPrice(PullKind kind) => FreePullReady(kind) ? 0 : ShopPrice(PullPrice(kind, Pulls));
+        public Big GachaPrice(PullKind kind) => FreePullReady(kind) || HasRelic("voucher") ? 0 : ShopPrice(PullPrice(kind, Pulls));
         public bool CanPull(PullKind kind) => Gold >= GachaPrice(kind);
         public Dictionary<int, double> GachaOdds(PullKind kind) => PullOdds(kind, Luck);
 
@@ -621,7 +621,7 @@ namespace LastWish.Domain
             var odds = PullOdds(kind, luck, present);
             var tier = rng.WeightedChoice(present, present.Select(t => odds[t]).ToList());
             var relic = rng.Choice(pool.Where(r => r.Rarity == tier).ToList());
-            if (FreePullReady(kind)) FreeGachaFloor = Floor;
+            if (FreePullReady(kind)) FreeGachaFloor = Floor; else UseVoucher();   // the free one of the floor goes first
             Gold -= price; Pulls++;
             var boost = PullDefinitions[(int)kind].ChromaBoost;
             var chroma = RollChroma(rng, "relic", (int)(luck * boost + 10 * (boost - 1)));
