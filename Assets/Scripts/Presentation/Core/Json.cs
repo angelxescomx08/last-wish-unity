@@ -87,22 +87,27 @@ namespace LastWish.Presentation
             var sb = new StringBuilder(); WriteValue(sb, value, 0); return sb.ToString();
         }
 
+        /// <summary>A text with its quotes, escaped.</summary>
+        public static void Quote(StringBuilder sb, string s)
+        {
+            sb.Append('"');
+            foreach (var ch in s)
+            {
+                if (ch == '"' || ch == '\\') sb.Append('\\').Append(ch);
+                else if (ch == '\n') sb.Append("\\n");
+                else if (ch < 32) sb.Append("\\u").Append(((int)ch).ToString("x4"));
+                else sb.Append(ch);
+            }
+            sb.Append('"');
+        }
+
         private static void WriteValue(StringBuilder sb, object value, int depth)
         {
             switch (value)
             {
                 case null: sb.Append("null"); break;
                 case bool b: sb.Append(b ? "true" : "false"); break;
-                case string s:
-                    sb.Append('"');
-                    foreach (var ch in s)
-                    {
-                        if (ch == '"' || ch == '\\') sb.Append('\\').Append(ch);
-                        else if (ch == '\n') sb.Append("\\n");
-                        else if (ch < 32) sb.Append("\\u").Append(((int)ch).ToString("x4"));
-                        else sb.Append(ch);
-                    }
-                    sb.Append('"'); break;
+                case string s: Quote(sb, s); break;
                 case int n: sb.Append(n.ToString(CultureInfo.InvariantCulture)); break;
                 case long n: sb.Append(n.ToString(CultureInfo.InvariantCulture)); break;
                 case float f: sb.Append(((double)f).ToString("R", CultureInfo.InvariantCulture)); break;

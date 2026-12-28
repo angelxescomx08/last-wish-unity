@@ -42,7 +42,7 @@ namespace LastWish.Presentation
         private ChoiceRecord cardChoice, relicChoice, bossChoice;
         private float runStarted;
         // the run kept to go on another day (RunStore): its name, the sitting she is in, what she had played before it, whether it is kept at all and whether something has happened since it was
-        private string runId = ""; private int sitting = 1; private double playedBefore; private bool keeping, unkept; private int keptSkip; private Scene keptOn;
+        private string runId = ""; private int sitting = 1; private double playedBefore; private bool keeping, unkept; private int keptSkip; private Scene keptOn; private Spoils keptSpoils; private float keptAt = -10f;
         private HeroKind lastHero = HeroKind.Rogue;   // whose starting deck is opened first
 
         public SceneManager(GameContext game, Scene initial)
@@ -281,6 +281,7 @@ namespace LastWish.Presentation
                 PauseMenu.DrawStatsButton(canvas, game.Art, PauseMenu.StatsButtonRect(top).Value, mouse, mouseDown, uiTime);
                 var plan = PauseMenu.MapButtonRect(top); if (plan.HasValue) PauseMenu.DrawMapButton(canvas, game.Art, plan.Value, Run.Floor, mouse, mouseDown, uiTime);
             }
+            DrawKept(canvas);
             if (Covered) { Touchables.Clear(); Tooltip.Shown = null; }   // what is under it is not for the finger
             Pause?.Draw(canvas); Settings?.Draw(canvas);
             Changed?.Draw(canvas);
@@ -363,34 +364,44 @@ namespace LastWish.Presentation
         }
 
         // ------------------------------------------------------------------ a run kept to go on another day (user, 2026-12-27: «haz eso de guardar la partida»)
-        private void NewKept(bool kept) { runId = Guid.NewGuid().ToString("D"); sitting = 1; playedBefore = 0; keeping = kept; unkept = true; }
+        private void NewKept(bool kept) { runId = Guid.NewGuid().ToString("D"); sitting = 1; playedBefore = 0; keeping = kept; unkept = true; keptSpoils = null; }
 
         /// <summary>The run that waited, where she left it: on the map, or before the choice of the end.</summary>
         private void ContinueRun(SavedRun saved)
         {
             if (saved == null) return;
-            Run = saved.Run; lastHero = Run.HeroKind; runId = saved.Id == "" ? Guid.NewGuid().ToString("D") : saved.Id; sitting = saved.Sitting + 1; playedBefore = saved.Seconds; keeping = unkept = true; goldRun = null;
+            Run = saved.Run; lastHero = Run.HeroKind; runId = saved.Id == "" ? Guid.NewGuid().ToString("D") : saved.Id; sitting = saved.Sitting + 1; playedBefore = saved.Seconds; keeping = unkept = true; goldRun = null; keptSpoils = saved.Spoils;
             BeginTracking(Run); PopAllExceptFirst();
-            if (Run.Won && Run.OnLastFloor) Push(new RunWonScene(game, Run)); else Push(new MapScene(game, Run));
+            if (saved.Spoils != null) { Push(new MapScene(game, Run)); OpenSpoils(saved.Spoils); }
+            else if (Run.Won && Run.OnLastFloor) Push(new RunWonScene(game, Run)); else Push(new MapScene(game, Run));
         }
 
         /// <summary>Where a run can be kept: between rooms, with nothing half done.</summary>
         private bool OnTheMap => (Top is MapScene || Top is RunWonScene) && News == null && Changed == null;
-        /// <summary>It is kept by itself each time she is back on the map and something has happened.</summary>
+        /// <summary>It is kept by itself each time she is back on the map and something has happened (and in <see cref="TCombat"/>, the moment she wins).</summary>
         private void KeepWhatChanged()
         {
             if (Run == null || !keeping) return; if (!OnTheMap) { unkept = true; return; }
             if (unkept || keptSkip != Run.SkipFloor || !ReferenceEquals(keptOn, Top)) KeepRun();
         }
-        private void KeepRun()
+        private void KeepRun(Spoils won = null)
         {
-            if (Run == null || !keeping || Run.Gifts.Count > 0) return; unkept = false; keptSkip = Run.SkipFloor; keptOn = Top;
-            RunStore.Keep(game.Storage, Run, runId, sitting, playedBefore + PlayedSeconds);
+            if (Run == null || !keeping || game.Storage == null) return; unkept = false; keptSkip = Run.SkipFloor; keptOn = Top;
+            if (RunStore.Keep(game.Storage, Run, runId, sitting, playedBefore + PlayedSeconds, won)) { keptSpoils = won; keptAt = uiTime; }
         }
+        /// <summary>«Partida guardada», a moment, in the corner that no screen uses.</summary>
+        private void DrawKept(Canvas canvas)
+        {
+            var age = uiTime - keptAt; if (Run == null || age < 0 || age >= KeptShown || !(Top is MapScene || Top is VictoryRewardScene || Top is RunWonScene)) return;
+            var alpha = Math.Min(1f, Math.Min(age / .15f, (KeptShown - age) / .4f)); var at = KeptRect; canvas.Rect(at, new Rgba(14, 10, 18, (int)(200 * alpha)), 0, 5); canvas.Rect(at, new Rgba(120, 88, 48, (int)(220 * alpha)), 1, 5);
+            var icon = game.Art.Icon("banner"); if (icon.Valid) canvas.BlitRect(icon, new RectF(at.X + 8, at.CenterY - icon.H / 2f, icon.W, icon.H), new Rgba(255, 255, 255, (int)(255 * alpha)));
+            PixelUi.InkText(canvas, game.Art, "Partida guardada", 13, Anchor.MidLeft, at.X + 30, at.CenterY, new Rgba(226, 214, 190, (int)(255 * alpha)));
+        }
+        public static readonly RectF KeptRect = new RectF(12, 686, 156, 24); private const float KeptShown = 1.8f;
         /// <summary>The run has ended: there is nothing to go on with.</summary>
         private void ForgetRun() { if (keeping) RunStore.Forget(game.Storage); keeping = false; }
         private void LeaveRun() { Run = null; foreach (var gone in stack) gone.Closed(); stack.Clear(); stack.Add(new MainMenuScene(game)); }
-        private PauseMenu NewPause(int selected = 0) => new PauseMenu(game.Art, selected, keeping && game.Storage != null, OnTheMap);
+        private PauseMenu NewPause(int selected = 0) => new PauseMenu(game.Art, selected, keeping && game.Storage != null, OnTheMap ? null : keptSpoils != null ? "Volverás a la recompensa del combate." : "Volverás al mapa, antes de esta sala.");
 
         private void TDev(DevSettingsScene scene)
         {
@@ -455,30 +466,10 @@ namespace LastWish.Presentation
                 var room = run.CurrentRoomId ?? "unknown";
                 game.Track(p => p.EndCombat(state, CombatOutcome.Won));
                 AfterCombat(run, state);
-                if (scene.IsBoss)
-                {
-                    var gold = run.ApplyCombatVictory(state.HpAfterwards, enemies, state.GoldEarned, state.HpLostCombat, state.Turn, boss: true);
-                    var relics = run.PickBossRelics();
-                    relicChoice = game.Track(p => p.OfferRelics(run, "boss", relics.Select(r => r.Definition)));
-                    var cards = run.PickBossCards(room, state.LootBonus); bossChoice = cards.Count == 0 ? null : game.Track(p => p.OfferCards(run, "boss_reward", cards.Select(c => c.Card)));
-                    Push(new BossRewardScene(game, run, gold, relics, cards, run.PickBossPacks(), state.HoardsReward));
-                }
-                else if (scene.IsElite)
-                {
-                    var gold = run.ApplyCombatVictory(state.HpAfterwards, enemies, state.GoldEarned, state.HpLostCombat, state.Turn, elite: true);
-                    var relic = run.PickEliteRelic(room);
-                    var cards = run.PickRewardCards(room, luckBonus: RunState.EliteCardLuck, loot: state.LootBonus);
-                    cardChoice = game.Track(p => p.OfferCards(run, "elite_reward", cards.Select(c => c.Card)));
-                    Push(new CombatRewardScene(game, run, gold, cards, relic, elite: true, takesAll: state.HoardsReward));
-                }
-                else
-                {
-                    var gold = run.ApplyCombatVictory(state.HpAfterwards, enemies, state.GoldEarned, state.HpLostCombat, state.Turn);
-                    var cards = run.PickRewardCards(room, loot: state.LootBonus);
-                    var second = run.FightRewards > 1 ? run.PickRewardCards(room + ":2", loot: state.LootBonus) : null;      // Gemelo Malvado
-                    cardChoice = game.Track(p => p.OfferCards(run, "reward", cards.Concat(second ?? new List<OfferedCard>()).Select(c => c.Card)));
-                    Push(new CombatRewardScene(game, run, gold, cards, takesAll: state.HoardsReward, second: second));
-                }
+                var kind = scene.IsBoss ? RoomKind.Boss : scene.IsElite ? RoomKind.Elite : RoomKind.Combat;
+                var gold = run.ApplyCombatVictory(state.HpAfterwards, enemies, state.GoldEarned, state.HpLostCombat, state.Turn, elite: kind == RoomKind.Elite, boss: kind == RoomKind.Boss);
+                var won = new Spoils { Kind = kind, Gold = gold, Loot = state.LootBonus, Hoards = state.HoardsReward };
+                KeepRun(won); OpenSpoils(won);      // the fight is hers whatever happens now
             }
             else if (scene.DeathOccurred && !scene.DeathAcknowledged)
             {
@@ -489,6 +480,35 @@ namespace LastWish.Presentation
                 Push(new DeathScene(game, scene.TurnReached, Run));
             }
         }
+
+        /// <summary>The reward of a fight that has been won. What it brings comes from the seed and from the run as it is now, so a kept run opens the same one.</summary>
+        private void OpenSpoils(Spoils won)
+        {
+            var run = Run; var room = run.CurrentRoomId ?? "unknown"; var gold = won.Gold;
+            if (won.Kind == RoomKind.Boss)
+            {
+                var relics = run.PickBossRelics();
+                relicChoice = game.Track(p => p.OfferRelics(run, "boss", relics.Select(r => r.Definition)));
+                var cards = run.PickBossCards(room, won.Loot); bossChoice = cards.Count == 0 ? null : game.Track(p => p.OfferCards(run, "boss_reward", cards.Select(c => c.Card)));
+                Push(new BossRewardScene(game, run, gold, relics, cards, run.PickBossPacks(), won.Hoards));
+            }
+            else if (won.Kind == RoomKind.Elite)
+            {
+                var relic = run.PickEliteRelic(room);
+                var cards = run.PickRewardCards(room, luckBonus: RunState.EliteCardLuck, loot: won.Loot);
+                cardChoice = game.Track(p => p.OfferCards(run, "elite_reward", cards.Select(c => c.Card)));
+                Push(new CombatRewardScene(game, run, gold, cards, relic, elite: true, takesAll: won.Hoards));
+            }
+            else
+            {
+                var cards = run.PickRewardCards(room, loot: won.Loot);
+                var second = run.FightRewards > 1 ? run.PickRewardCards(room + ":2", loot: won.Loot) : null;      // Gemelo Malvado
+                cardChoice = game.Track(p => p.OfferCards(run, "reward", cards.Concat(second ?? new List<OfferedCard>()).Select(c => c.Card)));
+                Push(new CombatRewardScene(game, run, gold, cards, takesAll: won.Hoards, second: second));
+            }
+        }
+        /// <summary>The reward is over: it goes, and the fight under it (a reward that was gone on with has none).</summary>
+        private void EndSpoils() { Pop(); if (Top is CombatScene) Pop(); }
 
         /// <summary>What a won fight leaves on the run (seeds that bloom, the captive, the wounds), with a note by the gold.</summary>
         private void AfterCombat(RunState run, CombatState state)
@@ -515,8 +535,7 @@ namespace LastWish.Presentation
             // the elite's relic is optional (2026-11-08): only a taken one is acquired
             if (scene.TookRelic && scene.Relic != null) { run.AcquireRelic(scene.Relic); game.Track(p => p.RelicGained(run, scene.Relic.Definition, "elite")); }
             foreach (var card in scene.ChosenCards) { run.AddCard(card); var choice = cardChoice; game.Track(p => p.Pick(choice, card.Id)); }
-            cardChoice = null;
-            Pop(); Pop();
+            cardChoice = null; EndSpoils();
         }
 
         private void TTreasure(TreasureScene scene)
@@ -600,8 +619,7 @@ namespace LastWish.Presentation
                 scene.Cleared = false;
                 foreach (var card in scene.ChosenCards) { Run.AddCard(card); var choice = bossChoice; game.Track(p => p.Pick(choice, card.Id)); }
                 bossChoice = null; if (scene.ChosenRelic != null) TakeRelic(scene.ChosenRelic, "boss");
-                relicChoice = null;
-                Pop(); Pop();
+                relicChoice = null; EndSpoils();
                 if (Run.OnLastFloor) { Sound.PlayFusion(); Push(new RunWonScene(game, Run)); return; }
                 NextFloor();
             }
@@ -618,6 +636,7 @@ namespace LastWish.Presentation
 
         private void NextFloor()
         {
+            while (Top is MapScene) Pop();   // the floor behind her, and its pictures, are not needed any more
             Run.AdvanceFloor();
             if (Run.LastRaised != null) GoldHud.Note("Relicario: " + Run.LastRaised.Definition.Name + (Run.LastRaised.Chroma == ChromaKind.Diamond ? " es de diamante" : " es dorada"));
             Push(new MapScene(game, Run) { Rested = Run.RestedOnFloor });

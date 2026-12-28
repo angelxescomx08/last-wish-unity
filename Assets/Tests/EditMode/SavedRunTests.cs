@@ -141,6 +141,32 @@ namespace LastWish.Tests
             Press(m, Key.Down, Key.Down, Key.Down, Key.Return, Key.Down, Key.Return); Assert.That(m.Top, Is.InstanceOf<MainMenuScene>()); Assert.That(((MainMenuScene)m.Top).Saved.Run.Gold, Is.EqualTo(gold), "before that room");
         }
 
+        /// <summary>User, 2026-12-27: «una especie de guardado automático en las partes para eso». A fight that has been won is won: closing the game on its reward opens the same reward.</summary>
+        [Test] public void AWonFightIsKeptAtOnceAndItsRewardOpensAgain()
+        {
+            foreach (var kind in new[] { RoomKind.Combat, RoomKind.Elite, RoomKind.Boss })
+            {
+                var (g, m, drawer) = Game(); var run = Run(2, HeroKind.Warrior); while (run.NextGift() != null) { } m.StartRun(run); Frames(m, g); run.EnterRoom(run.Map.AvailableNodes().First().Id);
+                var foe = new EnemyState("e", new EnemyDefinition("fixture", "Objetivo", "wraith", 1000, kind == RoomKind.Boss, kind == RoomKind.Elite), 1, 1); typeof(EnemyState).GetProperty("Intent").SetValue(foe, new EnemyIntent(IntentKind.Block, 0, 1)); var state = new CombatState(run.Hero, RunContent.StarterDeck(HeroKind.Warrior), 3, 40, new[] { foe }); var fight = new CombatScene(g, state, run.OwnedRelics, kind == RoomKind.Boss, run.RelicSlots, run.Floor);
+                m.Push(fight); Frames(m, g); while (!state.Victory) if (Enumerable.Range(0, state.Hand.Count).Where(i => state.CanPlay(i) && state.Hand[i].IsAttack).Cast<int?>().FirstOrDefault() is int at) state.Play(at, 0); else state.EndTurn();
+                for (var k = 0; k < 900 && !(m.Top is VictoryRewardScene); k++) Frames(m, g, 1); Assert.That(m.Top, Is.InstanceOf<VictoryRewardScene>(), kind + ""); var here = (VictoryRewardScene)m.Top; var saved = RunStore.Find(drawer); Assert.That(saved.Spoils?.Kind, Is.EqualTo(kind)); Same(run, saved.Run, kind + ": as it was when the reward opened");
+                // the game is closed there
+                var (g2, m2, _) = Game(drawer); Press(m2, Key.Return); Frames(m2, g2); var there = m2.Top as VictoryRewardScene; Assert.That(there, Is.Not.Null, kind + ""); Assert.That(there.GetType(), Is.EqualTo(here.GetType())); Assert.That(there.Steps.Select(s => s.Kind), Is.EqualTo(here.Steps.Select(s => s.Kind)));
+                string Offers(VictoryRewardScene s) => s is BossRewardScene b ? string.Join(",", b.Cards.Select(c => c.Card.Id + c.Card.Chroma)) + "|" + string.Join(",", b.PackOffers.Select(p => p.Name + p.Strategy)) : string.Join(",", ((CombatRewardScene)s).Cards.Select(c => c.Card.Id + c.Card.Chroma)) + "|" + ((CombatRewardScene)s).Relic?.Definition.Id;
+                Assert.That(Offers(there), Is.EqualTo(Offers(here))); Assert.That(Offers(there).Length, Is.GreaterThan(8));
+                Press(m2, Key.Escape, Key.Down, Key.Down, Key.Down, Key.Return); if (m2.Pause == null) Press(m2, Key.Escape); Assert.That(m2.Pause, Is.Not.Null); Frames(m2, g2); Press(m2, Key.Escape); if (m2.Pause != null) Press(m2, Key.Escape);
+                // and it leads where the other would have
+                for (var k = 0; k < 400 && !(m2.Top is MapScene); k++) { if (m2.Top is VictoryRewardScene s) { s.SkipIntro(); Press(m2, Key.D1, Key.Return); } else if (m2.Top is PackOpeningScene pack) { pack.SkipAnimation(); m2.Update(.05f); pack.Choose(0); } m2.Update(.05f); }
+                Assert.That(m2.Top, Is.InstanceOf<MapScene>()); Assert.That(m2.Run.Floor, Is.EqualTo(kind == RoomKind.Boss ? 3 : 2)); Assert.That(m2.Run.Deck.Count, Is.GreaterThan(run.Deck.Count)); Frames(m2, g2); Assert.That(RunStore.Find(drawer).Spoils, Is.Null, "the reward is not given twice"); Assert.That(RunStore.Find(drawer).Run.Deck.Count, Is.EqualTo(m2.Run.Deck.Count));
+            }
+        }
+
+        [Test] public void TheFloorsLeftBehindDoNotPileUp()
+        {
+            var (g, m, _) = Game(); var run = Run(RunState.LastFloor); m.StartRun(run); Frames(m, g); var stack = (IList)typeof(SceneManager).GetField("stack", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(m); var next = typeof(SceneManager).GetMethod("NextFloor", BindingFlags.Instance | BindingFlags.NonPublic);
+            for (var k = 0; k < 6; k++) { next.Invoke(m, null); Frames(m, g, 8); while (!(m.Top is MapScene)) m.Pop(); Assert.That(stack.Count, Is.EqualTo(2)); }
+        }
+
         [Test] public void ItIsForgottenWhenTheRunEnds()
         {
             var (g, m, drawer) = Game(); m.StartRun(Run()); Frames(m, g); Assert.That(RunStore.Find(drawer), Is.Not.Null); Press(m, Key.Escape, Key.Up, Key.Return, Key.Down, Key.Return); Assert.That(m.Top, Is.InstanceOf<MainMenuScene>()); Assert.That(RunStore.Find(drawer), Is.Null, "abandoned"); Assert.That(((MainMenuScene)m.Top).Saved, Is.Null);

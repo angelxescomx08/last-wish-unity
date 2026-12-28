@@ -16,15 +16,15 @@ namespace LastWish.Presentation
         public int Selected { get; private set; }
         public PauseAction Action { get; private set; }
         private float t;
-        private readonly bool keeps, onTheMap;
+        private readonly bool keeps; private readonly string leaving;
         private const int Top = 290, Step = 56, High = 48, Last = 4;
         private static readonly PauseAction[] Does = { PauseAction.Resume, PauseAction.Settings, PauseAction.Guide, PauseAction.Leave, PauseAction.Abandon };
         public static RectF ButtonRect(int i) => new RectF(425, Top + i * Step, 430, High);
         /// <summary>What can be chosen now: the menu (without the way out that keeps the run when it is not kept), or the first and the last when it asks if she is sure.</summary>
         private int[] Choices => Confirming ? new[] { 0, Last } : keeps ? new[] { 0, 1, 2, 3, Last } : new[] { 0, 1, 2, Last };
 
-        /// <summary><paramref name="keeps"/>: the run can be left and gone on with another day; <paramref name="onTheMap"/>: exactly from here (from inside a room, from the map before it).</summary>
-        public PauseMenu(Art art, int selected = 0, bool keeps = false, bool onTheMap = false) { this.art = art; Selected = selected; this.keeps = keeps; this.onTheMap = onTheMap; }
+        /// <summary><paramref name="keeps"/>: the run can be left and gone on with another day; <paramref name="leaving"/>: from where, when it is not exactly from here (it asks first).</summary>
+        public PauseMenu(Art art, int selected = 0, bool keeps = false, string leaving = null) { this.art = art; Selected = selected; this.keeps = keeps; this.leaving = leaving; }
 
         public void HandleEvent(in InputEvent e)
         {
@@ -47,7 +47,7 @@ namespace LastWish.Presentation
         {
             if (Confirming) { if (Selected == Last) Action = Asking; else Asking = PauseAction.None; return; }
             var does = Does[Selected];
-            if (does == PauseAction.Abandon || does == PauseAction.Leave && !onTheMap) { Asking = does; Selected = 0; } else Action = does;
+            if (does == PauseAction.Abandon || does == PauseAction.Leave && leaving != null) { Asking = does; Selected = 0; } else Action = does;
         }
 
         public void Draw(Canvas canvas)
@@ -57,7 +57,7 @@ namespace LastWish.Presentation
             PixelUi.Panel(canvas, art, panel);
             PixelUi.Ribbon(canvas, art, panel.CenterX, panel.Y + 6, "PAUSA", 17);
             Text(canvas, Asking == PauseAction.Abandon ? "¿Abandonar la partida?" : Asking == PauseAction.Leave ? "¿Guardar y salir?" : "Partida en pausa", 34, 640, 200, new Rgba(237, 227, 207));
-            Text(canvas, Asking == PauseAction.Abandon ? "Perderás el progreso de esta partida." : Asking == PauseAction.Leave ? "Volverás al mapa, antes de esta sala." : keeps ? "Se guarda sola cada vez que vuelves al mapa." : "La partida se detiene hasta que vuelvas.", 19, 640, 250, new Rgba(200, 190, 170));
+            Text(canvas, Asking == PauseAction.Abandon ? "Perderás el progreso de esta partida." : Asking == PauseAction.Leave ? leaving : keeps ? "La partida se guarda sola." : "La partida se detiene hasta que vuelvas.", 19, 640, 250, new Rgba(200, 190, 170));
             var labels = Confirming ? new[] { "Cancelar", null, null, null, Asking == PauseAction.Leave ? "Guardar y salir" : "Abandonar y volver al menú" } : new[] { "Reanudar", "Ajustes", "Cómo se juega", "Guardar y salir", "Abandonar partida…" };
             var icons = Confirming ? new string[Last + 1] : new[] { "hourglass", "gear", "spoil", "banner", "unplayable" };
             foreach (var i in Choices)

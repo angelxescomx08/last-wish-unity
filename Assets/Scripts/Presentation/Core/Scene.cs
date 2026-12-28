@@ -11,6 +11,14 @@ namespace LastWish.Presentation
         void Delete(string name);
     }
 
+    /// <summary>A storage that can write while the game goes on: the text itself is made there too, away from the loop that draws. Reading or deleting that file sees what waits; <see cref="Flush"/> ends it (the game is closing or a
+    /// phone puts it to sleep).</summary>
+    public interface ILaterStorage : IStorage
+    {
+        void WriteLater(string name, Func<string> text);
+        void Flush();
+    }
+
     /// <summary>infrastructure/preferences.UserPreferences</summary>
     public sealed class Preferences
     {

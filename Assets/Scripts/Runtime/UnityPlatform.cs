@@ -21,25 +21,37 @@ namespace LastWish.Runtime
         }
     }
 
-    /// <summary>preferences.json, dev_settings.json and checkpoints under Application.persistentDataPath (atomic writes).</summary>
-    public sealed class FileStorage : IStorage
+    /// <summary>preferences.json, dev_settings.json, run.json and checkpoints under Application.persistentDataPath (atomic writes). What can wait is written by another thread, one file after another: only the last text of each name.</summary>
+    public sealed class FileStorage : ILaterStorage
     {
-        private static string Root => UnityEngine.Application.persistentDataPath;
+        private readonly string root = UnityEngine.Application.persistentDataPath;   // Unity only says it on its own thread
+        private readonly object disk = new object();
+        private readonly Dictionary<string, Func<string>> waiting = new Dictionary<string, Func<string>>();
+        private bool writing;
+
         public string Read(string name)
         {
-            foreach (var path in new[] { Path.Combine(Root, name), Path.Combine(Root, name + ".bak") })
+            lock (disk)
             {
-                try { if (File.Exists(path) && new FileInfo(path).Length < 64000000) return File.ReadAllText(path); }
-                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { Debug.LogWarning("No se pudo leer " + name + ": " + error.Message); }
+                WriteWaiting(name);
+                foreach (var path in new[] { Path.Combine(root, name), Path.Combine(root, name + ".bak") })
+                {
+                    try { if (File.Exists(path) && new FileInfo(path).Length < 64000000) return File.ReadAllText(path); }
+                    catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { Debug.LogWarning("No se pudo leer " + name + ": " + error.Message); }
+                }
+                return null;
             }
-            return null;
         }
         public void Write(string name, string text)
         {
+            lock (disk) { lock (waiting) waiting.Remove(name); Put(name, text); }
+        }
+        private void Put(string name, string text)
+        {
             try
             {
-                Directory.CreateDirectory(Root);
-                var path = Path.Combine(Root, name);
+                Directory.CreateDirectory(root);
+                var path = Path.Combine(root, name);
                 File.WriteAllText(path + ".tmp", text);
                 if (File.Exists(path)) File.Replace(path + ".tmp", path, path + ".bak"); else File.Move(path + ".tmp", path);
             }
@@ -48,13 +60,40 @@ namespace LastWish.Runtime
         }
         public void Delete(string name)
         {
-            try
+            lock (disk)
             {
-                var path = Path.Combine(Root, name);
-                if (File.Exists(path)) File.Delete(path);
-                if (File.Exists(path + ".bak")) File.Delete(path + ".bak");
+                lock (waiting) waiting.Remove(name);
+                try
+                {
+                    var path = Path.Combine(root, name);
+                    if (File.Exists(path)) File.Delete(path);
+                    if (File.Exists(path + ".bak")) File.Delete(path + ".bak");
+                }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { Debug.LogWarning("No se pudo borrar " + name + ": " + error.Message); }
             }
-            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { Debug.LogWarning("No se pudo borrar " + name + ": " + error.Message); }
+        }
+
+        // ------------------------------------------------------------------ in the background
+        public void WriteLater(string name, Func<string> text)
+        {
+            lock (waiting) { waiting[name] = text; if (writing) return; writing = true; }
+            System.Threading.Tasks.Task.Run((Action)Drain);
+        }
+        public void Flush() { while (true) { string next; lock (waiting) next = First(); if (next == null) { lock (disk) { } return; } lock (disk) WriteWaiting(next); } }
+        private void Drain()
+        {
+            while (true)
+            {
+                string next; lock (waiting) { next = First(); if (next == null) { writing = false; return; } }
+                lock (disk) WriteWaiting(next);
+            }
+        }
+        private string First() { foreach (var name in waiting.Keys) return name; return null; }
+        /// <summary>Writes now what waits under that name, if it still does (<see cref="disk"/> is held, so nobody deletes the file between). A newer text that comes meanwhile stays waiting.</summary>
+        private void WriteWaiting(string name)
+        {
+            Func<string> text; lock (waiting) { if (!waiting.TryGetValue(name, out text)) return; waiting.Remove(name); }
+            try { Put(name, text()); } catch (Exception error) { Debug.LogWarning("No se pudo guardar " + name + ": " + error.Message); }
         }
     }
 

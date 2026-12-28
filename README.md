@@ -24,8 +24,9 @@ pantalla cuenta la partida y deja elegir entre terminar ahí o seguir en el **mo
 más duro (`RunState.Ending.cs`, `RunWonScene`; pruebas: `EndingTests`). La vida, el oro, el
 mazo y las reliquias pasan de sala en sala.
 
-**La partida se guarda sola** cada vez que vuelves al mapa (`run.json`, junto a las preferencias). **Pausa · Esc > Guardar y salir** vuelve al menú, y
-**Continuar** la abre otro día tal como estaba; si sales desde dentro de una sala, sigues en el mapa, antes de esa sala. Al morir, abandonar o terminar el
+**La partida se guarda sola** cada vez que vuelves al mapa y cada vez que ganas un combate, antes de su recompensa (`run.json`, junto a las preferencias; lo dice
+«Partida guardada» abajo a la izquierda). **Pausa · Esc > Guardar y salir** vuelve al menú, y **Continuar** la abre otro día tal como estaba: en el mapa, en la
+recompensa del combate ganado o, si saliste dentro de una sala, en el mapa antes de esa sala. Al morir, abandonar o terminar el
 juego se borra. Empezar una partida nueva con otra guardada pregunta antes, y las que arrancan desde **Pruebas > Mazo inicial** no se guardan. Código:
 `Domain/RunSave.cs`, `Presentation/Data/RunStore.cs`, `SceneManager`; pruebas: `SavedRunTests`.
 

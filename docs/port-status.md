@@ -1765,12 +1765,15 @@ User: «una opción para configurar el juego desde la pantalla, para editar el a
 
 User: «haz eso de guardar la partida, creo que es importante». The original never kept a run.
 
-* **One file, `run.json`** (`Presentation/Data/RunStore.cs`), written by itself when she is back on the map and something has happened (`SceneManager.KeepWhatChanged`), and on the final screen, never inside a room: leaving a fight, a shop or a
-  reward half way goes on from the map, before that room, with the same enemies and the same goods (they come from the seed). It goes away with the run: defeat, abandoning or «Terminar aquí».
+* **One file, `run.json`** (`Presentation/Data/RunStore.cs`), written by itself when she is back on the map and something has happened (`SceneManager.KeepWhatChanged`), on the final screen, and the moment she wins a fight (`TCombat`, with its `Spoils`: the same reward opens
+  again, `OpenSpoils`). Leaving a fight or a shop half way goes on from the map, before that room, with the same enemies and the same goods (they come from the seed). «Partida guardada» says it for a moment in the lower left corner. It goes away with the run: defeat, abandoning or «Terminar aquí».
 * **The menu** has «Continuar» with the run that waits (hero, floor, life, gold, cards) and «Partida nueva», which asks first; nothing is lost until the new one is on its map. **The pause** has «Guardar y salir»; from inside a room it says
   what will happen. The runs of Pruebas > Mazo inicial are not kept and do not touch the one that waits (`NewKept(false)`).
 * **What is kept** is the `RunSave` of the rules as text, by its fields; one with its usual value is left out, so a new field needs nothing in `RunStore` and older files open. New in it: the rooms of the floor as they are (a later version of
   the game may draw them another way), the events seen and their open stories, what an event took from her life, and the amounts of the cards past what an `int` holds.
+* **It costs the frame nothing:** only `RunState.CreateSave` runs on the loop that draws (0.05 ms with 40 cards, about 1 ms with 1000, .NET); the text and the file are made by another thread (`ILaterStorage`, `FileStorage.WriteLater`: the last
+  text of each name wins, reading or deleting sees what waits, and it is flushed when the game closes or a phone puts it to sleep).
+* The maps of the floors left behind used to stay in the stack of screens; now they go (`NextFloor`), which matters in the infinite mode.
 * `SavedRunTests.ARunComesBackExactlyAsItWas` lives 90 runs at random and compares **every field of `RunState` by reflection**: something new that a run remembers and is not in `RunSave` fails there. What is worked out again, or only tells the
   screen what has just happened, goes into its list `Passing`.
 * Telemetry: each sitting is sent as a run of its own; `kept_id` is the name they share and `sitting` its number.

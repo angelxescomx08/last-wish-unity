@@ -204,7 +204,7 @@ namespace LastWish.Runtime
         /// the graphics card meanwhile, so the faces of the cards are painted again.</summary>
         private void OnApplicationPause(bool paused)
         {
-            if (paused) { touch.Cancel(fingers); return; }
+            if (paused) { touch.Cancel(fingers); (Context?.Storage as ILaterStorage)?.Flush(); return; }   // a phone may close it without another word
             if (!Device.Small || !IsReady) return;
             if (!target.IsCreated()) target.Create();
             CardWidget.ForgetFaces(canvas);
@@ -222,6 +222,7 @@ namespace LastWish.Runtime
         /// <summary>Closing the game (or leaving Play mode): a run still on is saved as "quit" before the process ends.</summary>
         private void OnApplicationQuit()
         {
+            try { (Context?.Storage as ILaterStorage)?.Flush(); } catch (Exception error) { Debug.LogWarning("Partida: " + error.Message); }
             try { Manager?.EndSession(); telemetry?.Flush(1500); }
             catch (Exception error) { Debug.LogWarning("Telemetría: " + error.Message); }
         }
