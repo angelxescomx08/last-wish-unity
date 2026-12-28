@@ -42,6 +42,7 @@ namespace LastWish.Presentation
             Str(sb, "roster", r.Roster == EnemyRoster.Expanded ? "expanded" : "original");
             Key(sb, "tuned"); sb.Append(r.Tuned ? "true" : "false");
             if (r.Won) { Key(sb, "won"); sb.Append("true"); }
+            if (!string.IsNullOrEmpty(r.KeptId)) { Str(sb, "kept_id", r.KeptId); Num(sb, "sitting", r.Sitting); }
             Str(sb, "outcome", Outcome(r.Outcome));
             Num(sb, "floor", r.Floor);
             Num(sb, "rooms", r.Rooms);

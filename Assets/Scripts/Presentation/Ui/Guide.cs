@@ -73,7 +73,7 @@ namespace LastWish.Presentation
                     ("combo", "Puedes entrar en cualquier sala iluminada, y volver más tarde a por las que dejaste. Cada sala que visitas ilumina las que están unidas a ella."),
                     ("lethal", "Son 5 pisos. Vencer al jefe te lleva al siguiente, y las salas que no visitaste se pierden. Después puedes seguir en modo infinito."),
                     ("heal", "Llegas a cada combate con la vida que te quede. Al pasar de piso recuperas el " + RunState.FloorRest + " %. Las élites son más duras, pero dan una reliquia."),
-                    ("unknown", "La lista «Salas», a la derecha, dice qué es cada icono. Haz clic en una sala iluminada para entrar.|La lista «Salas», a la derecha, dice qué es cada icono. Toca una sala iluminada para entrar."),
+                    ("unknown", "La lista «Salas» dice qué es cada icono. La partida se guarda sola al volver al mapa: puedes salir y seguir otro día."),
                 } },
             new Lesson { Id = Spoils, Room = true, Title = "La recompensa", Icon = "draw", Ink = Gold, Lead = "Al ganar un combate cobras oro y eliges una carta. Se queda en tu mazo toda la partida.",
                 Points = new[] {

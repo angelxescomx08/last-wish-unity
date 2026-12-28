@@ -41,6 +41,8 @@ namespace LastWish.Presentation
         // power telemetry: the open choices of the screens on top and when the run started (game clock)
         private ChoiceRecord cardChoice, relicChoice, bossChoice;
         private float runStarted;
+        // the run kept to go on another day (RunStore): its name, the sitting she is in, what she had played before it, whether it is kept at all and whether something has happened since it was
+        private string runId = ""; private int sitting = 1; private double playedBefore; private bool keeping, unkept; private int keptSkip; private Scene keptOn;
         private HeroKind lastHero = HeroKind.Rogue;   // whose starting deck is opened first
 
         public SceneManager(GameContext game, Scene initial)
@@ -57,7 +59,7 @@ namespace LastWish.Presentation
         private SoundPlayer Sound => game.Sound;
 
         /// <summary>Start a run directly (tests and tools); the map is pushed on top of the current scene.</summary>
-        public void StartRun(RunState run) { Run = run; BeginTracking(run); Push(new MapScene(game, run)); }
+        public void StartRun(RunState run) { Run = run; NewKept(true); BeginTracking(run); Push(new MapScene(game, run)); }
 
         private bool CanPause()
         {
@@ -172,14 +174,15 @@ namespace LastWish.Presentation
             if (Settings != null)
             {
                 Settings.HandleEvent(e);
-                if (Settings.Dismissed) { Settings = null; game.Prefs.Save(game.Storage); Pause = new PauseMenu(game.Art, 1); }
+                if (Settings.Dismissed) { Settings = null; game.Prefs.Save(game.Storage); Pause = NewPause(1); }
                 return;
             }
             if (Pause != null)
             {
                 Pause.HandleEvent(e);
                 var action = Pause.Action;
-                if (action == PauseAction.Abandon) { EndTracking(RunEnd.Abandon); Run = null; foreach (var gone in stack) gone.Closed(); stack.Clear(); stack.Add(new MainMenuScene(game)); }
+                if (action == PauseAction.Abandon) { ForgetRun(); EndTracking(RunEnd.Abandon); LeaveRun(); }
+                if (action == PauseAction.Leave) { if (OnTheMap) KeepRun(); EndTracking(RunEnd.Quit); LeaveRun(); }
                 if (action != PauseAction.None) { Pause = null; Sound.PlayConfirm(); }
                 if (action == PauseAction.Guide) OpenGuide(PageHere); else if (action == PauseAction.Settings) Settings = new SettingsPanel(game, true);
                 return;
@@ -200,7 +203,7 @@ namespace LastWish.Presentation
                 if (escape && (top.HasOverlay || top is CombatScene held && held.HoldingCard)) { top.HandleEvent(e); return; }
                 if (escape && e.Repeat) return;
                 if (top is CombatScene combat) combat.CancelSelection();
-                Pause = new PauseMenu(game.Art);
+                Pause = NewPause();
                 Sound.PlayConfirm();
                 return;
             }
@@ -226,6 +229,7 @@ namespace LastWish.Presentation
             Explain();
             UpdateGold(dt);
             CheckpointRun();
+            KeepWhatChanged();
             Sound.SetMusic(MusicTracks.For(stack, Run));
         }
 
@@ -322,6 +326,7 @@ namespace LastWish.Presentation
             scene.RequestedAction = MenuAction.None;
             switch (action)
             {
+                case MenuAction.Continue: ContinueRun(scene.Saved); break;
                 case MenuAction.Play: Push(new CharacterSelectScene(game)); break;
                 case MenuAction.Collection: Push(new CollectionScene(game)); break;
                 case MenuAction.Guide: OpenGuide(); break;
@@ -342,7 +347,7 @@ namespace LastWish.Presentation
         }
 
         /// <summary>A run from the menu: the map takes the place of the screens it was chosen on.</summary>
-        private void BeginMenuRun(HeroKind hero, long seed)
+        private void BeginMenuRun(HeroKind hero, long seed, bool kept = true)
         {
             Run = new RunState(hero, seed, EnemyRoster.Expanded);   // the menu plays the floor-1 expansion
             lastHero = hero;
@@ -352,10 +357,40 @@ namespace LastWish.Presentation
                 Run.Inherit(gift);
                 goldRun = Run; GoldHud.Sync(Run.Gold); interestSeen = Run.InterestEarned; GoldHud.Note("Despedida: " + gift.Name);
             }
-            BeginTracking(Run);
+            NewKept(kept); BeginTracking(Run);
             PopAllExceptFirst();
             Push(new MapScene(game, Run));
         }
+
+        // ------------------------------------------------------------------ a run kept to go on another day (user, 2026-12-27: «haz eso de guardar la partida»)
+        private void NewKept(bool kept) { runId = Guid.NewGuid().ToString("D"); sitting = 1; playedBefore = 0; keeping = kept; unkept = true; }
+
+        /// <summary>The run that waited, where she left it: on the map, or before the choice of the end.</summary>
+        private void ContinueRun(SavedRun saved)
+        {
+            if (saved == null) return;
+            Run = saved.Run; lastHero = Run.HeroKind; runId = saved.Id == "" ? Guid.NewGuid().ToString("D") : saved.Id; sitting = saved.Sitting + 1; playedBefore = saved.Seconds; keeping = unkept = true; goldRun = null;
+            BeginTracking(Run); PopAllExceptFirst();
+            if (Run.Won && Run.OnLastFloor) Push(new RunWonScene(game, Run)); else Push(new MapScene(game, Run));
+        }
+
+        /// <summary>Where a run can be kept: between rooms, with nothing half done.</summary>
+        private bool OnTheMap => (Top is MapScene || Top is RunWonScene) && News == null && Changed == null;
+        /// <summary>It is kept by itself each time she is back on the map and something has happened.</summary>
+        private void KeepWhatChanged()
+        {
+            if (Run == null || !keeping) return; if (!OnTheMap) { unkept = true; return; }
+            if (unkept || keptSkip != Run.SkipFloor || !ReferenceEquals(keptOn, Top)) KeepRun();
+        }
+        private void KeepRun()
+        {
+            if (Run == null || !keeping || Run.Gifts.Count > 0) return; unkept = false; keptSkip = Run.SkipFloor; keptOn = Top;
+            RunStore.Keep(game.Storage, Run, runId, sitting, playedBefore + PlayedSeconds);
+        }
+        /// <summary>The run has ended: there is nothing to go on with.</summary>
+        private void ForgetRun() { if (keeping) RunStore.Forget(game.Storage); keeping = false; }
+        private void LeaveRun() { Run = null; foreach (var gone in stack) gone.Closed(); stack.Clear(); stack.Add(new MainMenuScene(game)); }
+        private PauseMenu NewPause(int selected = 0) => new PauseMenu(game.Art, selected, keeping && game.Storage != null, OnTheMap);
 
         private void TDev(DevSettingsScene scene)
         {
@@ -368,7 +403,7 @@ namespace LastWish.Presentation
         private void TStartDeck(StartDeckScene scene)
         {
             lastHero = scene.Hero;
-            if (scene.Play) { scene.Play = false; DevSettings.Save(game.Storage); BeginMenuRun(scene.Hero, (long)(Rng.Shared.NextULong() >> 1)); }
+            if (scene.Play) { scene.Play = false; DevSettings.Save(game.Storage); BeginMenuRun(scene.Hero, (long)(Rng.Shared.NextULong() >> 1), kept: false); }
             else if (scene.Cleared) { scene.Cleared = false; DevSettings.Save(game.Storage); Pop(); }
         }
 
@@ -450,7 +485,7 @@ namespace LastWish.Presentation
                 scene.DeathAcknowledged = true;
                 if (scene.State.FarewellGift != null) Farewell.Leave(game.Storage, scene.State.FarewellGift);   // Carta de Despedida
                 Sound.PlayDeath();
-                EndTracking(RunEnd.Death);
+                ForgetRun(); EndTracking(RunEnd.Death);
                 Push(new DeathScene(game, scene.TurnReached, Run));
             }
         }
@@ -578,7 +613,7 @@ namespace LastWish.Presentation
             var action = scene.RequestedAction; if (action == WonAction.None) return;
             scene.RequestedAction = WonAction.None;
             if (action == WonAction.Endless) { Pop(); NextFloor(); GoldHud.Note("Modo infinito"); return; }
-            EndTracking(RunEnd.Quit); Run = null; PopAllExceptFirst();
+            ForgetRun(); EndTracking(RunEnd.Quit); Run = null; PopAllExceptFirst();
         }
 
         private void NextFloor()
@@ -613,12 +648,13 @@ namespace LastWish.Presentation
         {
             EndTracking(RunEnd.Abandon, null);     // a tracker left open (tests, tools) keeps its last checkpoint
             game.Power = null; cardChoice = relicChoice = bossChoice = null;
-            if (game.Telemetry == null || run == null) return;
             runStarted = game.Time;
+            if (game.Telemetry == null || run == null) return;
             try
             {
                 game.Power = new PowerTracker(run, Guid.NewGuid().ToString("D"), game.Telemetry.GameVersion, game.Telemetry.PlayerId,
                     DateTime.UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", CultureInfo.InvariantCulture));
+                game.Power.Record.KeptId = keeping ? runId : null; game.Power.Record.Sitting = sitting;
             }
             catch (Exception) { game.Power = null; }
         }

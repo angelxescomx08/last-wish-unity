@@ -56,6 +56,7 @@ Studio: <http://127.0.0.1:54323> → SQL Editor. Base: `postgresql://postgres:po
 ## Consultas de poder
 
 Una partida que venció al último jefe (piso 5) lleva `payload->>'won' = 'true'`, siga o no en el modo infinito; `outcome` sigue diciendo cómo acabó.
+Una partida guardada y seguida otro día llega en varias filas, una por sentada: comparten `payload->>'kept_id'` y `payload->>'sitting'` dice cuál es (1, 2…); las que se dejaron a medias acaban en `quit`.
 
 Las partidas modificadas en **Pruebas** (`tuned`) quedan fuera de las vistas. Las que jugó Claude el 2026-12-27 (150, `game_version = 'claude-1'`) van también con
 `tuned = true` para no mezclarse con las tuyas: se consultan en `telemetry.runs` con `payload->>'played_by' = 'claude'` (y `payload->>'strategy'`, `'mode'`, `'completed'`, `'diary'`). Cada vista trae una fila

@@ -78,7 +78,7 @@ namespace LastWish.Domain
                     }
                 }
             }
-            seenEvents.Add(definition.Id); pendingEvents.Remove(definition.Id);
+            seenEvents.Add(definition.Id); pendingEvents.Remove(definition.Id); pendingFrom.Remove(definition.Id);
             var session = new EventSession(this, roomId, definition); eventSessions.Add(key, session);
             return session;
         }

@@ -67,6 +67,8 @@ User: a novice must not finish the game the first time («sí te debería de cos
 (`RunState.LastFloor`, `RunWonScene`); after it the infinite mode. Bots to keep: novice about 5 %, middling 35-45 %, expert 80-90 % (measure after any big lot: docs/enemies.md, «Cinco pisos»). The bosses of a floor are as dangerous as
 each other (`FloorCurve.BossWeight`): a new boss needs its weight. Gold is short at first and enough for everything by the fourth floor, and there must always be something to spend it on (`RunState.Brew.cs`).
 A new setting goes into `Ui/SettingsPanel.cs`, which the menu and the pause share.
+The run is kept by itself on the map and gone on with from the menu (`Data/RunStore.cs`, user, 2026-12-27: «creo que es importante»): whatever new a run remembers goes into `RunSave`, or `SavedRunTests` fails. He updates the game every
+day, so an older file must always open: only add fields to `RunSave`, never rename or reuse one, and keep enums append-only.
 
 ## Event expansion — 2026-10-31
 

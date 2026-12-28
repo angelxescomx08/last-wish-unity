@@ -78,6 +78,8 @@ namespace LastWish.Domain
         public bool Tuned;
         /// <summary>The last floor was beaten, whatever came after (a run left there ends as "quit").</summary>
         public bool Won;
+        /// <summary>A run can be left and gone on with another day: each sitting is sent apart, with the name they share and its number (1: the first).</summary>
+        public string KeptId; public int Sitting = 1;
         /// <summary>Null while the run is on ("unfinished").</summary>
         public RunEnd? Outcome;
         public int Floor = 1, Rooms, Gold, Hp, MaxHp;

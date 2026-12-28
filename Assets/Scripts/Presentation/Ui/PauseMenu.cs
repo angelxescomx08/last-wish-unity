@@ -2,7 +2,7 @@ using System;
 
 namespace LastWish.Presentation
 {
-    public enum PauseAction { None, Resume, Settings, Guide, Abandon }
+    public enum PauseAction { None, Resume, Settings, Guide, Leave, Abandon }
 
     /// <summary>ui/pause_menu.py: pause overlay and the run buttons.</summary>
     public sealed class PauseMenu
@@ -10,65 +10,68 @@ namespace LastWish.Presentation
         public static readonly RectF PauseButton = new RectF(232, 16, 64, 36);
         private const int StatsGap = 6;
         private readonly Art art;
-        public bool Confirming { get; private set; }
+        /// <summary>What it asks before doing it (None: nothing).</summary>
+        public PauseAction Asking { get; private set; }
+        public bool Confirming => Asking != PauseAction.None;
         public int Selected { get; private set; }
         public PauseAction Action { get; private set; }
         private float t;
-        private readonly RectF[] buttons = { new RectF(425, 318, 430, 50), new RectF(425, 376, 430, 50), new RectF(425, 434, 430, 50), new RectF(425, 492, 430, 50) };
-        private const int Last = 3;
-        /// <summary>What can be chosen now: the four of the menu, or the first and the last when it asks if she is sure.</summary>
-        private int[] Choices => Confirming ? new[] { 0, Last } : new[] { 0, 1, 2, Last };
+        private readonly bool keeps, onTheMap;
+        private const int Top = 290, Step = 56, High = 48, Last = 4;
+        private static readonly PauseAction[] Does = { PauseAction.Resume, PauseAction.Settings, PauseAction.Guide, PauseAction.Leave, PauseAction.Abandon };
+        public static RectF ButtonRect(int i) => new RectF(425, Top + i * Step, 430, High);
+        /// <summary>What can be chosen now: the menu (without the way out that keeps the run when it is not kept), or the first and the last when it asks if she is sure.</summary>
+        private int[] Choices => Confirming ? new[] { 0, Last } : keeps ? new[] { 0, 1, 2, 3, Last } : new[] { 0, 1, 2, Last };
 
-        public PauseMenu(Art art, int selected = 0) { this.art = art; Selected = selected; }
+        /// <summary><paramref name="keeps"/>: the run can be left and gone on with another day; <paramref name="onTheMap"/>: exactly from here (from inside a room, from the map before it).</summary>
+        public PauseMenu(Art art, int selected = 0, bool keeps = false, bool onTheMap = false) { this.art = art; Selected = selected; this.keeps = keeps; this.onTheMap = onTheMap; }
 
         public void HandleEvent(in InputEvent e)
         {
             if (Action != PauseAction.None) return;
             if (e.Type == EventType.KeyDown)
             {
-                if (e.Key == Key.Escape) { if (Confirming) { Confirming = false; Selected = 0; } else Action = PauseAction.Resume; }
+                if (e.Key == Key.Escape) { if (Confirming) { Asking = PauseAction.None; Selected = 0; } else Action = PauseAction.Resume; }
                 else if (e.Key == Key.Up || e.Key == Key.Down || e.Key == Key.Tab)
                 { var all = Choices; var i = Array.IndexOf(all, Selected); Selected = all[((i < 0 ? 0 : i + (e.Key == Key.Up ? -1 : 1)) % all.Length + all.Length) % all.Length]; }
                 else if (e.IsConfirmKey && !e.Repeat) Activate();
             }
-            else if (e.Type == EventType.MouseMove) { foreach (var i in Choices) if (buttons[i].Contains(e.Pos)) Selected = i; }
+            else if (e.Type == EventType.MouseMove) { foreach (var i in Choices) if (ButtonRect(i).Contains(e.Pos)) Selected = i; }
             else if (e.IsLeftDown)
-                foreach (var i in Choices) if (buttons[i].Contains(e.Pos)) { Selected = i; Activate(); break; }
+                foreach (var i in Choices) if (ButtonRect(i).Contains(e.Pos)) { Selected = i; Activate(); break; }
         }
 
         public void Update(float dt) => t += Math.Max(0f, Math.Min(dt, 0.1f));
 
         private void Activate()
         {
-            if (Selected == 0) { if (Confirming) Confirming = false; else Action = PauseAction.Resume; }
-            else if (Selected == 1) Action = PauseAction.Settings;
-            else if (Selected == 2) Action = PauseAction.Guide;
-            else if (Confirming) Action = PauseAction.Abandon;
-            else { Confirming = true; Selected = 0; }
+            if (Confirming) { if (Selected == Last) Action = Asking; else Asking = PauseAction.None; return; }
+            var does = Does[Selected];
+            if (does == PauseAction.Abandon || does == PauseAction.Leave && !onTheMap) { Asking = does; Selected = 0; } else Action = does;
         }
 
         public void Draw(Canvas canvas)
         {
             canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(5, 8, 16, 205));
-            var panel = new RectF(350, 160, 580, 440);
+            var panel = new RectF(350, 132, 580, 488);
             PixelUi.Panel(canvas, art, panel);
             PixelUi.Ribbon(canvas, art, panel.CenterX, panel.Y + 6, "PAUSA", 17);
-            Text(canvas, Confirming ? "¿Abandonar la partida?" : "Partida en pausa", 34, 640, 230, new Rgba(237, 227, 207));
-            Text(canvas, Confirming ? "Perderás el progreso de esta partida." : "La partida se detiene hasta que vuelvas.", 19, 640, 280, new Rgba(200, 190, 170));
-            var labels = Confirming ? new[] { "Cancelar", null, null, "Abandonar y volver al menú" } : new[] { "Reanudar", "Ajustes", "Cómo se juega", "Abandonar partida…" };
-            var icons = Confirming ? new string[] { null, null, null, null } : new[] { "hourglass", "gear", "spoil", "unplayable" };
+            Text(canvas, Asking == PauseAction.Abandon ? "¿Abandonar la partida?" : Asking == PauseAction.Leave ? "¿Guardar y salir?" : "Partida en pausa", 34, 640, 200, new Rgba(237, 227, 207));
+            Text(canvas, Asking == PauseAction.Abandon ? "Perderás el progreso de esta partida." : Asking == PauseAction.Leave ? "Volverás al mapa, antes de esta sala." : keeps ? "Se guarda sola cada vez que vuelves al mapa." : "La partida se detiene hasta que vuelvas.", 19, 640, 250, new Rgba(200, 190, 170));
+            var labels = Confirming ? new[] { "Cancelar", null, null, null, Asking == PauseAction.Leave ? "Guardar y salir" : "Abandonar y volver al menú" } : new[] { "Reanudar", "Ajustes", "Cómo se juega", "Guardar y salir", "Abandonar partida…" };
+            var icons = Confirming ? new string[Last + 1] : new[] { "hourglass", "gear", "spoil", "banner", "unplayable" };
             foreach (var i in Choices)
             {
                 var danger = i > 0;
-                PixelUi.Button(canvas, art, buttons[i], labels[i], danger ? "bronze" : "gold", i == Selected ? ButtonState.Hover : ButtonState.Idle, icons[i], null, t,
+                PixelUi.Button(canvas, art, ButtonRect(i), labels[i], danger ? "bronze" : "gold", i == Selected ? ButtonState.Hover : ButtonState.Idle, icons[i], null, t,
                     i == Selected && !danger ? (float)(0.4 + 0.3 * Math.Sin(t * 4)) : 0f, 22);
             }
             if (Device.Touch) return;
             float x = 640 - 150;
             foreach (var (key, text) in new[] { ("↑↓", "seleccionar"), ("Enter", "aceptar"), ("Esc", "volver") })
             {
-                var cap = PixelUi.Keycap(canvas, art, x, 572, key);
-                var label = Txt.OutlinedAt(canvas, art.Fonts.Get(14), text, Anchor.MidLeft, cap.Right + 5, 572, new Rgba(200, 190, 170));
+                var cap = PixelUi.Keycap(canvas, art, x, 594, key);
+                var label = Txt.OutlinedAt(canvas, art.Fonts.Get(14), text, Anchor.MidLeft, cap.Right + 5, 594, new Rgba(200, 190, 170));
                 x = cap.Right + 5 + label.W + 26;
             }
         }

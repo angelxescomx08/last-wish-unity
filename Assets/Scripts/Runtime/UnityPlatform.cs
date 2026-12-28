@@ -29,7 +29,7 @@ namespace LastWish.Runtime
         {
             foreach (var path in new[] { Path.Combine(Root, name), Path.Combine(Root, name + ".bak") })
             {
-                try { if (File.Exists(path) && new FileInfo(path).Length < 4000000) return File.ReadAllText(path); }
+                try { if (File.Exists(path) && new FileInfo(path).Length < 64000000) return File.ReadAllText(path); }
                 catch (Exception error) when (error is IOException || error is UnauthorizedAccessException) { Debug.LogWarning("No se pudo leer " + name + ": " + error.Message); }
             }
             return null;

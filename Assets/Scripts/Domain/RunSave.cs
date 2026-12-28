@@ -3,20 +3,21 @@ using System.Linq;
 
 namespace LastWish.Domain
 {
-    [Serializable] public sealed class SavedCommand { public int kind, amount, times = 1; }
+    /// <summary>An amount past what an <c>int</c> holds goes whole in the text beside it (<c>big…</c>), empty while it fits.</summary>
+    [Serializable] public sealed class SavedCommand { public int kind, amount, times = 1; public string big; }
     [Serializable] public sealed class SavedEffect
     {
         public string damage;
         public int condition, block, draw, mana, element = -1, stacks;
         public bool allEnemies;
-        public string text;
+        public string text, bigBlock, bigMana, bigStacks;
         public SavedCommand[] commands, turnCommands;
     }
     [Serializable] public sealed class SavedCard
     {
         public string id, name, damage;
         public int cost, block, draw, mana, rarity, comboBlock, endureStrength, fireStacks;
-        public string classId, theme;
+        public string classId, theme, bigBlock, bigMana, bigComboBlock, bigEndure, bigFire;
         public bool upgraded;
         public int kind, chroma;
         public bool playOnDraw, innate;
@@ -29,6 +30,10 @@ namespace LastWish.Domain
     /// <summary><c>group</c>: relics fused together share a number above 0.</summary>
     [Serializable] public sealed class SavedRelic { public string id; public int chroma, uses, group; public bool active = true; }
     [Serializable] public sealed class SavedChoice { public string kind; public int count; }
+    [Serializable] public sealed class SavedRoom { public int row, column, kind; public string[] to; }
+    /// <summary>A chapter that waits for an event room, and the event that left it open.</summary>
+    [Serializable] public sealed class SavedStory { public string id, from; }
+    [Serializable] public sealed class SavedEvent { public string id, room, choice, result; public int floor; }
     [Serializable] public sealed class RunSave
     {
         /// <summary>3 adds fusions (version 2 checkpoints still load).</summary>
@@ -62,6 +67,10 @@ namespace LastWish.Domain
         public SavedChoice[] pendingChoices;
         public string currentRoom;
         public string[] visited, available;
+        /// <summary>The rooms of the floor (null in older checkpoints: they are drawn again from the seed).</summary>
+        public SavedRoom[] rooms;
+        /// <summary>The events she has seen, what they left open and what they took from her life (null in older checkpoints).</summary>
+        public string[] seenEvents, eventFlags; public SavedStory[] stories; public SavedEvent[] events; public string bigSacrifice;
         public SavedCard[] cards;
     }
     public sealed partial class RunState
@@ -82,22 +91,25 @@ namespace LastWish.Domain
                 skipFloor = SkipFloor, cageFloor = CageFloor, cagedAi = CagedAi, carriedStrength = CarriedStrength.Count(), carriedSoldiers = CarriedSoldiers.Count(),
                 pendingChoices = choices.Select(c => new SavedChoice { kind = c.Kind, count = c.Count }).ToArray(),
                 currentRoom = CurrentRoomId, visited = Map.Nodes.Where(n => n.Visited).Select(n => n.Id).ToArray(),
-                available = Map.Nodes.Where(n => n.Available).Select(n => n.Id).ToArray(),
+                available = Map.Nodes.Where(n => n.Available).Select(n => n.Id).ToArray(), rooms = Map.Save(),
+                seenEvents = seenEvents.OrderBy(e => e, StringComparer.Ordinal).ToArray(), eventFlags = eventFlags.OrderBy(f => f, StringComparer.Ordinal).ToArray(), bigSacrifice = eventMaxHpPenalty.Save(),
+                stories = pendingEvents.Select(e => new SavedStory { id = e, from = pendingFrom.TryGetValue(e, out var from) ? from : null }).ToArray(),
+                events = eventHistory.Select(e => new SavedEvent { id = e.EventId, room = e.RoomId, floor = e.Floor, choice = e.Choice, result = e.Result }).ToArray(),
                 cards = deck.Select(SaveCard).ToArray()
             };
         }
         public static SavedCard SaveCard(CardDefinition c) => c.IsFusion ? new SavedCard { id = c.Id, name = c.Name, damage = "0", rarity = c.Rarity,
             classId = c.ClassId, theme = c.Theme, kind = (int)c.Kind, chroma = (int)c.Chroma, innate = c.Innate, parts = c.Parts.Select(SaveCard).ToArray() } : new SavedCard { id = c.Id, name = c.Name, cost = c.Cost, damage = c.Damage.Value.Save(),
-            block = c.Block.Count(), draw = c.Draw, mana = c.ManaGain.Count(), upgraded = c.Upgraded, rarity = c.Rarity, classId = c.ClassId, theme = c.Theme, comboBlock = c.ComboBlock.Count(), endureStrength = c.EndureStrength.Count(), fireStacks = c.FireStacks.Count(), kind = (int)c.Kind, chroma = (int)c.Chroma, playOnDraw = c.PlayOnDraw, innate = c.Innate, growth = c.Growth,
+            block = c.Block.Count(), draw = c.Draw, mana = c.ManaGain.Count(), upgraded = c.Upgraded, rarity = c.Rarity, classId = c.ClassId, theme = c.Theme, comboBlock = c.ComboBlock.Count(), endureStrength = c.EndureStrength.Count(), fireStacks = c.FireStacks.Count(), bigBlock = Rest(c.Block), bigMana = Rest(c.ManaGain), bigComboBlock = Rest(c.ComboBlock), bigEndure = Rest(c.EndureStrength), bigFire = Rest(c.FireStacks), kind = (int)c.Kind, chroma = (int)c.Chroma, playOnDraw = c.PlayOnDraw, innate = c.Innate, growth = c.Growth,
             effects = c.Effects == null ? null : c.Effects.Select(e => new SavedEffect { condition = (int)e.Condition, damage = e.Damage.Save(), block = e.Block.Count(),
-                draw = e.Draw, mana = e.Mana.Count(), element = e.Element.HasValue ? (int)e.Element.Value : -1, stacks = e.Stacks.Count(), allEnemies = e.AllEnemies, text = e.Text, commands = SaveCommands(e.Commands), turnCommands = SaveCommands(e.TurnCommands) }).ToArray() };
+                draw = e.Draw, mana = e.Mana.Count(), element = e.Element.HasValue ? (int)e.Element.Value : -1, stacks = e.Stacks.Count(), bigBlock = Rest(e.Block), bigMana = Rest(e.Mana), bigStacks = Rest(e.Stacks), allEnemies = e.AllEnemies, text = e.Text, commands = SaveCommands(e.Commands), turnCommands = SaveCommands(e.TurnCommands) }).ToArray() };
         private static SavedCommand[] SaveCommands(System.Collections.Generic.IEnumerable<CardCommand> commands) =>
-            commands.Select(c => new SavedCommand { kind = (int)c.Kind, amount = c.Amount.Count(), times = c.Times }).ToArray();
+            commands.Select(c => new SavedCommand { kind = (int)c.Kind, amount = c.Amount.Count(), times = c.Times, big = Rest(c.Amount) }).ToArray();
         private static CardCommand[] LoadCommands(SavedCommand[] commands)
         {
             if (commands == null) return null;
             if (commands.Length > 64 || commands.Any(c => c == null)) throw new ArgumentException("Invalid saved commands");
-            return commands.Select(c => new CardCommand((CommandKind)c.kind, c.amount, c.times)).ToArray();
+            return commands.Select(c => new CardCommand((CommandKind)c.kind, Whole(c.big, c.amount), c.times)).ToArray();
         }
         public static RunState FromSave(RunSave save)
         {
@@ -107,7 +119,7 @@ namespace LastWish.Domain
                 || save.visited == null || save.visited.Length > 200 || save.available == null || save.available.Length > 200
                 || save.ownedRelics == null || save.ownedRelics.Length > 1000000 || !Enum.IsDefined(typeof(EnemyRoster), save.roster)) throw new ArgumentException("Invalid checkpoint");
             var run = new RunState((HeroKind)save.hero, save.seed, (EnemyRoster)save.roster);
-            run.Floor = save.floor; run.Restarts = Math.Max(0, save.restarts); run.GiftCount = Math.Max(0, save.gifts); run.Composted = Math.Max(0, save.composted); run.FightsWon = Math.Max(0, save.fightsWon); run.TurnsPlayed = Math.Max(0, save.turnsPlayed); run.Won = save.won; run.Gilded = Math.Max(0, save.gilded); run.Map = run.GenerateMap();
+            run.Floor = save.floor; run.Restarts = Math.Max(0, save.restarts); run.GiftCount = Math.Max(0, save.gifts); run.Composted = Math.Max(0, save.composted); run.FightsWon = Math.Max(0, save.fightsWon); run.TurnsPlayed = Math.Max(0, save.turnsPlayed); run.Won = save.won; run.Gilded = Math.Max(0, save.gilded); run.Map = save.rooms == null || save.rooms.Length == 0 ? run.GenerateMap() : RunMap.FromSave(run.Floor, save.rooms);
             run.deck.Clear();
             foreach (var card in save.cards) run.deck.Add(LoadCard(card, save.balance));
             if (save.bonusHp < 0 || save.bonusLuck < 0 || save.freeGachaFloor < 0 || save.interestEarned < 0 || save.lastInterest < 0) throw new ArgumentException("Invalid saved bonuses");
@@ -123,6 +135,7 @@ namespace LastWish.Domain
                 if (save.pendingChoices.Length > 1000 || save.pendingChoices.Any(c => c == null)) throw new ArgumentException("Invalid saved choices");
                 foreach (var choice in save.pendingChoices) run.choices.Add(new DeckChoice(choice.kind, choice.count));
             }
+            run.RestoreEvents(save);
             var hp = Saved(save.bigHp, save.hp);
             run.Hp = Num.Min(hp, run.MaxHp);   // a relic may give less life than when it was saved
             run.Gold = Saved(save.bigGold, save.gold); run.Pulls = save.pulls; run.Removed = save.removed;
@@ -141,6 +154,19 @@ namespace LastWish.Domain
         /// <summary>An amount of a checkpoint: its text when it is there and agrees with the whole number beside it, else that number.</summary>
         private static Big Saved(string text, int whole) => Big.TryParse(text, out var value) && value >= 0 && value.Count() == whole ? value : Math.Max(0, whole);
 
+        /// <summary>The text of an amount that does not fit in the whole number beside it (null: it does), and the amount back.</summary>
+        private static string Rest(Big amount) => amount.Count() == amount ? null : amount.Save();
+        private static Big Whole(string text, int whole) => !string.IsNullOrEmpty(text) && Big.TryParse(text, out var value) ? value : whole;
+
+        private void RestoreEvents(RunSave save)
+        {
+            bool Known(string id) => id != null && EventCatalog.Find(id) != null; eventMaxHpPenalty = Big.TryParse(save.bigSacrifice, out var taken) && taken > 0 ? taken : 0;
+            foreach (var id in save.seenEvents ?? Array.Empty<string>()) if (Known(id)) seenEvents.Add(id);
+            foreach (var flag in save.eventFlags ?? Array.Empty<string>()) if (!string.IsNullOrEmpty(flag)) eventFlags.Add(flag);
+            foreach (var story in save.stories ?? Array.Empty<SavedStory>()) if (story != null && Known(story.id) && !pendingEvents.Contains(story.id)) { pendingEvents.Add(story.id); if (Known(story.from)) pendingFrom[story.id] = story.from; }
+            foreach (var e in save.events ?? Array.Empty<SavedEvent>()) if (e != null) eventHistory.Add(new EventRecord(e.id ?? "", e.room ?? "", e.floor, e.choice ?? "", e.result ?? ""));
+        }
+
         public static CardDefinition LoadCard(SavedCard card) => LoadCard(card, Rebalance.Current);
         internal static CardDefinition LoadCard(SavedCard card, int balance)
         {
@@ -152,17 +178,17 @@ namespace LastWish.Domain
             }
             if (card == null || string.IsNullOrWhiteSpace(card.id) || card.id.Length > 128 || string.IsNullOrWhiteSpace(card.name)
                 || card.name.Length > 160 || card.damage == null || card.damage.Length > 4096
-                || !Big.TryParse(card.damage, out var damage) || damage < 0 || card.block < 0 || card.draw < 0 || card.draw > 100
-                || card.mana < 0 || card.mana > 100 || card.cost < 0 || card.cost > 100)
+                || !Big.TryParse(card.damage, out var damage) || damage < 0 || card.block < 0 || card.draw < 0
+                || card.mana < 0 || card.cost < 0)
                 throw new ArgumentException("Invalid saved card");
             if (!Enum.IsDefined(typeof(CardKind), card.kind) || !Enum.IsDefined(typeof(ChromaKind), card.chroma) || card.effects != null && card.effects.Length > 64) throw new ArgumentException("Invalid saved effects");
             var effects = card.effects == null || card.effects.Length == 0 ? null : card.effects.Select(e =>
             {
                 if (e == null || e.damage == null || e.damage.Length > 4096 || !Big.TryParse(e.damage, out var value)
                     || e.element < -1 || e.element > 3 || !Enum.IsDefined(typeof(EffectCondition), e.condition)) throw new ArgumentException("Invalid saved effect");
-                return new EffectLayer((EffectCondition)e.condition, value, e.block, e.draw, e.mana, e.element < 0 ? (ElementKind?)null : (ElementKind)e.element, e.stacks, e.allEnemies, LoadCommands(e.commands), LoadCommands(e.turnCommands), e.text);
+                return new EffectLayer((EffectCondition)e.condition, value, Whole(e.bigBlock, e.block), e.draw, Whole(e.bigMana, e.mana), e.element < 0 ? (ElementKind?)null : (ElementKind)e.element, Whole(e.bigStacks, e.stacks), e.allEnemies, LoadCommands(e.commands), LoadCommands(e.turnCommands), e.text);
             }).ToArray();
-            return Rebalance.Renew(CardUpgrades.Renew(new CardDefinition(card.id, card.name, card.cost, damage, card.block, card.draw, card.mana, card.upgraded, Math.Max(1, Math.Min(5, card.rarity)), card.classId ?? "neutral", card.theme ?? "acero", card.comboBlock, card.endureStrength, card.fireStacks, effects, (CardKind)card.kind, (ChromaKind)card.chroma, card.playOnDraw, card.innate).WithGrowth(card.growth)), balance);
+            return Rebalance.Renew(CardUpgrades.Renew(new CardDefinition(card.id, card.name, card.cost, damage, Whole(card.bigBlock, card.block), card.draw, Whole(card.bigMana, card.mana), card.upgraded, Math.Max(1, Math.Min(5, card.rarity)), card.classId ?? "neutral", card.theme ?? "acero", Whole(card.bigComboBlock, card.comboBlock), Whole(card.bigEndure, card.endureStrength), Whole(card.bigFire, card.fireStacks), effects, (CardKind)card.kind, (ChromaKind)card.chroma, card.playOnDraw, card.innate).WithGrowth(card.growth)), balance);
         }
     }
 }

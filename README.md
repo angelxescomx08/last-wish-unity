@@ -22,8 +22,12 @@ semilla → mapa por pisos con combate, élite, tesoro, tienda y sobres, suceso,
 gachapón, altar de purga y jefe → recompensas → siguiente piso. **El juego termina al vencer al jefe del piso 5**: una
 pantalla cuenta la partida y deja elegir entre terminar ahí o seguir en el **modo infinito**, sin último piso y cada vez
 más duro (`RunState.Ending.cs`, `RunWonScene`; pruebas: `EndingTests`). La vida, el oro, el
-mazo y las reliquias pasan de sala en sala. Como en el original, no hay guardado:
-**Pausa · Esc > Abandonar partida** vuelve al menú.
+mazo y las reliquias pasan de sala en sala.
+
+**La partida se guarda sola** cada vez que vuelves al mapa (`run.json`, junto a las preferencias). **Pausa · Esc > Guardar y salir** vuelve al menú, y
+**Continuar** la abre otro día tal como estaba; si sales desde dentro de una sala, sigues en el mapa, antes de esa sala. Al morir, abandonar o terminar el
+juego se borra. Empezar una partida nueva con otra guardada pregunta antes, y las que arrancan desde **Pruebas > Mazo inicial** no se guardan. Código:
+`Domain/RunSave.cs`, `Presentation/Data/RunStore.cs`, `SceneManager`; pruebas: `SavedRunTests`.
 
 Cada piso es un lugar distinto y cada sala se dibuja sola con su semilla, así que no se repiten: la cripta, la cisterna, la ciudadela helada y la forja en los cuatro
 primeros, y desde el quinto otros veinticuatro (biblioteca, pantano, barco volador, puerto, colmena, mina, teatro, laboratorio, prisión, entrañas de una bestia…). A cada sala se le sortean
@@ -806,6 +810,8 @@ pueda pagar sus cartas de sangre. La placa «Vida» de la recompensa y la barra 
 ![Final del juego: seguir en el modo infinito o terminar](docs/screenshots/run-won.png)
 
 ![Ajustes desde la partida](docs/screenshots/settings.png)
+
+![Menú con una partida guardada](docs/screenshots/menu-continue.png)
 
 ## Eventos con decisiones
 

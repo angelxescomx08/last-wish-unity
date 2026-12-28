@@ -85,7 +85,7 @@ namespace LastWish.Tests
 
         [Test] public void TheTurnEndsAndTheSmallButtonsForgiveAFingertip()
         {
-            var s = Fight(new[] { "a_golpe_pesado" }, Foe("rata", 0)); var turn = s.State.Turn; Tap(CombatScene.PauseRect.CenterX, CombatScene.PauseRect.Bottom + 14); Assert.That(man.Pause, Is.Not.Null, "14 px under the button"); Tap(640, 343); Assert.That(man.Pause, Is.Null);
+            var s = Fight(new[] { "a_golpe_pesado" }, Foe("rata", 0)); var turn = s.State.Turn; Tap(CombatScene.PauseRect.CenterX, CombatScene.PauseRect.Bottom + 14); Assert.That(man.Pause, Is.Not.Null, "14 px under the button"); Tap(PauseMenu.ButtonRect(0).CenterX, PauseMenu.ButtonRect(0).CenterY); Assert.That(man.Pause, Is.Null);
             Tap(CombatScene.MapRect); Assert.That(man.MapPeek, Is.Not.Null); Tap(MapPeek.BackRect); Assert.That(man.MapPeek, Is.Null); Tap(1170, 34); Wait(6); Assert.That(s.State.Turn, Is.EqualTo(turn + 1));
         }
 

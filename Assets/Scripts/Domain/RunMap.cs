@@ -173,6 +173,18 @@ namespace LastWish.Domain
             return map;
         }
 
+        /// <summary>The floor as a checkpoint kept it, room by room: a later version of the game may draw the same floor another way.</summary>
+        internal static RunMap FromSave(int floor, SavedRoom[] rooms)
+        {
+            if (rooms.Length < 1 || rooms.Length > 200 || rooms.Any(r => r == null || r.row < 0 || r.row > 100 || r.column < 0 || r.column > 100 || !Enum.IsDefined(typeof(RoomKind), r.kind))) throw new ArgumentException("Invalid saved rooms");
+            var nodes = new List<MapRoom>();
+            foreach (var room in rooms) { var node = new MapRoom(floor, room.row, room.column) { Kind = (RoomKind)room.kind }; foreach (var to in room.to ?? Array.Empty<string>()) node.Connect(to); nodes.Add(node); }
+            var ids = new HashSet<string>(nodes.Select(n => n.Id)); var boss = nodes.FirstOrDefault(n => n.Kind == RoomKind.Boss);
+            if (ids.Count != nodes.Count || boss == null || nodes.Any(n => n.Connections.Any(c => !ids.Contains(c)))) throw new ArgumentException("Invalid saved rooms");
+            return new RunMap(nodes, floor, nodes.Max(n => n.Row) + 1, Math.Max(ColumnsForFloor(floor), nodes.Max(n => n.Column) + 1), boss.Id);
+        }
+        internal SavedRoom[] Save() => Nodes.Select(n => new SavedRoom { row = n.Row, column = n.Column, kind = (int)n.Kind, to = n.Connections.ToArray() }).ToArray();
+
         /// <summary>Restores visited/available flags from a checkpoint.</summary>
         internal void Restore(IEnumerable<string> visited, IEnumerable<string> available)
         {
