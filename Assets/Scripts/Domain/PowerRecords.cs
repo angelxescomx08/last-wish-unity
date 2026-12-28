@@ -76,6 +76,8 @@ namespace LastWish.Domain
         public EnemyRoster Roster;
         /// <summary>The Pruebas screen changed the rules: the analytics leave the run out.</summary>
         public bool Tuned;
+        /// <summary>The last floor was beaten, whatever came after (a run left there ends as "quit").</summary>
+        public bool Won;
         /// <summary>Null while the run is on ("unfinished").</summary>
         public RunEnd? Outcome;
         public int Floor = 1, Rooms, Gold, Hp, MaxHp;

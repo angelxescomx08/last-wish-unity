@@ -28,16 +28,16 @@ namespace LastWish.Tests
         [Test] public void GoldenAndDiamondPoisonStormPoisonEveryEnemyOncePerCast()
         {
             var storm = RunContent.Cards.Single(c => c.Id == "ep_tormenta_veneno");
-            foreach (var (chroma, stacks) in new[] { (ChromaKind.None, 16), (ChromaKind.Golden, 48), (ChromaKind.Diamond, 112) })
+            foreach (var (chroma, stacks) in new[] { (ChromaKind.None, 24), (ChromaKind.Golden, 72), (ChromaKind.Diamond, 168) })
             {
                 var state = Fight(storm.WithChroma(chroma));
                 var result = state.Play(0, 0);
                 Assert.That(result.Success, Is.True, chroma.ToString());
                 Assert.That(state.Enemies.Select(e => e.Statuses[StatusKind.Poison]), Is.All.EqualTo(stacks), chroma.ToString());
-                // what the golden replay shows: every cast adds its 8 and doubles what there is
+                // what the golden replay shows: every cast adds its 12 and doubles what there is
                 Assert.That(result.CastEnemyStatuses.Count, Is.EqualTo(result.Casts), chroma.ToString());
                 for (var k = 0; k < result.Casts; k++)
-                    Assert.That(result.CastEnemyStatuses[k].Select(s => s[StatusKind.Poison]), Is.All.EqualTo(16 * ((1 << k + 1) - 1)), chroma + " cast " + (k + 1));
+                    Assert.That(result.CastEnemyStatuses[k].Select(s => s[StatusKind.Poison]), Is.All.EqualTo(24 * ((1 << k + 1) - 1)), chroma + " cast " + (k + 1));
             }
         }
 
@@ -121,14 +121,14 @@ namespace LastWish.Tests
         {
             // Vaivén swings: Fuego, then Agua that reacts with it and clears it, then Fuego again
             [("mg_vaiven", StatusKind.Fire)] = (1, 0, 1),
-            // Contagio copies what the target already has: 8+8, then 16+(8+16), then 24+(8+16+24)
-            [("r_contagio", StatusKind.Poison)] = (12, 30, 54), [("wr_ceremonia_de_ascenso", StatusKind.Soldiers)] = (2, 0, 2), [("wr_ceremonia_de_ascenso", StatusKind.Captains)] = (0, 1, 1),   // four of them are a Captain
+            // Contagio copies what the target already has: 9+9, then 18+27, then 27+54
+            [("r_contagio", StatusKind.Poison)] = (18, 45, 81), [("wr_ceremonia_de_ascenso", StatusKind.Soldiers)] = (2, 0, 2), [("wr_ceremonia_de_ascenso", StatusKind.Captains)] = (0, 1, 1),   // four of them are a Captain
             // Gran Conjunción makes its own two reactions once
             [("mg_gran_conjuncion", StatusKind.Conjunction)] = (2, 2, 2),
             // Golpe del Juicio doubles the Carga with its 10 on every cast
             [("wr_golpe_del_juicio", StatusKind.Charge)] = (20, 60, 140),
-            // Tormenta de Veneno doubles what there is on every cast: 16, 48 and 112 on each of the three
-            [("ep_tormenta_veneno", StatusKind.Poison)] = (48, 144, 336),
+            // Tormenta de Veneno doubles what there is on every cast: 24, 72 and 168 on each of the three
+            [("ep_tormenta_veneno", StatusKind.Poison)] = (72, 216, 504),
             // marks that are there or not: a duel, a chain of two, hidden, the truce; and the comet's countdown (two comets fall)
             [("wr_duelo_a_muerte", StatusKind.Duel)] = (1, 1, 1), [("m_orden_absoluta", StatusKind.Obeying)] = (1, 1, 1),
             [("mg_cadena_arcana", StatusKind.Linked)] = (2, 2, 2),
@@ -164,7 +164,7 @@ namespace LastWish.Tests
                 var state = new CombatState(HeroDefinition.OriginalFor(HeroKind.Mage), Enumerable.Repeat(comet.WithChroma(chroma), 10), 42, -1, new[] { enemy });
                 state.Play(0, 0);
                 for (var turn = 0; turn < UniqueContent.CometTurns; turn++) { Assert.That(state.Enemies[0].Hp, Is.EqualTo(1000), chroma + ": still far"); state.EndTurn(); }
-                Assert.That(state.Enemies[0].Hp, Is.EqualTo(1000 - 24 * casts), chroma.ToString());
+                Assert.That(state.Enemies[0].Hp, Is.EqualTo(1000 - 34 * casts), chroma.ToString());
             }
         }
 

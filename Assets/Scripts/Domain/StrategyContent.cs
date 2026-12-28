@@ -72,11 +72,11 @@ namespace LastWish.Domain
             Card(M, "mg_grimorio_viviente", "Grimorio Viviente", 2, 5, "epico", Power, "si no tienes Página, te da una; cada vez que juegas otra carta de 1 de maná o más, tu Página se lee sola y gratis", c: Do(CommandKind.LivingGrimoire)),
             // El Mago · Relojería: Citas, effects with a date
             Card(M, "mg_carta_al_futuro", "Carta al Futuro", 1, 1, "magia", Skill, "Cita en 2 turnos: +3 de maná y roba 3", c: Do(CommandKind.DateMana, 3, 2)),
-            Card(M, "mg_escudo_de_manana", "Escudo de Mañana", 1, 1, "escudo", Skill, "Cita en 1 turno y otra en 2: 10 de escudo cada una", c: new[] { Do(CommandKind.DateBlock, 10, 1), Do(CommandKind.DateBlock, 10, 2) }),
+            Card(M, "mg_escudo_de_manana", "Escudo de Mañana", 1, 1, "escudo", Skill, "Cita en 1 turno y otra en 2: 14 de escudo cada una", c: new[] { Do(CommandKind.DateBlock, 14, 1), Do(CommandKind.DateBlock, 14, 2) }),
             Card(M, "mg_meteoro_perezoso", "Meteoro Perezoso", 1, 2, "acero", Attack, "Cita en 3 turnos: 40 de daño a todos", c: Do(CommandKind.DateMeteor, 40, 3)),
             Card(M, "mg_adelantar_el_reloj", "Adelantar el Reloj", 0, 2, "magia", Skill, "todas tus Citas se adelantan 1 turno", draw: 1, c: Do(CommandKind.AdvanceDates)),
             Card(M, "mg_cita_doble", "Cita Doble", 0, 4, "magia", Skill, "duplica todas tus Citas pendientes", c: Do(CommandKind.DoubleDates)),
-            Card(M, "mg_el_dia_senalado", "El Día Señalado", 2, 5, "epico", Power, "dos Citas en 1 turno: 12 de daño a todos cada una; si 2 Citas o más caen el mismo turno, cada una ocurre 3 veces", c: new[] { Do(CommandKind.MarkedDay), Do(CommandKind.DateMeteor, 12, 1), Do(CommandKind.DateMeteor, 12, 1) }),
+            Card(M, "mg_el_dia_senalado", "El Día Señalado", 2, 5, "epico", Power, "dos Citas en 1 turno: 20 de daño a todos cada una; si 2 Citas o más caen el mismo turno, cada una ocurre 3 veces", c: new[] { Do(CommandKind.MarkedDay), Do(CommandKind.DateMeteor, 20, 1), Do(CommandKind.DateMeteor, 20, 1) }),
             // El Mago · Invierno
             Layered(M, "mg_picahielo", "Picahielo", 1, 1, "acero", Attack, false,
                 new EffectLayer(EffectCondition.Always, 7, element: ElementKind.Water, stacks: 2, commands: new[] { Do(CommandKind.IceBite, 10) }, text: "aplica 2 de Agua; si está Congelado, 10 de daño más y roba 1")),
@@ -127,7 +127,7 @@ namespace LastWish.Domain
 
             // La Pícara · La Falsificadora: a false copy leaves the fight when played
             Card(R, CheapCopy, "Copia Barata", 0, 1, "magia", Skill, "mete en tu mano una copia falsa de la última carta que jugaste", c: Do(CommandKind.CheapCopy)),
-            Card(R, "r_gemelas_sospechosas", "Gemelas Sospechosas", 1, 2, "acero", Attack, "7 de daño más por cada carta repetida que tengas en la mano", 7, c: Do(CommandKind.Twins, 7)),
+            Card(R, "r_gemelas_sospechosas", "Gemelas Sospechosas", 1, 2, "acero", Attack, "10 de daño más por cada carta repetida que tengas en la mano", 9, c: Do(CommandKind.Twins, 10)),
             Card(R, "r_firma_falsa", "Firma Falsa", 0, 4, "magia", Power, "tus copias falsas cuestan 0; mete en tu mano una de otra carta que tengas en ella", c: Do(CommandKind.FalseSignature)),
             Card(R, "r_obra_maestra", "Obra Maestra", 0, 5, "epico", Skill, "elige una carta de tu mano: las demás se convierten en copias falsas de ella, que cuestan 0 este turno. Agotar", c: Do(CommandKind.Masterpiece)),
 
@@ -150,7 +150,7 @@ namespace LastWish.Domain
 
         /// <summary>El Brujo's version of the cards whose number sits in their rule (the others get cheaper or draw one more).</summary>
         private static readonly Dictionary<string, CardDefinition> Plus = new[] {
-            Card(M, "mg_escudo_de_manana", "Escudo de Mañana", 1, 1, "escudo", Skill, "", plus: true, c: new[] { Do(CommandKind.DateBlock, 14, 1), Do(CommandKind.DateBlock, 14, 2) }),
+            Card(M, "mg_escudo_de_manana", "Escudo de Mañana", 1, 1, "escudo", Skill, "", plus: true, c: new[] { Do(CommandKind.DateBlock, 19, 1), Do(CommandKind.DateBlock, 19, 2) }),
             Card(M, "mg_meteoro_perezoso", "Meteoro Perezoso", 1, 2, "acero", Attack, "", plus: true, c: Do(CommandKind.DateMeteor, 54, 3)),
             Card(M, BrokenSpell, "Hechizo Roto", 1, 2, "magia", Skill, "", plus: true, c: Do(CommandKind.BrokenSpell, WildEffects + 1)),
             Card(M, "mg_embargo", "Embargo", 0, 4, "acero", Skill, "", plus: true, c: Do(CommandKind.Seize, 42)),

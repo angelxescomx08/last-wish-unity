@@ -96,7 +96,7 @@ namespace LastWish.Tests
         {
             var state = Fight(HeroKind.Rogue, new[] { Card("r_gemelas_sospechosas"), Filler("a", 0, 5), Filler("b"), Filler("c"), Card("r_obra_maestra") }); Play(state, "r_obra_maestra"); Assert.That(state.Pick, Is.Not.Null); Assert.That(state.CanPlay(0), Is.False); Assert.That(state.EndTurn(), Is.False);
             Assert.That(state.Pick.Options.Count, Is.EqualTo(4)); Assert.That(state.Choose(9), Is.False); Assert.That(state.Choose(state.Pick.Options.ToList().FindIndex(c => c.Id == "r_gemelas_sospechosas")), Is.True); Assert.That(state.Pick, Is.Null); Assert.That(state.Hand.All(c => c.Id == "r_gemelas_sospechosas"), Is.True); Assert.That(state.Hand.Count(state.IsForged), Is.EqualTo(3));
-            Play(state, "r_gemelas_sospechosas"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(7 + 6 + 2 * 7), "three left in the hand: two repeat");
+            Play(state, "r_gemelas_sospechosas"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(9 + 6 + 2 * 10), "three left in the hand: two repeat");
         }
         [Test] public void TheFakeBillAndThePress()
         {

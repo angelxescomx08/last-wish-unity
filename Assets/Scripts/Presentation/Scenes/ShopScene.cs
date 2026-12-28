@@ -256,15 +256,17 @@ namespace LastWish.Presentation
             }
         }
         /// <summary>Whether her deck is already of the strategy of a pack.</summary>
-        private bool Hers(PackOffer offer) => offer.Definition.Theme == PackTheme.Medida && StrategyContent.StrategiesIn(run.Deck).Contains(offer.Strategy);
-        private Rgba Tone(PackOffer offer) => offer.Definition.Theme == PackTheme.Medida && offer.Strategy != "" ? Roads.Color(offer.Strategy) : Themes[offer.Definition.Theme].color;
+        private bool Hers(PackOffer offer) => Hers(run, offer);
+        public static bool Hers(RunState run, PackOffer offer) => offer.Definition.Theme == PackTheme.Medida && StrategyContent.StrategiesIn(run.Deck).Contains(offer.Strategy);
+        public static Rgba Tone(PackOffer offer) => offer.Definition.Theme == PackTheme.Medida && offer.Strategy != "" ? Roads.Color(offer.Strategy) : Themes[offer.Definition.Theme].color;
 
         /// <summary>What a pack gives, in a sentence.</summary>
-        public string PackText(PackOffer offer)
+        public string PackText(PackOffer offer) => PackText(run, offer);
+        public static string PackText(RunState run, PackOffer offer)
         {
             var picks = run.PackPicks(offer.Chroma); var tailored = offer.Definition.Theme == PackTheme.Medida && StrategyContent.StrategyNames.ContainsKey(offer.Strategy);
             if (offer.Definition.Theme == PackTheme.Poderes) return "Abre " + RunState.PackSize + " Poderes y te quedas con " + picks + ".";
-            return "Abre " + RunState.PackSize + " cartas " + (tailored ? "de la estrategia «" + StrategyContent.StrategyNames[offer.Strategy] + "»" + ", una de ellas Rara o mejor," : Themes[offer.Definition.Theme].noun) + " y te quedas con " + picks + ".";
+            return "Abre " + RunState.PackSize + " cartas " + (tailored ? "de la estrategia «" + StrategyContent.StrategyNames[offer.Strategy] + "»" + ", una de ellas " + (offer.Least >= 4 ? "Épica" : "Rara") + " o mejor," : Themes[offer.Definition.Theme].noun) + " y te quedas con " + picks + ".";
         }
 
         /// <summary>The slot of a loose card: the card as it is and its price under it.</summary>

@@ -266,6 +266,79 @@ namespace LastWish.Tests
             Assert.That(scene.Steps[1].State, Is.EqualTo(RewardStepState.Skipped));
         }
 
+        private static BossRewardScene Boss(GameContext g, RunState run, bool all = false) => new BossRewardScene(g, run, 99, BossRelics(), run.PickBossCards("jefe"), run.PickBossPacks(), all);
+
+        /// <summary>User, 2026-12-27: «que el jefe te deje elegir entre 5 cartas y entre 5 sobres con estrategia».</summary>
+        [Test] public void ABossLeavesFiveCardsAndFivePacksOfAStrategyToChooseFrom()
+        {
+            foreach (HeroKind hero in Enum.GetValues(typeof(HeroKind))) for (var seed = 1; seed <= 12; seed++)
+            {
+                var run = Run(hero, seed); var cards = run.PickBossCards("jefe"); Assert.That(cards.Count, Is.InRange(RunState.BossCards, RunState.MostBossCards)); Assert.That(cards.Where(c => !c.Lucky).All(c => c.Card.Rarity >= 4), Is.True);
+                Assert.That(cards.Select(c => c.Card.Id), Is.Unique); Assert.That(run.PickBossCards("jefe").Select(c => c.Card.Id), Is.EqualTo(cards.Select(c => c.Card.Id)), "the same if it is looked at again");
+                var packs = run.PickBossPacks(); Assert.That(packs.Count, Is.EqualTo(RunState.BossPacks)); Assert.That(packs.Select(p => p.Strategy), Is.Unique);
+                foreach (var pack in packs)
+                {
+                    Assert.That(StrategyContent.StrategyNames.ContainsKey(pack.Strategy), Is.True); var inside = run.PickPackCards(pack).Where(c => !c.Lucky).ToList(); Assert.That(inside.Count, Is.EqualTo(RunState.PackSize));
+                    Assert.That(inside.All(c => StrategyContent.StrategiesOf(c.Card).Contains(pack.Strategy)), Is.True, pack.Strategy); Assert.That(inside.Any(c => c.Card.Rarity >= 4), Is.True, hero + " " + pack.Strategy);
+                }
+            }
+            var old = new RunState(HeroKind.Mage, 5); Assert.That(old.PickBossCards("jefe"), Is.Empty); Assert.That(old.PickBossPacks().Single().Definition.Theme, Is.EqualTo(PackTheme.Epico), "the original's boss leaves what it left");
+        }
+
+        /// <summary>Vara de Zahorí changed a boss's epic cards for common ones of her strategy (seen while playing, 2026-12-27).</summary>
+        [Test] public void TheDowsingRodKeepsWhatTheBossPromises()
+        {
+            foreach (HeroKind hero in Enum.GetValues(typeof(HeroKind))) for (var seed = 1; seed <= 12; seed++)
+            {
+                var run = Run(hero, seed); run.AcquireRelic(Relic("r_dowsing_rod")); for (var i = 0; i < 4; i++) run.AddCard(RunContent.CardById("m_contrato_de_estrellas").Copy());
+                var cards = run.PickBossCards("jefe"); Assert.That(cards.Count, Is.GreaterThanOrEqualTo(RunState.BossCards)); Assert.That(cards.Where(c => !c.Lucky).All(c => c.Card.Rarity >= 4), Is.True, hero + " " + seed);
+            }
+        }
+
+        [Test] public void TheBossGivesACardThenAPackThenARelic()
+        {
+            var g = Game(); var run = Run(); var scene = Boss(g, run); scene.SkipIntro();
+            Assert.That(scene.Steps.Select(s => s.Kind), Is.EqualTo(new[] { RewardStepKind.Gold, RewardStepKind.Card, RewardStepKind.Pack, RewardStepKind.Relic }));
+            Assert.That(scene.Layout().Pills.All(p => p.X >= 0 && p.Right <= Canvas.Width && p.Y > VictoryRewardScene.DeckCounter.Bottom), Is.True, "four steps fit under the plates");
+            Press(scene, Key.D3); Press(scene, Key.Return); Assert.That(scene.ChosenCards.Single(), Is.SameAs(scene.Cards[2].Card)); Tick(scene, VictoryRewardScene.TakeT + 0.05f); scene.SkipIntro();
+            Assert.That(scene.CurrentStep.Kind, Is.EqualTo(RewardStepKind.Pack)); Assert.That(scene.PrimaryEnabled, Is.False); Draw(g, scene, 3);
+            Click(scene, scene.PrimaryRect); Assert.That(scene.OpenPackRequested, Is.False, "nothing opens until one is chosen"); Press(scene, Key.O); Assert.That(scene.State, Is.EqualTo(VictoryRewardScene.Phase.Choosing));
+            var slots = scene.Layout().Packs; Assert.That(slots.Count, Is.EqualTo(5)); for (var i = 0; i < slots.Count; i++) { Assert.That(slots[i].X >= 0 && slots[i].Right <= Canvas.Width && slots[i].Bottom <= scene.Layout().PackText.Y, Is.True); if (i > 0) Assert.That(slots[i].X, Is.GreaterThan(slots[i - 1].Right)); }
+            Click(scene, slots[1]); Assert.That(scene.Selected, Is.EqualTo(1)); Assert.That(scene.OpenPackRequested, Is.False, "the first touch only looks"); Draw(g, scene, 2);
+            Click(scene, slots[4]); Click(scene, slots[4]); Assert.That(scene.OpenPackRequested, Is.True); Assert.That(scene.ChosenPack, Is.SameAs(scene.PackOffers[4]));
+            scene.PackDone(new List<CardDefinition>()); Tick(scene, VictoryRewardScene.ReturnT + 0.05f); scene.SkipIntro(); Assert.That(scene.CurrentStep.Kind, Is.EqualTo(RewardStepKind.Relic));
+            var hoard = Boss(g, run, true); hoard.SkipIntro(); Press(hoard, Key.Return); Assert.That(hoard.ChosenCards.Count, Is.EqualTo(hoard.Cards.Count), "Acaparar takes them all");
+        }
+
+        [Test] public void TheSceneManagerGivesTheCardThePackAndTheRelicOfTheBoss()
+        {
+            var g = Game(); var run = Run(); var m = Manager(g, run); var deck = run.Deck.Count; var relics = run.OwnedRelics.Count; run.ApplyCombatVictory(20, new List<EnemyState>(), boss: true); var life = run.Hp;
+            var scene = Boss(g, run); m.Push(scene); scene.SkipIntro(); Press(scene, Key.D1); Press(scene, Key.Return); Run(m, 1.2f); scene.SkipIntro();
+            Press(scene, Key.D2); Press(scene, Key.Return); m.Update(0.05f); var pack = m.Top as PackOpeningScene; Assert.That(pack, Is.Not.Null); pack.SkipAnimation(); Run(m, 0.2f); for (var k = 0; k < run.PackPicks(scene.ChosenPack.Chroma); k++) pack.Choose(k); Run(m, 3f);
+            Assert.That(m.Top, Is.SameAs(scene)); scene.SkipIntro(); Press(scene, Key.D1); Press(scene, Key.Return); Run(m, 1.2f);
+            Assert.That(run.Deck.Count, Is.EqualTo(deck + 1 + run.PackPicks(scene.ChosenPack.Chroma))); Assert.That(run.Deck.Any(c => c.Id == scene.ChosenCards[0].Id), Is.True); Assert.That(run.OwnedRelics.Count, Is.GreaterThan(relics)); Assert.That(run.Floor, Is.EqualTo(2));
+            Assert.That(run.Hp, Is.GreaterThan(life), "she rests on the way down"); Assert.That(((MapScene)m.Top).Rested, Is.EqualTo(run.RestedOnFloor)); Draw(g, m.Top, 30);
+        }
+
+        // ------------------------------------------------------------------ her life
+
+        /// <summary>User, 2026-12-27: «cuando pases de piso sí deberías de curarte y con la guerrera debería […] curarte una vez por combate un poquito».</summary>
+        [Test] public void SheRestsOnEveryNewFloorAndTheGuerreraAlsoOnWinning()
+        {
+            foreach (HeroKind hero in Enum.GetValues(typeof(HeroKind)))
+            {
+                var run = Run(hero); var most = run.MaxHp; run.ApplyCombatVictory(10, new List<EnemyState>()); var back = hero == HeroKind.Warrior ? most * LegendContent.HotBlood / 100 : 0;
+                Assert.That(run.Hp, Is.EqualTo(10 + back)); Assert.That(run.HealedByVictory, Is.EqualTo(back)); run.AdvanceFloor(); Assert.That(run.RestedOnFloor, Is.EqualTo(most * RunState.FloorRest / 100)); Assert.That(run.Hp, Is.EqualTo(10 + back + run.RestedOnFloor));
+                run.ApplyCombatVictory(most, new List<EnemyState>()); Assert.That(run.Hp, Is.EqualTo(most)); Assert.That(run.HealedByVictory, Is.EqualTo((Big)0), "never over her life"); run.AdvanceFloor(); Assert.That(run.RestedOnFloor, Is.EqualTo((Big)0));
+                var old = new RunState(hero, 5); old.ApplyCombatVictory(10, new List<EnemyState>()); old.AdvanceFloor(); Assert.That(old.Hp, Is.EqualTo((Big)10), "the original's rules do not change");
+            }
+        }
+        [Test] public void WhatTheVictoryGaveBackIsSeenGoingIn()
+        {
+            var g = Game(); var run = Run(); run.ApplyCombatVictory(40, new List<EnemyState>()); var scene = Normal(g, run); Assert.That(scene.ShownLife, Is.EqualTo((Big)40)); Tick(scene, 0.6f); Assert.That(scene.ShownLife, Is.GreaterThan((Big)40)); Draw(g, scene, 3); Tick(scene, 3f); Assert.That(scene.ShownLife, Is.EqualTo(run.Hp)); Draw(g, scene, 2);
+            foreach (var plate in new[] { VictoryRewardScene.RelicCounter, VictoryRewardScene.DeckCounter }) Assert.That(((RectF)plate).Intersects(VictoryRewardScene.LifeCounter), Is.False);
+        }
+
         // ------------------------------------------------------------------ empty offers
 
         [Test] public void NothingToChooseOnlyLetsYouContinue()
@@ -438,7 +511,7 @@ namespace LastWish.Tests
             var keys = new[] { Key.Return, Key.O, Key.D1, Key.D2, Key.D3, Key.Left, Key.Right, Key.Tab, Key.Space };
             for (var round = 0; round < 6; round++)
             {
-                VictoryRewardScene scene = round % 3 == 0 ? Elite(g, Run(), 1 + round) : round % 3 == 1 ? (VictoryRewardScene)Normal(g, Run(), round) : new BossRewardScene(g, Run(), 5, BossRelics());
+                VictoryRewardScene scene = round % 3 == 0 ? Elite(g, Run(), 1 + round) : round % 3 == 1 ? (VictoryRewardScene)Normal(g, Run(), round) : round % 2 == 0 ? Boss(g, Run()) : new BossRewardScene(g, Run(), 5, BossRelics());
                 for (var k = 0; k < 1000 && !scene.Cleared; k++)
                 {
                     var x = (float)rng.NextDouble() * Canvas.Width; var y = (float)rng.NextDouble() * Canvas.Height;

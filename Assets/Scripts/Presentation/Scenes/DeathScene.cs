@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using LastWish.Domain;
 
 namespace LastWish.Presentation
 {
@@ -9,13 +10,22 @@ namespace LastWish.Presentation
     {
         private static readonly Rgba Bg = new Rgba(8, 5, 10);
         private const int TitleY = 220, SubtitleY = 290, OptionsY = 390, OptionGap = 60, HintY = 692;
-        private readonly int turnReached;
+        private readonly int turnReached; private readonly string where;
         private int selected;
         private readonly List<RectF> rects = new List<RectF>();
         private readonly (string label, DeathAction action)[] options = { ("Nueva Partida", DeathAction.NewGame), ("Menú Principal", DeathAction.MainMenu) };
         public DeathAction RequestedAction { get; set; }
 
-        public DeathScene(GameContext game, int turnReached) : base(game) { this.turnReached = turnReached; }
+        public DeathScene(GameContext game, int turnReached, RunState run = null) : base(game) { this.turnReached = turnReached; where = Where(run); }
+
+        /// <summary>How far she got, and what was left of the game.</summary>
+        public static string Where(RunState run)
+        {
+            if (run == null || run.Roster != EnemyRoster.Expanded) return "";
+            if (run.Won) return "Terminaste el juego y llegaste al piso " + run.Floor + " del modo infinito";
+            var left = RunState.LastFloor - run.Floor;
+            return "Piso " + run.Floor + " de " + RunState.LastFloor + (left > 0 ? left == 1 ? "  ·  te faltaba 1" : "  ·  te faltaban " + left : "  ·  era el último");
+        }
 
         public override void HandleEvent(in InputEvent e)
         {
@@ -38,7 +48,7 @@ namespace LastWish.Presentation
             canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), Bg);
             var cx = Canvas.Width / 2;
             Txt.DrawAt(canvas, Fonts.Get(72), "HAS MUERTO", Anchor.Center, cx, TitleY, new Rgba(210, 40, 40));
-            Txt.DrawAt(canvas, Fonts.Get(24), "Llegaste al turno " + turnReached, Anchor.Center, cx, SubtitleY, Colors.TextPrimary);
+            Txt.DrawAt(canvas, Fonts.Get(24), where != "" ? where : "Llegaste al turno " + turnReached, Anchor.Center, cx, SubtitleY, Colors.TextPrimary);
             rects.Clear();
             for (var i = 0; i < options.Length; i++)
             {

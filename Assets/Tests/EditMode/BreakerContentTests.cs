@@ -331,7 +331,7 @@ namespace LastWish.Tests
         // ------------------------------------------------------------------ Relojería, Invierno, El Grimorio
         [Test] public void TheLoopWritesTheCitaAgainAndTheSecondHandMakesItStronger()
         {
-            var s = Fight(HeroKind.Mage, new[] { C("mg_bucle_temporal"), C("mg_escudo_de_manana") }, With("second_hand")); Play(s, "mg_bucle_temporal"); Play(s, "mg_escudo_de_manana"); s.EndTurn(); Assert.That(s.Block, Is.EqualTo(10)); Assert.That(s.Dates.Select(d => d.Turns), Is.EqualTo(new[] { 1, 2 })); s.EndTurn(); Assert.That(s.Block, Is.EqualTo(15)); s.EndTurn(); Assert.That(s.Block, Is.EqualTo(20));
+            var s = Fight(HeroKind.Mage, new[] { C("mg_bucle_temporal"), C("mg_escudo_de_manana") }, With("second_hand")); Play(s, "mg_bucle_temporal"); Play(s, "mg_escudo_de_manana"); s.EndTurn(); Assert.That(s.Block, Is.EqualTo(14)); Assert.That(s.Dates.Select(d => d.Turns), Is.EqualTo(new[] { 1, 2 })); s.EndTurn(); Assert.That(s.Block, Is.EqualTo(21)); s.EndTurn(); Assert.That(s.Block, Is.EqualTo(28));
         }
         [Test] public void TwoCountdownsOnTheSameTurnAreNine()
         { var s = Go(HeroKind.Mage, C("mg_tres_dos_uno"), C("mg_tres_dos_uno")); Play(s, "mg_tres_dos_uno"); Play(s, "mg_tres_dos_uno"); s.EndTurn(); Assert.That(s.MultiNow, Is.EqualTo(100)); s.EndTurn(); Assert.That(s.MultiNow, Is.EqualTo(900)); }
@@ -358,16 +358,16 @@ namespace LastWish.Tests
         [Test] public void CocktailPulseAndTheCobra()
         {
             var brew = new CardDefinition("brew", "B", 0, 0, 0, effects: new[] { new EffectLayer(EffectCondition.Always, 0, commands: new[] { new CardCommand(CommandKind.Poison, 5), new CardCommand(CommandKind.Mark), new CardCommand(CommandKind.WeakenAll) }) });
-            var s = Go(HeroKind.Rogue, brew, C("r_coctel"), C("r_pulso_venenoso"), Filler("a")); Play(s, "r_pulso_venenoso"); Play(s, "brew"); Assert.That(Loss(s), Is.EqualTo(0)); Play(s, "r_coctel"); Assert.That((Loss(s), s.Enemies[0].Statuses[StatusKind.Poison]), Is.EqualTo(((Big)24, (Big)24)), "5 and 3 more, by three; and it is the third card"); Play(s, "a"); Assert.That(Loss(s), Is.EqualTo(24));
+            var s = Go(HeroKind.Rogue, brew, C("r_coctel"), C("r_pulso_venenoso"), Filler("a")); Play(s, "r_pulso_venenoso"); Play(s, "brew"); Assert.That(Loss(s), Is.EqualTo(0)); Play(s, "r_coctel"); Assert.That((Loss(s), s.Enemies[0].Statuses[StatusKind.Poison]), Is.EqualTo(((Big)30, (Big)30)), "5 and 5 more, by three; and it is the third card"); Play(s, "a"); Assert.That(Loss(s), Is.EqualTo(30));
             s = Fight(HeroKind.Rogue, new[] { brew }, With("pocket_cobra")); Play(s, "brew"); s.EndTurn(); Assert.That((Loss(s), s.Enemies[0].Statuses[StatusKind.Poison]), Is.EqualTo(((Big)(5 + 4), (Big)4)));
         }
         [Test] public void TheMotherOfDaggers()
         {
             var knife = CombatState.HiddenDagger(); var s = Deck(HeroKind.Rogue, new[] { C("r_daga_madre").WithInnate(), C("m_mano_llena").WithInnate(), Filler("a").WithInnate(), Filler("b").WithInnate(), Filler("c").WithInnate() }.Concat(Enumerable.Range(0, 6).Select(_ => knife)).Concat(Enumerable.Range(0, 3).Select(i => Filler("z" + i))).ToArray(), null, Dummy(), Dummy("b"));
-            Play(s, "r_daga_madre"); for (var guard = 0; guard < 6 && s.DrawPile.Any(c => c.Id == CombatState.DaggerId); guard++) s.EndTurn(); Assert.That(Loss(s) + Loss(s, 1), Is.EqualTo(5 * 6 + 2 * 60), "five daggers, and twice their thirty for each");
+            Play(s, "r_daga_madre"); for (var guard = 0; guard < 6 && s.DrawPile.Any(c => c.Id == CombatState.DaggerId); guard++) s.EndTurn(); Assert.That(Loss(s) + Loss(s, 1), Is.EqualTo(5 * 9 + 2 * 90), "five daggers, and twice their forty-five for each");
         }
         [Test] public void ObsidianDaggersCarryEverything()
-        { var s = Fight(HeroKind.Rogue, new[] { C("m_diapason"), C("r_desenvainar") }, With("obsidian_dagger")); s.Filming = true; Mana(s, 5); Strong(s, 4); Play(s, "m_diapason"); Play(s, "r_desenvainar"); var knives = s.SideBlows.Where(b => b.Source == CombatState.DaggerId).ToArray(); Assert.That(knives.Length, Is.GreaterThan(1)); Assert.That(knives.Select(k => k.Lost).Distinct(), Is.EqualTo(new[] { (Big)20 }), "six, the four of Fuerza, and the Multi"); }
+        { var s = Fight(HeroKind.Rogue, new[] { C("m_diapason"), C("r_desenvainar") }, With("obsidian_dagger")); s.Filming = true; Mana(s, 5); Strong(s, 4); Play(s, "m_diapason"); Play(s, "r_desenvainar"); var knives = s.SideBlows.Where(b => b.Source == CombatState.DaggerId).ToArray(); Assert.That(knives.Length, Is.GreaterThan(1)); Assert.That(knives.Select(k => k.Lost).Distinct(), Is.EqualTo(new[] { (Big)26 }), "nine, the four of Fuerza, and the Multi"); }
         [Test] public void ACertifiedCopyStaysInTheDeck()
         {
             var run = new RunState(HeroKind.Rogue, 5, EnemyRoster.Expanded); run.AddCard(C("r_asesina").WithInnate()); run.AddCard(C(StrategyContent.CheapCopy).WithInnate()); run.AddCard(C(BreakerContent.Certificate).WithInnate()); run.AcquireRelic("bill_machine"); var cards = run.Deck.Count; var gold = run.Gold; var s = run.CreateCombat(new[] { Dummy() }); Mana(s, 9);

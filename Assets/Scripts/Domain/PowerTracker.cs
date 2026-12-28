@@ -169,7 +169,7 @@ namespace LastWish.Domain
             var r = Record;
             r.Floor = Math.Max(1, run.Floor); r.Gold = Whole(run.Gold); r.Hp = Whole(run.Hp); r.MaxHp = Math.Max(1, Whole(run.MaxHp));
             r.PlayedSeconds = double.IsNaN(playedSeconds) || playedSeconds < 0 ? 0 : Math.Min(playedSeconds, 1e7);
-            r.Tuned |= !IsDefault(Tuning.Current);
+            r.Tuned |= !IsDefault(Tuning.Current); r.Won |= run.Won;
             r.Deck.Clear();
             foreach (var card in run.Deck) r.Deck.Add(new DeckEntry { Id = card.Id, Upgraded = card.Upgraded, Chroma = card.Chroma });
             r.Relics.Clear();

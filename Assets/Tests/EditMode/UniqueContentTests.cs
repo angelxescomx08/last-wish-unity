@@ -130,7 +130,7 @@ namespace LastWish.Tests
             var foe = Dummy(); var state = Fight(HeroKind.Mage, new[] { Card("mg_cometa_lejano") }, null, -1, foe);
             Play(state, "mg_cometa_lejano"); Assert.That(foe.Hp, Is.EqualTo(1000)); Assert.That(foe.Statuses[StatusKind.Comet], Is.EqualTo(2));
             state.EndTurn(); Assert.That(foe.Hp, Is.EqualTo(1000)); Assert.That(foe.Statuses[StatusKind.Comet], Is.EqualTo(1));
-            state.EndTurn(); Assert.That(foe.Hp, Is.EqualTo(976)); Assert.That(foe.Statuses[StatusKind.Comet], Is.EqualTo(0));
+            state.EndTurn(); Assert.That(foe.Hp, Is.EqualTo(966)); Assert.That(foe.Statuses[StatusKind.Comet], Is.EqualTo(0));
             Assert.That(state.UniqueEvents.Single(e => e.Kind == "comet").TurnStart, Is.True);
         }
         [Test] public void RunaTrampaBurstsBeforeTheBlow()
@@ -488,9 +488,10 @@ namespace LastWish.Tests
                     if (options.Length == 0 || rng.Next(9) == 0) { state.EndTurn(); continue; }
                     var index = options[rng.Next(options.Length)]; var target = alive[rng.Next(alive.Length)]; var gold = run.Gold;
                     string Of(CombatState s) => s.Hp + "|" + s.Mana + "|" + s.Block + "|" + s.Strength + "|" + string.Join(",", s.Enemies.Select(e => e.Hp + ":" + e.Block + ":" + string.Join("/", e.Statuses.Active.Select(k => k + "" + e.Statuses[k])))) + "|" + string.Join(",", s.Hand.Select(c => c.Id)) + "|" + s.DrawCount + "|" + s.DiscardCount + "|" + s.ExhaustedCount;
-                    var before = Of(state); var preview = state.Clone(); var shown = preview.Play(index, target); Assert.That(Of(state), Is.EqualTo(before), "the preview is a copy"); Assert.That(run.Gold, Is.EqualTo(gold));
+                    var lots = state.CritOdds.chance > 0; var before = Of(state); var preview = state.Clone(); var shown = preview.Play(index, target); Assert.That(Of(state), Is.EqualTo(before), "the preview is a copy"); Assert.That(run.Gold, Is.EqualTo(gold));
                     var real = state.Play(index, target); Assert.That(real.Success, Is.EqualTo(shown.Success)); if (!real.Success) { state.EndTurn(); continue; }
-                    plays++; Assert.That(Of(state), Is.EqualTo(Of(preview)), "the play does what the preview said: " + real.Message);
+                    plays++; if (lots) continue;   // a Crítico of luck is never promised by a preview, and its lot is not drawn there
+                    Assert.That(Of(state), Is.EqualTo(Of(preview)), "the play does what the preview said: " + real.Message);
                 }
                 if (state.Victory) { run.AfterCombat(state); RunState.FromSave(run.CreateSave()); }
             }

@@ -71,14 +71,14 @@ namespace LastWish.Presentation
             new Lesson { Id = Route, Room = true, Title = "El mapa", Icon = "banner", Ink = Sky, Lead = "Empiezas abajo y el jefe del piso espera arriba. Tú eliges por dónde ir y cuándo enfrentarte a él.",
                 Points = new[] {
                     ("combo", "Puedes entrar en cualquier sala iluminada, y volver más tarde a por las que dejaste. Cada sala que visitas ilumina las que están unidas a ella."),
-                    ("lethal", "Vencer al jefe te lleva al piso siguiente, y las salas que no visitaste se pierden."),
-                    ("heal", "La vida no se recupera al ganar: llegas al siguiente combate con la que te quede. Las élites son más duras, pero dan una reliquia."),
+                    ("lethal", "Son 5 pisos. Vencer al jefe te lleva al siguiente, y las salas que no visitaste se pierden. Después puedes seguir en modo infinito."),
+                    ("heal", "Llegas a cada combate con la vida que te quede. Al pasar de piso recuperas el " + RunState.FloorRest + " %. Las élites son más duras, pero dan una reliquia."),
                     ("unknown", "La lista «Salas», a la derecha, dice qué es cada icono. Haz clic en una sala iluminada para entrar.|La lista «Salas», a la derecha, dice qué es cada icono. Toca una sala iluminada para entrar."),
                 } },
             new Lesson { Id = Spoils, Room = true, Title = "La recompensa", Icon = "draw", Ink = Gold, Lead = "Al ganar un combate cobras oro y eliges una carta. Se queda en tu mazo toda la partida.",
                 Points = new[] {
                     ("deck", "Si ninguna te ayuda, omítelas. Con un mazo pequeño, tus mejores cartas te salen más a menudo."),
-                    ("bag", "Las élites y los jefes dan, además, una reliquia."),
+                    ("bag", "Las élites dan, además, una reliquia. Los jefes, una reliquia y un sobre: tú eliges su estrategia."),
                     ("fist", "Haz clic en una para marcarla y otra vez para llevártela. Con doble clic es tuya al momento.|Un toque te explica la carta y dos seguidos se la llevan."),
                 } },
             new Lesson { Id = Treasure, Room = true, Title = "El tesoro y las reliquias", Icon = "bag", Ink = Gold, Lead = "Del cofre te llevas una sola reliquia. Te ayuda en todos los combates que quedan.",

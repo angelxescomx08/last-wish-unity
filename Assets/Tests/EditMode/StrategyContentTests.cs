@@ -86,8 +86,8 @@ namespace LastWish.Tests
         {
             var foes = new[] { Dummy("a"), Dummy("b") }; var state = Fight(HeroKind.Mage, new[] { Card("mg_carta_al_futuro"), Card("mg_escudo_de_manana"), Card("mg_meteoro_perezoso") }, With("stained_planner"), -1, foes);
             Play(state, "mg_carta_al_futuro"); Play(state, "mg_escudo_de_manana"); Play(state, "mg_meteoro_perezoso"); Assert.That(state.Dates.Select(d => d.Turns), Is.EqualTo(new[] { 1, 2, 2, 3 })); Assert.That(state.HeroStatuses[StatusKind.Dates], Is.EqualTo(4));
-            state.EndTurn(); Assert.That(state.Block, Is.EqualTo(10 + 10), "the shield and the Agenda"); Assert.That(state.Mana, Is.EqualTo(3)); Assert.That(state.Hand.Count, Is.EqualTo(5));
-            state.EndTurn(); Assert.That(state.Block, Is.EqualTo(10 + 20)); Assert.That(state.Mana, Is.EqualTo(6)); Assert.That(state.Hand.Count, Is.EqualTo(8));
+            state.EndTurn(); Assert.That(state.Block, Is.EqualTo(14 + 10), "the shield and the Agenda"); Assert.That(state.Mana, Is.EqualTo(3)); Assert.That(state.Hand.Count, Is.EqualTo(5));
+            state.EndTurn(); Assert.That(state.Block, Is.EqualTo(14 + 20)); Assert.That(state.Mana, Is.EqualTo(6)); Assert.That(state.Hand.Count, Is.EqualTo(8));
             state.EndTurn(); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 40, 40 })); Assert.That(state.Dates, Is.Empty); Assert.That(state.HeroStatuses[StatusKind.Dates], Is.EqualTo(0));
         }
         [Test] public void AStolenTurnAndTheClockBringThemCloser()
@@ -100,15 +100,15 @@ namespace LastWish.Tests
         {
             var state = Deck(HeroKind.Mage, new[] { Card("mg_meteoro_perezoso"), Card("mg_cita_doble"), Card("mg_el_dia_senalado") }, With("energy_stone", "combat_amulet", "combat_amulet", "combat_amulet"));
             Play(state, "mg_meteoro_perezoso"); Play(state, "mg_cita_doble"); Assert.That(state.Dates.Count, Is.EqualTo(2)); Assert.That(state.ExhaustPile, Is.Empty, "it can double them again"); Play(state, "mg_el_dia_senalado");
-            state.EndTurn(); Assert.That(1000 - state.EnemyHp, Is.EqualTo(72), "the two of 12 that it brings"); state.EndTurn(); state.EndTurn(); Assert.That(1000 - state.EnemyHp, Is.EqualTo(72 + 240), "two are enough");
+            state.EndTurn(); Assert.That(1000 - state.EnemyHp, Is.EqualTo(120), "the two of 20 that it brings"); state.EndTurn(); state.EndTurn(); Assert.That(1000 - state.EnemyHp, Is.EqualTo(120 + 240), "two are enough");
             var day = Deck(HeroKind.Mage, new[] { Card("mg_meteoro_perezoso"), Card("mg_meteoro_perezoso"), Card("mg_meteoro_perezoso"), Card("mg_el_dia_senalado") }, With("combat_amulet", "combat_amulet", "combat_amulet"));
-            Play(day, "mg_el_dia_senalado"); for (var i = 0; i < 3; i++) Play(day, "mg_meteoro_perezoso"); for (var i = 0; i < 3; i++) day.EndTurn(); Assert.That(1000 - day.EnemyHp, Is.EqualTo(72 + 40 * 9)); Assert.That(Told(day, "marked_day"), Is.True);
+            Play(day, "mg_el_dia_senalado"); for (var i = 0; i < 3; i++) Play(day, "mg_meteoro_perezoso"); for (var i = 0; i < 3; i++) day.EndTurn(); Assert.That(1000 - day.EnemyHp, Is.EqualTo(120 + 40 * 9)); Assert.That(Told(day, "marked_day"), Is.True);
         }
         [Test] public void ALateCitaCompletesTheMarkedDay()
         {
             var state = Deck(HeroKind.Mage, new[] { Card("mg_el_dia_senalado"), Card("mg_escudo_de_manana"), Card("mg_escudo_de_manana"), Card("mg_adelantar_el_reloj") }, With("combat_amulet", "combat_amulet"));
-            Play(state, "mg_el_dia_senalado"); Play(state, "mg_escudo_de_manana"); Play(state, "mg_escudo_de_manana"); state.EndTurn(); Assert.That(state.Block, Is.EqualTo(2 * 3 * 10), "two today, three times each");
-            Play(state, "mg_adelantar_el_reloj"); Assert.That(state.Block, Is.EqualTo(4 * 3 * 10), "and the two of tomorrow");
+            Play(state, "mg_el_dia_senalado"); Play(state, "mg_escudo_de_manana"); Play(state, "mg_escudo_de_manana"); state.EndTurn(); Assert.That(state.Block, Is.EqualTo(2 * 3 * 14), "two today, three times each");
+            Play(state, "mg_adelantar_el_reloj"); Assert.That(state.Block, Is.EqualTo(4 * 3 * 14), "and the two of tomorrow");
         }
         [Test] public void TheCuckooPlaysACardOfTheHandNextTurn()
         {

@@ -94,7 +94,7 @@ namespace LastWish.Tests
         {
             var g = Game(); string[] Numbers(IEnumerable<string> lines) => System.Text.RegularExpressions.Regex.Matches(string.Join(" ", lines), @"\d+").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value).Distinct().ToArray();
             foreach (var card in RunContent.Cards) foreach (var c in new[] { card, card.Upgrade() }) { var info = g.Data.Card(c); if (info.Short == null) continue; foreach (var n in Numbers(info.Short)) Assert.That(Numbers(info.Texts).Concat(new[] { "1", "2" }), Does.Contain(n), c.Name + " says a number that is not its own"); }
-            Assert.That(CardWidget.AbilityLines(g, Card("wr_moneda_de_sangre"), 0, 0, 0)[0], Does.Contain("2 de vida")); Assert.That(string.Join(" ", CardWidget.AbilityLines(g, Card("r_contagio"), 0, 0, 0)), Does.Contain("6 de Veneno"));
+            Assert.That(CardWidget.AbilityLines(g, Card("wr_moneda_de_sangre"), 0, 0, 0)[0], Does.Contain("2 de vida")); Assert.That(string.Join(" ", CardWidget.AbilityLines(g, Card("r_contagio"), 0, 0, 0)), Does.Contain("9 de Veneno"));
         }
 
         [Test] public void EveryCardOfElementsHasTheGuide()
@@ -114,7 +114,7 @@ namespace LastWish.Tests
         {
             Assert.That(new Preferences().ShowSums, Is.False); var storage = new Kept(); var prefs = new Preferences { ShowSums = true, ShowFps = true }; prefs.Save(storage); var back = Preferences.Load(storage); Assert.That((back.ShowSums, back.ShowFps), Is.EqualTo((true, true)));
             storage.Text = "{\"show_fps\": true}"; Assert.That(Preferences.Load(storage).ShowSums, Is.False, "the preferences of before");
-            var g = Game(); g.Prefs.ShowSums = false; g.Prefs.ShowFps = false; var scene = new SettingsScene(g); g.Canvas.BeginFrame(); scene.Draw(g.Canvas); g.Canvas.EndFrame(); scene.HandleEvent(new InputEvent(EventType.KeyDown, key: Key.Down)); scene.HandleEvent(new InputEvent(EventType.KeyDown, key: Key.Return));
+            var g = Game(); g.Prefs.ShowSums = false; g.Prefs.ShowFps = false; var scene = new SettingsScene(g); g.Canvas.BeginFrame(); scene.Draw(g.Canvas); g.Canvas.EndFrame(); while (scene.Panel.Selected != SettingsPanel.Row.Sums) scene.HandleEvent(new InputEvent(EventType.KeyDown, key: Key.Down)); scene.HandleEvent(new InputEvent(EventType.KeyDown, key: Key.Return));
             Assert.That((g.Prefs.ShowSums, g.Prefs.ShowFps), Is.EqualTo((true, false))); scene.HandleEvent(new InputEvent(EventType.KeyDown, key: Key.Return)); Assert.That(g.Prefs.ShowSums, Is.False);
         }
         private sealed class Kept : IStorage { public string Text; public string Read(string name) => Text; public void Write(string name, string text) => Text = text; public void Delete(string name) => Text = null; }

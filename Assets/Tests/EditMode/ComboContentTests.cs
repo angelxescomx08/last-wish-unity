@@ -160,9 +160,9 @@ namespace LastWish.Tests
         [Test] public void ManoDePokerReadsTheHand()
         {
             CardDefinition[] Of(string ids, params int[] costs) => ids.Select((c, i) => Filler(c.ToString(), costs.Length > i ? costs[i] : 1)).ToArray();
-            Assert.That(CombatState.PokerRank(Of("abcd")).damage, Is.EqualTo(6)); Assert.That(CombatState.PokerRank(Of("aabc")).damage, Is.EqualTo(12)); Assert.That(CombatState.PokerRank(Of("aabb")).damage, Is.EqualTo(20)); Assert.That(CombatState.PokerRank(Of("aaab")).damage, Is.EqualTo(28));
+            Assert.That(CombatState.PokerRank(Of("abcd")).damage, Is.EqualTo(6)); Assert.That(CombatState.PokerRank(Of("aabc")).damage, Is.EqualTo(18)); Assert.That(CombatState.PokerRank(Of("aabb")).damage, Is.EqualTo(28)); Assert.That(CombatState.PokerRank(Of("aaab")).damage, Is.EqualTo(38));
             Assert.That(CombatState.PokerRank(Of("abcd", 0, 3, 1, 2)).name, Is.EqualTo("Escalera")); Assert.That(CombatState.PokerRank(Of("aabbb")).name, Is.EqualTo("Full")); Assert.That(CombatState.PokerRank(Of("aaaab")).name, Is.EqualTo("Póker")); Assert.That(CombatState.PokerRank(Of("aaaaa")).name, Is.EqualTo("Repóker")); Assert.That(CombatState.PokerRank(Of("")).damage, Is.EqualTo(6));
-            var state = Fight(HeroKind.Rogue, new[] { Card("r_mano_de_poker") }); Play(state, "r_mano_de_poker"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(60), "four equal fillers");
+            var state = Fight(HeroKind.Rogue, new[] { Card("r_mano_de_poker") }); Play(state, "r_mano_de_poker"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(80), "four equal fillers");
         }
         [Test] public void MonedaAlAireRepeatsTheNextCardOrEmptiesTheMana()
         {
@@ -179,7 +179,7 @@ namespace LastWish.Tests
             Plan(foe, Hit(5)); state.EndTurn(); Assert.That(state.Defeat, Is.True);
         }
         [Test] public void ContrapesoTurnsBlockIntoStrength()
-        { var state = Fight(HeroKind.Warrior, new[] { Filler("wall", 0, 0, 14), Card("wr_contrapeso") }); Play(state, "wall"); Play(state, "wr_contrapeso"); Assert.That((state.Strength, state.Block), Is.EqualTo((2, 18))); }
+        { var state = Fight(HeroKind.Warrior, new[] { Filler("wall", 0, 0, 14), Card("wr_contrapeso") }); Play(state, "wall"); Play(state, "wr_contrapeso"); Assert.That((state.Strength, state.Block), Is.EqualTo((3, 18))); }
         [Test] public void DolorCompartidoHurtsEverybodyUntilTheNextTurn()
         {
             var foes = new[] { Dummy("a", intent: Hit(10)), Dummy("b") }; var state = Fight(HeroKind.Warrior, new[] { Card("wr_dolor_compartido"), Card("wr_herida_abierta") }, null, -1, foes); Play(state, "wr_dolor_compartido"); Play(state, "wr_herida_abierta"); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 4, 4 }));
@@ -212,9 +212,9 @@ namespace LastWish.Tests
             var state = Deck(HeroKind.Rogue, new[] { Card("r_cortar_la_baraja").WithInnate(), Card(ComboContent.LastAct).WithInnate(), Filler(), Filler(), Filler(), Filler(), Filler() }); Play(state, "r_cortar_la_baraja"); Assert.That(state.DrawCount, Is.EqualTo(0)); Assert.That(state.DiscardCount, Is.EqualTo(3), "the two that were left and itself"); Play(state, ComboContent.LastAct); Assert.That(1000 - state.EnemyHp, Is.EqualTo(100));
         }
         [Test] public void ReventarLaAmpollaHitsForThePoison()
-        { var foe = Dummy(); foe.Statuses.Add(StatusKind.Poison, 9); var state = Fight(HeroKind.Rogue, new[] { Card("r_reventar_la_ampolla") }, null, -1, foe); Play(state, "r_reventar_la_ampolla"); Assert.That((Lost(foe), foe.Statuses[StatusKind.Poison]), Is.EqualTo((12, 12))); }
+        { var foe = Dummy(); foe.Statuses.Add(StatusKind.Poison, 9); var state = Fight(HeroKind.Rogue, new[] { Card("r_reventar_la_ampolla") }, null, -1, foe); Play(state, "r_reventar_la_ampolla"); Assert.That((Lost(foe), foe.Statuses[StatusKind.Poison]), Is.EqualTo((15, 15))); }
         [Test] public void PlagaEternaDoublesThePoison()
-        { var foe = Dummy(); foe.Statuses.Add(StatusKind.Poison, 5); var state = Fight(HeroKind.Rogue, new[] { Card("r_plaga_eterna") }, null, -1, foe); Play(state, "r_plaga_eterna"); state.EndTurn(); state.EndTurn(); Assert.That((Lost(foe), foe.Statuses[StatusKind.Poison]), Is.EqualTo((8 + 16, 32))); }
+        { var foe = Dummy(); foe.Statuses.Add(StatusKind.Poison, 5); var state = Fight(HeroKind.Rogue, new[] { Card("r_plaga_eterna") }, null, -1, foe); Play(state, "r_plaga_eterna"); state.EndTurn(); state.EndTurn(); Assert.That((Lost(foe), foe.Statuses[StatusKind.Poison]), Is.EqualTo((11 + 22, 44))); }
         [Test] public void BarajaDeCuchillosThrowsTheHand()
         { var state = Fight(HeroKind.Rogue, new[] { Card("r_baraja_de_cuchillos"), Card(UniqueContent.Trap) }); Play(state, "r_baraja_de_cuchillos"); Assert.That(state.DiscardPile.Count(c => c.Id == "filler"), Is.EqualTo(3)); Assert.That(1000 - state.EnemyHp, Is.GreaterThanOrEqualTo(12), "the Carta Trampa goes off"); Assert.That(state.Hand.Count, Is.EqualTo(3)); }
         [Test] public void PunoCerradoKeepsTheHandOnce()

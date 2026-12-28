@@ -220,10 +220,12 @@ namespace LastWish.Domain
         });
 
         // ------------------------------------------------------------------ what each hero is born with
+        /// <summary>The part of her life the Guerrera gets back on winning a fight (user, 2026-12-27: «debería de curarte una vez por combate un poquito para que puedas jugar ese tipo de cartas»): what one or two of her cards of blood cost.</summary>
+        public const int HotBlood = 5;
         /// <summary>One thing of her own for each hero (user, 2026-12-27: «subir un poquito más la suerte o la fuerza o así, y darle otra cosa al personaje, pero que siempre tengan el mismo maná base»):
         /// it is bound to the fight like a relic, but it is not one: nothing offers it, counts it or takes it away.</summary>
         public static readonly IReadOnlyDictionary<HeroKind, RelicDefinition> Traits = new Dictionary<HeroKind, RelicDefinition> {
-            [HeroKind.Warrior] = Relic("trait_warrior", "Sangre Caliente", 1, "Empieza cada combate con 1 de Fuerza.", W, On(When.FightStart, Deed.Strength, 1)),
+            [HeroKind.Warrior] = Relic("trait_warrior", "Sangre Caliente", 1, "Empieza cada combate con 1 de Fuerza y, al ganarlo, recupera el " + HotBlood + " % de su vida máxima.", W, On(When.FightStart, Deed.Strength, 1)),
             [HeroKind.Mage] = Relic("trait_mage", "Chispa Interior", 1, "Cada turno empieza con 2 de escudo, su primer Ataque deja 2 de Fuego a todos y cada reacción hace 4 de daño a todos.", M, On(When.TurnStart, Deed.Block, 2), On(When.Attack, Deed.Fire, 2, most: 1), On(When.Reaction, Deed.Area, 4)),
             [HeroKind.Rogue] = Relic("trait_rogue", "Manos Ligeras", 1, "La tercera carta que juega cada turno le hace robar 1.", R, On(When.Card, Deed.Draw, 1, most: 1, only: If.Many, value: 3)),
         };

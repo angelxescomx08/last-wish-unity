@@ -49,7 +49,7 @@ A new relic of this kind is one line of `On(When…, Deed…)`; only what the la
 All heroes always have the same mana (3): even them out with the other stats or with their trait (`LegendContent.Traits`, bound to the fight like a relic, never in the bag nor in a pool: `IsTrait`).
 Cards that wink at a series do it with their name and what they do, never with its characters, logos or drawings.
 Relics that come by themselves go through `RunState.Gift` / `Give`, so that `SceneManager.TellNews` shows them (`Ui/NewsOverlays.cs`); a card that leaves for good burns with `Fx/CardBurn.cs` (half a second; he found the old one slow).
-Bots (user): a novice rarely completes the run, a middling player gets through the first three floors with relative ease, an expert almost always completes it. Measure again after any big lot (docs/enemies.md).
+Bots: see «Five floors», below; it replaces the older goals.
 
 ## Roads: looking for a strategy — 2026-12-27
 
@@ -57,6 +57,16 @@ User: with so many cards and relics there must be a way «de facilitar ir por un
 themed ones, everything on sale to change for a price that climbs, and more gold. `Domain/StrategyPaths.cs` holds the roads: **every new card or relic goes into at least one** (a card that its commands do not already give away, by hand
 in `Cards`; a relic in `OfRelics`), or no pack or machine will ever lean to it. A new strategy needs its name (`StrategyNames`), its `Hints`, its `Faces`, its colour (`Roads`) and its pack (`export_shop_packs.py`): `RoadsTests` asks for all.
 What goes with her deck comes out more often, above all with powerful cards, but is never certain («que se note, pero que no sea como asegurado»): `DeckPull`, `PackWeight`, `PullWeight`.
+
+A new floor gives back part of her life and the Guerrera a little on winning each fight (user, 2026-12-27: at the beginning «te cuesta muchísimo»); a boss leaves one of five cards and one of five packs of a strategy. Life that comes
+back outside a fight is always shown (`VictoryRewardScene.LifeCounter`, `MapScene.Rested`).
+
+## Five floors, then the infinite mode — 2026-12-27
+
+User: a novice must not finish the game the first time («sí te debería de costar un poquito avanzar hasta el piso 3»), a middling player sometimes, with a strong deck, and an expert should be able to. The boss of floor 5 ends it
+(`RunState.LastFloor`, `RunWonScene`); after it the infinite mode. Bots to keep: novice about 5 %, middling 35-45 %, expert 80-90 % (measure after any big lot: docs/enemies.md, «Cinco pisos»). The bosses of a floor are as dangerous as
+each other (`FloorCurve.BossWeight`): a new boss needs its weight. Gold is short at first and enough for everything by the fourth floor, and there must always be something to spend it on (`RunState.Brew.cs`).
+A new setting goes into `Ui/SettingsPanel.cs`, which the menu and the pause share.
 
 ## Event expansion — 2026-10-31
 
@@ -68,3 +78,5 @@ Open stories (2026-11-04): `RunState.PendingStories` / `NextStory` and `EventSto
 ## Golden / diamond replay — 2026-11-04
 
 The rules cast a card `CastCount` times; `PlayResult` records each cast (HP, block, draws, enemy and hero statuses, mana) and `CombatScene` replays them one by one. Anything new a card changes that the player should see per cast must be recorded there too, or it will jump to its final value on the first cast (the bug the user reported with Tormenta de Veneno). `ChromaTests.EveryGoldenOrDiamondCardAddsItsStatusesOncePerCast` guards the rules side.
+A card can be cast thousands of times (repeats stack without end): a play resolves at most `MaxResolutionsPerPlay`, and only the first `PlayResult.MostShown` casts are kept apart to be shown
+(`Shown`, not `Casts`, is what the screens loop over; the last one takes with it what the rest did, and all of them take about as long as eight). 2026-12-27: without it the game hung.

@@ -77,19 +77,33 @@ namespace LastWish.Tests
                 var n = scene.State.Enemies.Count; var casts = storm.CastCount;
                 Assert.That(n, Is.GreaterThan(1), "the test wants a group");
                 Play(scene, 0, 0);
-                Assert.That(scene.State.Enemies.Select(e => e.Statuses[StatusKind.Poison]), Is.All.EqualTo(16 * ((1 << casts) - 1)), "the rules applied every cast");
+                Assert.That(scene.State.Enemies.Select(e => e.Statuses[StatusKind.Poison]), Is.All.EqualTo(24 * ((1 << casts) - 1)), "the rules applied every cast");
                 Assert.That(Shown(scene, "Veneno"), Is.All.EqualTo(0), chroma + ": before the first cast the badges still show no poison");
                 var step = CastStep(scene); var t = 0f;
                 for (var k = 0; k < casts; k++)
                 {
                     var at = CastIntro + k * step + 0.05f;
                     while (t < at) { scene.Update(1f / 60f); t += 1f / 60f; }
-                    Assert.That(Shown(scene, "Veneno"), Is.All.EqualTo(16 * ((1 << k + 1) - 1)), chroma + ": after cast " + (k + 1));
-                    Assert.That(Labels(scene).Count(l => l == "+" + (16 << k) + " Veneno"), Is.GreaterThanOrEqualTo(n), chroma + ": cast " + (k + 1) + " floats its poison over every enemy");
+                    Assert.That(Shown(scene, "Veneno"), Is.All.EqualTo(24 * ((1 << k + 1) - 1)), chroma + ": after cast " + (k + 1));
+                    Assert.That(Labels(scene).Count(l => l == "+" + (24 << k) + " Veneno"), Is.GreaterThanOrEqualTo(n), chroma + ": cast " + (k + 1) + " floats its poison over every enemy");
                 }
                 if (casts == 2) Assert.That(Labels(scene).Count(l => l.EndsWith(" Veneno")), Is.EqualTo(n * casts), "one label per enemy and cast");
                 Frames(scene, 300);
-                Assert.That(Shown(scene, "Veneno"), Is.All.EqualTo(16 * ((1 << casts) - 1)), chroma + ": the replay ends on the real numbers");
+                Assert.That(Shown(scene, "Veneno"), Is.All.EqualTo(24 * ((1 << casts) - 1)), chroma + ": the replay ends on the real numbers");
+            }
+        }
+
+        /// <summary>«Moneda al Aire» can repeat itself until a card is cast millions of times: it hung the game (seen while playing, 2026-12-27). It is over in a moment, for the rules and for the eye.</summary>
+        [Test] public void AStackedRepeatNeitherHangsNorTakesForever()
+        {
+            foreach (var more in new[] { 40, 5000, int.MaxValue })
+            {
+                var scene = Scene(new CardDefinition("hit", "Golpe", 0, 1, 0, kind: CardKind.Attack)); var state = scene.State; typeof(CombatState).GetField("nextCasts", F).SetValue(state, more);
+                var clock = System.Diagnostics.Stopwatch.StartNew(); Play(scene, 0, 0); Assert.That(clock.ElapsedMilliseconds, Is.LessThan(5000), more.ToString());
+                var play = state.LastPlay; Assert.That(play.Casts, Is.EqualTo(Math.Min(CombatState.MaxResolutionsPerPlay, more + 1L))); Assert.That((play.Shown, play.CastEnemyHp.Count, play.CastMulti.Count), Is.EqualTo((PlayResult.MostShown, PlayResult.MostShown, PlayResult.MostShown)));
+                Assert.That(play.CastEnemyHp.Last(), Is.EqualTo(state.Enemies.Select(e => e.Hp).ToArray()), "the last one shown ends where the rules ended"); Big lost = 0; foreach (var hits in play.CastHits) foreach (var h in hits) lost += h;
+                Assert.That(lost, Is.GreaterThan((Big)0)); var sequence = typeof(CombatScene).GetField("sequence", F); Assert.That(sequence.GetValue(scene), Is.Not.Null);
+                Frames(scene, 60 * 14); Assert.That(sequence.GetValue(scene), Is.Null, more + ": the replay is over");
             }
         }
 

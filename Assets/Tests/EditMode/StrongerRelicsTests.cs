@@ -25,7 +25,7 @@ namespace LastWish.Tests
         {
             var plain = Deck(HeroKind.Rogue, Enumerable.Range(0, 12).Select(i => Filler("c" + i)).ToArray()); var bag = Deck(HeroKind.Rogue, Enumerable.Range(0, 12).Select(i => Filler("c" + i)).ToArray(), With("dagger_pouch"));
             for (var turn = 0; turn < 2; turn++) { Assert.That(bag.Hand.Count, Is.EqualTo(plain.Hand.Count), "a Daga Oculta is thrown and another card takes its place"); bag.EndTurn(); plain.EndTurn(); }
-            Assert.That(1000 - bag.EnemyHp, Is.EqualTo(4 * 6), "the four of them");
+            Assert.That(1000 - bag.EnemyHp, Is.EqualTo(4 * CombatState.DaggerDamage), "the four of them");
         }
 
         [Test] public void WhatHappenedOnceAFightHappensEveryTurn()

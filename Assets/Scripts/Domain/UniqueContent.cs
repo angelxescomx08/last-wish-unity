@@ -62,7 +62,7 @@ namespace LastWish.Domain
             Warrior("wr_sin_armadura", "Sin Armadura", 1, 5, "epico", CardKind.Power, "ya no ganas escudo: el doble del que ganarías es daño a todos los enemigos, y te curas la mitad", c: Do(CommandKind.BareArmor)),
 
             // El Mago: time and space
-            Mage("mg_cometa_lejano", "Cometa Lejano", 1, 1, "magia", CardKind.Attack, "dentro de 2 turnos le cae un cometa: 24 de daño", c: Do(CommandKind.Comet, 24)),
+            Mage("mg_cometa_lejano", "Cometa Lejano", 1, 1, "magia", CardKind.Attack, "dentro de 2 turnos le cae un cometa: 34 de daño", c: Do(CommandKind.Comet, 34)),
             Mage("mg_runa_trampa", "Runa Trampa", 1, 2, "magia", CardKind.Skill, "la próxima vez que ese enemigo ataque, antes recibe 22 de daño", c: Do(CommandKind.RuneTrap, 22)),
             Mage("mg_envolverse_en_llamas", "Envolverse en Llamas", 1, 2, "magia", CardKind.Skill, "ardes: el primero que te golpee recibe 9 de daño; si nadie lo hace, pierdes 3 de vida", block: 8, c: Do(CommandKind.FlameCloak, CloakFire)),
             Mage("mg_cadena_arcana", "Cadena Arcana", 1, 2, "magia", CardKind.Skill, "lo une a otro: este turno comparten la mitad del daño y los elementos (solo: 12 de daño)", c: Do(CommandKind.ArcaneLink, LonelyChain)),
@@ -103,7 +103,7 @@ namespace LastWish.Domain
         /// cheaper, or do nothing for an Injugable one). The new number is in the face's <c>upgraded_texts</c>.</summary>
         private static readonly Dictionary<string, CardDefinition> Plus = new[] {
             Card("wr_ojo_por_ojo", "Ojo por Ojo", 1, 2, "warrior", "acero", CardKind.Attack, "", plus: true, commands: Do(CommandKind.EyeForEye, 6)),
-            Card("mg_cometa_lejano", "Cometa Lejano", 1, 1, "mage", "magia", CardKind.Attack, "", plus: true, commands: Do(CommandKind.Comet, 34)),
+            Card("mg_cometa_lejano", "Cometa Lejano", 1, 1, "mage", "magia", CardKind.Attack, "", plus: true, commands: Do(CommandKind.Comet, 46)),
             Card("mg_runa_trampa", "Runa Trampa", 1, 2, "mage", "magia", CardKind.Skill, "", plus: true, commands: Do(CommandKind.RuneTrap, 32)),
             Card("mg_desbordar", "Desbordar", 0, 3, "mage", "acero", CardKind.Attack, "", plus: true, commands: Do(CommandKind.Overflow, 10)),
             Card("wr_forjar_en_combate", "Forjar en Combate", 0, 3, "warrior", "acero", CardKind.Skill, "", plus: true, commands: Do(CommandKind.Forge, 20)),

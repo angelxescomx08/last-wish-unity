@@ -1533,7 +1533,7 @@
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   "+1 de Fuerza"
+   "+2 de Fuerza"
   ],
   "combo": null,
   "singular": null,
@@ -2055,7 +2055,7 @@
   "class": "mage",
   "theme": "escudo",
   "texts": [
-   "gana 5 de escudo por cada maná que te quede"
+   "gana 7 de escudo por cada maná que te quede"
   ],
   "combo": null,
   "singular": null,
@@ -2631,7 +2631,7 @@
   "class": "mage",
   "theme": "escudo",
   "texts": [
-   "cada reacción que provoques te da 4 de escudo"
+   "cada reacción que provoques te da 6 de escudo"
   ],
   "combo": null,
   "singular": null,
@@ -3157,9 +3157,9 @@
   "class": "rogue",
   "theme": "magia",
   "texts": [
-   "aplica 3 de Veneno"
+   "aplica 5 de Veneno"
   ],
-  "combo": "aplica 3 de Veneno más",
+  "combo": "aplica 4 de Veneno más",
   "singular": null,
   "void": null,
   "spoil": null,
@@ -3585,7 +3585,7 @@
   "class": "rogue",
   "theme": "magia",
   "texts": [
-   "tus próximos 3 ataques aplican 2 de Veneno"
+   "tus próximos 3 ataques aplican 3 de Veneno"
   ],
   "combo": null,
   "singular": null,
@@ -3943,7 +3943,7 @@
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "+1 de Fuerza"
+   "+2 de Fuerza"
   ],
   "combo": null,
   "singular": null,
@@ -4097,7 +4097,7 @@
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "al inicio de tu turno pierdes 2 de vida y ganas 1 de Fuerza"
+   "al inicio de tu turno pierdes 2 de vida y ganas 2 de Fuerza"
   ],
   "combo": null,
   "singular": null,
@@ -4403,7 +4403,7 @@
   "class": "mage",
   "theme": "epico",
   "texts": [
-   ""
+   "1 de daño a todos por cada punto de escudo que tengas"
   ],
   "combo": null,
   "singular": null,
@@ -4422,7 +4422,10 @@
   "ethereal": false,
   "play_on_draw": false,
   "power_turn": false,
-  "keywords": []
+  "keywords": [],
+  "short": [
+   "1 de daño a todos por escudo"
+  ]
  },
  "ep_lluvia_de_golpes": {
   "id": "ep_lluvia_de_golpes",
@@ -4495,7 +4498,7 @@
   "class": "rogue",
   "theme": "epico",
   "texts": [
-   "aplica 8 de Veneno a todos los enemigos y después duplica su Veneno"
+   "aplica 12 de Veneno a todos los enemigos y después duplica su Veneno"
   ],
   "combo": null,
   "singular": null,

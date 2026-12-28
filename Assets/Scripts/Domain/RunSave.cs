@@ -53,6 +53,10 @@ namespace LastWish.Domain
         public string bigStomach, bigRecord, bigEcho; public int victoriesBought;
         /// <summary>LegendContent (0 in older checkpoints).</summary>
         public int gifts, composted, restarts;
+        /// <summary>The end of the game (0 and false in older checkpoints).</summary>
+        public int fightsWon, turnsPlayed; public bool won;
+        /// <summary>El Brujo (0 in older checkpoints).</summary>
+        public int gilded;
         public string bigGold, bigHp, bigBonusHp, bigInterest, bigLastInterest, bigStrength, bigSoldiers;
         public SavedRelic[] ownedRelics;
         public SavedChoice[] pendingChoices;
@@ -74,7 +78,7 @@ namespace LastWish.Domain
                 bigStrength = CarriedStrength.Save(), bigSoldiers = CarriedSoldiers.Save(),
                 ownedRelics = ownedRelics.Select((r, i) => new SavedRelic { id = r.Definition.Id, chroma = (int)r.Chroma, uses = r.TimesTriggered, active = r.Active, group = groups[i] }).ToArray(),
                 cardFusionFloor = CardFusionFloor, relicFusionFloor = RelicFusionFloor, fusionsMade = FusionsMade,
-                bigStomach = StomachBonus.Save(), bigRecord = RecordBlow.Save(), bigEcho = EchoDamage.Save(), victoriesBought = VictoriesBought, gifts = GiftCount, composted = Composted, restarts = Restarts,
+                bigStomach = StomachBonus.Save(), bigRecord = RecordBlow.Save(), bigEcho = EchoDamage.Save(), victoriesBought = VictoriesBought, gifts = GiftCount, composted = Composted, restarts = Restarts, fightsWon = FightsWon, turnsPlayed = TurnsPlayed, won = Won, gilded = Gilded,
                 skipFloor = SkipFloor, cageFloor = CageFloor, cagedAi = CagedAi, carriedStrength = CarriedStrength.Count(), carriedSoldiers = CarriedSoldiers.Count(),
                 pendingChoices = choices.Select(c => new SavedChoice { kind = c.Kind, count = c.Count }).ToArray(),
                 currentRoom = CurrentRoomId, visited = Map.Nodes.Where(n => n.Visited).Select(n => n.Id).ToArray(),
@@ -103,7 +107,7 @@ namespace LastWish.Domain
                 || save.visited == null || save.visited.Length > 200 || save.available == null || save.available.Length > 200
                 || save.ownedRelics == null || save.ownedRelics.Length > 1000000 || !Enum.IsDefined(typeof(EnemyRoster), save.roster)) throw new ArgumentException("Invalid checkpoint");
             var run = new RunState((HeroKind)save.hero, save.seed, (EnemyRoster)save.roster);
-            run.Floor = save.floor; run.Restarts = Math.Max(0, save.restarts); run.GiftCount = Math.Max(0, save.gifts); run.Composted = Math.Max(0, save.composted); run.Map = run.GenerateMap();
+            run.Floor = save.floor; run.Restarts = Math.Max(0, save.restarts); run.GiftCount = Math.Max(0, save.gifts); run.Composted = Math.Max(0, save.composted); run.FightsWon = Math.Max(0, save.fightsWon); run.TurnsPlayed = Math.Max(0, save.turnsPlayed); run.Won = save.won; run.Gilded = Math.Max(0, save.gilded); run.Map = run.GenerateMap();
             run.deck.Clear();
             foreach (var card in save.cards) run.deck.Add(LoadCard(card, save.balance));
             if (save.bonusHp < 0 || save.bonusLuck < 0 || save.freeGachaFloor < 0 || save.interestEarned < 0 || save.lastInterest < 0) throw new ArgumentException("Invalid saved bonuses");

@@ -10,6 +10,10 @@ namespace LastWish.Domain
         public bool Success; public string Message = "";
         public bool Combo, Singular, Void, Spoil, Reaction, Fury, Endure;
         public int Casts = 1;
+        /// <summary>The casts of one play that are kept apart to be shown one by one; the last of them takes with it whatever the others past it did.</summary>
+        public const int MostShown = 24;
+        /// <summary>How many casts there are to show (<see cref="Casts"/> says how many there were).</summary>
+        public int Shown => CastHits.Count > 0 ? CastHits.Count : Math.Min(Casts, MostShown);
         /// <summary>Times the Combo layer resolved on each cast (Sombra Gemela: 2, 4, 8…).</summary>
         public Big ComboTimes = 1;
         /// <summary>Cards each cast put in the hand.</summary>
@@ -181,11 +185,24 @@ namespace LastWish.Domain
             var hp = enemies.Select(e => e.Hp).ToArray();
             var hits = new Big[hp.Length];
             for (var i = 0; i < hp.Length; i++) hits[i] = enemies[i].Fresh ? 0 : Num.Max(0, (i < hpBefore.Length ? hpBefore[i] : hp[i]) - hp[i]);
-            var opened = new Big[hp.Length]; for (var i = 0; i < hp.Length; i++) opened[i] = openedBefore == null ? 0 : Big.Positive(enemies[i].OpenedInAll - (i < openedBefore.Length ? openedBefore[i] : 0)); result.CastOpened.Add(opened);
-            result.CastHits.Add(hits); result.CastEnemyHp.Add(hp); result.CastEnemyBlock.Add(enemies.Select(e => e.Block).ToArray());
+            var opened = new Big[hp.Length]; for (var i = 0; i < hp.Length; i++) opened[i] = openedBefore == null ? 0 : Big.Positive(enemies[i].OpenedInAll - (i < openedBefore.Length ? openedBefore[i] : 0));
+            if (result.CastHits.Count >= PlayResult.MostShown)
+            {
+                Fold(result.CastHits, hits); Fold(result.CastOpened, opened); var at = result.CastHits.Count - 1; result.CastEnemyHp[at] = hp; result.CastEnemyBlock[at] = enemies.Select(e => e.Block).ToArray();
+                result.CastPlayerBlock[at] = Block; result.CastDrawn[at] += drawnToHand - drawnBefore; result.CastEnemyStatuses[at] = enemies.Select(e => CopyOf(e.Statuses)).ToArray();
+                result.CastHeroStatuses[at] = CopyOf(HeroStatuses); result.CastMana[at] = Mana; result.CastReactions[at] = reactions.Count; result.CastMulti[at] = multi; return;
+            }
+            result.CastOpened.Add(opened); result.CastHits.Add(hits); result.CastEnemyHp.Add(hp); result.CastEnemyBlock.Add(enemies.Select(e => e.Block).ToArray());
             result.CastPlayerBlock.Add(Block); result.CastDrawn.Add(drawnToHand - drawnBefore);
             result.CastEnemyStatuses.Add(enemies.Select(e => CopyOf(e.Statuses)).ToArray());
             result.CastHeroStatuses.Add(CopyOf(HeroStatuses)); result.CastMana.Add(Mana); result.CastReactions.Add(reactions.Count); result.CastMulti.Add(multi);
+        }
+
+        /// <summary>Adds what one more cast did to the last one that is shown.</summary>
+        private static void Fold(List<Big[]> casts, Big[] more)
+        {
+            var last = casts[casts.Count - 1]; if (last.Length < more.Length) { Array.Resize(ref last, more.Length); casts[casts.Count - 1] = last; }
+            for (var i = 0; i < more.Length; i++) last[i] += more[i];
         }
 
         private static StatusSet CopyOf(StatusSet set) { var copy = new StatusSet(); copy.CopyFrom(set); return copy; }

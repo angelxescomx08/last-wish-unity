@@ -237,13 +237,13 @@ namespace LastWish.Domain
             var groups = cards.GroupBy(c => c.Id).Select(g => g.Count()).OrderByDescending(n => n).ToArray();
             int first = groups.Length > 0 ? groups[0] : 0, second = groups.Length > 1 ? groups[1] : 0;
             var costs = new HashSet<int>(cards.Select(c => c.Cost));
-            if (first >= 5) return ("Repóker", 90);
-            if (first == 4) return ("Póker", 60);
-            if (first == 3 && second >= 2) return ("Full", 44);
-            if (costs.Any(c => costs.Contains(c + 1) && costs.Contains(c + 2) && costs.Contains(c + 3))) return ("Escalera", 36);
-            if (first == 3) return ("Trío", 28);
-            if (first == 2 && second == 2) return ("Doble pareja", 20);
-            return first == 2 ? ("Pareja", 12) : ("Carta alta", 6);
+            if (first >= 5) return ("Repóker", 120);
+            if (first == 4) return ("Póker", 80);
+            if (first == 3 && second >= 2) return ("Full", 58);
+            if (costs.Any(c => costs.Contains(c + 1) && costs.Contains(c + 2) && costs.Contains(c + 3))) return ("Escalera", 48);
+            if (first == 3) return ("Trío", 38);
+            if (first == 2 && second == 2) return ("Doble pareja", 28);
+            return first == 2 ? ("Pareja", 18) : ("Carta alta", 6);
         }
 
         private void PokerHand(int target, Big bonus)

@@ -78,7 +78,7 @@ namespace LastWish.Tests
             var at = Guide.Lessons.ToList().FindIndex(l => l.Id == Guide.Fusion); var row = m.Guide.ListRow(at); Click(m, row.CenterX, row.CenterY); Assert.That(m.Guide.Current.Id, Is.EqualTo(Guide.Fusion));
             Press(m, Key.Escape); Assert.That(m.Guide, Is.Null);
             Fight(m, g, HeroKind.Mage, "golem"); Frames(m, g, 60); Press(m, Key.Escape); Assert.That(m.Pause, Is.Not.Null);
-            Press(m, Key.Down); Press(m, Key.Return); Assert.That(m.Guide?.Book, Is.True);
+            Press(m, Key.Down); Press(m, Key.Down); Press(m, Key.Return); Assert.That(m.Guide?.Book, Is.True);
             Click(m, m.Guide.NextButton.CenterX, m.Guide.NextButton.CenterY); Assert.That(m.Guide, Is.Null);
         }
 
@@ -94,7 +94,7 @@ namespace LastWish.Tests
             {
                 m.Push(make()); Frames(m, g, 3); Assert.That((m.Guide?.Current.Id, m.Guide?.Count, m.Guide?.Book), Is.EqualTo((page, 1, (bool?)false)), page);
                 Click(m, m.Guide.NextButton.CenterX, m.Guide.NextButton.CenterY); Frames(m, g, 200); Assert.That(m.Guide, Is.Null, page + " is said once");
-                Press(m, Key.Escape); Assert.That(m.Pause, Is.Not.Null, page); Press(m, Key.Down); Press(m, Key.Return); Assert.That((m.Guide?.Book, m.Guide?.Current.Id), Is.EqualTo(((bool?)true, page)), "the pause menu opens the book on the page of the room");
+                Press(m, Key.Escape); Assert.That(m.Pause, Is.Not.Null, page); Press(m, Key.Down); Press(m, Key.Down); Press(m, Key.Return); Assert.That((m.Guide?.Book, m.Guide?.Current.Id), Is.EqualTo(((bool?)true, page)), "the pause menu opens the book on the page of the room");
                 Press(m, Key.Escape); m.Pop(); m.Push(make()); Frames(m, g, 30); Assert.That(m.Guide, Is.Null, page + ": nor the second time"); m.Pop(); Frames(m, g, 5); if (m.Guide != null) { Assert.That(m.Guide.Count, Is.EqualTo(1)); Press(m, Key.Return); }
             }
         }

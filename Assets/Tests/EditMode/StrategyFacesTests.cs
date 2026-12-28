@@ -96,7 +96,7 @@ namespace LastWish.Tests
         {
             var g = Game(); Assert.That(CardWidget.TypeOf(g, Card(StrategyContent.Spear)), Is.EqualTo("WEAPON")); Assert.That(Tooltip.Card(g, Card(StrategyContent.Spear), 0).Chips.Any(c => c.Text == "Arma"), Is.True);
             var state = StrategyContentTests.Fight(HeroKind.Mage, new[] { Card("mg_carta_al_futuro"), Card("mg_escudo_de_manana"), Card(StrategyContent.CheapCopy), Card("mg_tinta_roja") });
-            StrategyContentTests.Play(state, "mg_carta_al_futuro"); StrategyContentTests.Play(state, "mg_escudo_de_manana"); var lines = Tooltip.StrategyLines(state, StatusKind.Dates); Assert.That(lines.Count, Is.EqualTo(3)); Assert.That(lines[0], Does.Contain("Próximo turno: 10 de escudo"));
+            StrategyContentTests.Play(state, "mg_carta_al_futuro"); StrategyContentTests.Play(state, "mg_escudo_de_manana"); var lines = Tooltip.StrategyLines(state, StatusKind.Dates); Assert.That(lines.Count, Is.EqualTo(3)); Assert.That(lines[0], Does.Contain("Próximo turno: 14 de escudo"));
             var content = new TooltipContent("x"); Tooltip.HandNotes(content, state, Card(StrategyContent.CheapCopy)); Assert.That(content.Lines.Single(), Does.Contain("Escudo de Mañana")); content = new TooltipContent("x"); Tooltip.HandNotes(content, state, Card("mg_tinta_roja")); Assert.That(content.Lines.Single(), Does.Contain("5 de escudo"));
         }
 

@@ -48,7 +48,7 @@ namespace LastWish.Presentation
             foreach (var p in state.InPlay) if (CardFusion.Leaves(p).Any(l => l.Id == source)) powerBar.Grow(p.Id, might);
         }
 
-        private const int HiddenDaggerDamage = 6;
+        private const int HiddenDaggerDamage = 9;
 
         /// <summary>The card as it is new: what its growth is measured against.</summary>
         private static CardDefinition Printed(CardDefinition card) => originals.TryGetValue(card.Id, out var made) ? made : originals[card.Id] = RunContent.Cards.FirstOrDefault(c => c.Id == card.Id);

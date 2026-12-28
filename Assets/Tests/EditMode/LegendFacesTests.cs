@@ -29,6 +29,14 @@ namespace LastWish.Tests
             { var layout = CardWidget.LayoutText(g, card, CardTotals.Damage(card), CardTotals.Block(card), 0); if (!(layout.Whole && layout.Lines.Count > 0 && layout.Font == g.Fonts.Card)) wrong.Add(card.Id + (card.Upgraded ? "+" : "") + ": " + string.Join(" | ", CardWidget.AbilityLines(g, card, CardTotals.Damage(card), CardTotals.Block(card), 0))); }
             Assert.That(wrong, Is.Empty, string.Join("\n", wrong));
         }
+        /// <summary>«Agotar. Agotar.»: a word that the face writes by itself was also inside its short text (2026-12-27).</summary>
+        [Test] public void NoFaceSaysTheSameWordTwice()
+        {
+            var g = Game();
+            foreach (var card in RunContent.Cards) foreach (var info in new[] { g.Data.Card(card), g.Data.Card(card.Upgrade()) })
+                foreach (var texts in new[] { info.FaceTexts, info.Texts })
+                    Assert.That(texts.SelectMany(t => t.Split('.')).Select(t => t.Trim().ToLowerInvariant()).Count(t => t == "agotar"), Is.LessThanOrEqualTo(1), card.Id);
+        }
         [Test] public void EveryFaceAgreesWithItsRules()
         {
             var g = Game();

@@ -69,13 +69,13 @@ namespace LastWish.Domain
         }
 
         /// <summary>Vara de Zahorí: the first cards of a reward come from the strategy the deck holds the most cards of.</summary>
-        private void DowseCards(string roomId, List<CardDefinition> chosen)
+        private void DowseCards(string roomId, List<CardDefinition> chosen, int least)
         {
             var rod = RelicEffect(StrategyContent.DowsingRod);
             if (rod <= 0 || chosen.Count == 0) return;
             var strategy = StrategyContent.MainStrategy(deck);
             if (strategy.Length == 0) return;
-            var pool = PoolForClasses(AllowedCardClasses()).Where(c => StrategyContent.StrategiesOf(c).Contains(strategy)).ToList();
+            var pool = PoolForClasses(AllowedCardClasses()).Where(c => c.Rarity >= least && StrategyContent.StrategiesOf(c).Contains(strategy)).ToList();   // never below what the reward promises
             var found = PickCards(pool, (int)Math.Min(chosen.Count, (long)StrategyContent.DowsedCards * rod), new PyRandom(RewardSeed(roomId) ^ 0xD0053), Luck);
             var rest = chosen.Where(c => found.All(f => f.Id != c.Id)).ToList(); var total = chosen.Count;
             chosen.Clear(); chosen.AddRange(found); chosen.AddRange(rest.Take(total - found.Count));

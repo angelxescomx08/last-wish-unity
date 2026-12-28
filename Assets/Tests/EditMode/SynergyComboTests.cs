@@ -117,8 +117,8 @@ namespace LastWish.Tests
             var state = Fight(HeroKind.Rogue, new[] { contagio.WithInnate() }.Concat(Fillers(9)), new OwnedRelic[0], -1, Dummy("a"), Dummy("b"));
             state.Enemies[0].Statuses.Add(StatusKind.Poison, 5);
             state.PlayCard(IndexOf(state, contagio.Id));
-            Assert.That(state.Enemies[0].Statuses[StatusKind.Poison], Is.EqualTo(5 + 6));
-            Assert.That(state.Enemies[1].Statuses[StatusKind.Poison], Is.EqualTo(5 + 6));
+            Assert.That(state.Enemies[0].Statuses[StatusKind.Poison], Is.EqualTo(5 + 9));
+            Assert.That(state.Enemies[1].Statuses[StatusKind.Poison], Is.EqualTo(5 + 9));
         }
 
         // ------------------------------------------------------------ Tormenta de dagas
@@ -138,9 +138,9 @@ namespace LastWish.Tests
             state.PlayCard(IndexOf(state, "r_lanzar_la_daga"));
             Assert.That(hp - state.EnemyHp, Is.EqualTo(9));
             state.PlayCard(IndexOf(state, "r_desenvainar"));
-            Assert.That(hp - state.EnemyHp, Is.EqualTo(9 + 11 * 6 + 10 * 11 / 2), "1 draw + 10 more, every one a dagger sharper than the one before");
+            Assert.That(hp - state.EnemyHp, Is.EqualTo(9 + 11 * CombatState.DaggerDamage + 10 * 11 / 2), "1 draw + 10 more, every one a dagger sharper than the one before");
             var alone = Fight(HeroKind.Rogue, new[] { Card("r_desenvainar").WithInnate() }.Concat(Fillers(9)), new OwnedRelic[0]); var hand = alone.Hand.Count; hp = alone.EnemyHp; alone.PlayCard(IndexOf(alone, "r_desenvainar"));
-            Assert.That(hp - alone.EnemyHp, Is.EqualTo(3 * 6)); Assert.That(alone.Hand.Count, Is.EqualTo(hand), "one played, one drawn");
+            Assert.That(hp - alone.EnemyHp, Is.EqualTo(3 * CombatState.DaggerDamage)); Assert.That(alone.Hand.Count, Is.EqualTo(hand), "one played, one drawn");
         }
 
         // ------------------------------------------------------------ El Usurero

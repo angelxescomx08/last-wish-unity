@@ -91,7 +91,7 @@ namespace LastWish.Domain
             HideDaggers(RelicPower("juggler_sheath",4)); StartRelicsBreaker(); crucibleCharges=Few((long)crucibleCharges+RelicPower("crucible"));
         }
         /// <summary>What a Daga Oculta does.</summary>
-        public const int DaggerDamage = 6;
+        public const int DaggerDamage = 9;
         public const string DaggerId = "t_daga_oculta";
         private void DaggerHit()
         {

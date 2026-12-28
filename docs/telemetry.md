@@ -55,7 +55,10 @@ Studio: <http://127.0.0.1:54323> → SQL Editor. Base: `postgresql://postgres:po
 
 ## Consultas de poder
 
-Las partidas modificadas en **Pruebas** (`tuned`) quedan fuera de las vistas. Cada vista trae una fila
+Una partida que venció al último jefe (piso 5) lleva `payload->>'won' = 'true'`, siga o no en el modo infinito; `outcome` sigue diciendo cómo acabó.
+
+Las partidas modificadas en **Pruebas** (`tuned`) quedan fuera de las vistas. Las que jugó Claude el 2026-12-27 (150, `game_version = 'claude-1'`) van también con
+`tuned = true` para no mezclarse con las tuyas: se consultan en `telemetry.runs` con `payload->>'played_by' = 'claude'` (y `payload->>'strategy'`, `'mode'`, `'completed'`, `'diary'`). Cada vista trae una fila
 por héroe y otra con `hero = 'all'`. Los residuos (`hp_vs_avg_*`, `death_vs_avg_*`) comparan cada
 combate con la media de los combates del mismo héroe, piso y tipo de sala: **negativo = mejor que lo
 normal**. Por ejemplo, `-0.05` quiere decir que el héroe pierde 5 puntos de vida máxima menos de lo habitual.

@@ -14,9 +14,9 @@ namespace LastWish.Tests
         /// <summary>User, 2026-12-24: «el juego al inicio sí se siente como muy fácil los primeros pisos».</summary>
         [Test] public void TheFirstFloorsAskForMoreThanTheyWereDesignedWith()
         {
-            foreach (var (floor, life, blow) in new[] { (0, 130, 120), (1, 130, 120), (2, 145, 140), (3, 180, 165), (4, 240, 200) })
+            foreach (var (floor, life, blow) in new[] { (0, 145, 130), (1, 145, 130), (2, 190, 170), (3, 290, 229), (4, 500, 320) })
             { Assert.That(EnemyCatalog.ScaleLife(100, floor), Is.EqualTo((Big)life)); Assert.That(EnemyCatalog.Scale(100, floor), Is.EqualTo((Big)blow)); }
-            Assert.That(EnemyCatalog.Scale(11, 1), Is.EqualTo((Big)13), "the fraction is dropped");
+            Assert.That(EnemyCatalog.Scale(11, 1), Is.EqualTo((Big)14), "the fraction is dropped");
         }
 
         [Test] public void EveryFloorIsHarderThanTheLastAndTheStepItselfGrows()
@@ -70,10 +70,10 @@ namespace LastWish.Tests
             for (var floor = 2; floor < 12; floor++) { Assert.That(At(floor).life, Is.GreaterThan(At(floor - 1).life), floor.ToString()); Assert.That(At(floor).blow, Is.GreaterThan(At(floor - 1).blow), floor.ToString()); }
         }
 
-        [Test] public void OnlyThePlainFightsAreToughened()
+        [Test] public void ThePlainFightsAndTheBossesAreToughenedApart()
         {
             var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded);
-            Assert.That(run.GenerateEnemies("r").All(e => e.Edge > 1), Is.True); Assert.That(run.GenerateElite("r").Concat(run.GenerateBoss()).All(e => e.Edge == 1), Is.True);
+            Assert.That(run.GenerateEnemies("r").All(e => e.Edge > 1), Is.True); Assert.That(run.GenerateElite("r").All(e => e.Edge == 1), Is.True); Assert.That(run.GenerateBoss().All(e => e.Edge != 1), Is.True, "evened out with the other bosses of the floor");
             Assert.That(new RunState(HeroKind.Mage, 11, EnemyRoster.Original).GenerateEnemies("r").All(e => e.Edge == 1), Is.True, "the original game is left as it was");
             // what is announced is what lands, in the fight and in its previews
             var foe = run.GenerateEnemies("r")[0]; foe.Intent = new EnemyIntent(IntentKind.Attack, 20); var state = new CombatState(run.Hero, RunContent.StarterDeck(HeroKind.Mage), 3, -1, new List<EnemyState> { foe });

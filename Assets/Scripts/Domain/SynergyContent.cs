@@ -32,7 +32,7 @@ namespace LastWish.Domain
             new CardDefinition("r_toxina_madura", "Toxina Madura", 1, 0, 0, 0, 0, false, 3, "rogue", "magia", effects: new[] {
                 new EffectLayer(EffectCondition.Always, 0, commands: new[] { new CardCommand(CommandKind.PoisonDouble) }, text: "aplica tanto Veneno como ya tenga el objetivo") }, kind: CardKind.Skill),
             new CardDefinition("r_contagio", "Contagio", 1, 0, 0, 0, 0, false, 3, "rogue", "magia", effects: new[] {
-                new EffectLayer(EffectCondition.Always, 0, commands: new[] { new CardCommand(CommandKind.Poison, 6), new CardCommand(CommandKind.Contagion) }, text: "aplica 6 de Veneno; luego copia su Veneno a otro enemigo al azar") }, kind: CardKind.Skill),
+                new EffectLayer(EffectCondition.Always, 0, commands: new[] { new CardCommand(CommandKind.Poison, 9), new CardCommand(CommandKind.Contagion) }, text: "aplica 9 de Veneno; luego copia su Veneno a otro enemigo al azar") }, kind: CardKind.Skill),
             new CardDefinition("r_desenvainar", "Desenvainar", 1, 0, 0, 1, 0, false, 3, "rogue", "magia", effects: new[] {
                 new EffectLayer(EffectCondition.Always, 0, 0, 1, commands: new[] { new CardCommand(CommandKind.DrawBlades, 3) }, text: "lanza 3 Dagas Ocultas") }, kind: CardKind.Skill),
             new CardDefinition("a_soborno", "Soborno", 1, 9, 0, 0, 0, false, 3, "neutral", "acero", effects: new[] {

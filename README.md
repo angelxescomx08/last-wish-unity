@@ -19,7 +19,9 @@ necesita Python.
 
 Igual que el original: menú (Jugar, Colección, Cómo se juega, Ajustes, Pruebas, Salir) → elegir personaje y
 semilla → mapa por pisos con combate, élite, tesoro, tienda y sobres, suceso, Brujo,
-gachapón, altar de purga y jefe → recompensas → siguiente piso. La vida, el oro, el
+gachapón, altar de purga y jefe → recompensas → siguiente piso. **El juego termina al vencer al jefe del piso 5**: una
+pantalla cuenta la partida y deja elegir entre terminar ahí o seguir en el **modo infinito**, sin último piso y cada vez
+más duro (`RunState.Ending.cs`, `RunWonScene`; pruebas: `EndingTests`). La vida, el oro, el
 mazo y las reliquias pasan de sala en sala. Como en el original, no hay guardado:
 **Pausa · Esc > Abandonar partida** vuelve al menú.
 
@@ -34,7 +36,8 @@ El juego se explica solo: la primera vez que sale algo (el primer combate, cada 
 notas cortas con las palabras de las cartas. La guía entera está en el menú y en la pausa (**Cómo se juega**, con una lista para el combate y otra para las salas; desde una sala se abre por la suya); se apaga
 en Ajustes. Código: `Ui/Guide.cs`, `Scenes/CombatScene.Notes.cs`; pruebas: `GuideTests`.
 
-Mejorar una carta sube también sus números de dentro: el elemento que pone (2 → 3 de Fuego), lo que añade su Combo o su Furia y el número de su regla. El Brujo dice cada cambio antes de cobrar.
+Mejorar una carta sube también sus números de dentro: el elemento que pone (2 → 3 de Fuego), lo que añade su Combo o su Furia y el número de su regla. El Brujo dice cada cambio antes de cobrar, y una carta ya mejorada la puede dorar y después hacer de diamante
+(`Domain/RunState.Brew.cs`): para eso sirve el oro de los últimos pisos.
 Código: `Domain/CardUpgrades.cs` y `Data/upgrades.json` (los textos); pruebas: `UpgradeTests`.
 
 Para probar cosas: **Colección** enseña todas las cartas y reliquias con filtros (héroe, tipo, rareza, mecánica) y búsqueda al escribir. En **Pruebas** se
@@ -55,7 +58,7 @@ reliquias con las que empieza cada héroe y arranca una partida con ellas. Códi
 | Historial del combate | Tira de la izquierda: rueda, arrastrar o tocar |
 | Hoja del héroe | Botón del casco o C |
 | Pausa | Botón o Esc |
-| Mostrar FPS | Ajustes |
+| Música, efectos, FPS, pantalla completa, ritmo del combate | Ajustes, en el menú o en la pausa sin salir de la partida (`Ui/SettingsPanel.cs`) |
 
 ## En el celular (Android)
 
@@ -787,15 +790,22 @@ derecha del nombre. En las recompensas y al abrir sobres cada carta lleva su rar
 ![Carta en la mano con su explicación](docs/screenshots/card-hover.png)
 
 Recompensas por pasos (08-11-2026): al ganar, una fila de pasos bajo el título dice qué hay y por dónde vas —«Oro →
-Carta» en combates normales, «Oro → Carta → Reliquia» en élites y «Oro → Sobre épico → Reliquia» en jefes— y cada paso sale
+Carta» en combates normales, «Oro → Carta → Reliquia» en élites y «Oro → Carta → Sobre → Reliquia» en jefes— y cada paso sale
 solo: el oro se cuenta y sus monedas vuelan al contador; un clic elige una carta y otro (o Enter) la añade al mazo, que
 tiene su placa arriba a la izquierda, u «Omitir» (O); después la reliquia, que es opcional: «Tomar reliquia» (Enter) la
-lleva al contador de reliquias y «Omitir» la deja. En los jefes el sobre épico se abre como siempre y la carta elegida
-aparece en su paso; luego eliges una de las tres reliquias o ninguna.
+lleva al contador de reliquias y «Omitir» la deja. **Un jefe** (27-12-2026) deja elegir una de cinco cartas, todas Épicas o Legendarias, y uno de cinco
+sobres de estrategia, gratis y con al menos una Épica (`RunState.PickBossCards`, `PickBossPacks`); luego, una de las tres reliquias o ninguna.
+
+**La vida:** al pasar de piso se recupera el 30 % de la vida máxima (`RunState.FloorRest`), y la Guerrera recupera un 5 % al ganar cada combate (`LegendContent.HotBlood`), para que
+pueda pagar sus cartas de sangre. La placa «Vida» de la recompensa y la barra del mapa lo enseñan.
 
 ![Recompensa de élite: elegir carta](docs/screenshots/reward.png)
 
-![Recompensa de jefe: elegir reliquia](docs/screenshots/boss-reward.png)
+![Recompensa de jefe: elegir un sobre](docs/screenshots/boss-reward.png)
+
+![Final del juego: seguir en el modo infinito o terminar](docs/screenshots/run-won.png)
+
+![Ajustes desde la partida](docs/screenshots/settings.png)
 
 ## Eventos con decisiones
 

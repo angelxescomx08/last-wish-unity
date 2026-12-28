@@ -29,9 +29,9 @@ namespace LastWish.Presentation
     /// The victory rewards, one step at a time (interface redesigned 2026-11-08: the old screen put the gold, the elite's
     /// relic and the cards on one flat page and the boss reward was three bare phases). A step tracker under the title says
     /// what there is and where you are — "Oro ✓ → Carta → Reliquia" (elites), "Oro ✓ → Carta" (normal fights),
-    /// "Oro ✓ → Sobre épico → Reliquia" (bosses) — and the screen shows one step at a time: the gold is counted on arrival
+    /// "Oro ✓ → Carta → Sobre → Reliquia" (bosses: one of five cards and one of five packs of a strategy, user 2026-12-27) — and the screen shows one step at a time: the gold is counted on arrival
     /// (coins fly to the gold counter), then you pick a card (click selects it, a second click / Enter adds it and it flies
-    /// to the deck plate) or skip it, then you take the relic (it flies to the relic plate) or leave it. The boss's epic pack
+    /// to the deck plate) or skip it, then you take the relic (it flies to the relic plate) or leave it. The boss's pack
     /// is opened by the scene manager (<see cref="PackOpeningScene"/>) and comes back with what was kept. Same look as the
     /// other rooms: dungeon behind a coloured focus, title band, kit panels and buttons, ink-outlined text. A click or a key
     /// during an animation only hurries it. The scene manager applies the results when <see cref="Cleared"/> is set.
@@ -42,8 +42,8 @@ namespace LastWish.Presentation
 
         // ------------------------------------------------------------------ layout
         public const int TrackerY = 136, PillH = 46, LinkW = 40, HeadingY = 194, SubY = 220, CardsTop = 282, CardGap = 30, RarityTagY = 18;
-        public const int RelicTop = 250, PackCy = 412, PackH = 250, ButtonY = 596, ButtonH = 40, PrimaryW = 264, SecondaryW = 200, ButtonGap = 24, FooterY = 666;
-        public static readonly IRect RelicCounter = new IRect(24, 16, 196, 36), DeckCounter = new IRect(24, 58, 196, 36);
+        public const int RelicTop = 250, PackCy = 412, PackH = 250, PackSlotW = 188, PackSlotH = 230, PackGap = 20, PackTop = 252, PackTextY = 492, PackTextH = 88, PackTextW = 820, ButtonY = 596, ButtonH = 40, PrimaryW = 264, SecondaryW = 200, ButtonGap = 24, FooterY = 666;
+        public static readonly IRect RelicCounter = new IRect(24, 16, 196, 36), DeckCounter = new IRect(24, 58, 196, 36), LifeCounter = new IRect(228, 16, 196, 36);
         /// <summary>Where the coins of the gold step go: the gold counter in the top right corner.</summary>
         public const float GoldHudX = 1196, GoldHudY = 30;
         // timing (seconds)
@@ -65,6 +65,8 @@ namespace LastWish.Presentation
             public string Heading = "", Sub = "";
             public List<RectF> Cards = new List<RectF>(), RarityTags = new List<RectF>();
             public List<RelicCardView> Relics = new List<RelicCardView>();
+            /// <summary>The only pack, or the slots of the ones there are to choose from and the place where the one looked at is explained.</summary>
+            public List<RectF> Packs = new List<RectF>(); public RectF PackText;
             public RectF Pack, Primary, Secondary, Footer;
             public bool HasSecondary;
         }
@@ -74,6 +76,10 @@ namespace LastWish.Presentation
         /// <summary>The cards of the step on screen: a fight can leave two rewards.</summary>
         protected List<OfferedCard> cards => CurrentStep?.Offer ?? reward;
         protected readonly List<RelicOffer> relics;
+        /// <summary>What a boss leaves to open: one (the original roster's), or several to choose from.</summary>
+        protected readonly List<PackOffer> packs; private bool ManyPacks => packs.Count > 1;
+        // the life the victory gave back, that fills its plate on arrival
+        private readonly Big mended; private float mendT; private const float MendAt = 0.35f, MendT = 0.7f, MendShow = 2.4f;
         private readonly CardBonus bonus;
         private readonly List<RewardStep> steps = new List<RewardStep>();
         private readonly IBackdrop backdrop;
@@ -103,15 +109,19 @@ namespace LastWish.Presentation
         public float PhaseTime => t;
         public IReadOnlyList<OfferedCard> Cards => cards;
         public IReadOnlyList<RelicOffer> RelicOffers => relics;
+        public IReadOnlyList<PackOffer> PackOffers => packs;
+        /// <summary>The pack that was opened (null: none yet).</summary>
+        public PackOffer ChosenPack { get; private set; }
         /// <summary>Acaparar was played: the card step gives every card at once.</summary>
         public bool TakesAllCards { get; protected set; }
         private bool AllCards(RewardStep s) => TakesAllCards && s != null && s.Kind == RewardStepKind.Card && cards.Count > 1;
 
-        protected VictoryRewardScene(GameContext game, RunState run, VictoryKind kind, Big goldEarned, List<OfferedCard> cards, List<RelicOffer> relics) : base(game)
+        protected VictoryRewardScene(GameContext game, RunState run, VictoryKind kind, Big goldEarned, List<OfferedCard> cards, List<RelicOffer> relics, List<PackOffer> packs = null) : base(game)
         {
             this.run = run; Kind = kind; GoldEarned = goldEarned; Interest = run?.LastInterest ?? 0;
             reward = cards?.Where(c => c != null).ToList() ?? new List<OfferedCard>();
             this.relics = relics?.Where(r => r != null).ToList() ?? new List<RelicOffer>();
+            this.packs = packs?.Where(p => p != null).ToList() ?? new List<PackOffer>(); mended = run?.HealedByVictory ?? 0;
             bonus = run != null ? CardBonus.ForRun(run) : default;
             backdrop = Backdrops.ForRoom(Art, run, kind == VictoryKind.Boss ? 59 : kind == VictoryKind.Elite ? 53 : 47);
             rng = new Rng((int)((run?.Seed ?? 1) % 100003) * 13 + (run?.Floor ?? 1) * 7 + (int)kind);
@@ -135,7 +145,7 @@ namespace LastWish.Presentation
         private int NextStepAfter(int i) { var k = i + 1; while (k < steps.Count && steps[k].Kind == RewardStepKind.Gold) k++; return k; }
 
         // ------------------------------------------------------------------ what the subclasses answer
-        /// <summary>The epic pack was asked for (boss): the scene manager opens it and calls <see cref="ReturnFromPack"/>.</summary>
+        /// <summary>The pack was asked for (boss): the scene manager opens it and calls <see cref="ReturnFromPack"/>.</summary>
         protected virtual void RequestPack() { }
         /// <summary>A step ended: the subclass records what was taken (null = skipped).</summary>
         protected virtual void StepFinished(RewardStep step) { }
@@ -160,7 +170,7 @@ namespace LastWish.Presentation
             switch (s.Kind)
             {
                 case RewardStepKind.Card: return cards.Count == 0 ? "Sin cartas" : AllCards(s) ? "¡Todas para ti!" : "Elige una carta";
-                case RewardStepKind.Pack: return "Abre el sobre épico";
+                case RewardStepKind.Pack: return ManyPacks ? "Elige un sobre" : "Abre el sobre épico";
                 case RewardStepKind.Relic: return relics.Count == 0 ? "Sin reliquias" : relics.Count == 1 ? "Tómala si quieres" : "Elige una reliquia";
                 default: return "Oro";
             }
@@ -174,8 +184,9 @@ namespace LastWish.Presentation
                     if (cards.Count == 0) return ("No hay cartas que elegir", "No queda ninguna carta disponible para tu héroe.");
                     if (AllCards(s)) return ("¡Te las llevas todas!", "Acaparar: las " + cards.Count + " cartas de la recompensa van a tu mazo.");
                     if (s.Offer != null) return ("Y otra carta más", "Gemelo Malvado: este combate deja dos recompensas de cartas.");
-                    return ("Elige una carta para tu mazo", Kind == VictoryKind.Elite ? "Cartas de élite: más probabilidad de ser raras. Puedes omitirla." : "Se añade a tu mazo. Si ninguna te convence, omítela.");
+                    return ("Elige una carta para tu mazo", Kind == VictoryKind.Boss ? "Cartas de jefe: todas son Épicas o Legendarias. Puedes omitirla." : Kind == VictoryKind.Elite ? "Cartas de élite: más probabilidad de ser raras. Puedes omitirla." : "Se añade a tu mazo. Si ninguna te convence, omítela.");
                 case RewardStepKind.Pack:
+                    if (ManyPacks) return ("Elige un sobre de estrategia", "Es gratis. Los de un jefe siempre traen al menos una carta Épica o Legendaria.");
                     return ("Sobre épico", "Ábrelo y quédate con 1 de sus " + RunState.PackSize + " cartas épicas.");
                 case RewardStepKind.Relic:
                     if (relics.Count == 0) return ("No quedan reliquias", "Ya tienes todas las reliquias que podías encontrar.");
@@ -185,7 +196,7 @@ namespace LastWish.Presentation
             }
         }
 
-        private int ItemCount(RewardStep s) => s == null ? 0 : s.Kind == RewardStepKind.Card ? cards.Count : s.Kind == RewardStepKind.Relic ? relics.Count : s.Kind == RewardStepKind.Pack ? 1 : 0;
+        private int ItemCount(RewardStep s) => s == null ? 0 : s.Kind == RewardStepKind.Card ? cards.Count : s.Kind == RewardStepKind.Relic ? relics.Count : s.Kind == RewardStepKind.Pack ? Math.Max(1, packs.Count) : 0;
 
         /// <summary>The gold button's label for the current step and selection.</summary>
         public string PrimaryLabel
@@ -197,7 +208,7 @@ namespace LastWish.Presentation
                 switch (s.Kind)
                 {
                     case RewardStepKind.Card: return n == 0 ? "Continuar" : AllCards(s) ? "Añadir las " + n + " al mazo" : selected < 0 ? "Elige una carta" : "Añadir al mazo";
-                    case RewardStepKind.Pack: return "Abrir sobre";
+                    case RewardStepKind.Pack: return ManyPacks && selected < 0 ? "Elige un sobre" : "Abrir sobre";
                     case RewardStepKind.Relic: return n == 0 ? "Continuar" : selected < 0 ? "Elige una reliquia" : "Tomar reliquia";
                     default: return "Continuar";
                 }
@@ -220,7 +231,7 @@ namespace LastWish.Presentation
             {
                 var s = CurrentStep; if (s == null) return false;
                 var n = ItemCount(s);
-                return s.Kind == RewardStepKind.Pack || n == 0 || selected >= 0;
+                return s.Kind == RewardStepKind.Pack && !ManyPacks || n == 0 || selected >= 0;
             }
         }
 
@@ -254,6 +265,12 @@ namespace LastWish.Presentation
                 var h = RelicCards.Height(RelicCards.Lines(Game, relics));
                 var top = Math.Min(RelicTop, ButtonY - 14 - h);
                 lay.Relics = RelicCards.Build(Game, relics, top);
+            }
+            else if (s != null && s.Kind == RewardStepKind.Pack && ManyPacks)
+            {
+                var x0 = (float)Math.Floor((Canvas.Width - n * PackSlotW - (n - 1) * PackGap) / 4f) * 2;
+                for (var i = 0; i < n; i++) lay.Packs.Add(new RectF(x0 + i * (PackSlotW + PackGap), PackTop, PackSlotW, PackSlotH));
+                lay.PackText = new RectF((Canvas.Width - PackTextW) / 2f, PackTextY, PackTextW, PackTextH);
             }
             else if (s != null && s.Kind == RewardStepKind.Pack)
             {
@@ -296,7 +313,7 @@ namespace LastWish.Presentation
             }
             var s = CurrentStep; if (s == null) return;
             var lay = Layout(); var n = ItemCount(s);
-            if (s.Kind == RewardStepKind.Pack)
+            if (s.Kind == RewardStepKind.Pack && !ManyPacks)
             {
                 if (e.IsConfirmKey || e.IsLeftDown && (lay.Primary.Contains(e.X, e.Y) || lay.Pack.Contains(e.X, e.Y))) OpenPack();
                 return;
@@ -312,6 +329,7 @@ namespace LastWish.Presentation
             if (lay.Primary.Contains(e.X, e.Y))
             {
                 if (PrimaryEnabled) Take();
+                else if (s.Kind == RewardStepKind.Pack) Refuse("Primero elige un sobre " + Device.Say("(clic o 1-" + n + ")", "tocándolo") + ".");
                 else Refuse(s.Kind == RewardStepKind.Card ? "Primero elige una carta " + Device.Say("(clic o 1-" + n + ")", "tocándola") + "." : "Primero elige una reliquia " + Device.Say("(clic o 1-" + n + ")", "tocándola") + ".");
             }
             else if (lay.HasSecondary && lay.Secondary.Contains(e.X, e.Y)) Skip();
@@ -338,6 +356,7 @@ namespace LastWish.Presentation
             var s = CurrentStep; if (s == null) return -1;
             var lay = Layout();
             if (s.Kind == RewardStepKind.Card) { for (var i = 0; i < lay.Cards.Count; i++) if (CardRect(i).Contains(x, y) || lay.Cards[i].Contains(x, y)) return i; }
+            else if (s.Kind == RewardStepKind.Pack) { for (var i = 0; i < lay.Packs.Count; i++) if (lay.Packs[i].Contains(x, y)) return i; }
             else if (s.Kind == RewardStepKind.Relic) { foreach (var v in lay.Relics) if (v.Rect.Contains(x, y)) return v.Index; }
             return -1;
         }
@@ -349,7 +368,7 @@ namespace LastWish.Presentation
             for (var i = 0; i < lay.Pills.Count; i++) if (lay.Pills[i].Contains(mouse)) hoveredPill = i;
             if (State != Phase.Choosing) return;
             hovered = ItemAt(mouse.x, mouse.y);
-            if (CurrentStep?.Kind == RewardStepKind.Pack && lay.Pack.Contains(mouse)) hoveredButton = "pack";
+            if (CurrentStep?.Kind == RewardStepKind.Pack && !ManyPacks && lay.Pack.Contains(mouse)) hoveredButton = "pack";
             if (lay.Primary.Contains(mouse)) hoveredButton = "primary";
             else if (lay.HasSecondary && lay.Secondary.Contains(mouse)) hoveredButton = "secondary";
             if ((hovered >= 0 || hoveredButton != null) && (hovered, hoveredButton) != before) Sound.PlayNav();
@@ -388,12 +407,13 @@ namespace LastWish.Presentation
         private void OpenPack()
         {
             if (State != Phase.Choosing) return;
+            ChosenPack = packs.Count == 0 ? new PackOffer(RunContent.Pack(PackTheme.Epico)) : packs[Math.Max(0, Math.Min(packs.Count - 1, selected))];
             Sound.PlayOpenPack();
             State = Phase.WaitingPack; t = 0; hovered = -1; hoveredButton = null;
             RequestPack();
         }
 
-        /// <summary>The epic pack came back (boss): what was kept goes into the tracker, then the next step.</summary>
+        /// <summary>The pack came back (boss): what was kept goes into the tracker, then the next step.</summary>
         protected void ReturnFromPack(IReadOnlyList<CardDefinition> kept)
         {
             var s = CurrentStep;
@@ -413,7 +433,7 @@ namespace LastWish.Presentation
         private void Take()
         {
             if (State != Phase.Choosing) return;
-            var s = CurrentStep; if (s == null) return;
+            var s = CurrentStep; if (s == null) return; if (s.Kind == RewardStepKind.Pack) { OpenPack(); return; }
             var n = ItemCount(s);
             if (n == 0) { Sound.PlayConfirm(); s.State = RewardStepState.Skipped; s.Result = "Nada"; StepFinished(s); EndStep(); return; }
             if (selected < 0) return;
@@ -511,7 +531,8 @@ namespace LastWish.Presentation
         public override void Update(float dt)
         {
             dt = Math.Min(0.1f, Math.Max(0f, dt));
-            time += dt; t += dt;
+            time += dt; t += dt; var before = mendT; mendT += dt;
+            if (mended > 0 && before < MendAt && mendT >= MendAt) fx.Burst(LifeCounter.X + 22, LifeCounter.CenterY, 16, new[] { Rgba.White, Healing, new Rgba(52, 160, 84) }, (50f, 180f), null, (0.3f, 0.7f), (1.5f, 3f), ParticleStyle.Spark, 3f);
             deckPulse = Math.Max(0f, deckPulse - dt * 2.2f); relicPulse = Math.Max(0f, relicPulse - dt * 2.2f);
             feedbackTime = Math.Max(0f, feedbackTime - dt); shake = Math.Max(0f, shake - dt);
             backdrop.Update(dt);
@@ -604,6 +625,22 @@ namespace LastWish.Presentation
         {
             Plate(canvas, DeckCounter, "deck", "Mazo", ShownDeckCount, deckPulse);
             Plate(canvas, RelicCounter, "bag", "Reliquias", ShownRelicCount, relicPulse);
+            DrawLife(canvas);
+        }
+
+        private static readonly Rgba Healing = new Rgba(120, 236, 120);
+        /// <summary>Her life on the plate now: what the victory gave back goes in little by little.</summary>
+        public Big ShownLife => run == null ? 0 : mended <= 0 ? run.Hp : Big.Positive(run.Hp - mended.Times(1 - EaseOut((mendT - MendAt) / MendT)));
+        /// <summary>Her life, with what winning gave back (the Guerrera's birth, some relics) rising beside it: until then it only showed in the next fight.</summary>
+        private void DrawLife(Canvas canvas)
+        {
+            if (run == null) return; RectF plate = LifeCounter; var filling = mended > 0 && mendT >= MendAt && mendT < MendAt + MendT;
+            if (filling) PixelUi.Frame2(canvas, plate, Glows.Scaled(Healing, 0.8)); PixelUi.Panel(canvas, Art, plate);
+            var heart = Art.Icon("heal"); if (heart.Valid) canvas.BlitRect(heart, new RectF(plate.X + 10, plate.CenterY - heart.H, heart.W * 2, heart.H * 2), Rgba.White);
+            PixelUi.InkText(canvas, Art, "Vida", 13, Anchor.MidLeft, plate.X + 44, plate.CenterY - 1, Dim);
+            PixelUi.InkText(canvas, Art, Numbers.Pair(ShownLife, run.MaxHp), 16, Anchor.MidRight, plate.Right - 12, plate.CenterY - 1, filling ? Healing : Gilt);
+            if (mended <= 0 || mendT < MendAt || mendT > MendAt + MendShow) return;
+            canvas.PushAlpha(Clamp01((MendAt + MendShow - mendT) / 0.4f)); PixelUi.InkText(canvas, Art, "+" + mended + " de vida", 16, Anchor.MidLeft, plate.X + 44, plate.Bottom + 14 - (float)Math.Round(4 * EaseOut((mendT - MendAt) / 0.3f)) * 2 + 8, Healing, true, true); canvas.PopAlpha();
         }
 
         private void Plate(Canvas canvas, RectF plate, string icon, string label, int count, float pulse)
@@ -709,7 +746,7 @@ namespace LastWish.Presentation
             {
                 case RewardStepKind.Card: DrawCards(canvas, lay); break;
                 case RewardStepKind.Relic: DrawRelics(canvas, lay); break;
-                case RewardStepKind.Pack: DrawPack(canvas, lay); break;
+                case RewardStepKind.Pack: if (ManyPacks) DrawPacks(canvas, lay); else DrawPack(canvas, lay); break;
             }
             if (ItemCount(s) == 0 && s.Kind != RewardStepKind.Pack && ha > 0.01f)
             {
@@ -772,6 +809,38 @@ namespace LastWish.Presentation
                 if (State == Phase.Taking && i == selected) look.WithRelic = false;
                 RelicCards.Draw(canvas, Game, v, relics[i], look);
             }
+        }
+
+        /// <summary>The packs of a boss, as in the house of packs but in a row and free: each with its strategy, and under them what the one looked at brings.</summary>
+        private void DrawPacks(Canvas canvas, RewardLayout lay)
+        {
+            var choosing = State == Phase.Choosing;
+            for (var i = 0; i < lay.Packs.Count; i++)
+            {
+                var a = ItemAlpha(i); if (a <= 0.01f) continue; var offer = packs[i]; var sel = choosing && i == selected; var hov = choosing && i == hovered; var tone = ShopScene.Tone(offer);
+                var shakeX = selected >= 0 || shake <= 0 ? 0f : (float)Math.Round(Math.Sin(time * 60) * 2) * 2 * (shake / 0.35f);
+                var slot = lay.Packs[i].Move(shakeX, (float)Math.Round((1 - a) * 8) * 2); var lift = sel || hov ? -8f : 0f; var key = Roads.PackKey(Art, offer); var (w, h) = PackArt.Fit(Art, key, 160); var cy = slot.Y + 88 + lift;
+                canvas.PushAlpha(a); var dimmed = choosing && selected >= 0 && !sel; if (dimmed) canvas.PushTint(hov ? new Rgba(196, 192, 202) : new Rgba(136, 132, 144));
+                Glows.Draw(canvas, Art, slot.CenterX, cy, sel ? 128 : 104, Glows.Scaled(tone, (sel ? 0.5 : 0.26) + 0.06 * Math.Sin(time * 2.2 + i)));
+                GroundShadow.Draw(canvas, Art, slot.CenterX, slot.Y + 176, w * 0.9f, 2, 0.8f, new Rgba(40, 20, 30));
+                if (h > 0) PackArt.Draw(canvas, Art, key, h, slot.CenterX, cy, offer.Chroma, time, 1f); else PixelUi.Panel(canvas, Art, RectF.CenteredInt(slot.CenterX, cy, 100, 160));
+                if (sel) PixelUi.Frame2(canvas, RectF.CenteredInt(slot.CenterX, cy, Math.Max(100, w), Math.Max(160, h)).Inflate(6, 6), Glows.Scaled(new Rgba(255, 222, 140), 0.8 + 0.25 * Math.Sin(time * 3.0)));
+                PixelUi.InkText(canvas, Art, TextFit.Fit(Fonts.Bold(16), ChromaFx.Title(offer.Name, offer.Chroma, true), PackSlotW - 4), 16, Anchor.Center, slot.CenterX, slot.Y + 192, sel ? Gilt : Cream, true, true);
+                if (ShopScene.Hers(run, offer)) Tooltip.DrawChipCentered(canvas, Art, new TooltipChip("Va con tu mazo", Gilt), slot.CenterX, slot.Y + 216);
+                if (dimmed) canvas.PopTint(); if (sel) RelicCards.Chevron(canvas, slot.CenterX, slot.Y - 6 + (float)Math.Round(Math.Sin(time * 4.0) * 1.2) * 2);
+                if (!Device.Touch) PixelUi.Keycap(canvas, Art, slot.X + 14, slot.Y + 192, (i + 1).ToString());
+                canvas.PopAlpha();
+            }
+            var alpha = HeadingAlpha; if (alpha <= 0.01f) return; var at = choosing && hovered >= 0 ? hovered : selected; var box = lay.PackText;
+            canvas.PushAlpha(alpha); PixelUi.Panel(canvas, Art, box);
+            if (at < 0 || at >= packs.Count) PixelUi.InkText(canvas, Art, Device.Say("Pasa el ratón por un sobre para ver qué trae.", "Toca un sobre para ver qué trae."), 13, Anchor.Center, box.CenterX, box.CenterY - 1, Dim);
+            else
+            {
+                var offer = packs[at]; var lines = TextFit.Wrap(Fonts.Get(13), ShopScene.PackText(run, offer), (int)box.W - 40); if (StrategyPaths.HintOf(offer.Strategy) is string hint && hint != "") lines.AddRange(TextFit.Wrap(Fonts.Get(13), hint, (int)box.W - 40));
+                PixelUi.InkText(canvas, Art, offer.Name, 16, Anchor.Center, box.CenterX, box.Y + 18, ShopScene.Tone(offer), true, true);
+                for (var k = 0; k < Math.Min(3, lines.Count); k++) PixelUi.InkText(canvas, Art, lines[k], 13, Anchor.Center, box.CenterX, box.Y + 40 + 18 * k, k == 0 ? Cream : Dim);
+            }
+            canvas.PopAlpha();
         }
 
         private void DrawPack(Canvas canvas, RewardLayout lay)
@@ -887,11 +956,12 @@ namespace LastWish.Presentation
         {
             if (Device.Touch)
             {
-                var say = s.Kind == RewardStepKind.Pack ? "Toca el sobre para abrirlo" : n == 0 ? "" : selected < 0 ? "Toca una para ver lo que hace" : "Tócala otra vez para " + (s.Kind == RewardStepKind.Card ? "añadirla al mazo" : "tomarla");
+                var say = s.Kind == RewardStepKind.Pack ? !ManyPacks ? "Toca el sobre para abrirlo" : selected < 0 ? "Toca uno para ver lo que trae" : "Tócalo otra vez para abrirlo" : n == 0 ? "" : selected < 0 ? "Toca una para ver lo que hace" : "Tócala otra vez para " + (s.Kind == RewardStepKind.Card ? "añadirla al mazo" : "tomarla");
                 PixelUi.InkText(canvas, Art, say, 13, Anchor.Center, 640, FooterY - 1, Dim); return;
             }
             var parts = new List<(string key, string text)>();
-            if (s.Kind == RewardStepKind.Pack) parts.Add(("Enter", "Abrir el sobre"));
+            if (s.Kind == RewardStepKind.Pack && !ManyPacks) parts.Add(("Enter", "Abrir el sobre"));
+            else if (s.Kind == RewardStepKind.Pack) { if (selected >= 0) parts.Add(("Enter", "Abrir el sobre")); parts.Add(("1-" + n, selected < 0 ? "Elegir (o clic)" : "Cambiar")); }
             else if (n == 0) parts.Add(("Enter", "Continuar"));
             else if (selected < 0) { parts.Add(("1-" + Math.Min(9, n), "Elegir (o clic)")); parts.Add(("O", "Omitir")); }
             else

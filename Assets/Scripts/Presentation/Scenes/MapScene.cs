@@ -24,7 +24,7 @@ namespace LastWish.Presentation
         {
             [RoomKind.Combat] = "Enemigos. Si ganas: oro y una carta a elegir.",
             [RoomKind.Elite] = "Enemigos más duros. Si ganas: oro, una carta y una reliquia.",
-            [RoomKind.Boss] = "El guardián del piso. Derrótalo para pasar al siguiente.",
+            [RoomKind.Boss] = "El guardián del piso. Si ganas: oro, una carta, un sobre, una reliquia y parte de tu vida.",
             [RoomKind.Treasure] = "Un cofre: elige una de sus reliquias.",
             [RoomKind.Shop] = "Cartas sueltas a cambio de oro. Puedes renovarlas las veces que quieras.",
             [RoomKind.Packs] = "Sobres de cartas a cambio de oro: cinco por estrategia y los de siempre. También se renuevan.",
@@ -79,6 +79,9 @@ namespace LastWish.Presentation
         public bool Peek { get; set; }
         /// <summary>The life to show instead of the run's, which is not told until the fight is over.</summary>
         public (Big now, Big most)? Life { get; set; }
+        /// <summary>The life she has just got back by coming down to this floor: it fills the bar as the map opens.</summary>
+        public Big Rested { get; set; } private float restT; private const float RestAt = 0.4f, RestT = 0.9f, RestShow = 4.5f;
+        private static readonly Rgba Healing = new Rgba(120, 236, 120);
 
         public MapScene(GameContext game, RunState run) : base(game) { this.run = run; }
 
@@ -99,7 +102,7 @@ namespace LastWish.Presentation
         public override void Update(float dt)
         {
             if (overlay != null && overlay.Dismissed) { overlay = null; Sound.PlayCancel(); }
-            overlay?.Update(dt);
+            overlay?.Update(dt); if (overlay == null) restT += Math.Min(0.1f, Math.Max(0f, dt));
             PaintAhead(); if (Device.Small) CardArtAnimations.Trim(Art, 110, Game.Time); if (Plan != null) CardArtAnimations.PreloadNext(Art, run.Deck);   // one texture per frame: the fight opens with the hand ready
         }
 
@@ -297,19 +300,25 @@ namespace LastWish.Presentation
             if (flicker > 0.3f) canvas.Fill(new RectF(fx + (flicker > 0.85f ? Px : flicker < 0.4f ? -Px : 0), fy - 6, Px, Px), Flame[2]);
         }
 
+        /// <summary>Where she is and how much is left: «PISO 3 DE 5», and past the end «PISO 7 · INFINITO».</summary>
+        public static string FloorText(RunState run) => "PISO " + run.Floor + (run.Endless ? " · INFINITO" : run.Roster == EnemyRoster.Expanded ? " DE " + RunState.LastFloor : "");
+
         private void DrawHeader(Canvas canvas)
         {
             const int cx = 640;
             PixelUi.Topbar(canvas, Art, 68);
-            PixelUi.Ribbon(canvas, Art, cx, 24, "PISO " + run.Floor, 18);
+            PixelUi.Ribbon(canvas, Art, cx, 24, FloorText(run), 18);
             var bar = new IRect(cx - 70, 44, 140, 14);
-            var (hp, most) = Life ?? (run.Hp, run.MaxHp); var ratio = Big.Share(hp, most);
+            var (hp, most) = Life ?? (run.Hp, run.MaxHp); var full = Big.Share(hp, most); if (Rested > 0 && Life == null) hp = Big.Positive(hp - Rested.Times(1 - MathX.EaseOutCubic(MathX.Clamp01((restT - RestAt) / RestT)))); var ratio = Big.Share(hp, most);
             canvas.Rect(bar, new Rgba(50, 14, 18), 0, 3);
+            if (full > ratio && restT >= RestAt) canvas.Rect(new RectF(bar.X, bar.Y, (int)(bar.W * full), bar.H), new Rgba(70, 170, 84), 0, 3);
             canvas.Rect(new RectF(bar.X, bar.Y, (int)(bar.W * ratio), bar.H), new Rgba(200, 46, 52), 0, 3);
             canvas.Rect(bar, new Rgba(14, 8, 12), 1, 3);
             var heart = Art.Icon("heal");
             if (heart.Valid) canvas.BlitRect(heart, RectF.CenteredInt(bar.X - 2, bar.CenterY, heart.W, heart.H), Rgba.White);
             Txt.OutlinedAt(canvas, Fonts.Get(11), Numbers.Pair(hp, most), Anchor.Center, bar.CenterX, bar.CenterY, Colors.Cream);
+            if (Rested > 0 && Life == null && restT >= RestAt && restT < RestAt + RestShow)
+            { canvas.PushAlpha(MathX.Clamp01((RestAt + RestShow - restT) / 0.6f)); Tooltip.DrawChipCentered(canvas, Art, new TooltipChip("+" + Rested + " de vida", Healing, "heal"), 780, 26); canvas.PopAlpha(); }
             PixelUi.Button(canvas, Art, relicRect, "Reliquias (" + run.RelicSlots.Count + ")", icon: "bag", state: PixelUi.StateOf(relicRect, mouse, false), size: 15, t: Game.Time);
             PixelUi.Button(canvas, Art, deckRect, "Mazo (" + run.Deck.Count + ")", icon: "deck", state: PixelUi.StateOf(deckRect, mouse, false), size: 15, t: Game.Time);
             if (run.CanSkipRooms && !Peek) PixelUi.Button(canvas, Art, skipRect, Skipping ? "Cancelar" : "Saltar una sala", icon: "cards", state: PixelUi.StateOf(skipRect, mouse, Skipping), size: 15, t: Game.Time);

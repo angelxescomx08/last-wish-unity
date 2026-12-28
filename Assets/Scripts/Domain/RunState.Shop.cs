@@ -59,6 +59,19 @@ namespace LastWish.Domain
             return chosen.Select(s => new PackOffer(RunContent.Pack(PackTheme.Medida), RollChroma(rng, "pack", Luck), s, Next())).Concat(some.Select(p => new PackOffer(p, RollChroma(rng, "pack", Luck), "", Next()))).ToList();
         }
 
+        /// <summary>What a boss leaves to choose one of each, free (user, 2026-12-27: «que el jefe te deje elegir entre 5 cartas y entre 5 sobres con estrategia»), and how many cards fit on the screen with the ones that relics and luck add.</summary>
+        public const int BossCards = 5, BossPacks = 5, MostBossCards = 8;
+        /// <summary>The cards of a boss: Épicas or better, what its pack brought until then. None in the original roster.</summary>
+        public List<OfferedCard> PickBossCards(string roomId, int loot = 0)
+        { if (Roster != EnemyRoster.Expanded) return new List<OfferedCard>(); var cards = PickRewardCards(roomId, BossCards, 0, loot, 4); if (cards.Count > MostBossCards) cards.RemoveRange(MostBossCards, cards.Count - MostBossCards); return cards; }
+        /// <summary>The packs of a boss, all of a strategy: they lean to her deck like the ones on sale and always bring an Épica or better. In the original roster, the Sobre Épico of always.</summary>
+        public List<PackOffer> PickBossPacks()
+        {
+            if (Roster != EnemyRoster.Expanded) return new List<PackOffer> { new PackOffer(RunContent.Pack(PackTheme.Epico)) };
+            var rng = StallDice("boss", 0); var chosen = Drawn(rng, CardRoads().ToDictionary(s => s, s => PackWeight(DeckPull(s))), BossPacks); var salt = 0; string Next() => "boss:" + Floor + ":" + Restarts + ":" + ++salt;
+            return chosen.Select(s => new PackOffer(RunContent.Pack(PackTheme.Medida), RollChroma(rng, "pack", Luck), s, Next(), 4, WonRelicLuck[1])).ToList();
+        }
+
         /// <summary>What a card adds to the pull of its strategies: by its stars, more if it is improved and more still if it is golden or of diamond.</summary>
         private static double CardPull(CardDefinition card) => new[] { .25, .35, .6, 1.0, 1.6 }[Math.Max(1, Math.Min(5, card.Rarity)) - 1] * (card.Upgraded ? 1.25 : 1) * ((int)card.Chroma + 1);
         /// <summary>How much her deck pulls towards a strategy (0: nothing): what its cards of it are worth, a little more when most of what she has added is of it.</summary>

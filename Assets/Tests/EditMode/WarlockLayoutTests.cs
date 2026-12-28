@@ -185,7 +185,7 @@ namespace LastWish.Tests
             run.AcquireRelic("smith_hammer");
             v = room.TariffList();
             Assert.That(v.Rows.Select(r => r.price), Is.EqualTo(new[] { 25, 38, 50, 75, 100 }), "the Martillo del Herrero halves them (rounded up)");
-            Assert.That(v.Rows.All(r => r.was == r.price * 2), Is.True);
+            Assert.That(v.Rows.Select(r => r.gild), Is.EqualTo(Enumerable.Range(1, 5).Select(r => run.GildPriceFor(r)))); Assert.That(v.Rows[4].gild, Is.EqualTo((Big)425), "and what gilding costs");
             Assert.That(v.Note, Does.Contain("Martillo"));
             foreach (var row in v.Rows) Assert.That(Inside(row.row, v.Box), Is.True, row.name);
             Assert.That(v.Box.Bottom - 22, Is.GreaterThan(v.Rows.Last().row.Bottom), "room for the note");
@@ -224,6 +224,27 @@ namespace LastWish.Tests
             Assert.That(room.Speech.Cue, Is.EqualTo(WarlockCue.Maxed));
             room.Update(1 / 60f); Assert.That(room.Pose.Anim, Is.EqualTo("no"));
             Assert.That(run.Gold, Is.EqualTo(400 - price));
+        }
+
+        /// <summary>User, 2026-12-27: gold has to be of use in a long run. An improved card can be gilded and then made of diamond, dearer each time, and every tile and panel still fits.</summary>
+        [Test] public void AnImprovedCardCanBeGildedAndThenMadeOfDiamond()
+        {
+            var game = Game(); var run = new RunState(HeroKind.Rogue, 5, EnemyRoster.Expanded); SetGold(run, 9999999); foreach (var c in RunContent.Cards) run.AddCard(c.Upgrade());
+            var room = new WarlockScene(game, run); var first = run.Deck.ToList().FindIndex(c => c.Upgraded); var steps = new[] { (BrewStep.Gild, ChromaKind.Golden), (BrewStep.Diamond, ChromaKind.Diamond) };
+            foreach (var (step, chroma) in steps)
+            {
+                for (var i = 0; i < run.Deck.Count; i++)
+                {
+                    var t = room.Tile(i); if (t.Step != step) continue; Assert.That(t.Width, Is.LessThanOrEqualTo(t.Button.W - 12), run.Deck[i].Id + ": " + t.Label); room.Select(i); var v = room.Confirmation();
+                    Assert.That(v.Chips.Single().text, Does.Contain(step == BrewStep.Gild ? "2 veces" : "3 veces")); Assert.That(v.ButtonWidth, Is.LessThanOrEqualTo(WarlockScene.ConfirmButton.W - 20), run.Deck[i].Id); Assert.That(art.Fonts.Bold(22).Width(v.Title), Is.LessThanOrEqualTo(WarlockScene.ConfirmPanel.W - 80)); room.Cancel();
+                }
+                var gold = run.Gold; var price = run.BrewPrice(run.Deck[first]); room.Select(first); Assert.That(room.Confirm(), Is.True); Assert.That(run.Gold, Is.EqualTo(gold - price)); Assert.That(run.Deck[first].Chroma, Is.EqualTo(chroma)); Assert.That(run.Deck[first].Upgraded, Is.True);
+                Tick(room, room.ImpactAt + WarlockScene.HoldT + 0.1f); Assert.That(run.GildPriceFor(1), Is.GreaterThan((Big)220), "the next one is dearer");
+                if (step == BrewStep.Gild) for (var i = 0; i < run.Deck.Count; i++) if (i != first && run.NextBrew(run.Deck[i]) == BrewStep.Gild && i % 40 == 0) run.BuyBrew(i);
+            }
+            Assert.That(run.NextBrew(run.Deck[first]), Is.EqualTo(BrewStep.None)); room.Select(first); Assert.That(room.Speech.Cue, Is.EqualTo(WarlockCue.Maxed));
+            var back = RunState.FromSave(run.CreateSave()); Assert.That(back.GildPriceFor(3), Is.EqualTo(run.GildPriceFor(3)), "a saved run remembers how dear it is");
+            Assert.That(new RunState(HeroKind.Rogue, 5).NextBrew(RunContent.Cards[0].Upgrade()), Is.EqualTo(BrewStep.None), "the original only improves");
         }
 
         [Test] public void AfterTheSpellLandsAClickOrEnterSkipsTheRest()

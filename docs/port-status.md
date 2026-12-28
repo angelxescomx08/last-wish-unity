@@ -856,8 +856,8 @@ the same.
   the relic plate (`RelicCounter`) and a new deck plate (`DeckCounter`, "Mazo N") in the top left corner, where taken relics
   and cards land.
 * **Step tracker** under the ribbon: one plate per step joined by dotted links with a chevron — "Oro → Carta" (normal),
-  "Oro → Carta → Reliquia" (elite; no relic step when the elite's relic pool is empty), "Oro → Sobre épico → Reliquia"
-  (boss). Each plate has the step's icon in a badge, its number and name, and a line under it: what to do (current, gold
+  "Oro → Carta → Reliquia" (elite; no relic step when the elite's relic pool is empty), "Oro → Carta → Sobre → Reliquia"
+  (boss; until 2026-12-27, "Oro → Sobre épico → Reliquia"). Each plate has the step's icon in a badge, its number and name, and a line under it: what to do (current, gold
   frame that pulses), "Pendiente" (upcoming), or what came of it once done (green tick: "+45 oro +4 interés", the card or
   relic taken, "Omitida"). Hovering a done card / relic plate shows that card / relic.
 * **Gold** (`Phase.Intro`, `IntroT`): already counted by the domain; its plate pops and six coins fly to the gold counter,
@@ -873,7 +873,7 @@ the same.
   Tómala o déjala: es opcional", already picked, "Tomar reliquia" (Enter) or "Omitir" (O): **the elite's relic is optional
   now** (`CombatRewardScene.TookRelic`; the scene manager acquires it only when taken). Boss: pick 1 of 3 (click, 1–3) and
   take it, or "Omitir": **the boss relic can be left too**. The taken relic flies to the relic plate.
-* **Pack step (boss):** the epic pack floats in violet light with rising stars; "Abrir sobre" (Enter, or a click on the
+* **Pack step (boss; with a single pack, the original roster's):** the epic pack floats in violet light with rising stars; "Abrir sobre" (Enter, or a click on the
   pack) sets `OpenPackRequested`; the scene manager opens `PackOpeningScene` and, when it closes, calls
   `BossRewardScene.PackDone(chosenCards)`: the tracker shows the card kept (or "Omitida") and the deck plate flashes.
 * **Leaving:** the screen closes by itself when the last step ends (`Cleared`); the scene manager adds the chosen card
@@ -1710,6 +1710,56 @@ cartas potentes […] que se note, pero que no sea como asegurado».
 * **Art**: `Tools/VfxLab/pack_seller.py` draws Don Sobre, a living pack (six animations, one whole figure per frame); `export_shop_packs.py` makes the 114 packs of strategies from the Sobre de Magia, tinted (`Data/Roads.cs`) and sealed with
   the icon of a relic (`StrategyPaths.FaceOf`); a teal awning; the icon of the room in `map_icons.py`.
 * The guide has a page for each room that sells, and the machine's is shown again. Tests: `RoadsTests`, `ShopLayoutTests`. Verified outside Unity with .NET and the software renderer.
+
+## What a boss leaves, and the life she gets back (beyond the original, 2026-12-27)
+
+User: «cuando pases de piso sí deberías de curarte y con la guerrera debería haber algo como para recuperarte porque hay cartas que te van a hacer daño […] una vez por combate un poquito», and «que el jefe te deje elegir entre 5
+cartas y entre 5 sobres con estrategia […] obviamente gratis».
+
+* **A new floor** gives back 30 % of her maximum life (`RunState.FloorRest`, before the relics that act on a new floor; `RestedOnFloor` says how much). The map opens with the bar filling and «+30 de vida» beside the floor
+  (`MapScene.Rested`). The original roster gives nothing.
+* **The Guerrera's trait** (Sangre Caliente) also gives back 5 % of her maximum life on winning a fight (`LegendContent.HotBlood`, in `ApplyCombatVictory`): what one or two of her cards of blood cost. With 8 % a novice passed the second
+  floor with her 93 times of 100 and with the others 85.
+* **The reward screen has a plate for her life** (`LifeCounter`): what the victory gave back (`HealedByVictory`: this, Poción de Sangre, Chicle…) goes in while she looks; until now it was only seen in the next fight.
+* **The boss's five cards** (`PickBossCards`): Épicas or Legendarias of any kind, what its pack used to bring, now on the table. The relics and rules that touch a reward count here too (Lupa del Tasador, Desvalijar, luck, Acaparar), up to
+  eight cards.
+* **The boss's five packs** (`PickBossPacks`): all of a strategy, they lean to her deck like the ones on sale, may be golden, and are better: one Épica at least and 15 of luck more (`PackOffer.Least`, `Luck`). One is chosen
+  (a tap looks, the second opens) and opened as always. `SceneManager.TBossReward` settles the pack when it closes and the card and the relic when the screen does.
+* Tests: `VictoryRewardTests`. Verified outside Unity with .NET and the software renderer.
+
+## What playing 150 runs by hand and by plan found (2026-12-27)
+
+User: «que juegues partidas tú, no el bot». The three faults of the game seen while playing are mended:
+
+* **A play that never ended.** Moneda al Aire (above all fused, or made into three by Dos en Una) can say "the next card is cast N more times" to itself, turn after turn, until one card is cast
+  millions of times: the rules kept a picture of every cast and ran out of memory. A play now resolves `MaxResolutionsPerPlay` (4096) casts at most, keeps `PlayResult.MostShown` (24) apart to be
+  shown, and the replay of many casts speeds up, so that it lasts about as long as eight (`GoldenReplayTests.AStackedRepeatNeitherHangsNorTakesForever`).
+* **Vara de Zahorí** changed the epic cards that a boss promises for common ones of her strategy: `DowseCards` now asks for the same least rarity (`VictoryRewardTests.TheDowsingRodKeepsWhatTheBossPromises`).
+* **«Agotar. Agotar.»** on Fruta Maldita, Réquiem and Una Vez Más (`LegendFacesTests.NoFaceSaysTheSameWordTwice`).
+
+## The end of the game, the infinite mode, and a warlock that gilds (beyond the original, 2026-12-27)
+
+User: «realmente el juego no deberías podértelo pasar a la primera […] hay que dejar establecidos que ya que sean los primeros 5 niveles […] y ya a partir de ahí que ya sea el modo infinito» and «que el oro sí te sirva, que no se te
+quede gastado».
+
+* **The boss of the fifth floor ends the game** (`RunState.LastFloor`, `Won`, `OnLastFloor`, `Endless`, in `RunState.Ending.cs`; only in the menu's runs). After its reward, `RunWonScene` tells the run (floors, fights, turns, cards,
+  relics, gold) and asks: «Seguir: modo infinito» (`SceneManager.NextFloor`, floors without a last one) or «Terminar aquí» (the menu). It comes once. The map says «PISO 3 DE 5» and then «PISO 7 · INFINITO» (`MapScene.FloorText`), and the
+  defeat how much was left (`DeathScene.Where`). `RunSave` keeps `won`, `fightsWon`, `turnsPlayed`; the telemetry sends `"won": true` (the outcome stays `quit` or `death`).
+* **The difficulty** has been set again for five floors, and the bosses evened out: `FloorCurve` (`EarlyLife`, `EarlyBlow`, `BossLife`, `BossBlow`, `BossWeight`) and docs/enemies.md, with the three bots.
+* **Gold:** each enemy pays 8 more a floor (`GoldClimb`). The Brujo has a third thing to sell, for the gold of the late floors: a card already improved becomes **golden**, and a golden one, **diamond** (`RunState.Brew.cs`: `NextBrew`,
+  `BrewPrice`: 220, 300, 420, 600 and 850 by rarity, the diamond three times that, 30 % more after each one, half with the hammer relic).
+* **The roads that fell behind** in 788 runs are stronger (`Rebalance` 3): poison, Dagas Ocultas (6 → 9), the hand of the Pícara, false copies, the shield and the dates of the Maga, and some strength. Nothing came down. Their words are in
+  the `Data/*.json` of each card and `CardUpgrades` lifts the new numbers too.
+* Tests: `EndingTests`, `WarlockLayoutTests`, `FloorCurveTests`, `RebalanceTests`.
+
+## The settings, in the middle of a run (beyond the original, 2026-12-27)
+
+User: «una opción para configurar el juego desde la pantalla, para editar el audio, mostrar los FPS, todo […] cuando estás jugando».
+
+* The pause has «Ajustes» (`PauseAction.Settings`). `Ui/SettingsPanel.cs` is the same panel there and in the main menu: music and effects (bars that can be dragged, or − and +), show the FPS, their limit (30, 60, 120, 144 or none), full
+  screen (only in a build for a computer: `GameContext.SetFullscreen`), the pace of the fights (×1, ×1.5, ×2: it multiplies the time of `CombatScene`, nothing else), explaining each thing the first time and where the numbers come from.
+  Everything changes at once and is saved on closing; Esc goes back to the pause.
+* `GameBootstrap` applies the limit of FPS and the full screen. Tests: `SettingsTests`, `OpeningsTests`.
 
 ## Power telemetry (beyond the original)
 

@@ -18,6 +18,8 @@ namespace LastWish.Presentation
         /// <summary>The explanation of a card says where each number comes from («siento que sobra […] tal vez poner una opción en la configuración y dejarla desactivada por defecto»).</summary>
         public bool ShowSums;
         public float SfxVolume = .7f, MusicVolume = .35f;
+        /// <summary>Frames a second at most (0: no limit), and how fast the fights go (1, 1.5 or 2).</summary>
+        public int FpsLimit = 60; public float FightSpeed = 1f;
         /// <summary>The game explains each thing the first time it comes out (<see cref="Guide"/>). A new player's file has it on; the tests and tools that make their own do not.</summary>
         public bool Teach;
         /// <summary>What it has already explained, and how many times.</summary>
@@ -35,6 +37,8 @@ namespace LastWish.Presentation
                 prefs.ShowSums = data.Get("show_sums") is bool sums && sums;
                 prefs.SfxVolume = Valid(data.Get("sfx_volume"), .7f);
                 prefs.MusicVolume = Valid(data.Get("music_volume"), .35f);
+                if (data.Get("fps_limit") is long most && (most == 0 || most >= 30 && most <= 240)) prefs.FpsLimit = (int)most;
+                if (data.Get("fight_speed") is object fast && (fast is long || fast is double) && Array.IndexOf(SettingsPanel.Speeds, (float)Json.Num(fast)) >= 0) prefs.FightSpeed = (float)Json.Num(fast);
                 prefs.Teach = !(data.Get("teach") is bool teach) || teach;
                 if (Json.Obj(data.Get("seen")) is System.Collections.Generic.Dictionary<string, object> seen) foreach (var p in seen) if (p.Value is long n) prefs.Seen[p.Key] = (int)Math.Max(0, Math.Min(99, n));
             }
@@ -50,7 +54,7 @@ namespace LastWish.Presentation
         public void Save(IStorage storage)
         {
             storage?.Write(File, Json.Write(new System.Collections.Generic.Dictionary<string, object> {
-                { "show_fps", ShowFps }, { "show_sums", ShowSums }, { "sfx_volume", (double)SfxVolume }, { "music_volume", (double)MusicVolume },
+                { "show_fps", ShowFps }, { "show_sums", ShowSums }, { "sfx_volume", (double)SfxVolume }, { "music_volume", (double)MusicVolume }, { "fps_limit", (long)FpsLimit }, { "fight_speed", (double)FightSpeed },
                 { "teach", Teach }, { "seen", System.Linq.Enumerable.ToDictionary(Seen, p => p.Key, p => (object)(long)p.Value) } }));
         }
     }
@@ -73,6 +77,9 @@ namespace LastWish.Presentation
         public float Time { get; set; }
         public float Fps { get; set; }
         public Action Quit { get; set; }
+        /// <summary>The window (runtime, on a computer): null where there is no window to change.</summary>
+        public Func<bool> IsFullscreen { get; set; }
+        public Action<bool> SetFullscreen { get; set; }
         /// <summary>Power telemetry output (runtime: disk + Supabase); null = nothing is recorded.</summary>
         public ITelemetrySink Telemetry { get; set; }
         /// <summary>Telemetry of the run being played (the scene manager starts and ends it), or null.</summary>

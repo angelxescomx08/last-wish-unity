@@ -132,7 +132,7 @@ namespace LastWish.Domain
             Card(M, "mg_cero_absoluto", "Cero Absoluto", 2, 5, Epic, Skill, "duplica todos los elementos de todos los enemigos; después se congela quien tenga 6 o más de alguno", c: Do(CommandKind.AbsoluteZero, 6)),
             Card(M, GoldInk, "Tinta de Oro", 1, 5, Epic, Skill, "escribe en tu Página en Blanco: la vuelve dorada para siempre; si ya lo es, de diamante", c: Do(CommandKind.GoldenInk)),
             // Refuerzos: Veneno, Dagas, La Falsificadora
-            Card(R, "r_coctel", "Cóctel", 1, 3, Magic, Skill, "aplica 3 de Veneno; luego el Veneno de ese enemigo se multiplica por el número de estados malos distintos que tenga", c: new[] { Do(CommandKind.Poison, 3), Do(CommandKind.Cocktail) }),
+            Card(R, "r_coctel", "Cóctel", 1, 3, Magic, Skill, "aplica 5 de Veneno; luego el Veneno de ese enemigo se multiplica por el número de estados malos distintos que tenga", c: new[] { Do(CommandKind.Poison, 5), Do(CommandKind.Cocktail) }),
             Card(R, "r_pulso_venenoso", "Pulso Venenoso", 1, 4, Magic, Power, "cada 3 cartas que juegues, el Veneno de todos los enemigos actúa al momento, sin bajar", c: Do(CommandKind.PoisonPulse)),
             Card(R, "r_daga_madre", "Daga Madre", 1, 5, Epic, Power, "cada 5 Dagas Ocultas que lances, la siguiente es una Daga Maestra: hace el doble del daño de esas 5 juntas, a todos", c: Do(CommandKind.MotherDagger)),
             Card(R, Certificate, "Certificado de Autenticidad", 1, 4, Magic, Skill, "elige una copia falsa de tu mano: pasa a ser auténtica y se queda en tu mazo para siempre. Agotar", c: Do(CommandKind.Certify)),

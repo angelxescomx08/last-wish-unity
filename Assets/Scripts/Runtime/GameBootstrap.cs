@@ -37,7 +37,7 @@ namespace LastWish.Runtime
         private SupabaseTelemetry telemetry;
         private readonly Viewport viewport = new Viewport(); private int lastW, lastH;
         private readonly TouchBridge touch = new TouchBridge(); private readonly PhoneKeyboard keyboard = new PhoneKeyboard(); private FingerInput fingers; private Scene lastTop;
-        private float fpsTime; private int fpsFrames; private float fps;
+        private float fpsTime; private int fpsFrames; private float fps; private int fpsLimit = 60;
 
         private void Awake()
         {
@@ -101,6 +101,7 @@ namespace LastWish.Runtime
             try
             {
                 Context = new GameContext(canvas, art, sound, prefs, storage) { Data = new GameData(source), Quit = Quit, Telemetry = telemetry };
+                if (!UnityEngine.Device.Application.isMobilePlatform && !UnityEngine.Application.isEditor) { Context.IsFullscreen = () => Screen.fullScreen; Context.SetFullscreen = SetFullscreen; }
                 Manager = new SceneManager(Context, new MainMenuScene(Context, false, false)); fingers = new FingerInput(Manager);
                 canvas.BeginFrame(); Manager.Draw(canvas); canvas.EndFrame(); Graphics.ExecuteCommandBuffer(backend.Commands);
             }
@@ -140,6 +141,14 @@ namespace LastWish.Runtime
             Graphics.ExecuteCommandBuffer(backend.Commands);
         }
 
+        /// <summary>The whole screen, or a window of three quarters of it.</summary>
+        private static void SetFullscreen(bool full)
+        {
+            int w = Display.main.systemWidth, h = Display.main.systemHeight;
+            if (full) Screen.SetResolution(w, h, FullScreenMode.FullScreenWindow);
+            else { var tall = Math.Min(h * 3 / 4, w * 3 / 4 * 9 / 16); Screen.SetResolution(tall * 16 / 9, tall, FullScreenMode.Windowed); }
+        }
+
         private void Update()
         {
             UpdateViewport();
@@ -149,6 +158,7 @@ namespace LastWish.Runtime
             fpsTime += Time.unscaledDeltaTime; fpsFrames++;
             if (fpsTime >= 0.5f) { fps = fpsFrames / fpsTime; fpsTime = 0f; fpsFrames = 0; }
             Context.Fps = fps;
+            if (Context.Prefs.FpsLimit != fpsLimit) { fpsLimit = Context.Prefs.FpsLimit; UnityEngine.Application.targetFrameRate = fpsLimit > 0 ? fpsLimit : -1; }
             Context.Time += dt;
             var events = input.Poll(viewport.ToVirtual);
             if (input.MouseMoved && !Device.Small && Time.unscaledTime - touch.LastTouch > 1f) Device.Touch = false;   // a computer with a touch screen: the mouse again

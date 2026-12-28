@@ -20,7 +20,7 @@ namespace LastWish.Tests
             if (shared != null) return shared; var render = new NullRender(); var art = new Art(render, new FileAssets()); art.LoadCore();
             return shared = new GameContext(new Canvas(render), art, new SoundPlayer(null), new Preferences(), null) { Data = new GameData(new FileAssets()) };
         }
-        private static EnemyState Foe(string ai, int n, params (StatusKind kind, int stacks)[] with) { var e = EnemyCatalog.Create(ai, 9, ai + n); foreach (var (k, s) in with) e.Statuses.Add(k, s); return e; }
+        private static EnemyState Foe(string ai, int n, params (StatusKind kind, int stacks)[] with) { var e = EnemyCatalog.Create(ai, 3, ai + n); foreach (var (k, s) in with) e.Statuses.Add(k, s); return e; }
         private static CombatState Fight(params EnemyState[] foes) => new CombatState(HeroDefinition.For(HeroKind.Mage), RunContent.StarterDeck(HeroKind.Mage).ToList(), 7, -1, foes.ToList());
 
         // ------------------------------------------------------------------ the rules leave it a moment of its own

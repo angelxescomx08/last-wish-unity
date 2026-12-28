@@ -11,7 +11,7 @@ namespace LastWish.Presentation
     /// his speech bubble and his price list, and your deck in an iron panel where every card has its price as a kit button.
     /// Picking a card opens a "now → upgraded" panel with the changes as chips; confirming makes him raise his staff, a green
     /// bolt flies from the flame to the card and the upgraded card bursts into view. Rules and prices are the domain's
-    /// (<see cref="RunState.UpgradePrice"/>, <see cref="RunState.BuyUpgrade"/>): each card is upgraded once.
+    /// (<see cref="RunState.BrewPrice"/>, <see cref="RunState.BuyBrew"/>): each card is improved once, and then it can be made golden and, at last, of diamond (user, 2026-12-27: gold has to be of use).
     /// </summary>
     public sealed class WarlockScene : Scene
     {
@@ -27,6 +27,8 @@ namespace LastWish.Presentation
         public const int NpcX = 140, NpcGround = 642, BubbleMaxW = 210, CauldronX = 250;
         public const float CardScale = 1.25f, BoltT = 0.30f, HoldT = 1.15f;
         public static readonly int CardGap = 175;
+        /// <summary>Room of the second column of the price list.</summary>
+        private const int GildColumn = 74;
 
         private static readonly Rgba Ink = Colors.Ink, Cream = Colors.Cream, Dim = new Rgba(186, 176, 160), Lime = new Rgba(178, 244, 150),
             Arcane = new Rgba(110, 230, 90), Gilt = new Rgba(255, 214, 120), Short = new Rgba(255, 140, 118);
@@ -49,7 +51,7 @@ namespace LastWish.Presentation
         private int? dragOffset, glowIndex, shakeTile; private bool shakeConfirm;
         private string feedbackText = ""; private Rgba feedbackColor = Lime;
         private CardDefinition before, after;
-        private bool impacted;
+        private bool impacted; private BrewStep done;
         public bool Cleared { get; set; }
         public bool ShowUpgraded { get; set; }
 
@@ -73,7 +75,7 @@ namespace LastWish.Presentation
         public bool Busy => phase == Phase.Upgrading;
         public float ShowTime => showT;
         public float Scroll => scroll;
-        private bool AnythingToUpgrade => run.Deck.Any(RunState.CanUpgrade);
+        private bool AnythingToUpgrade => run.Deck.Any(c => run.NextBrew(c) != BrewStep.None);
 
         // ------------------------------------------------------------------ geometry
         private int Rows => (run.Deck.Count + Columns - 1) / Columns;
@@ -94,24 +96,29 @@ namespace LastWish.Presentation
         /// <summary>One card's tile: its price button or the "Mejorada" tag.</summary>
         public sealed class TileView
         {
-            public RectF Tile, Card, Button; public int Price; public bool Upgraded, Affordable;
+            public RectF Tile, Card, Button; public Big Price; public bool Upgraded, Affordable; public BrewStep Step;
             public string Label; public int Size; public int Width;
         }
 
         public TileView Tile(int i)
         {
             var card = run.Deck[i];
-            var v = new TileView { Tile = TileRect(i), Card = CardRect(i), Button = ButtonRect(i), Upgraded = !RunState.CanUpgrade(card) };
-            if (v.Upgraded) { v.Label = "Mejorada"; v.Size = 16; v.Width = PixelUi.InkTextWidth(Art, v.Label, 16) + 28; return v; }
-            v.Price = run.UpgradePrice(card); v.Affordable = run.Gold >= v.Price;
-            (v.Label, v.Size, v.Width) = PriceLine(v.Price, v.Button.W - 20);
+            var v = new TileView { Tile = TileRect(i), Card = CardRect(i), Button = ButtonRect(i), Step = run.NextBrew(card) }; v.Upgraded = v.Step == BrewStep.None;
+            if (v.Upgraded) { v.Label = card.Chroma == ChromaKind.Diamond ? "Diamante" : "Mejorada"; v.Size = 16; v.Width = PixelUi.InkTextWidth(Art, v.Label, 16) + 28; return v; }
+            v.Price = run.BrewPrice(card); v.Affordable = run.Gold >= v.Price;
+            (v.Label, v.Size, v.Width) = PriceLine(v.Price, v.Button.W - 20, v.Step);
             return v;
         }
 
         /// <summary>"75 oro" in the chunky face with the coin before it, shrinking so it never leaves the button.</summary>
-        public (string label, int size, int width) PriceLine(Big price, float room)
+        public (string label, int size, int width) PriceLine(Big price, float room, BrewStep step = BrewStep.Improve)
         {
             string Num(Big n) => Numbers.FormatGold(n);
+            if (step == BrewStep.Gild || step == BrewStep.Diamond)
+            {
+                var verb = step == BrewStep.Gild ? "Dorar " : "Diamante ";
+                foreach (var (label, size) in new[] { (verb + Num(price), 16), (verb + Num(price), 13), (Num(price), 16) }) { var w = 32 + PixelUi.InkTextWidth(Art, label, size); if (w <= room) return (label, size, w); }
+            }
             foreach (var (label, size) in new[] { (Num(price) + " oro", 20), (Num(price), 20), (Num(price) + " oro", 16), (Num(price), 16) })
             {
                 var w = 32 + PixelUi.InkTextWidth(Art, label, size);
@@ -125,7 +132,7 @@ namespace LastWish.Presentation
         public sealed class ConfirmView
         {
             public string Title; public RectF Old, New; public List<(string icon, string text, Rgba color, RectF rect)> Chips = new List<(string, string, Rgba, RectF)>();
-            public int Price; public bool Affordable; public string ButtonLabel; public int ButtonSize; public int ButtonWidth; public string Note; public Rgba NoteColor;
+            public Big Price; public bool Affordable; public BrewStep Step; public string ButtonLabel; public int ButtonSize; public int ButtonWidth; public string Note; public Rgba NoteColor;
         }
 
         public ConfirmView Confirmation()
@@ -133,10 +140,10 @@ namespace LastWish.Presentation
             var v = new ConfirmView();
             if (!selected.HasValue) return v;
             var card = phase == Phase.Upgrading ? before : run.Deck[selected.Value];
-            v.Title = TextFit.Fit(Fonts.Bold(22), "Mejorar " + card.Name, ConfirmPanel.W - 80);
+            v.Step = run.NextBrew(card); v.Title = TextFit.Fit(Fonts.Bold(22), Verb(v.Step) + (v.Step == BrewStep.Diamond ? ": " : " ") + card.Name, ConfirmPanel.W - 80);
             var (w, h) = CardWidget.CardSize(CardScale);
             v.Old = RectF.CenteredInt(OldCardCenter.x, OldCardCenter.y, w, h); v.New = RectF.CenteredInt(NewCardCenter.x, NewCardCenter.y, w, h);
-            var changes = Upgrades.Changes(card, Game.Data);
+            var changes = v.Step == BrewStep.Improve ? Upgrades.Changes(card, Game.Data) : new List<(string icon, string text, Rgba color)> { ("cards", "Al jugarla ocurre " + (v.Step == BrewStep.Gild ? "2" : "3") + " veces", v.Step == BrewStep.Gild ? Gilt : Ice) };
             var widths = changes.Select(c => PixelUi.InkTextWidth(Art, c.text, 20) + 22 + (c.icon != null ? 32 : 0)).ToList();
             var rows = new List<List<int>> { new List<int>() }; float rowW = 0; var room = ConfirmPanel.W - 64;
             for (var k = 0; k < changes.Count; k++)
@@ -152,8 +159,8 @@ namespace LastWish.Presentation
                 foreach (var k in row) { var cw = Math.Min(widths[k], room); v.Chips.Add((changes[k].icon, changes[k].text, changes[k].color, new RectF(x, y, cw, 36))); x += cw + 8; }
                 y += 42;
             }
-            v.Price = run.UpgradePrice(card); v.Affordable = phase == Phase.Upgrading || run.Gold >= v.Price;
-            var fixedW = PixelUi.InkTextWidth(Art, "Mejorar", 20) + 14 + 10 + PixelUi.KeycapWidth(Art, "Enter");
+            v.Price = run.BrewPrice(card); v.Affordable = phase == Phase.Upgrading || run.Gold >= v.Price;
+            var fixedW = PixelUi.InkTextWidth(Art, Verb(v.Step), 20) + 14 + 10 + PixelUi.KeycapWidth(Art, "Enter");
             var (label, size, width) = PriceLine(v.Price, ConfirmButton.W - 28 - fixedW);
             v.ButtonLabel = label; v.ButtonSize = size; v.ButtonWidth = fixedW + width;
             if (phase == Phase.Upgrading) { v.Note = impacted ? Device.Say("Clic para continuar", "Toca para continuar") : ""; v.NoteColor = Dim; }
@@ -162,8 +169,13 @@ namespace LastWish.Presentation
             return v;
         }
 
-        /// <summary>The price list on the left: one row per rarity.</summary>
-        public sealed class TariffView { public RectF Box; public List<(int rarity, string name, int price, int was, RectF row)> Rows = new List<(int, string, int, int, RectF)>(); public string Note; }
+        private static readonly Rgba Ice = new Rgba(150, 226, 255);
+        private static string Verb(BrewStep step) => step == BrewStep.Gild ? "Dorar" : step == BrewStep.Diamond ? "Diamante" : "Mejorar";
+        /// <summary>What a card is once he has done it.</summary>
+        private static string Outcome(BrewStep step) => step == BrewStep.Gild ? "Dorada" : step == BrewStep.Diamond ? "De diamante" : "Mejorada";
+
+        /// <summary>The price list on the left: one row per rarity, what improving costs and what gilding costs now.</summary>
+        public sealed class TariffView { public RectF Box; public List<(int rarity, string name, int price, Big gild, RectF row)> Rows = new List<(int, string, int, Big, RectF)>(); public string Note; }
 
         public TariffView TariffList()
         {
@@ -172,8 +184,7 @@ namespace LastWish.Presentation
             v.Box = new RectF(Tariffs.X, Tariffs.Y, Tariffs.W, Tariffs.H + (discount ? 22 : 0));
             for (var r = 1; r <= 5; r++)
             {
-                var price = run.UpgradePriceFor(r); var was = discount ? price * 2 : 0;
-                v.Rows.Add((r, RunContent.RarityLabel(r), price, was, new RectF(Tariffs.X + 20, Tariffs.Y + 44 + (r - 1) * 22, Tariffs.W - 40, 22)));
+                v.Rows.Add((r, RunContent.RarityLabel(r), run.UpgradePriceFor(r), run.GildPriceFor(r), new RectF(Tariffs.X + 20, Tariffs.Y + 44 + (r - 1) * 22, Tariffs.W - 40, 22)));
             }
             if (discount) v.Note = "Martillo del Herrero: mitad de precio";
             return v;
@@ -190,9 +201,9 @@ namespace LastWish.Presentation
         {
             if (index < 0 || index >= run.Deck.Count || phase != Phase.Browse) return;
             var card = run.Deck[index];
-            if (!RunState.CanUpgrade(card))
+            if (run.NextBrew(card) == BrewStep.None)
             {
-                speech.Say(WarlockCue.Maxed); ShowFeedback(card.Name + " ya está mejorada", true); shakeTile = index; shakeT = 0.35f; Sound.PlayError();
+                speech.Say(WarlockCue.Maxed); ShowFeedback(card.Name + " ya no puede mejorar más", true); shakeTile = index; shakeT = 0.35f; Sound.PlayError();
                 return;
             }
             selected = index; phase = Phase.Confirm; confirmT = 0; hovered = null; impacted = false;
@@ -203,7 +214,7 @@ namespace LastWish.Presentation
         public bool Confirm()
         {
             if (phase != Phase.Confirm || !selected.HasValue) return false;
-            var i = selected.Value; var card = run.Deck[i]; var price = run.UpgradePrice(card);
+            var i = selected.Value; var card = run.Deck[i]; var price = run.BrewPrice(card);
             if (run.Gold < price)
             {
                 speech.Say(WarlockCue.Poor, card.Name, price - run.Gold);
@@ -211,7 +222,7 @@ namespace LastWish.Presentation
                 return false;
             }
             before = card;
-            if (!run.BuyUpgrade(i)) { Sound.PlayError(); return false; }
+            done = run.NextBrew(card); if (!run.BuyBrew(i)) { Sound.PlayError(); return false; }
             after = run.Deck[i];
             phase = Phase.Upgrading; showT = 0; impacted = false;
             speech.Say(WarlockCue.Upgrade, before.Name);
@@ -338,8 +349,8 @@ namespace LastWish.Presentation
         private void Comment(int i)
         {
             var card = run.Deck[i];
-            if (!RunState.CanUpgrade(card)) { speech.Hover("card" + i, WarlockCue.HoverUpgraded, card.Name); return; }
-            var price = run.UpgradePrice(card);
+            if (run.NextBrew(card) == BrewStep.None) { speech.Hover("card" + i, WarlockCue.HoverUpgraded, card.Name); return; }
+            var price = run.BrewPrice(card);
             var cue = run.Gold < price ? WarlockCue.HoverPoor : card.Rarity >= 3 ? WarlockCue.HoverRare : WarlockCue.HoverCard;
             speech.Hover("card" + i, cue, card.Name, Big.Positive(price - run.Gold));
         }
@@ -463,7 +474,7 @@ namespace LastWish.Presentation
             canvas.BlitRect(Band(), new RectF(0, 0, Canvas.Width, 96), Rgba.White);
             Glows.Draw(canvas, Art, 640, 40, 150, new Rgba(26, 70, 24));
             PixelUi.InkText(canvas, Art, "El Brujo", 30, Anchor.Center, 640, 38, Lime, true, true);
-            PixelUi.Ribbon(canvas, Art, 640, 80, "Mejora tus cartas a cambio de oro", 13);
+            PixelUi.Ribbon(canvas, Art, 640, 80, "Mejora tus cartas y, después, dóralas", 13);
         }
 
         /// <summary>How many cards of the deck are upgraded: an iron plate with the deck icon.</summary>
@@ -485,21 +496,16 @@ namespace LastWish.Presentation
             var v = TariffList(); var box = v.Box;
             PixelUi.Panel(canvas, Art, box);
             canvas.Fill(box.Inflate(-16, -16), new Rgba(8, 14, 10, 120));
-            PixelUi.InkText(canvas, Art, "Tarifa por mejora", 16, Anchor.Center, box.CenterX, box.Y + 26, Lime, false, true);
+            PixelUi.InkText(canvas, Art, "Tarifas", 16, Anchor.MidLeft, box.X + 20, box.Y + 26, Lime, false, true);
+            PixelUi.InkText(canvas, Art, "Mejorar", 13, Anchor.MidRight, box.Right - 20 - GildColumn, box.Y + 26, Dim); PixelUi.InkText(canvas, Art, "Dorar", 13, Anchor.MidRight, box.Right - 20, box.Y + 26, Gilt);
             DitherRule(canvas, box.X + 18, box.Y + 40, box.W - 36, new Rgba(70, 110, 64));
-            foreach (var (rarity, name, price, was, row) in v.Rows)
+            foreach (var (rarity, name, price, gild, row) in v.Rows)
             {
                 var rc = CardWidget.RarityColor(rarity);
                 Gem(canvas, row.X + 4, row.CenterY, rc);
                 PixelUi.InkText(canvas, Art, name, 13, Anchor.MidLeft, row.X + 14, row.CenterY - 1, Glows.Scaled(rc, 1.3));
-                var pr = PixelUi.InkText(canvas, Art, price.ToString(), 16, Anchor.MidRight, row.Right, row.CenterY - 1, Cream);
-                var coin = Art.Icon("coin");
-                if (coin.Valid) canvas.BlitRect(coin, new RectF(pr.X - coin.W - 4, (float)Math.Floor(row.CenterY - coin.H / 2f), coin.W, coin.H), Rgba.White);
-                if (was > 0)
-                {
-                    var wr = PixelUi.InkText(canvas, Art, was.ToString(), 13, Anchor.MidRight, pr.X - coin.W - 10, row.CenterY - 1, new Rgba(170, 150, 130));
-                    canvas.Fill(new RectF(wr.X + 2, (float)Math.Floor(wr.CenterY), wr.W - 4, 2), Short);
-                }
+                var pr = PixelUi.InkText(canvas, Art, price.ToString(), 16, Anchor.MidRight, row.Right - GildColumn, row.CenterY - 1, Cream);
+                PixelUi.InkText(canvas, Art, Numbers.FormatGold(gild), 16, Anchor.MidRight, row.Right, row.CenterY - 1, Gilt);
             }
             if (v.Note != null) PixelUi.InkText(canvas, Art, v.Note, 13, Anchor.Center, box.CenterX, box.Bottom - 22, Lime);
         }
@@ -533,7 +539,7 @@ namespace LastWish.Presentation
             var dx = shakeTile == i ? (float)Math.Round(Math.Sin(shakeT * 60) * 3 * shakeT / 0.35f) * 2 : 0f;
             var lift = hot ? -4 : 0;
             var c = v.Card.Move(dx, lift);
-            var shown = ShowUpgraded && !v.Upgraded ? card.Upgrade() : card;
+            var shown = ShowUpgraded && !v.Upgraded ? run.Brewed(card) : card;
             if (glowIndex == i && glowT > 0)
             {
                 Glows.Draw(canvas, Art, c.CenterX, c.CenterY, 110, Glows.Scaled(new Rgba(70, 180, 60), glowT / 1.6));
@@ -552,7 +558,7 @@ namespace LastWish.Presentation
                 return;
             }
             var state = !ok ? ButtonState.Off : hot ? (mouseDown ? ButtonState.Press : ButtonState.Hover) : ButtonState.Idle;
-            PixelUi.Button(canvas, Art, b, "", "bronze", state, null, null, time + i * 0.7f);
+            PixelUi.Button(canvas, Art, b, "", v.Step == BrewStep.Improve ? "bronze" : "gold", state, null, null, time + i * 0.7f);
             var sb = b.Move(0, state == ButtonState.Hover ? -1 : state == ButtonState.Press ? 2 : 0);
             var x = (float)Math.Floor(sb.CenterX - v.Width / 2f); var cy = sb.CenterY - 1;
             var coin = Art.Icon("coin");
@@ -628,12 +634,12 @@ namespace LastWish.Presentation
             PixelUi.InkText(canvas, Art, v.Title, 22, Anchor.Center, panel.CenterX, panel.Y + 34, Lime, true, true);
             var bonus = CardBonus.ForRun(run);
             var oldCard = phase == Phase.Upgrading ? before : run.Deck[selected.Value];
-            var newCard = phase == Phase.Upgrading ? after : oldCard.Upgrade();
+            var newCard = phase == Phase.Upgrading ? after : run.Brewed(oldCard); var step = phase == Phase.Upgrading ? done : v.Step; var name = Outcome(step);
             var o = v.Old.Move(0, dy); var n = v.New.Move(0, dy);
             // labels over the cards
             Tag(canvas, o.CenterX, o.Y - 20, "Ahora", Dim);
-            if (impacted && since > 0.06f) PixelUi.Ribbon(canvas, Art, n.CenterX, n.Y - 20 - RibbonHop(since), "¡Mejorada!", 16);
-            else Tag(canvas, n.CenterX, n.Y - 20, "Mejorada", Lime);
+            if (impacted && since > 0.06f) PixelUi.Ribbon(canvas, Art, n.CenterX, n.Y - 20 - RibbonHop(since), "¡" + name + "!", 16);
+            else Tag(canvas, n.CenterX, n.Y - 20, name, step == BrewStep.Gild ? Gilt : step == BrewStep.Diamond ? Ice : Lime);
             // anticipation: the old card lifts and trembles while the spell gathers; stars circle the new one and close in
             var gather = phase == Phase.Upgrading ? MathX.Clamp01(showT / Math.Max(0.01f, ImpactAt)) : 0f;
             float lift = 0, tremble = 0;
@@ -691,7 +697,7 @@ namespace LastWish.Presentation
                 PixelUi.Button(canvas, Art, ok, "", "gold", okState, null, null, time);
                 var sb = ok.Move(0, okState == ButtonState.Hover ? -1 : okState == ButtonState.Press ? 2 : 0);
                 var lx = (float)Math.Floor(sb.CenterX - v.ButtonWidth / 2f);
-                var lr = PixelUi.InkText(canvas, Art, "Mejorar", 20, Anchor.MidLeft, lx, sb.CenterY - 1, okState == ButtonState.Off ? new Rgba(196, 190, 184) : Cream);
+                var lr = PixelUi.InkText(canvas, Art, Verb(v.Step), 20, Anchor.MidLeft, lx, sb.CenterY - 1, okState == ButtonState.Off ? new Rgba(196, 190, 184) : Cream);
                 var coin = Art.Icon("coin"); var px = lr.Right + 14;
                 if (coin.Valid) { canvas.BlitRect(coin, new RectF(px, (float)Math.Floor(sb.CenterY - 1) - coin.H, coin.W * 2, coin.H * 2), okState == ButtonState.Off ? new Rgba(150, 150, 150) : Rgba.White); px += 32; }
                 var pr = PixelUi.InkText(canvas, Art, v.ButtonLabel, v.ButtonSize, Anchor.MidLeft, px, sb.CenterY - 1, v.Affordable ? Cream : Short);
@@ -726,11 +732,12 @@ namespace LastWish.Presentation
 
         private TooltipContent TooltipOf(CardDefinition item)
         {
-            var shown = ShowUpgraded && RunState.CanUpgrade(item) ? item.Upgrade() : item; var s = CardBonus.ForRun(run).For(shown);
+            var step = run.NextBrew(item); var shown = ShowUpgraded ? run.Brewed(item) : item; var s = CardBonus.ForRun(run).For(shown);
             var tip = Tooltip.Card(Game, shown, s.BonusDamage, s.BonusBlock);
-            var lines = RunState.CanUpgrade(item)
-                ? new List<string> { "Al mejorarla: " + Upgrades.Describe(item, Game.Data), "Precio: " + run.UpgradePrice(item) + " de oro" }
-                : new List<string> { "Ya está mejorada al máximo." };
+            var price = "Precio: " + Numbers.FormatGold(run.BrewPrice(item)) + " de oro";
+            var lines = step == BrewStep.Improve ? new List<string> { "Al mejorarla: " + Upgrades.Describe(item, Game.Data), price }
+                : step == BrewStep.None ? new List<string> { "Ya está mejorada al máximo." }
+                : new List<string> { step == BrewStep.Gild ? "Ya mejorada. Al dorarla, ocurre 2 veces." : "Ya dorada. De diamante, ocurre 3 veces.", price, "Cada carta que doras sube el precio de la siguiente." };
             lines.Add(""); lines.AddRange(tip.Lines);
             return tip.WithLines(lines);
         }

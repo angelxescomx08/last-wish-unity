@@ -21,6 +21,8 @@ namespace LastWish.Presentation
         public int Depth => stack.Count;
         public IReadOnlyList<Scene> Stack => stack;
         public PauseMenu Pause { get; private set; }
+        /// <summary>The settings, opened from the pause in the middle of a run.</summary>
+        public SettingsPanel Settings { get; private set; }
         public HeroSheetOverlay HeroSheet { get; private set; }
         /// <summary>The map of the floor, looked at from a fight.</summary>
         public MapPeek MapPeek { get; private set; }
@@ -37,7 +39,7 @@ namespace LastWish.Presentation
         private RunState goldRun;
         private Big interestSeen;
         // power telemetry: the open choices of the screens on top and when the run started (game clock)
-        private ChoiceRecord cardChoice, relicChoice;
+        private ChoiceRecord cardChoice, relicChoice, bossChoice;
         private float runStarted;
         private HeroKind lastHero = HeroKind.Rogue;   // whose starting deck is opened first
 
@@ -61,7 +63,7 @@ namespace LastWish.Presentation
         {
             if (Run == null) return false;
             var top = Top;
-            return !(top is MainMenuScene || top is CharacterSelectScene || top is SettingsScene || top is DevSettingsScene || top is CollectionScene || top is StartDeckScene || top is DeathScene);
+            return !(top is MainMenuScene || top is CharacterSelectScene || top is SettingsScene || top is DevSettingsScene || top is CollectionScene || top is StartDeckScene || top is DeathScene || top is RunWonScene);
         }
 
         /// <summary>The hero sheet of the current run (live combat values when in a fight).</summary>
@@ -121,7 +123,7 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ fingers
         /// <summary>Frames drawn so far.</summary>
         public int Frames { get; private set; }
-        private bool Covered => HeroSheet != null || MapPeek != null || Pause != null || Guide != null || Changed != null || News != null;
+        private bool Covered => HeroSheet != null || MapPeek != null || Pause != null || Settings != null || Guide != null || Changed != null || News != null;
         /// <summary>A finger for the screen on top; false: it is turned into the mouse (<see cref="FingerInput"/>).</summary>
         public bool OnFinger(FingerPhase phase, float x, float y) => !Covered && Top.OnFinger(phase, x, y);
         public string TapKey(float x, float y) => MapPeek != null ? MapPeek.Map.TapKey(x, y) : Covered ? null : Top.TapKey(x, y);
@@ -167,13 +169,19 @@ namespace LastWish.Presentation
                 if (MapPeek.Dismissed) { MapPeek = null; Sound.PlayCancel(); }
                 return;
             }
+            if (Settings != null)
+            {
+                Settings.HandleEvent(e);
+                if (Settings.Dismissed) { Settings = null; game.Prefs.Save(game.Storage); Pause = new PauseMenu(game.Art, 1); }
+                return;
+            }
             if (Pause != null)
             {
                 Pause.HandleEvent(e);
                 var action = Pause.Action;
                 if (action == PauseAction.Abandon) { EndTracking(RunEnd.Abandon); Run = null; foreach (var gone in stack) gone.Closed(); stack.Clear(); stack.Add(new MainMenuScene(game)); }
                 if (action != PauseAction.None) { Pause = null; Sound.PlayConfirm(); }
-                if (action == PauseAction.Guide) OpenGuide(PageHere);
+                if (action == PauseAction.Guide) OpenGuide(PageHere); else if (action == PauseAction.Settings) Settings = new SettingsPanel(game, true);
                 return;
             }
             var top = Top;
@@ -208,9 +216,10 @@ namespace LastWish.Presentation
             if (News != null) { News.Update(dt); return; }
             if (HeroSheet != null) { HeroSheet.Update(dt); return; }
             if (MapPeek != null) { MapPeek.Update(dt); return; }
+            if (Settings != null) { Settings.Update(dt); return; }
             if (Pause != null) { Pause.Update(dt); return; }
             var top = Top;
-            top.Update(dt);
+            top.Update(top is CombatScene ? dt * game.Prefs.FightSpeed : dt);
             HandleTransitions(top);
             OpenDeckChoice();
             TellNews();
@@ -224,7 +233,7 @@ namespace LastWish.Presentation
         private void TellNews()
         {
             var run = Run; if (run == null || News != null || Changed != null || run.IsDead || run.Gifts.Count == 0 && run.NewForm == null) return;
-            var top = Top; if (top.HasOverlay || top is CombatScene || top is PackOpeningScene || top is DeathScene || top is MainMenuScene || top is CharacterSelectScene || top is GachaScene show && show.Phase != "idle") return;
+            var top = Top; if (top.HasOverlay || top is CombatScene || top is PackOpeningScene || top is DeathScene || top is RunWonScene || top is MainMenuScene || top is CharacterSelectScene || top is GachaScene show && show.Phase != "idle") return;
             if (run.Gifts.Count > 0) { var gifts = new List<RelicGift>(); while (gifts.Count < RelicGiftOverlay.Most && run.NextGift() is RelicGift gift) { gifts.Add(gift); game.Track(p => p.RelicGained(run, gift.Relic.Definition, "gift")); } News = new RelicGiftOverlay(game, gifts); Sound.PlayReward(); return; }
             if (run.TakeNewForm() is RelicFamily form) { News = new NewFormOverlay(game, run, form); Sound.PlayFusion(); }
         }
@@ -234,7 +243,7 @@ namespace LastWish.Presentation
             var run = Run;
             if (run == null || run.PendingChoices.Count == 0) return;
             var top = Top;
-            if (top is DeckChoiceScene || top is CombatScene || top is PackOpeningScene || top is MainMenuScene || top is CharacterSelectScene || top is DeathScene
+            if (top is DeckChoiceScene || top is CombatScene || top is PackOpeningScene || top is MainMenuScene || top is CharacterSelectScene || top is DeathScene || top is RunWonScene
                 || top is TreasureScene || top is CombatRewardScene || top is BossRewardScene) return;
             var choice = run.NextChoice();
             if (choice != null && choice.Relic)
@@ -269,7 +278,7 @@ namespace LastWish.Presentation
                 var plan = PauseMenu.MapButtonRect(top); if (plan.HasValue) PauseMenu.DrawMapButton(canvas, game.Art, plan.Value, Run.Floor, mouse, mouseDown, uiTime);
             }
             if (Covered) { Touchables.Clear(); Tooltip.Shown = null; }   // what is under it is not for the finger
-            Pause?.Draw(canvas);
+            Pause?.Draw(canvas); Settings?.Draw(canvas);
             Changed?.Draw(canvas);
             if (Changed == null) News?.Draw(canvas);
             Guide?.Draw(canvas);
@@ -302,6 +311,7 @@ namespace LastWish.Presentation
                 case CollectionScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case StartDeckScene s: TStartDeck(s); break;
                 case DeathScene s: TDeath(s); break;
+                case RunWonScene s: TWon(s); break;
             }
         }
 
@@ -415,7 +425,8 @@ namespace LastWish.Presentation
                     var gold = run.ApplyCombatVictory(state.HpAfterwards, enemies, state.GoldEarned, state.HpLostCombat, state.Turn, boss: true);
                     var relics = run.PickBossRelics();
                     relicChoice = game.Track(p => p.OfferRelics(run, "boss", relics.Select(r => r.Definition)));
-                    Push(new BossRewardScene(game, run, gold, relics));
+                    var cards = run.PickBossCards(room, state.LootBonus); bossChoice = cards.Count == 0 ? null : game.Track(p => p.OfferCards(run, "boss_reward", cards.Select(c => c.Card)));
+                    Push(new BossRewardScene(game, run, gold, relics, cards, run.PickBossPacks(), state.HoardsReward));
                 }
                 else if (scene.IsElite)
                 {
@@ -440,7 +451,7 @@ namespace LastWish.Presentation
                 if (scene.State.FarewellGift != null) Farewell.Leave(game.Storage, scene.State.FarewellGift);   // Carta de Despedida
                 Sound.PlayDeath();
                 EndTracking(RunEnd.Death);
-                Push(new DeathScene(game, scene.TurnReached));
+                Push(new DeathScene(game, scene.TurnReached, Run));
             }
         }
 
@@ -494,13 +505,13 @@ namespace LastWish.Presentation
             Pop();
         }
 
-        private Func<List<OfferedCard>> PackReroll(PackTheme theme, string strategy = null, string salt = null)
+        private Func<List<OfferedCard>> PackReroll(PackOffer pack)
         {
             var run = Run;
             if (run == null || !run.HasRelic("loaded_die")) return null;
             return () =>
             {
-                var cards = run.PickPackCards(theme, reroll: 1, strategy: strategy, salt: salt);
+                var cards = run.PickPackCards(pack, 1);
                 var choice = cardChoice; game.Track(p => p.ReplaceOffer(choice, cards.Select(c => c.Card)));
                 return cards;
             };
@@ -512,9 +523,9 @@ namespace LastWish.Presentation
             {
                 var pack = scene.SelectedPack; scene.SelectedPack = null; var theme = pack.Definition.Theme;
                 var run = Run;
-                var cards = run.PickPackCards(theme, strategy: pack.Strategy, salt: pack.Salt);
+                var cards = run.PickPackCards(pack);
                 cardChoice = game.Track(p => p.OfferCards(run, "pack", cards.Select(c => c.Card)));
-                Push(new PackOpeningScene(game, cards, ChromaFx.Title(pack.Name, pack.Chroma, true), theme, run.Floor, pack.Chroma, CardBonus.ForRun(run), LuckReport.For(run), run.PackPicks(pack.Chroma), PackReroll(theme, pack.Strategy, pack.Salt), pack.Strategy));
+                Push(new PackOpeningScene(game, cards, ChromaFx.Title(pack.Name, pack.Chroma, true), theme, run.Floor, pack.Chroma, CardBonus.ForRun(run), LuckReport.For(run), run.PackPicks(pack.Chroma), PackReroll(pack), pack.Strategy));
             }
             else if (scene.Cleared) { scene.Cleared = false; Pop(); }
         }
@@ -544,21 +555,37 @@ namespace LastWish.Presentation
             {
                 scene.OpenPackRequested = false;
                 var run = Run;
-                var cards = run.PickPackCards(PackTheme.Epico);
+                var pack = scene.ChosenPack; var cards = run.PickPackCards(pack);
                 cardChoice = game.Track(p => p.OfferCards(run, "boss_pack", cards.Select(c => c.Card)));
-                Push(new PackOpeningScene(game, cards, RunContent.Pack(PackTheme.Epico).Name, PackTheme.Epico, run.Floor, ChromaKind.None,
-                    CardBonus.ForRun(run), LuckReport.For(run), null, PackReroll(PackTheme.Epico)));
+                Push(new PackOpeningScene(game, cards, ChromaFx.Title(pack.Name, pack.Chroma, true), pack.Definition.Theme, run.Floor, pack.Chroma,
+                    CardBonus.ForRun(run), LuckReport.For(run), run.PackPicks(pack.Chroma), PackReroll(pack), pack.Strategy));
             }
             else if (scene.Cleared)
             {
                 scene.Cleared = false;
-                if (scene.ChosenRelic != null) TakeRelic(scene.ChosenRelic, "boss");
+                foreach (var card in scene.ChosenCards) { Run.AddCard(card); var choice = bossChoice; game.Track(p => p.Pick(choice, card.Id)); }
+                bossChoice = null; if (scene.ChosenRelic != null) TakeRelic(scene.ChosenRelic, "boss");
                 relicChoice = null;
                 Pop(); Pop();
-                Run.AdvanceFloor();
-                if (Run.LastRaised != null) GoldHud.Note("Relicario: " + Run.LastRaised.Definition.Name + (Run.LastRaised.Chroma == ChromaKind.Diamond ? " es de diamante" : " es dorada"));
-                Push(new MapScene(game, Run));
+                if (Run.OnLastFloor) { Sound.PlayFusion(); Push(new RunWonScene(game, Run)); return; }
+                NextFloor();
             }
+        }
+
+        /// <summary>The end of the game: to go on down without a last floor, or to leave it there.</summary>
+        private void TWon(RunWonScene scene)
+        {
+            var action = scene.RequestedAction; if (action == WonAction.None) return;
+            scene.RequestedAction = WonAction.None;
+            if (action == WonAction.Endless) { Pop(); NextFloor(); GoldHud.Note("Modo infinito"); return; }
+            EndTracking(RunEnd.Quit); Run = null; PopAllExceptFirst();
+        }
+
+        private void NextFloor()
+        {
+            Run.AdvanceFloor();
+            if (Run.LastRaised != null) GoldHud.Note("Relicario: " + Run.LastRaised.Definition.Name + (Run.LastRaised.Chroma == ChromaKind.Diamond ? " es de diamante" : " es dorada"));
+            Push(new MapScene(game, Run) { Rested = Run.RestedOnFloor });
         }
 
         private void TDeath(DeathScene scene)
@@ -585,7 +612,7 @@ namespace LastWish.Presentation
         private void BeginTracking(RunState run)
         {
             EndTracking(RunEnd.Abandon, null);     // a tracker left open (tests, tools) keeps its last checkpoint
-            game.Power = null; cardChoice = relicChoice = null;
+            game.Power = null; cardChoice = relicChoice = bossChoice = null;
             if (game.Telemetry == null || run == null) return;
             runStarted = game.Time;
             try
@@ -616,7 +643,7 @@ namespace LastWish.Presentation
         private void CheckpointRun()
         {
             var power = game.Power; var run = Run;
-            if (power == null || !power.Dirty || run == null || !(Top is MapScene) || HeroSheet != null || Pause != null) return;
+            if (power == null || !power.Dirty || run == null || !(Top is MapScene) || HeroSheet != null || Pause != null || Settings != null) return;
             try
             {
                 var record = power.Checkpoint(run, PlayedSeconds);

@@ -21,7 +21,8 @@ namespace LastWish.Domain
             [CommandKind.DateMana] = 1, [CommandKind.EternalBlizzard] = 1, [CommandKind.ManaOver] = 1, [CommandKind.Shatter] = 1, [CommandKind.ScarPride] = 1, [CommandKind.ShieldWall] = 1, [CommandKind.Soldiers] = 1,
             [CommandKind.ArmsMistress] = 1, [CommandKind.PocketGold] = 1, [CommandKind.DateMulti] = 1, [CommandKind.PrintingPlate] = 1, [CommandKind.Knot] = 1,
             [CommandKind.SendCard] = 3, [CommandKind.Bounty] = 3, [CommandKind.Catapult] = 3, [CommandKind.Fair] = 3, [CommandKind.EightGates] = 1, [CommandKind.GoodNews] = 1, [CommandKind.Memorize] = 1, [CommandKind.Requiem] = 1, [CommandKind.FlipUntil] = 1, [CommandKind.RestNow] = 1,
-            [CommandKind.Libero] = 1, [CommandKind.FromTheStart] = 1 };
+            [CommandKind.Libero] = 1, [CommandKind.FromTheStart] = 1,
+            [CommandKind.ManaBlock] = 2, [CommandKind.GraniteSkin] = 2, [CommandKind.PoisonAll] = 4, [CommandKind.BoilingBlood] = 1 };
 
         /// <summary>«Por cada N» and «si tienes N»: the fewer, the better.</summary>
         private static readonly Dictionary<CommandKind, int> Shrinks = new Dictionary<CommandKind, int> {

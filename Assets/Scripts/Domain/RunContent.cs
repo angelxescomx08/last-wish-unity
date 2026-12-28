@@ -54,7 +54,9 @@ namespace LastWish.Domain
         public string Strategy { get; }
         /// <summary>What tells its cards from the ones of any other pack of the same kind («» for the ones of always: one of each kind a floor).</summary>
         public string Salt { get; }
-        public PackOffer(PackDefinition definition, ChromaKind chroma = ChromaKind.None, string strategy = "", string salt = "") { Definition = definition; Chroma = chroma; Strategy = strategy ?? ""; Salt = salt ?? ""; }
+        /// <summary>A pack of a strategy brings at least one card of these stars, and rolls the rest with this much luck more: the ones a boss leaves are better than the ones on sale.</summary>
+        public int Least { get; } public int Luck { get; }
+        public PackOffer(PackDefinition definition, ChromaKind chroma = ChromaKind.None, string strategy = "", string salt = "", int least = 3, int luck = 0) { Definition = definition; Chroma = chroma; Strategy = strategy ?? ""; Salt = salt ?? ""; Least = least; Luck = luck; }
         /// <summary>«Sobre de Magia», or the strategy it is of: «Veneno».</summary>
         public string Name => Definition.Theme == PackTheme.Medida && StrategyContent.StrategyNames.TryGetValue(Strategy, out var road) ? road : Definition.Name;
     }

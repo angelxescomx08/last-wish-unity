@@ -52,7 +52,7 @@ namespace LastWish.Domain
         public static readonly IReadOnlyList<CardDefinition> Cards = Array.AsReadOnly(new[] {
             // La Guerrera: her life is the fuel
             Card(W, "wr_aferrarse_a_la_vida", "Aferrarse a la Vida", 1, 2, "escudo", Skill, "hasta tu próximo turno no bajas de 1 de vida. Agotar", block: 8, c: Do(CommandKind.Cling)),
-            Card(W, "wr_contrapeso", "Contrapeso", 1, 2, "escudo", Skill, "gana 1 de Fuerza por cada 8 de escudo que tengas", c: Do(CommandKind.BlockToStrength, 8)),
+            Card(W, "wr_contrapeso", "Contrapeso", 1, 2, "escudo", Skill, "gana 1 de Fuerza por cada 6 de escudo que tengas", c: Do(CommandKind.BlockToStrength, 6)),
             Card(W, "wr_dolor_compartido", "Dolor Compartido", 0, 3, "magia", Skill, "hasta tu próximo turno, cuando pierdas vida, todos los enemigos pierden el doble", c: Do(CommandKind.SharePain, 1)),
             Card(W, "wr_hierro_en_bruto", "Hierro en Bruto", 1, 3, "acero", Attack, "mete Hoja Templada en tu pila de robo. Agotar", 6, c: Do(CommandKind.NextLink, 0)),
             Card(W, Thirsty, "Hoja Sedienta", 1, 3, "acero", Attack, "cada vez que mata, hace 4 de daño más el resto de la partida", 13, c: Do(CommandKind.Thirst)),
@@ -75,17 +75,17 @@ namespace LastWish.Domain
             // La Pícara: she plays with the odds and with the deck
             Card(R, "r_cortar_la_baraja", "Cortar la Baraja", 0, 2, "magia", Skill, "cambia tu pila de robo por tu descarte", c: Do(CommandKind.CutDeck)),
             Card(R, "r_racha", "Racha", 0, 3, "acero", Attack, "lanza una moneda: si sale cara, vuelve a tu mano con el doble de daño", 2, c: Do(CommandKind.Streak)),
-            Card(R, "r_reventar_la_ampolla", "Reventar la Ampolla", 1, 2, "magia", Skill, "aplica 3 de Veneno y le hace tanto daño como Veneno tenga", c: Do(CommandKind.BurstBoil, 3)),
+            Card(R, "r_reventar_la_ampolla", "Reventar la Ampolla", 1, 2, "magia", Skill, "aplica 6 de Veneno y le hace tanto daño como Veneno tenga", c: Do(CommandKind.BurstBoil, 6)),
             Card(R, "r_moneda_al_aire", "Moneda al Aire", 0, 3, "magia", Skill, "cara: tu siguiente carta se lanza 2 veces más. Cruz: robas 1 carta", c: Do(CommandKind.CoinToss, CoinCasts)),
-            Card(R, "r_mano_de_poker", "Mano de Póker", 1, 3, "acero", Attack, "daño según tu mano: pareja 12, trío 28, full 44, póker 60", c: Do(CommandKind.PokerHand)),
+            Card(R, "r_mano_de_poker", "Mano de Póker", 1, 3, "acero", Attack, "daño según tu mano: pareja 18, trío 38, full 58, póker 80", c: Do(CommandKind.PokerHand)),
             Card(R, "r_baraja_de_cuchillos", "Baraja de Cuchillos", 1, 3, "magia", Skill, "descarta tu mano y mete 1 Daga Oculta en tu pila de robo por cada carta", draw: 3, c: Do(CommandKind.KnifeDeck)),
             Card(R, LastAct, "Último Acto", 0, 4, "acero", Attack, "solo si tu pila de robo está vacía: 100 de daño a todos", c: Do(CommandKind.Area, 100)),
             Card(R, "r_el_plan", "El Plan", 0, 4, "epico", Skill, "mete La Infiltración en tu pila de robo. Agotar", draw: 2, c: Do(CommandKind.NextLink, 2)),
-            Card(R, "r_plaga_eterna", "Plaga Eterna", 2, 5, "epico", Power, "aplica 3 de Veneno a todos; el Veneno de los enemigos ya no baja: se duplica cada turno", c: Do(CommandKind.EternalPlague, 3)),
+            Card(R, "r_plaga_eterna", "Plaga Eterna", 2, 5, "epico", Power, "aplica 6 de Veneno a todos; el Veneno de los enemigos ya no baja: se duplica cada turno", c: Do(CommandKind.EternalPlague, 6)),
 
             // Neutral: wishes, seals and the ways to get there
             Card(N, "m_carrerilla", "Carrerilla", 0, 1, "magia", Skill, "si ya jugaste 3 cartas este turno, roba 1 más", draw: 1, c: Do(CommandKind.Sprint, 3)),
-            Card(N, "e_puno_cerrado", "Puño Cerrado", 0, 2, "escudo", Skill, "este turno no descartas tu mano al terminar", block: 3, c: Do(CommandKind.CloseFist)),
+            Card(N, "e_puno_cerrado", "Puño Cerrado", 0, 2, "escudo", Skill, "este turno no descartas tu mano al terminar", block: 6, c: Do(CommandKind.CloseFist)),
             Card(N, "m_atajo", "Atajo", 0, 2, "magia", Skill, "la carta más cara de tu mano cuesta 1 menos el resto del combate", c: Do(CommandKind.Shortcut, 1)),
             Card(N, "m_corazonada", "Corazonada", 0, 3, "magia", Skill, "trae a tu mano la carta de mayor rareza de tu pila de robo", c: Do(CommandKind.Tutor)),
             Card(N, "e_quemar_las_naves", "Quemar las Naves", 0, 3, "escudo", Skill, "agota todo tu descarte: 3 de escudo por cada carta", c: Do(CommandKind.BurnShips, 3)),
@@ -125,7 +125,7 @@ namespace LastWish.Domain
             Card(M, Cataclysm, "Cataclismo Perfecto", 0, 4, "acero", Attack, "", plus: true, c: Do(CommandKind.MageArea, 280)),
             Card(M, "mg_supernova", "Supernova", 0, 5, "acero", Attack, "", plus: true, c: Do(CommandKind.Supernova, 6)),
             Card(R, "r_cortar_la_baraja", "Cortar la Baraja", 0, 2, "magia", Skill, "", block: 5, plus: true, c: Do(CommandKind.CutDeck)),
-            Card(R, "r_reventar_la_ampolla", "Reventar la Ampolla", 1, 2, "magia", Skill, "", plus: true, c: Do(CommandKind.BurstBoil, 6)),
+            Card(R, "r_reventar_la_ampolla", "Reventar la Ampolla", 1, 2, "magia", Skill, "", plus: true, c: Do(CommandKind.BurstBoil, 10)),
             Card(R, "r_mano_de_poker", "Mano de Póker", 1, 3, "acero", Attack, "", plus: true, c: Do(CommandKind.PokerHand, 12)),
             Card(R, "r_moneda_al_aire", "Moneda al Aire", 0, 3, "magia", Skill, "", plus: true, c: Do(CommandKind.CoinToss, CoinCasts + 1)),
             Card(R, LastAct, "Último Acto", 0, 4, "acero", Attack, "", plus: true, c: Do(CommandKind.Area, 140)),

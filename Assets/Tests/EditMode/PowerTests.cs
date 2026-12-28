@@ -40,7 +40,7 @@ namespace LastWish.Tests
             var state = Battle(Card("hide", CardKind.Skill, new CardCommand(CommandKind.HideDaggers, 2)));
             state.PlayCard(0); Assert.That(state.DrawCount, Is.EqualTo(2));
             var hp = state.EnemyHp; state.EndTurn();
-            Assert.That(state.EnemyHp, Is.EqualTo(hp - 12));
+            Assert.That(state.EnemyHp, Is.EqualTo(hp - 2 * CombatState.DaggerDamage));
             Assert.That(state.Hand.Count, Is.EqualTo(1)); Assert.That(state.ExhaustedCount, Is.Zero);
         }
         [Test] public void RandomCardOutcomesRespectBoundsOverManySeeds()

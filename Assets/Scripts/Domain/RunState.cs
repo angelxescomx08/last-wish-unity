@@ -207,10 +207,15 @@ namespace LastWish.Domain
             return gold;
         }
 
+        /// <summary>How much of her life she gets back on reaching a new floor (user, 2026-12-27: «curarte después de cada piso, un porcentaje o algo así»). The original roster gives nothing.</summary>
+        public const int FloorRest = 30;
+        /// <summary>The life the last new floor and the last fight won gave back, for the screens that tell it.</summary>
+        public Big RestedOnFloor { get; private set; }
+        public Big HealedByVictory { get; private set; }
         public void AdvanceFloor()
         {
-            if (Floor == int.MaxValue) return;
-            Floor++; Map = GenerateMap(); CurrentRoomId = null; RaiseRelics(); NewFloorLegend();
+            if (Floor == int.MaxValue) return; var before = Hp;
+            Floor++; Map = GenerateMap(); CurrentRoomId = null; RaiseRelics(); if (Roster == EnemyRoster.Expanded) Heal(MaxHp * FloorRest / 100); NewFloorLegend(); RestedOnFloor = Big.Positive(Hp - before);
         }
 
         // ------------------------------------------------------------ enemies
@@ -255,7 +260,7 @@ namespace LastWish.Domain
 
         public List<EnemyState> GenerateBoss()
         {
-            if (Roster == EnemyRoster.Expanded && Floor >= 1) return EnemyCatalog.CreateBoss(FloorBossKey(), Floor);
+            if (Roster == EnemyRoster.Expanded && Floor >= 1) return FloorCurve.ToughenBoss(EnemyCatalog.CreateBoss(FloorBossKey(), Floor), FloorBossKey(), Floor);
             var ai = FloorBossAi();
             return new List<EnemyState> { ai != null ? EnemyCatalog.Create(ai, Floor, "boss_f" + Floor) : EnemyCatalog.CreateCryptLord(Floor) };
         }
@@ -281,7 +286,9 @@ namespace LastWish.Domain
         public const int GoldPerEnemy = 20, LifePerGold = 8;
         /// <summary>In the menu run each one pays more (user, 2026-12-27: «siento que no va a alcanzar para todas las estrategias y las cartas […] sí necesitan ganar más oro»).</summary>
         public const int ExpandedGoldPerEnemy = 30;
-        public int EnemyGold => Roster == EnemyRoster.Expanded ? ExpandedGoldPerEnemy : GoldPerEnemy;
+        /// <summary>And so much more on each floor: little at first, so that she has to choose, and enough for everything on sale by the end (user, 2026-12-27).</summary>
+        public const int GoldClimb = 8;
+        public int EnemyGold => Roster == EnemyRoster.Expanded ? ExpandedGoldPerEnemy + GoldClimb * Math.Min(Floor - 1, 20) : GoldPerEnemy;
         public Big CombatGold(IEnumerable<EnemyState> enemies)
         {
             Big worth = 0; foreach (var e in enemies) if (e.PaysGold) worth += EnemyGold + e.MaxHp / LifePerGold;
@@ -297,7 +304,7 @@ namespace LastWish.Domain
             var hp = hpAfter;
             if (elite && HasRelic("veteran_medal")) { BonusMaxHp += RelicEffect("veteran_medal", 8); hp += RelicEffect("veteran_medal", 8); }
             if (HasRelic(BreakerContent.SpareHeart)) { var more = Num.Max(BreakerContent.SpareHeartLeast, MaxHp * BreakerContent.SpareHeartPercent / 100) * RelicEffect(BreakerContent.SpareHeart); BonusMaxHp += more; hp += more; }
-            var newHp = Num.Min(hp + RelicEffect("blood_potion", 12), MaxHp);
+            var newHp = Num.Min(hp + RelicEffect("blood_potion", 12) + VictoryRest, MaxHp);
             if (boss && HasRelic("laurel_leaf")) { BonusMaxHp += RelicEffect("laurel_leaf", 10); newHp = MaxHp; }
             Hp = Num.Max(1, newHp);
             var worth = CombatGold(list); if (!elite && !boss) worth *= 1 + RelicEffect(BreakerContent.EvilTwin);   // Gemelo Malvado
@@ -306,7 +313,7 @@ namespace LastWish.Domain
             if (hpLost.HasValue && hpLost.Value <= 0) { gold += RelicEffect("canteen", 35); BonusLuck = Clamp((long)BonusLuck + RelicEffect("rascal_boots", 5)); }
             if (turns.HasValue && turns.Value <= 3) gold += RelicEffect("hunting_trophy", 50);
             if (elite) gold += RelicEffect("grinning_skull", 70);
-            GainGold(gold); AfterVictoryLegend(boss);
+            GainGold(gold); NoteVictory(turns, boss); AfterVictoryLegend(boss); HealedByVictory = Big.Positive(Hp - Num.Max(1, hpAfter));
             return gold;
         }
 
@@ -370,28 +377,33 @@ namespace LastWish.Domain
         private IEnumerable<CardDefinition> PoolForClasses(HashSet<string> allowed) => RunContent.Cards.Where(c => allowed.Contains(c.ClassId) && Offers(c.Id));
 
         /// <summary><paramref name="loot"/>: enemies killed with Desvalijar in the fight (one more card each, Rara or better).</summary>
-        public List<OfferedCard> PickRewardCards(string roomId, int count = RewardCount, int luckBonus = 0, int loot = 0)
+        /// <param name="least">Only cards of these stars or more.</param>
+        public List<OfferedCard> PickRewardCards(string roomId, int count = RewardCount, int luckBonus = 0, int loot = 0, int least = 1)
         {
             var seed = RewardSeed(roomId);
             var rng = new PyRandom(seed);
-            var offered = PoolForClasses(AllowedCardClasses()); if (HasRelic(LegendContent.GoldenTicket)) offered = offered.Where(c => c.Rarity >= 4);   // Boleto Dorado
+            var offered = PoolForClasses(AllowedCardClasses()); if (HasRelic(LegendContent.GoldenTicket)) least = Math.Max(least, 4); if (least > 1) offered = offered.Where(c => c.Rarity >= least);   // Boleto Dorado
             var chosen = PickCards(offered, RewardCardCount(count), rng, Luck + Math.Max(0, luckBonus));
-            DowseCards(roomId, chosen);
+            DowseCards(roomId, chosen, least);
             var cards = WithChromas(chosen, seed, Luck);
             if (loot > 0) cards.AddRange(LootCards(roomId, loot, cards));
             cards.AddRange(LuckyCards(seed, new HashSet<string>(cards.Select(c => c.Card.Id))));
             return cards;
         }
 
-        public List<OfferedCard> PickPackCards(PackTheme theme, int count = PackSize, int reroll = 0, string strategy = null, string salt = null)
+        /// <summary>The cards of a pack that has been bought or given.</summary>
+        public List<OfferedCard> PickPackCards(PackOffer pack, int reroll = 0) => PickPackCards(pack.Definition.Theme, PackSize, reroll, pack.Strategy, pack.Salt, pack.Least, pack.Luck);
+
+        /// <param name="least">A pack of a strategy brings at least one card of these stars.</param>
+        public List<OfferedCard> PickPackCards(PackTheme theme, int count = PackSize, int reroll = 0, string strategy = null, string salt = null, int least = 3, int extraLuck = 0)
         {
             var themeId = RunContent.Pack(theme).Id;
             var seed = RewardSeed("pack_" + themeId + "_" + Floor + (reroll != 0 ? "_r" + reroll : "") + (string.IsNullOrEmpty(salt) ? "" : "_" + salt));
             var rng = new PyRandom(seed);
             var allowed = AllowedCardClasses();
-            var chosen = PickCards(PoolForClasses(allowed).Where(InPack(theme, strategy)), count, rng, Luck);
-            // a pack of a strategy always brings something that carries it: one card is Rara or better
-            if (theme == PackTheme.Medida && chosen.Count == count && chosen.All(c => c.Rarity < 3)) { var better = PickCards(PoolForClasses(allowed).Where(InPack(theme, strategy)).Where(c => c.Rarity >= 3 && !chosen.Contains(c)), 1, rng, Luck); if (better.Count > 0) chosen[count - 1] = better[0]; }
+            var chosen = PickCards(PoolForClasses(allowed).Where(InPack(theme, strategy)), count, rng, Luck + extraLuck);
+            // a pack of a strategy always brings something that carries it: one card is Rara or better (Épica in the ones a boss leaves)
+            if (theme == PackTheme.Medida && chosen.Count == count && chosen.All(c => c.Rarity < least)) { var better = PickCards(PoolForClasses(allowed).Where(InPack(theme, strategy)).Where(c => c.Rarity >= least && !chosen.Contains(c)), 1, rng, Luck); if (better.Count > 0) chosen[count - 1] = better[0]; }
             if (chosen.Count < count)
             {
                 var extra = PoolForClasses(allowed).Where(c => c.Theme != themeId && !chosen.Contains(c));

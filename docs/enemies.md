@@ -27,26 +27,73 @@ Regla del usuario: cada piso tiene que costar más que el anterior, cada vez má
   los pisos 1 a 6; golpes +30, +15, +15, +20, +15 y +10 %. Ni las élites ni los jefes lo llevan. Lo pone `FloorCurve.Toughen` al sortear el combate; el golpe anunciado ya lo
   incluye (`EnemyState.Blow`). Ver «Primeros pisos», más abajo.
 - **Desde el piso 5** cada piso multiplica al anterior y los ceros que añade crecen en proporción: la **vida** (con el escudo y las curas,
-  `EnemyCatalog.ScaleLife`) sube un 70 % en el piso 5 (un 28 % hasta el 27-12-2026) y el paso siguiente es siempre un 12 % mayor (en potencias de diez); los **golpes**
-  (`EnemyCatalog.Scale`), un 38 % (era un 16 %) y un 12 %. Así, hasta un mazo cuyo daño se multiplica solo acaba alcanzado. La vida va por delante a propósito:
+  `EnemyCatalog.ScaleLife`) sube un 95 % en el piso 5 (un 28 % hasta el 27-12-2026) y el paso siguiente es siempre un 12 % mayor (en potencias de diez); los **golpes**
+  (`EnemyCatalog.Scale`), un 55 % (era un 16 %) y un 12 %. Así, hasta un mazo cuyo daño se multiplica solo acaba alcanzado. La vida va por delante a propósito:
   un piso hondo pide un mazo mejor, no mata sin más en un turno.
-- **El oro:** cada enemigo paga 30 más un octavo de su vida (`RunState.EnemyGold`, `LifePerGold`; 20 con los enemigos del juego original), así que desde el primer combate se nota y bajar más
+- **Los jefes** (`BossLife`, `BossBlow`, desde el 27-12-2026) llevan un extra propio: vida +5, +10, +25, +35 y +120 % y golpes 0, +5, +12, +18 y +50 % en los pisos 1 a 5 (el quinto es el último jefe); del sexto en adelante, lo del cuarto.
+  Además cada jefe tiene su peso (`BossWeight`), para que los de un mismo piso sean igual de peligrosos: ver «Jefes parejos», más abajo.
+- **El oro:** cada enemigo paga 30, y 8 más por cada piso (`RunState.GoldClimb`), más un octavo de su vida (`RunState.EnemyGold`, `LifePerGold`; 20 con los enemigos del juego original), así que desde el primer combate se nota y bajar más
   siempre paga más. Se empieza con 300 (`Tuning.DefaultStartingGold`; 150 hasta el 27-12-2026).
 
 | Piso | Vida | Golpes |
 |---:|---:|---:|
-| 1 | ×1,3 | ×1,2 |
-| 4 | ×2,4 | ×2 |
-| 8 | ×30 | ×9,3 |
-| 12 | ×1.640 | ×105 |
-| 16 | ×874.000 | ×4.750 |
-| 20 | ×1,7e10 | ×1,9e6 |
-| 25 | ×1,6e19 | ×5,4e11 |
-| 30 | ×1,1e35 | ×2,1e21 |
-| 40 | ×1,1e112 | ×1,2e68 |
-| 50 | ×1,5e351 | ×1,7e213 |
+| 1 | ×1,45 | ×1,3 |
+| 2 | ×1,9 | ×1,7 |
+| 3 | ×2,9 | ×2,3 |
+| 4 | ×5 | ×3,2 |
+| 5 (el último) | ×9,8 | ×5 |
+| 6 | ×21 | ×8,1 |
+| 8 | ×122 | ×26 |
+| 10 | ×1.130 | ×112 |
+| 12 | ×18.500 | ×702 |
+| 16 | ×5e7 | ×125.000 |
+| 20 | ×1,3e13 | ×4,4e8 |
+| 30 | ×2e44 | ×1,3e29 |
+| 50 | ×1,6e442 | ×1,7e290 |
 
-### Con sobres de estrategia y más oro (2026-12-27, tarde; lo que hay ahora)
+### Cinco pisos y después el modo infinito (2026-12-27, noche; lo que hay ahora)
+
+El usuario: «no deberías poderte pasar el juego la primera vez si eres un novato. Si eres medio, pues sí deberías tal vez pasarte algunas veces si tienes un mazo fuerte. Y ya en modo experto, pues sí deberías ser capaz de pasártelas» y «que ya
+sean los primeros 5 niveles […] y ya a partir de ahí que ya sea el modo infinito». El juego acaba con el jefe del piso 5 (`RunState.LastFloor`, `docs/port-status.md`, «The end of the game»). Con la dificultad anterior y ese final, el novato
+lo terminaba el 38 % de las veces, el medio el 89 % y el experto el 98 %. Con la de ahora, partidas nuevas: novato 450 (±1), medio 132 (±4), experto 72 (±5):
+
+| Supera el piso | Novato | Medio | Experto |
+|---:|---:|---:|---:|
+| 1 | 90 % | 98 % | 100 % |
+| 2 | 61 % | 92 % | 100 % |
+| 3 | 27 % | 82 % | 99 % |
+| 4 | 13 % | 67 % | 92 % |
+| 5 (termina el juego) | 4 % | 45 % | 81 % |
+
+Por héroe (Guerrera, Mago, Pícara) lo terminan: novato 7, 3 y 3 %; medio 52, 32 y 52 %; experto 79, 79 y 83 %. «Medio» juega con lo mejor que se le ocurre tres veces de cada diez menos que el experto y compra a ojo.
+
+**El modo infinito.** 22 partidas del experto sin parar en el quinto: casi todas acaban entre el piso 6 y el 10, y la mejor llegó al 13.
+
+**Jefes parejos.** Jugando a mano, dos jefes del primer piso quitaban el 40-50 % de la vida y los otros cinco el 10-20 %. Cada mazo que llegó a un jefe peleó contra todos los del piso, y con eso se puso el peso de cada uno. Vida que le quitan
+al novato, antes → ahora: Micélida 45 → 40 %, Inquisidor 41 → 31, Roble 19 → 22, Sierpe 18 → 24, Caballero 11 → 24, Lápida 10 → 23, Tejedora 9 → 24; piso 2, de 9-33 % a 21-31; piso 3, de 12-32 a 20-35; piso 4, de 17-35 a 31-34. A la
+Micélida se le bajó un poco más después de esa medida. El último jefe era más fácil que las salas de su piso (lo vencía el 90 % de los novatos que llegaban) y ahora es lo más duro de la partida (70 %), con el piso algo más suave.
+
+**El oro.** Lo que se gana en cada piso y lo que queda sin gastar al llegar a su jefe (mediana, el bot medio): 500 y 120 en el primero, 720 y 200, 1.600 y 570, 3.500 y 1.190, y unos 7.000 y 2.400 en el quinto. Todo lo que hay a la venta en un piso
+cuesta unos 1.800 (más mejoras, tiradas, fusiones y dorados): al principio hay que elegir y desde el cuarto se puede comprar todo.
+
+### Con descanso entre pisos y mejor botín de jefe (2026-12-27, tarde)
+
+El usuario: «al inicio te cuesta muchísimo». Al pasar de piso se recupera el 30 % de la vida máxima, la Guerrera recupera un 5 % al ganar cada combate y cada jefe deja una carta Épica o Legendaria (de cinco) y un sobre de estrategia (de
+cinco). Los multiplicadores de vida y golpes no se tocan. Partidas de 8 pisos, novato 450 (±2), medio 90 (±4), experto 60 (±5):
+
+| Supera el piso | Novato | Medio | Experto |
+|---:|---:|---:|---:|
+| 1 | 94 % | 98 % | 100 % |
+| 2 | 87 % | 97 % | 100 % |
+| 3 | 71 % | 96 % | 100 % |
+| 5 | 38 % | 89 % | 98 % |
+| 8 (la completa) | 10 % | 72 % | 85 % |
+
+Por héroe (Guerrera, Mago, Pícara), el novato supera el piso 3 el 78, 67 y 67 % y completa el 13, 7 y 9 %. Lo que ayuda es el descanso: solo con las cartas y los sobres de jefe, el novato supera el piso 3 el 54 % (55 % antes). Se probó a
+endurecer otra vez los pisos desde el quinto (vida 80 %, golpes 42 %): el novato completaba el 6 %, pero también bajaban el medio y el experto, que tienen que poder pasarlo casi siempre; se dejó como estaba. El experto da 85 % en 60 partidas;
+el 92 % de la tarde salió de 24.
+
+### Con sobres de estrategia y más oro (2026-12-27, tarde)
 
 Con dos salas que venden, sobres de una estrategia, renovar, tiradas por tema, 300 de oro y 30 por enemigo (`docs/port-status.md`, «Roads»), el novato completaba la partida el doble de veces (12 %). Los pisos 1 a 4 siguen igual; desde el
 quinto la vida sube un 70 % (era un 55 %) y los golpes un 38 % (32 %). Partidas de 8 pisos, novato 450 (±2), medio 90 (±4), experto 24 (±5):

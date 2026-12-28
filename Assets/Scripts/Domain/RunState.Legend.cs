@@ -139,6 +139,8 @@ namespace LastWish.Domain
 
         /// <summary>What each hero is born with, bound to the fight like a relic.</summary>
         private IEnumerable<OwnedRelic> FightRelics() => Roster != EnemyRoster.Expanded ? ownedRelics : ownedRelics.Concat(new[] { new OwnedRelic(LegendContent.Traits[HeroKind]) });
+        /// <summary>What her birth gives her back on winning a fight: only the Guerrera, whose cards ask for blood.</summary>
+        private Big VictoryRest => Roster == EnemyRoster.Expanded && HeroKind == HeroKind.Warrior ? Num.Max(1, MaxHp * LegendContent.HotBlood / 100) : 0;
         public RelicDefinition Trait => Roster == EnemyRoster.Expanded ? LegendContent.Traits[HeroKind] : null;
     }
 }

@@ -717,11 +717,12 @@ namespace LastWish.Presentation
             dealPlan.Clear(); dealPlan.AddRange(plan);
         }
 
-        /// <summary>When each cast of a golden card starts: the next one waits until the reactions of this one have been seen.</summary>
+        /// <summary>When each cast of a golden card starts: the next one waits until the reactions of this one have been seen. Many casts come faster and faster, so that
+        /// all of them take about as long as eight.</summary>
         private void PlanCasts(PlayResult result, string action)
         {
-            castAt.Clear(); var at = CastIntro; var gap = Math.Max(CastGap, HeroSeconds(action) + 0.04f); var from = 0;
-            for (var k = 0; k < result.Casts; k++)
+            castAt.Clear(); var at = CastIntro; var gap = Math.Max(CastGap, HeroSeconds(action) + 0.04f); var from = 0; gap *= Math.Min(1f, 8f / Math.Max(1, result.Shown));
+            for (var k = 0; k < result.Shown; k++)
             {
                 castAt.Add(at);
                 var to = k < result.CastReactions.Count ? Math.Min(result.CastReactions[k], state.Reactions.Count) : from;
@@ -755,9 +756,9 @@ namespace LastWish.Presentation
             seq.T += dt * seq.Rate;
             seq.Pulse = Math.Max(0f, seq.Pulse - dt * 3f);
             var result = seq.Result;
-            while (seq.Fired < result.Casts && seq.T >= seq.TimeOf(seq.Fired)) { FireCast(seq, seq.Fired); seq.Fired++; }
+            while (seq.Fired < result.Shown && seq.T >= seq.TimeOf(seq.Fired)) { FireCast(seq, seq.Fired); seq.Fired++; }
             var outro = seq.Behind ? 0.35f : Math.Max(CastOutro, HeroSeconds(seq.Action) + 0.04f);
-            if (seq.T < seq.TimeOf(result.Casts - 1) + outro) return false;
+            if (seq.T < seq.TimeOf(result.Shown - 1) + outro) return false;
             leaving.Add(new Leaving { Card = seq.Card, Pose = new CardPose(seq.Place.x, seq.Place.y, seq.Size, 0f), Dmg = seq.Dmg, Blk = seq.Blk });
             return true;
         }
@@ -775,26 +776,29 @@ namespace LastWish.Presentation
             if (sequence == null) return;
             var seq = sequence; sequence = null; ForgetCast(); seq.Behind = true; seq.Rate = 1.5f; behind.Add(seq);
             for (var i = 0; i < behind.Count; i++) { var back = behind.Count - i; behind[i].Place = (CastStage.x - 60f - 62f * back, CastStage.y - 34f); behind[i].Size = 0.56f; }
-            for (var k = seq.Fired; k < seq.Result.Casts; k++)
+            for (var k = seq.Fired; k < seq.Result.Shown; k++)
             {
                 var hits = k < seq.Result.CastHits.Count ? ToView(seq.Result.CastHits[k]) : Array.Empty<Big>();
                 for (var i = 0; i < hits.Length && i < EnemyCount; i++) Hold(E(i).Id, hits[i], (seq.TimeOf(k) - seq.T) / seq.Rate + LandsAfter(seq));
             }
         }
 
+        /// <summary>The number a shown cast says: the last one stands for all that came after it too.</summary>
+        private static int Told(PlayResult result, int k) => k + 1 >= result.Shown ? Math.Max(k + 1, result.Casts) : k + 1;
+
         private void FireCast(Sequence seq, int k)
         {
             var result = seq.Result; var n = result.Casts; var leads = !seq.Behind;   // only the last card played decides what the bars show
             var (x, y) = seq.Place;
             seq.Pulse = 1f;
-            bursts.Burst(x, y, 26 + 14 * k, Gold, (120f, 420f), null, (0.4f, 0.9f), (2f, 5f), ParticleStyle.Square, 2.5f, 0f, 40f);
+            bursts.Burst(x, y, 26 + 14 * Math.Min(k, 8), Gold, (120f, 420f), null, (0.4f, 0.9f), (2f, 5f), ParticleStyle.Square, 2.5f, 0f, 40f);
             bursts.Burst(x, y, 16, Gold2, (250f, 520f), null, (0.2f, 0.4f), (1.5f, 2.5f), ParticleStyle.Spark, 3.0f, 0f, 30f);
             bursts.Burst(x, y, 6, Gold3, (10f, 80f), null, (0.4f, 0.7f), (20f, 34f), ParticleStyle.Glow, 3.0f, 0f, 20f);
-            fx.AddText(x, y - 120, "Lanzamiento " + (k + 1) + "/" + n, new Rgba(255, 214, 90), 0.9f);
+            fx.AddText(x, y - 120, "Lanzamiento " + Told(result, k) + "/" + n, new Rgba(255, 214, 90), 0.9f);
             if (k > 0)
             {
                 Sound.PlayCardPlay();
-                if (playerRect.HasValue) fx.AddText(playerRect.Value.CenterX, playerRect.Value.Y - 34, "¡x" + (k + 1) + "!", new Rgba(255, 210, 80), 1.0f);
+                if (playerRect.HasValue) fx.AddText(playerRect.Value.CenterX, playerRect.Value.Y - 34, "¡x" + Told(result, k) + "!", new Rgba(255, 210, 80), 1.0f);
             }
             var block = k < result.CastPlayerBlock.Count ? result.CastPlayerBlock[k] : seq.PrevBlock;
             var gained = block - seq.PrevBlock;

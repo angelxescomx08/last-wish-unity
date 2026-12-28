@@ -55,7 +55,7 @@ namespace LastWish.Presentation
                 if (state.Hero.MaxHp != maxHp) { hpSources.Add(new StatSource("Este combate", state.Hero.MaxHp - maxHp)); maxHp = state.Hero.MaxHp; }
                 current = state.Hp;
             }
-            sheet.Stats.Add(new HeroStat { Key = "hp", Name = "Vida", Icon = "heal", Value = maxHp, Base = hero.MaxHp, Sources = hpSources, Effect = "Si llega a 0, la partida termina. Se conserva entre salas.", Current = Num.Min(current, maxHp), Reference = maxHp });
+            sheet.Stats.Add(new HeroStat { Key = "hp", Name = "Vida", Icon = "heal", Value = maxHp, Base = hero.MaxHp, Sources = hpSources, Effect = "Si llega a 0, la partida termina. Se conserva entre salas" + (run.Roster == EnemyRoster.Expanded ? ", y recuperas el " + RunState.FloorRest + " % al pasar de piso." : "."), Current = Num.Min(current, maxHp), Reference = maxHp });
 
             var manaSources = PerRelic(relics, r => Tag(r, "combat_amulet", 1)); manaSources.AddRange(Pruebas(t.ExtraMana));
             var manaTotal = hero.MaxMana + Sum(manaSources);

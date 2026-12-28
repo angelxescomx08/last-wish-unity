@@ -105,6 +105,8 @@ namespace LastWish.Domain
             if (Target.Alive) return;
             for (var i = 0; i < enemies.Count; i++) if (enemies[i].Alive) { SelectedEnemy = i; return; }
         }
+        /// <summary>Veneno that each blow of Hoja Envenenada leaves.</summary>
+        public const int BladePoison = 3;
         public bool CanPlay(int index) => !Finished && Pick == null && index >= 0 && index < hand.Count && CanPay(hand[index]) && PlayBlock(hand[index]) == "";
         public bool PlayCard(int index)
         {
@@ -123,7 +125,8 @@ namespace LastWish.Domain
             if (card.Chroma != ChromaKind.None) crucibleCharges = Few(crucibleCharges + RelicPower("crucible"));   // Crisol: the next card drawn turns golden
             var extraCombo = card.Effects != null && (mask & 1u << (int)EffectCondition.Combo) != 0 && card.Effects.Any(e => e.Condition == EffectCondition.Combo) && !doubleComboUsed ? ComboMultiplier - 1 : 0;
             if (extraCombo > 0) doubleComboUsed = true;
-            var casts = card.CastCount + (echoFourth > 0 && (cardsPlayed + 1) % 4 == 0 ? echoFourth : 0) + (echoThird > 0 && (cardsPlayed + 1) % 3 == 0 ? echoThird : 0) + CrownCasts() + EncoreCasts() + BreakerCasts(card) + (card.Kind == CardKind.Skill && !skillPlayedCombat ? RelicPower("old_scroll") : 0);   // Pergamino Viejo: the first Habilidad, twice
+            // a count can be stacked without end (Moneda al Aire that repeats itself): past what one play may resolve it only hung the game
+            var casts = (int)Math.Min(MaxResolutionsPerPlay, (long)card.CastCount + (echoFourth > 0 && (cardsPlayed + 1) % 4 == 0 ? echoFourth : 0) + (echoThird > 0 && (cardsPlayed + 1) % 3 == 0 ? echoThird : 0) + CrownCasts() + EncoreCasts() + BreakerCasts(card) + (card.Kind == CardKind.Skill && !skillPlayedCombat ? RelicPower("old_scroll") : 0));   // Pergamino Viejo: the first Habilidad, twice
             var printedDamage = card.Damage.Value;
             if (card.Effects != null) { printedDamage = 0; foreach (var layer in card.Effects) if (Active(layer, mask)) printedDamage += layer.Damage; }
             var damageBonus = printedDamage > 0 ? Saturate(nextDamage + GoldDamage(card) + placeDamage) : 0; if (printedDamage > 0) nextDamage = 0;
@@ -134,8 +137,8 @@ namespace LastWish.Domain
             var budget = MaxResolutionsPerPlay;   // the ceiling on what one play may resolve (CombatState.Fusion)
             for (var cast = 0; cast < casts; cast++)
             {
-                castNow = cast; var castHpBefore = enemies.Select(e => e.Hp).ToArray(); var castOpened = enemies.Select(e => e.OpenedInAll).ToArray(); var castDrawnBefore = drawnToHand;
-                if (budget <= 0) { RecordCast(result, castHpBefore, castDrawnBefore); continue; }
+                castNow = Math.Min(cast, PlayResult.MostShown - 1); var castHpBefore = enemies.Select(e => e.Hp).ToArray(); var castOpened = enemies.Select(e => e.OpenedInAll).ToArray(); var castDrawnBefore = drawnToHand;
+                if (budget <= 0) break;
                 var before = executeWounded && card.IsAttack ? enemies.Select(e => e.Hp).ToArray() : null;
                 if (!enemies[target].Alive) { EnsureTarget(); target = SelectedEnemy; }
                 BeforeCast(target); var aimed = target; var attack = BeforeAttack(card);
@@ -153,7 +156,7 @@ namespace LastWish.Domain
                 if (card.IsAttack && (poisonAttacks > 0 || attacksPlayed == 0 && HasRelic("poison_vial")))
                 {
                     var poisonStacks = attacksPlayed == 0 ? RelicPower("poison_vial", 2) : 0;
-                    if (poisonAttacks > 0) { poisonAttacks--; poisonStacks += 2; }
+                    if (poisonAttacks > 0) { poisonAttacks--; poisonStacks += BladePoison; }
                     var poisoned = enemies[target].Alive ? enemies[target] : enemies.FirstOrDefault(e => e.Alive);
                     PoisonEnemy(poisoned, poisonStacks);
                 }
