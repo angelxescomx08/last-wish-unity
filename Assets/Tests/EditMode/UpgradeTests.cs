@@ -93,7 +93,7 @@ namespace LastWish.Tests
                 Assert.That(Draws(card), Is.LessThanOrEqualTo(paid || discards ? 2 : 1), card.Id); Assert.That(Draws(card.Upgrade()), Is.LessThanOrEqualTo((paid || discards ? 2 : 1) + 1), card.Id);
                 Assert.That(Mana(card), Is.LessThanOrEqualTo((Big)1), card.Id); Assert.That(Mana(card.Upgrade()), Is.LessThanOrEqualTo((Big)2), card.Id);
                 foreach (var command in card.Effects.SelectMany(l => l.Commands).Where(k => k.Kind == CommandKind.ManaOver || k.Kind == CommandKind.CurseDeck || LegendContent.GiftOf(k) == Deed.Mana))
-                    if (command.Amount >= 2) Assert.That(card.Id, Is.AnyOf("wr_deuda_de_sangre", "m_contrato_de_estrellas", "m_herencia_maldita", "mg_pedir_la_luna"), "two of mana ask for life, a Herida or a debt");
+                    if (command.Amount >= 2) Assert.That(new[] { "wr_deuda_de_sangre", "m_contrato_de_estrellas", "m_herencia_maldita", "mg_pedir_la_luna" }, Has.Member(card.Id), "two of mana ask for life, a Herida or a debt");
             }
         }
 
