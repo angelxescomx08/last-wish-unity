@@ -175,14 +175,17 @@ namespace LastWish.Presentation
         public int? Clicked;
         public override string CloseLabel => "Confirmar";
         public override bool CloseOnOutsideClick => false;
-        public override string HintText => "Elige hasta " + scene.Limit + " carta" + (scene.Limit != 1 ? "s" : "") + " para " + (scene.Kind == "remove" ? "eliminar" : scene.Kind == "innate" ? "marcar" : "elegir")
+        public override string HintText => (DeckChoice.Must(scene.Kind) ? "Elige " : "Elige hasta ") + scene.Limit + " carta" + (scene.Limit != 1 ? "s" : "") + " para " + Verb(scene.Kind)
             + Device.Say("  ·  Clic para marcar o desmarcar  ·  Rueda / ↑ ↓", "  ·  Toca una para verla y otra vez para marcarla  ·  Desliza para ver más");
-        public override string FooterText => scene.Kind == "remove"
+        private static string Verb(string kind) => kind == "remove" || kind == "burn" ? "eliminar" : kind == "innate" ? "marcar" : kind == "upgrade" ? "mejorar" : kind == "copy" ? "copiar" : kind == "gild" ? "dorar" : "elegir";
+        private static string Title(string kind) => kind == "remove" ? "Tijeras del Sastre" : kind == "innate" ? "Cartas Marcadas" : kind == "burn" ? "Deja atrás una carta" : kind == "upgrade" ? "Mejora una carta" : kind == "copy" ? "Copia una carta" : kind == "gild" ? "Dora una carta" : "Elige cartas";
+        private static string After(string kind) => kind == "upgrade" ? "Quedará mejorada para siempre" : kind == "copy" ? "Tendrás otra igual en tu mazo" : kind == "gild" ? "Será dorada para siempre" : "Empezarás cada combate con ellas en la mano";
+        public override string FooterText => scene.Kind == "remove" || scene.Kind == "burn"
             ? "Elegidas: " + scene.Selected.Count + "/" + scene.Limit + "  ·  Salen de tu mazo para siempre  ·  " + Device.Say("Pulsa", "Toca") + " Confirmar"
-            : "Elegidas: " + scene.Selected.Count + "/" + scene.Limit + "  ·  Empezarás cada combate con ellas en la mano";
+            : "Elegidas: " + scene.Selected.Count + "/" + scene.Limit + "  ·  " + After(scene.Kind) + "  ·  " + Device.Say("Pulsa", "Toca") + " Confirmar";
 
         public ChoiceGrid(GameContext game, DeckChoiceScene scene, RunState run)
-            : base(game, scene.Kind == "remove" ? "Tijeras del Sastre" : scene.Kind == "innate" ? "Cartas Marcadas" : "Elige cartas", run.Deck, CardBonus.ForRun(run)) { this.scene = scene; }
+            : base(game, Title(scene.Kind), run.Deck, CardBonus.ForRun(run)) { this.scene = scene; }
 
         public override void HandleEvent(in InputEvent e)
         {
@@ -196,7 +199,8 @@ namespace LastWish.Presentation
         {
             var chosen = scene.Selected.Contains(index);
             Game.Fonts.Get(15).DrawCentered(canvas, chosen ? "✓ Elegida" : " ", rect.CenterX, rect.Y + 24, Gold);
-            CardWidget.Draw(canvas, Game, item, rect.X + 20, rect.Y + 44, Bonus.For(item));
+            var can = RunState.CanChoose(scene.Kind, item); CardWidget.Draw(canvas, Game, chosen && scene.Kind == "upgrade" ? item.Upgrade() : item, rect.X + 20, rect.Y + 44, Bonus.For(item));   // the one she has chosen to improve shows how it will be
+            if (!can) canvas.Rect(new RectF(rect.X + 20, rect.Y + 44, CardWidget.CardW, CardWidget.CardH), new Rgba(8, 6, 14, 170), 0, 10);
             if (chosen) canvas.Rect(new RectF(rect.X + 16, rect.Y + 40, CardWidget.CardW + 8, CardWidget.CardH + 8), Gold, 3, 10);
         }
     }
@@ -224,6 +228,8 @@ namespace LastWish.Presentation
         public void Toggle(int index)
         {
             if (index < 0 || index >= run.Deck.Count) return;
+            if (!RunState.CanChoose(Kind, run.Deck[index])) { Sound.PlayError(); return; }
+            if (Limit == 1 && Selected.Count == 1 && Selected[0] != index) Selected.Clear();   // with only one to choose, another one takes its place
             if (Selected.Contains(index)) { Selected.Remove(index); Sound.PlayCancel(); }
             else if (Selected.Count < Limit) { Selected.Add(index); Sound.PlayConfirm(); }
             else Sound.PlayError();
@@ -232,7 +238,7 @@ namespace LastWish.Presentation
         public override string TapKey(float x, float y) => grid.KeyAt(x, y);
         public void Confirm()
         {
-            if (Burning) return; var gone = Kind == "remove" ? Selected.Where(i => i >= 0 && i < run.Deck.Count).Select(i => run.Deck[i]).ToList() : new List<CardDefinition>(); var bonus = CardBonus.ForRun(run);
+            if (Burning) return; if (DeckChoice.Must(Kind) && Selected.Count < Limit) { Sound.PlayError(); return; } var gone = Kind == "remove" || Kind == "burn" ? Selected.Where(i => i >= 0 && i < run.Deck.Count).Select(i => run.Deck[i]).ToList() : new List<CardDefinition>(); var bonus = CardBonus.ForRun(run);
             run.ApplyChoice(Kind, Selected); Sound.PlayPurchase(); if (gone.Count == 0) { Cleared = true; return; }
             var n = Math.Min(gone.Count, 6); var scale = n <= 3 ? 1.3f : n == 4 ? 1.15f : 0.95f; float w = CardWidget.CardW * scale, h = CardWidget.CardH * scale, x = 640 - (n * w + (n - 1) * 22) / 2;
             for (var k = 0; k < n; k++) burning.Add((new CardBurn(CardWidget.Face(Game, gone[k], bonus.For(gone[k])), k + 3, n > 3 ? 30 : 42), new RectF(x + k * (w + 22), 340 - h / 2, w, h)));

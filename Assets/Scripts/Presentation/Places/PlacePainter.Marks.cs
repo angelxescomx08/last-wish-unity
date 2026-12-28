@@ -24,7 +24,7 @@ namespace LastWish.Presentation
         private void Stand(Landmark what)
         {
             var stone = Stuff("08080f", "242838", "50566c", "a6a8ba"); var wood = Stuff("0a070a", "33211a", "6e4a30", "c89c64"); var gold = Stuff("120a08", "5a3414", "c08a34", "ffe48c"); var cloth = Cloths(); var tint = dice.Pick(cyan, Ramp(5, "2d1346", "55248a", "9a57df", "d7abff", "ffffff"), Ramp(5, "4a1038", "93245f", "e05a94", "ffb0c8", "ffffff"), Ramp(5, "0e3a2c", "1d7a58", "3fd09a", "a8ffdc", "ffffff"), Ramp(5, "5a2410", "a85a1c", "ffb04a", "ffe4a8", "ffffff"));
-            var hot = new[] { flameRamp[0], flameRamp[1], flameRamp[2], flameRamp[3], flameRamp[5] }; int x = boss ? dice.I(208, 222) : dice.Chance(0.72f) ? dice.I(210, 246) : dice.I(346, 358), y = dice.I(149, 153), s1 = dice.Next();
+            var hot = new[] { flameRamp[0], flameRamp[1], flameRamp[2], flameRamp[3], flameRamp[5] }; int x = hall ? dice.I(208, 222) : dice.Chance(0.72f) ? dice.I(210, 246) : dice.I(346, 358), y = dice.I(149, 153), s1 = dice.Next();
             switch (what)
             {
                 case Landmark.Fountain:

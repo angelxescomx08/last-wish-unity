@@ -11,7 +11,7 @@ namespace LastWish.Presentation
     internal sealed partial class PlacePainter
     {
         public const int W = 640, FloorY = 140;
-        public readonly int H; private readonly PlacePlan plan; private readonly Dice dice; private readonly PlaceImage img = new PlaceImage();
+        public readonly int H; private readonly PlacePlan plan; private Dice dice; private readonly PlaceImage img = new PlaceImage();
         private readonly Rgba[] room, sky; private readonly float[] amb, cool, warm, glow, far; private readonly int gw, gh;
         private static readonly Rgba Ink = new Rgba(7, 5, 12);
 

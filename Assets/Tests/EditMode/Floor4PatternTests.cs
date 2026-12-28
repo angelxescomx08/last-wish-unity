@@ -146,16 +146,16 @@ namespace LastWish.Tests
         [Test] public void PruebasListsAddFloorFourAtTheEnd()
         {
             const EnemyRoster x = EnemyRoster.Expanded;
-            Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(110));
+            Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(123));
             Assert.That(EnemyCatalog.EncounterLabel(54, x), Is.EqualTo("Grupo: Vanguardia Infernal (piso 3)"));
             Assert.That(EnemyCatalog.EncounterLabel(55, x), Is.EqualTo("Fundidor (piso 4)"));
             Assert.That(EnemyCatalog.EncounterLabel(60, x), Is.EqualTo("Salamandra de Lava (piso 4)"));
             Assert.That(EnemyCatalog.EncounterLabel(61, x), Is.EqualTo("Grupo: Boca del Horno (piso 4)"));
             Assert.That(EnemyCatalog.EncounterLabel(66, x), Is.EqualTo("Grupo: Vigías de Hierro (piso 4)"));
             Assert.That(EnemyCatalog.EncounterLabel(67, x), Is.EqualTo("Vela Maldita"), "then the variety enemies");
-            Assert.That(EnemyCatalog.EliteList(x).Count, Is.EqualTo(24));
+            Assert.That(EnemyCatalog.EliteList(x).Count, Is.EqualTo(26));
             Assert.That(EnemyCatalog.EliteLabel(15, x), Is.EqualTo("Capataz de la Forja (piso 4)"));
-            Assert.That(EnemyCatalog.EliteLabel(25, x), Is.EqualTo("Al azar"));
+            Assert.That(EnemyCatalog.EliteLabel(27, x), Is.EqualTo("Al azar"));
             Assert.That(EnemyCatalog.BossKeys(x).Count, Is.EqualTo(22));
             Assert.That(EnemyCatalog.BossLabel(13, x), Is.EqualTo("El Herrero de Almas (piso 4)"));
             Assert.That(EnemyCatalog.BossLabel(15, x), Is.EqualTo("El Coloso de Escoria (piso 4)"));

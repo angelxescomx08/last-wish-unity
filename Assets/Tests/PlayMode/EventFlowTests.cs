@@ -27,15 +27,15 @@ namespace LastWish.Tests
             var gold = run.Gold;
             GameDriver.Key(Key.D1);
             yield return GameDriver.Until(() => ((EventScene)manager.Top).Session.Completed, 5, "choice outcome");
-            Assert.That(run.Gold, Is.EqualTo(gold + 22));
+            Assert.That(run.Gold, Is.EqualTo(gold + EventCatalog.Find("scattered_coins").Stages[0].Choices[0].Success.Gold));
             yield return GameDriver.Frames(2);
             GameDriver.Key(Key.Return);
             yield return GameDriver.Until(() => manager.Top is MapScene, 5, "return to map");
-            Assert.That(run.Gold, Is.EqualTo(gold + 22));
+            Assert.That(run.Gold, Is.EqualTo(gold + EventCatalog.Find("scattered_coins").Stages[0].Choices[0].Success.Gold));
             Assert.That(run.EventHistory.Count, Is.EqualTo(1));
         }
 
-        [UnityTest] public IEnumerator MerchantSupportsMouseAndMultipleStagesWithoutArtwork()
+        [UnityTest] public IEnumerator MerchantSupportsMouseAndMultipleStages()
         {
             yield return GameDriver.Boot();
             var run = new RunState(HeroKind.Warrior, 77); run.GainGold(100);
@@ -96,7 +96,7 @@ namespace LastWish.Tests
             var gold = run.Gold;
             ending.Draw(GameDriver.Game.Context.Canvas);
             ending.HandleEvent(new InputEvent(EventType.KeyDown, key: Key.D1));
-            Assert.That(run.Gold, Is.EqualTo(gold + 105));
+            Assert.That(run.Gold, Is.EqualTo(gold + ending.Session.LastEffect.Gold));
             Assert.That(run.EventHistory.Count, Is.EqualTo(3));
             yield return GameDriver.Frames(1);
         }

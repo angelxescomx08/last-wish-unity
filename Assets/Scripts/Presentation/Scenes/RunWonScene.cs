@@ -32,7 +32,7 @@ namespace LastWish.Presentation
             tiles = new List<(string, string, string)>
             {
                 ("tower", "Pisos", RunState.LastFloor + " de " + RunState.LastFloor), ("attack_3", "Combates ganados", run.FightsWon.ToString()), ("hourglass", "Turnos", run.TurnsPlayed.ToString()),
-                ("deck", "Cartas", run.Deck.Count.ToString()), ("bag", "Reliquias", run.RelicSlots.Count.ToString()), ("coin", "Oro", Numbers.FormatGold(run.Gold)),
+                ("deck", "Cartas", run.Deck.Count.ToString()), ("bag", "Reliquias", run.ShownRelics.Count.ToString()), ("coin", "Oro", Numbers.FormatGold(run.Gold)),
             };
         }
 

@@ -17,6 +17,12 @@
   32,
   32
  ],
+ "Aguja del Norte": [
+  384,
+  864,
+  32,
+  32
+ ],
  "Agujero Negro en un Frasco": [
   224,
   768,
@@ -122,6 +128,12 @@
  "Antídoto": [
   288,
   0,
+  32,
+  32
+ ],
+ "Aplauso Congelado": [
+  32,
+  864,
   32,
   32
  ],
@@ -275,6 +287,12 @@
   32,
   32
  ],
+ "Boleto Capicúa": [
+  352,
+  896,
+  32,
+  32
+ ],
  "Boleto Dorado": [
   96,
   576,
@@ -356,6 +374,12 @@
  "Botón de la Suerte": [
   0,
   800,
+  32,
+  32
+ ],
+ "Botón del Ascensor": [
+  0,
+  928,
   32,
   32
  ],
@@ -473,6 +497,12 @@
   32,
   32
  ],
+ "Campana sin Voz": [
+  320,
+  864,
+  32,
+  32
+ ],
  "Cancionero": [
   416,
   608,
@@ -512,6 +542,12 @@
  "Capucha de Sombras": [
   0,
   64,
+  32,
+  32
+ ],
+ "Caracola Infinita": [
+  480,
+  896,
   32,
   32
  ],
@@ -695,6 +731,12 @@
   32,
   32
  ],
+ "Contrato Quemado": [
+  160,
+  864,
+  32,
+  32
+ ],
  "Copa Rebosante": [
   160,
   448,
@@ -737,6 +779,12 @@
   32,
   32
  ],
+ "Corazón de Reloj": [
+  64,
+  896,
+  32,
+  32
+ ],
  "Corazón de Sobra": [
   32,
   480,
@@ -752,6 +800,12 @@
  "Corazón de Yunque": [
   448,
   704,
+  32,
+  32
+ ],
+ "Corazón de la Dragona": [
+  64,
+  864,
   32,
   32
  ],
@@ -776,6 +830,12 @@
  "Corona de Espinos Negros": [
   0,
   832,
+  32,
+  32
+ ],
+ "Corona de la Noche": [
+  448,
+  864,
   32,
   32
  ],
@@ -821,6 +881,12 @@
   32,
   32
  ],
+ "Cucharón de la Rata": [
+  256,
+  832,
+  32,
+  32
+ ],
  "Cuchillo Arrojadizo": [
   128,
   96,
@@ -830,6 +896,12 @@
  "Cuenco Vacío": [
   160,
   96,
+  32,
+  32
+ ],
+ "Cuerda del Apuntador": [
+  416,
+  896,
   32,
   32
  ],
@@ -917,6 +989,12 @@
   32,
   32
  ],
+ "Diente de la Montaña": [
+  96,
+  896,
+  32,
+  32
+ ],
  "Dientes Postizos": [
   128,
   800,
@@ -944,6 +1022,12 @@
  "Eco Lejano": [
   480,
   480,
+  32,
+  32
+ ],
+ "El Deseo que Quedaba": [
+  192,
+  896,
   32,
   32
  ],
@@ -1046,6 +1130,12 @@
  "Estante Vacío": [
   160,
   544,
+  32,
+  32
+ ],
+ "Estrella sin Nacer": [
+  320,
+  928,
   32,
   32
  ],
@@ -1319,6 +1409,12 @@
   32,
   32
  ],
+ "Hueso del Futuro": [
+  32,
+  928,
+  32,
+  32
+ ],
  "Huevo de Cuco": [
   224,
   448,
@@ -1403,6 +1499,12 @@
   32,
   32
  ],
+ "Leche de la Noche": [
+  192,
+  928,
+  32,
+  32
+ ],
  "Lente Prismática": [
   384,
   160,
@@ -1451,6 +1553,12 @@
   32,
   32
  ],
+ "Llave del Corazón": [
+  256,
+  864,
+  32,
+  32
+ ],
  "Lluvia de Acero": [
   32,
   832,
@@ -1460,6 +1568,12 @@
  "Lupa del Tasador": [
   480,
   160,
+  32,
+  32
+ ],
+ "Lágrima de Sal": [
+  384,
+  832,
   32,
   32
  ],
@@ -1490,6 +1604,12 @@
  "Línea de Maná": [
   384,
   768,
+  32,
+  32
+ ],
+ "Maleta del Exilio": [
+  32,
+  896,
   32,
   32
  ],
@@ -1559,6 +1679,12 @@
   32,
   32
  ],
+ "Marco Vacío": [
+  256,
+  928,
+  32,
+  32
+ ],
  "Marea de Maná": [
   288,
   768,
@@ -1574,6 +1700,18 @@
  "Martillo del Herrero": [
   0,
   192,
+  32,
+  32
+ ],
+ "Mazo del Subastador": [
+  160,
+  896,
+  32,
+  32
+ ],
+ "Medalla de Madera": [
+  288,
+  832,
   32,
   32
  ],
@@ -1601,6 +1739,12 @@
   32,
   32
  ],
+ "Minuto Repetido": [
+  0,
+  864,
+  32,
+  32
+ ],
  "Moneda Trucada": [
   32,
   384,
@@ -1613,6 +1757,12 @@
   32,
   32
  ],
+ "Moneda de Cero": [
+  96,
+  928,
+  32,
+  32
+ ],
  "Moneda de Dos Caras": [
   160,
   192,
@@ -1622,6 +1772,12 @@
  "Moneda de la Suerte": [
   192,
   192,
+  32,
+  32
+ ],
+ "Monedero Ajeno": [
+  224,
+  832,
   32,
   32
  ],
@@ -1703,9 +1859,27 @@
   32,
   32
  ],
+ "Máscara sin Rostro": [
+  192,
+  864,
+  32,
+  32
+ ],
+ "Médula de Estrella": [
+  128,
+  896,
+  32,
+  32
+ ],
  "Navaja Plegable": [
   256,
   192,
+  32,
+  32
+ ],
+ "Nombre Devuelto": [
+  352,
+  864,
   32,
   32
  ],
@@ -1799,9 +1973,21 @@
   32,
   32
  ],
+ "Paraguas Remendado": [
+  224,
+  896,
+  32,
+  32
+ ],
  "Pareja de Langostas": [
   320,
   512,
+  32,
+  32
+ ],
+ "Partitura Muda": [
+  416,
+  832,
   32,
   32
  ],
@@ -1865,6 +2051,18 @@
   32,
   32
  ],
+ "Perla de los Escalones": [
+  224,
+  928,
+  32,
+  32
+ ],
+ "Perro de Hojalata": [
+  320,
+  896,
+  32,
+  32
+ ],
  "Pesa Oxidada": [
   96,
   704,
@@ -1877,6 +2075,12 @@
   32,
   32
  ],
+ "Petaca Abollada": [
+  160,
+  832,
+  32,
+  32
+ ],
  "Peto Abollado": [
   64,
   224,
@@ -1886,6 +2090,12 @@
  "Pez de Tres Ojos": [
   64,
   544,
+  32,
+  32
+ ],
+ "Peón Ascendido": [
+  288,
+  896,
   32,
   32
  ],
@@ -1943,6 +2153,12 @@
   32,
   32
  ],
+ "Piedra del Fondo": [
+  160,
+  928,
+  32,
+  32
+ ],
  "Pieza Única": [
   288,
   224,
@@ -1991,9 +2207,21 @@
   32,
   32
  ],
+ "Pluma que Cae hacia Arriba": [
+  288,
+  928,
+  32,
+  32
+ ],
  "Poción de Sangre": [
   416,
   224,
+  32,
+  32
+ ],
+ "Polluelo de Latón": [
+  288,
+  864,
   32,
   32
  ],
@@ -2006,6 +2234,12 @@
  "Prisma": [
   448,
   224,
+  32,
+  32
+ ],
+ "Pulgar del Herrero": [
+  448,
+  896,
   32,
   32
  ],
@@ -2024,6 +2258,12 @@
  "Puño Vendado": [
   96,
   416,
+  32,
+  32
+ ],
+ "Párpado de Cristal": [
+  480,
+  864,
   32,
   32
  ],
@@ -2099,6 +2339,18 @@
   32,
   32
  ],
+ "Remo del Barquero": [
+  96,
+  864,
+  32,
+  32
+ ],
+ "Retrato que Envejece": [
+  64,
+  928,
+  32,
+  32
+ ],
  "Rodela Gastada": [
   96,
   256,
@@ -2120,6 +2372,12 @@
  "Rueda Perpetua": [
   320,
   352,
+  32,
+  32
+ ],
+ "Rueda de Cerillas": [
+  192,
+  832,
   32,
   32
  ],
@@ -2177,6 +2435,18 @@
   32,
   32
  ],
+ "Sello del Auditor": [
+  480,
+  832,
+  32,
+  32
+ ],
+ "Sello del Caracol": [
+  320,
+  832,
+  32,
+  32
+ ],
  "Sello del Coleccionista": [
   256,
   256,
@@ -2210,6 +2480,12 @@
  "Sofá del Café": [
   480,
   512,
+  32,
+  32
+ ],
+ "Sombra Pequeña": [
+  416,
+  864,
   32,
   32
  ],
@@ -2279,6 +2555,12 @@
   32,
   32
  ],
+ "Tarro de Miel Negra": [
+  256,
+  896,
+  32,
+  32
+ ],
  "Tazón de Fideos": [
   480,
   608,
@@ -2327,6 +2609,12 @@
   32,
   32
  ],
+ "Toga del Champiñón": [
+  352,
+  832,
+  32,
+  32
+ ],
  "Tormenta Embotellada": [
   64,
   768,
@@ -2354,6 +2642,12 @@
  "Trébol de Siete Hojas": [
   480,
   256,
+  32,
+  32
+ ],
+ "Tu Otra Mitad": [
+  128,
+  928,
   32,
   32
  ],
@@ -2441,9 +2735,21 @@
   32,
   32
  ],
+ "Vela de San Nadie": [
+  384,
+  896,
+  32,
+  32
+ ],
  "Velo de Sombra": [
   288,
   800,
+  32,
+  32
+ ],
+ "Velo de la Difunta": [
+  448,
+  832,
   32,
   32
  ],
@@ -2474,6 +2780,18 @@
  "Veneno de Escorpión": [
   256,
   288,
+  32,
+  32
+ ],
+ "Ventana de la Torre": [
+  224,
+  864,
+  32,
+  32
+ ],
+ "Violín de Hueso": [
+  0,
+  896,
   32,
   32
  ],
@@ -2516,6 +2834,12 @@
  "Ábaco Quemado": [
   416,
   320,
+  32,
+  32
+ ],
+ "Último Brote": [
+  128,
+  864,
   32,
   32
  ],

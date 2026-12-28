@@ -249,8 +249,8 @@ namespace LastWish.Tests
 
         [Test] public void PruebasListsThemAtTheEnd()
         {
-            const EnemyRoster x = EnemyRoster.Expanded; Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(110));
-            Assert.That(new[] { 67, 69, 74, 75, 82, 111 }.Select(i => EnemyCatalog.EncounterLabel(i, x)), Is.EqualTo(new[] { "Vela Maldita", "Medusa de Cloaca (piso 2)", "Bombarda Viviente (piso 4)", "Grupo: Velatorio", "Grupo: Batería de Asedio (piso 4)", "Al azar" }));
+            const EnemyRoster x = EnemyRoster.Expanded; Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(123));
+            Assert.That(new[] { 67, 69, 74, 75, 82, 124 }.Select(i => EnemyCatalog.EncounterLabel(i, x)), Is.EqualTo(new[] { "Vela Maldita", "Medusa de Cloaca (piso 2)", "Bombarda Viviente (piso 4)", "Grupo: Velatorio", "Grupo: Batería de Asedio (piso 4)", "Al azar" }));
             Assert.That(EnemyCatalog.CreateEncounter(76, 1, "r", x).Select(e => e.Definition.Ai), Is.EqualTo(new[] { "mano", "rata", "rata" }));
         }
 

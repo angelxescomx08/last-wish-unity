@@ -137,10 +137,14 @@ namespace LastWish.Domain
         /// <summary>She can throw away as many cards as she likes in the altar.</summary>
         public bool EndlessPurge => HasRelic(LegendContent.Incinerator);
 
-        /// <summary>What each hero is born with, bound to the fight like a relic.</summary>
+        /// <summary>The relic each hero starts with, bound to the fight with the others.</summary>
         private IEnumerable<OwnedRelic> FightRelics() => Roster != EnemyRoster.Expanded ? ownedRelics : ownedRelics.Concat(new[] { new OwnedRelic(LegendContent.Traits[HeroKind]) });
-        /// <summary>What her birth gives her back on winning a fight: only the Guerrera, whose cards ask for blood.</summary>
+        /// <summary>What it gives on winning a fight: life to the Guerrera, whose cards ask for blood, and gold to the Pícara.</summary>
         private Big VictoryRest => Roster == EnemyRoster.Expanded && HeroKind == HeroKind.Warrior ? Num.Max(1, MaxHp * LegendContent.HotBlood / 100) : 0;
+        private int VictoryPick => Roster == EnemyRoster.Expanded && HeroKind == HeroKind.Rogue ? LegendContent.Pickpocket : 0;
         public RelicDefinition Trait => Roster == EnemyRoster.Expanded ? LegendContent.Traits[HeroKind] : null;
+        private RelicSlot born;
+        /// <summary>The relics as a list shows them: the one she started with and then <see cref="RelicSlots"/>, which are the ones that can be fused, sold or counted.</summary>
+        public IReadOnlyList<RelicSlot> ShownRelics => Trait == null ? RelicSlots : new[] { born ??= new RelicSlot(new[] { new OwnedRelic(Trait) }) }.Concat(RelicSlots).ToArray();
     }
 }

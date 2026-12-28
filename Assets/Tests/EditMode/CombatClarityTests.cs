@@ -169,7 +169,7 @@ namespace LastWish.Tests
 
         [Test] public void AGoldenCardWaitsForTheReactionsOfItsFirstCast()
         {
-            var scene = Fight(HeroKind.Mage, new[] { "sapo", "escarabajo" }); var hand = (List<CardDefinition>)typeof(CombatState).GetField("hand", F).GetValue(scene.State);
+            var scene = Fight(HeroKind.Mage, new[] { "sapo", "escarabajo" }); Frames(scene, 200); var hand = (List<CardDefinition>)typeof(CombatState).GetField("hand", F).GetValue(scene.State);
             hand.Add(Card("mg_convergencia").WithChroma(ChromaKind.Golden)); foreach (var e in scene.State.Enemies) e.Statuses.Add(StatusKind.Fire, 2); Frames(scene, 5);
             Play(scene, 0, 0); var starts = Get<List<float>>(scene, "castAt");
             Assert.That(starts.Count, Is.EqualTo(2)); Assert.That(starts[1] - starts[0], Is.GreaterThan(1.2f), "two reactions on each enemy, one after another");

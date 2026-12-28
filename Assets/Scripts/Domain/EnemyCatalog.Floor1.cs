@@ -105,7 +105,7 @@ namespace LastWish.Domain
             foreach (var p in BuildFloor3Profiles()) all.Add(p.Ai, p);
             foreach (var p in BuildFloor4Profiles()) all.Add(p.Ai, p);
             foreach (var p in BuildVarietyProfiles()) all.Add(p.Ai, p);
-            foreach (var p in BuildHordeProfiles()) all.Add(p.Ai, p);
+            foreach (var p in BuildHordeProfiles().Concat(BuildFairProfiles())) all.Add(p.Ai, p);
             return all;
         }
 
@@ -276,6 +276,7 @@ namespace LastWish.Domain
             if (profile != null)
             {
                 foreach (var s in profile.StartStatuses) enemy.Statuses.Add(s.Kind, StartAmount(ai, s, floor));
+                if (ai == "cangrejo") enemy.GainBlock(ScaleLife(12, floor));   // it comes in its chest
                 enemy.Riposte = Scale(profile.Riposte, floor);
             }
             return enemy;

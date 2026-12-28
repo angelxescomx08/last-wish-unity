@@ -1478,25 +1478,27 @@ User: "meterlo ahí y que tape la animación de la carta queda un poco extraño"
 * User: «quiero que armes los fondos de los diferentes pisos para que haya variedad, pero que haya diferentes formas, o sea que en los pisos infinitos vaya cambiando […] que no se
   repitan». Every floor from the second on used the dungeon room, and the crypt of floor 1 was one picture.
 * User, later: «agrega más lugares y más variantes, que llegue a millones», «tonos y eso».
-* **Rooms are painted by the game**, not stored: `PlacePainter` (`Presentation/Places`) draws each one from a seed, 640 native px wide and ×2, with the rules of `docs/art-style.md`
-  (Bayer dithering, light from the upper left, light apart from paint). There are 28 places (`Place`), each with its own architecture in four forms and the hall of its boss: crypt, cistern,
+* **One background for each floor** (user, 2026-12-28: «que los fondos sean una vez por piso […] y no esté cambiando, porque se hace un poquito pesado de que cambie a cada rato […] que dure todo el piso y ya»):
+  `Places.Floor` gives the same place, architecture, weather, colour, light and great thing to every room of a floor, its boss, its shop and its events included. Before, each room drew its own form, weather and great thing.
+* **They are painted by the game**, not stored: `PlacePainter` (`Presentation/Places`) draws each one from a seed, 640 native px wide and ×2, with the rules of `docs/art-style.md`
+  (Bayer dithering, light from the upper left, light apart from paint). There are 28 places (`Place`), each with its own architecture in four forms and a great hall (`Hall`, a fifth form any floor can get; until 2026-12-28 it was only for the boss): crypt, cistern,
   citadel, forge, library, crystal cave, moonlit garden, ramparts, sunken temple, clockwork, astral void, volcano, desert tomb, cathedral, theatre, swamp, laboratory, prison, airship, hive, dragon boneyard,
   night street, throne room, hall of mirrors, mine, fungal forest, entrails of a beast and harbour. Windows, skies, horizons, columns, floors, fires, colours and things come from the seed too.
 * **Which place** (`Places.Of`): floors 1-4 are where their enemies live (crypt, cistern, citadel, forge). From floor 5 on, odd floors (the citadel's enemies) go through the 16 cold places and even ones
   through the 12 hot ones, in an order of each run, and none comes back until its round is over (the first that returns, on floor 26 or later). This never ends.
 * **What else is drawn, each thing apart** (`PlacePlan`): what has happened to the place (`Twist`: flooded, overgrown, frozen, haunted, crystal, burning, webbed, gilded, shattered, enchanted, toxic, buried) and, from
   floor 5 on, a second thing on top (`Second`, only pairs that can go `Together`); its colour (`Mood`, its own or one of 12 round the wheel) and its light (`Hour`: natural, vivid, faded, dusk, moonlit, blood,
-  golden, jade, violet, ashen), which are of the whole floor; and, of each room, its form, its weather (`Weather`, 13 and none, only the ones that make sense there) and the great thing that stands in it (`Landmark`, 24 and none:
-  fountain, meteor, portal, bell, treasure…; not in the shop, the events and the rest, which have their own things there).
+  golden, jade, violet, ashen); its form, its weather (`Weather`, 13 and none, only the ones that make sense there) and the great thing that stands in it (`Landmark`, 24 and none:
+  fountain, meteor, portal, bell, treasure…; only behind the fights: the shop, the events and the rest have their own things there, and are the same room without it).
 * **How often**: a third of floors 1-4 are transformed, half of floor 5 and up to 90 % further down, and all from the second round on; two things at once go from 10 % on floor 5 to 70 % on floor 25. A place never returns
-  transformed as the last time. Inside a floor no great thing stands in two fights and the weather never repeats in the next one.
-* **How many**: `Places.Combinations` = 321 571 250 rooms anyone would call different, and on top of each the layout, windows, sky, horizon, floor, fires and small things of its seed.
+  transformed as the last time. No great thing comes back in twenty-four floors.
+* **How many**: `Places.Combinations` = 321 571 250 floors anyone would call different, and on top of each the layout, windows, sky, horizon, floor, fires and small things of its seed.
   Measured over 2400 rooms (60 runs of 40 floors): none equal to another; the two most alike differ in 18 % of the picture, and half of them in 63 % or more from their nearest one.
-* **Which room** (`Places.For`): each room of the map has its own seed, and each fight of a floor another form than the one before. The reward, the shop, the events and the other rooms of a floor are in the same place
-  (`Backdrops.ForRoom`), behind their own dark. The crypt drawn by hand (`Dungeon/Floor1`) is the first room of one run of each four. The menu keeps the dungeon room.
+* **Who asks for it**: the fights (`Backdrops.ForFight`); the reward, the shop, the events (`EventTheatre`) and the other rooms (`Backdrops.ForRoom`), behind their own dark. The crypt drawn by hand (`Dungeon/Floor1`) is the whole first floor of one run
+  of each four. The menu keeps the dungeon room. Where each event was imagined (`place`, `weather`, `twist` in `docs/events-catalog.json`) stays in the catalog and is not shown.
 * **What moves** (`PlaceBackdrop`): flames, glows, clouds, auroras, birds, fish, falls of water, lava and sand, gears, clocks, pendulums, kelp, books, fog, rain, snow and the air of each place. It only depends on the time.
 * **Reading the fight**: the wall is darker behind the names and the intents, and a little behind the figures (`Calm`); nothing hot is under the feet (y 137-157).
-* **Cost**: about 50 ms per room in .NET, outside the main thread: the map paints the rooms she can enter while it is on screen (`MapScene.PaintAhead`). A frame costs the same as before (about 2100 quads and 130
+* **Cost**: about 50 ms per picture in .NET, outside the main thread: the map paints the floor once, when it opens on it (`MapScene.PaintAhead`), and all its rooms use the same pictures. A frame costs the same as before (about 2100 quads and 130
   batches). The textures of a room go when its screen closes (`Scene.Closed`, `ITextureStreaming.Unload`).
 * To add a place: a value of `Place`, its method in `PlacePainter`, and its list in `Places` (cold or hot). A weather, a landmark or a twist: its value and its case in `PlacePainter.Marks` (`Blow`, `Stand`) or in `Transform`; `Combinations` counts it alone.
 
@@ -1796,6 +1798,23 @@ efecto negativo en ti, fuerte», the Multi «solo para el primer golpe», and «
 * **Enemies**: a little softer from floor 2 on (docs/enemies.md, «Menos robo, menos maná y números más bajos»).
 * A run saved before takes the new numbers when it is loaded (`Rebalance.Current` = 4); a Hoja Sedienta keeps what its kills gave it.
 
+## Heroes as plain bases, events that are played, and a fair of enemies (beyond the original, 2026-12-28)
+
+User: «ni el mago ni el otro me gustaría que tuvieran habilidades […] solo me gustaría que fueran así bases», «puedes consultar el mapa y salirte», «a los eventos les pongas animaciones bonitas […] que tengan más texto»,
+«reliquias especiales como en Slay the Spire», «añadas más enemigos», «otros 200 [eventos]» and «eventos especiales para los pisos infinitos».
+
+* **Heroes**: what each one had by birth is now a light relic she starts with (`LegendContent.Traits`), with no draw and no mana: Petaca Abollada (5 % of her life on winning), Rueda de Cerillas (2 of a random element to everybody at the
+  start) and Monedero Ajeno (5 more gold a fight). `RunState.ShownRelics` puts it first. Their stats moved with the bots: 105/6/5/4, 85/10/4/6 and 90/6/4/8 (life, damage, block, luck).
+* **The map** opens from any room with its button or M, as many times as she wants (`SceneManager.OpenMap`, `MapPeek`), and gives back the room as it was.
+* **Events are played** (`EventTheatre`, above; `EventScene`, below): the place of the floor, who is there under a light of its own (an enemy or a room's character, that answers with its own clips), what stands in front of her (55 animated things of
+  `Tools/SpriteEvents/props.py`: a loop, a change, a loop after), the hero walking in, a speech bubble, and coins, drops, hearts and clovers flying between them; a relic or a card rises among rays. The story writes itself, a click finishes it.
+* **350 events** (`docs/events-catalog.json`): the 150 of before written again and 200 new ones, 29 stories. `EventDefinition.Deep` (from floor 5): 120 of them, up to floor 20; on those floors six rooms of ten look first among them.
+  New results: `Upgrade`, `Remove`, `Copy` and `Gild` let her choose the card (`DeckChoice`), `Card` offers one of three of at least those stars, `Strength`/`Dexterity` stay for the whole run (`RunState.StoryStrength`), `Gift` is a relic
+  at random, `UpgradeAll` improves the deck and `Wounds` leaves Heridas in it. Gold was raised by 60 to 100 % with depth.
+* **51 relics that only an event gives** (`Domain/EventRelics.cs`), twelve of them on the endless floors; never in a pool, a chest or a machine. The collection says so.
+* **The fair**: ten enemies (8 normals, elites of floors 2 and 3) drawn in the user's sprite editor, see docs/enemies.md («La feria»). `EnemyState.SeenIntent` is what may be shown of an intent.
+* Tests: `EventTests`, `EventLayoutTests` (every stage and every result of the 350 fits its boxes), `EventExpansionTests`, `FairEnemyTests`, `HordeEnemyTests` (they go over the 40), `FlowAndGrowthTests` (the map from every room).
+
 ## Power telemetry (beyond the original)
 
 Tracks the power of cards, relics and encounters from real runs and stores it in Supabase
@@ -1888,8 +1907,8 @@ Tracks the power of cards, relics and encounters from real runs and stores it in
 * `TryingThingsOutTests` (15 EditMode cases): every card and relic × finish comes back from its code; every relic can be the first one, and all of them at once; a run starts with the player's deck and the others with theirs; fights with 1 and 200 cards; what is saved
   and what a broken file does; reset, undo and the arrow of each knob, with no box over another; the collection has everything once; filters, search and scroll to the end; adding and
   taking out; from the menu to the map with the new deck; and, with a backend that takes its time, that nothing waits for a picture, that no more than a part of the wall is kept and that nothing is drawn with a texture already let go.
-* `PlacesTests` (9 EditMode cases): every value of every draw comes out, goes with its place and changes the picture; 120 floors of five runs never repeat a place next to itself nor inside a round; what comes back is transformed; no two rooms of a run share a seed and
-  consecutive fights never share a form; every place, form and boss hall has no hole, has something behind each window and is dark behind the names; the same seed paints the same room and only time moves it;
+* `PlacesTests` (9 EditMode cases): every value of every draw comes out, goes with its place and changes the picture; 120 floors of five runs never repeat a place next to itself nor inside a round; what comes back is transformed; every room of a floor has the
+  same background and no two floors do; every place, form and great hall has no hole, has something behind each window and is dark behind the names; the same seed paints the same room and only time moves it;
   a fight lets its textures go.
 * `FlowAndGrowthTests` (11 EditMode cases): no box of the top bar covers another; the map opens over a fight and goes back in every way without the fight moving; cards played at four moments of a golden replay never wait and no bar ever climbs back or ends on a wrong
   number; four golden cards replay at once; ending the turn waits and a card takes it back; a card can be picked while her powers act; no card looks grown the first

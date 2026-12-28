@@ -17,6 +17,11 @@ namespace LastWish.Domain
         /// <summary>The event whose choice left each pending chapter open.</summary>
         private readonly Dictionary<string, string> pendingFrom = new Dictionary<string, string>();
         private readonly List<EventRecord> eventHistory = new List<EventRecord>();
+        /// <summary>What some events leave in her for good: Strength and Dexterity at the start of every fight.</summary>
+        public int StoryStrength { get; private set; }
+        public int StoryDexterity { get; private set; }
+        /// <summary>From the fifth floor on, this many of ten event rooms look first among the events of the endless floors.</summary>
+        private const int DeepEvents = 6;
         public IReadOnlyCollection<string> EventFlags => Array.AsReadOnly(eventFlags.OrderBy(f => f, StringComparer.Ordinal).ToArray());
         public ReadOnlyCollection<EventRecord> EventHistory => eventHistory.AsReadOnly();
         public Big PermanentMaxHpAdjustment => BonusMaxHp - eventMaxHpPenalty;
@@ -72,6 +77,7 @@ namespace LastWish.Domain
                     else
                     {
                         var rng = new PyRandom(EnemySeed(roomId) ^ 0xE7E17);
+                        if (Floor >= EnemyCatalog.DeepFloor && rng.Random() * 10 < DeepEvents) { var deep = pool.Where(e => e.Deep).ToList(); if (deep.Count > 0) pool = deep; }
                         var tiers = pool.Select(e => e.Rarity).Distinct().OrderBy(r => r).ToList();
                         var tier = rng.WeightedChoice(tiers, tiers.Select(r => EventRarityWeight[r - 1]).ToList());
                         definition = rng.Choice(pool.Where(e => e.Rarity == tier).ToList());
@@ -79,7 +85,7 @@ namespace LastWish.Domain
                 }
             }
             seenEvents.Add(definition.Id); pendingEvents.Remove(definition.Id); pendingFrom.Remove(definition.Id);
-            var session = new EventSession(this, roomId, definition); eventSessions.Add(key, session);
+            var session = new EventSession(this, roomId, EventWords.For(definition, HeroKind)); eventSessions.Add(key, session);
             return session;
         }
 
@@ -93,6 +99,8 @@ namespace LastWish.Domain
             {
                 if (effect.Remove && deck.Count <= MinDeck) return "No puedes perder tu última carta.";
                 if (effect.Upgrade && !deck.Any(CanUpgrade)) return "Todas tus cartas están mejoradas.";
+                if (effect.UpgradeAll && !deck.Any(CanUpgrade)) return "Todas tus cartas están mejoradas.";
+                if (effect.Gild && !deck.Any(c => CanChoose("gild", c))) return "Todas tus cartas son ya especiales.";
                 if (effect.Relic.Length > 0 && HasRelic(effect.Relic)) return "Ya tienes esta reliquia.";
             }
             return "";
@@ -110,20 +118,17 @@ namespace LastWish.Domain
             BonusLuck = Clamp((long)BonusLuck + effect.Luck);
             GainGold(effect.Gold);
             var details = new List<string> { effect.Text };
-            if (effect.Upgrade)
-            {
-                var index = deck.FindIndex(CanUpgrade); var card = deck[index]; deck[index] = card.Upgrade();
-                details.Add("Mejorada: " + deck[index].Name + ".");
-            }
-            if (effect.Remove)
-            { details.Add("Eliminada: " + deck[0].Name + "."); deck.RemoveAt(0); Removed++; NoteGone(1); }
-            if (effect.Card)
-            {
-                var card = PickRewardCards("event_" + session.RoomId + "_" + session.StageIndex, 1)[0].Card;
-                AddCard(card); details.Add("Recibiste: " + card.Name + ".");
-            }
+            StoryStrength = Clamp((long)StoryStrength + effect.Strength); StoryDexterity = Clamp((long)StoryDexterity + effect.Dexterity);
+            if (effect.UpgradeAll) for (var i = 0; i < deck.Count; i++) if (CanUpgrade(deck[i])) deck[i] = deck[i].Upgrade();
+            if (effect.Upgrade) choices.Add(new DeckChoice("upgrade", 1));
+            if (effect.Remove) choices.Add(new DeckChoice("burn", 1));
+            if (effect.Copy) choices.Add(new DeckChoice("copy", 1));
+            if (effect.Gild) choices.Add(new DeckChoice("gild", 1));
+            if (effect.Card > 0) choices.Add(new DeckChoice("offer", effect.Card));
+            for (var i = 0; i < effect.Wounds; i++) deck.Add(CombatState.StatusCard(StrategyContent.Wound));
             if (effect.Relic.Length > 0)
-            { var relic = AcquireRelic(effect.Relic); details.Add("Recibiste: " + relic.Definition.Name + "."); }
+            { var relic = AcquireRelic(effect.Relic); session.Given = relic.Definition; details.Add("Recibiste: " + relic.Definition.Name + "."); }
+            if (effect.Gift > 0) { session.Given = Gift(session.Definition.Name, effect.Gift)?.Definition; if (session.Given != null) details.Add("Recibiste: " + session.Given.Name + "."); }
             if (success && choice.SetFlag.Length > 0) eventFlags.Add(choice.SetFlag);
             if (success && choice.NextEventId.Length > 0 && !pendingEvents.Contains(choice.NextEventId) && !seenEvents.Contains(choice.NextEventId))
             { pendingEvents.Add(choice.NextEventId); pendingFrom[choice.NextEventId] = session.Definition.Id; }
@@ -131,5 +136,9 @@ namespace LastWish.Domain
             eventHistory.Add(new EventRecord(session.Definition.Id, session.RoomId, Floor, choice.Label, message));
             return message;
         }
+
+        public const int EventCards = 3;
+        /// <summary>The cards an event offers (a <see cref="DeckChoice"/> of kind "offer"): she keeps one.</summary>
+        public List<OfferedCard> PickEventCards(DeckChoice choice) => PickRewardCards("event_" + CurrentRoomId + "_" + eventHistory.Count, EventCards, least: Math.Max(1, choice.Count));
     }
 }

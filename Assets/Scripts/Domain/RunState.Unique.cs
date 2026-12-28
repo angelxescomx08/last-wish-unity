@@ -119,7 +119,7 @@ namespace LastWish.Domain
             var owned = new HashSet<string>(ownedRelics.Select(r => r.Definition.Tag)); var own = RunContent.ClassOf(HeroKind);
             if (choice.Kind == "mask")
                 return RunContent.Relics.Where(r => UniqueContent.IsMaskVariant(r.Id) && r.Tag != UniqueContent.MaskPrefix + own && !owned.Contains(r.Tag)).Select(r => new RelicOffer(r)).ToList();
-            var pool = RunContent.Relics.Where(r => r.Rarity == 5 && (r.ClassId == "neutral" || r.ClassId == own) && r.Tag != UniqueContent.MonkeyPaw && !owned.Contains(r.Tag) && Offers(r.Id)).ToList();
+            var pool = RunContent.Relics.Where(r => r.Rarity == 5 && (r.ClassId == "neutral" || r.ClassId == own) && r.Tag != UniqueContent.MonkeyPaw && !EventContent.IsRelic(r.Tag) && !owned.Contains(r.Tag) && Offers(r.Id)).ToList();
             var paw = ownedRelics.LastOrDefault(r => r.Definition.Tag == UniqueContent.MonkeyPaw);
             if (choice.Kind == "certificate") { pool.RemoveAll(r => LegendContent.OnPickup.Contains(r.Tag) || r.Tag == UniqueContent.SplitMask); paw = ownedRelics.LastOrDefault(r => r.Definition.Tag == LegendContent.Certificate2); }
             var rng = new PyRandom(choice.Kind + ":" + Seed + ":" + ownedRelics.Count);

@@ -13,8 +13,8 @@ namespace LastWish.Domain
         private static EnemyIntent HordeNext(EnemyState enemy, IReadOnlyList<EnemyState> enemies)
         {
             HordeRules.SettleFaces(enemy); var profile = EnemyCatalog.Profile(enemy.Definition.Ai); EnemyIntent intent = null;
-            if (profile.HasPhase && !enemy.PhaseTwo && enemy.Hp * 2L <= enemy.MaxHp) { enemy.PhaseTwo = true; intent = HordePhase(enemy, enemies); }
-            intent ??= HordeCycle(enemy, enemy.Step++);
+            if (profile.HasPhase && !enemy.PhaseTwo && enemy.Hp * 2L <= enemy.MaxHp) { enemy.PhaseTwo = true; intent = FairPhase(enemy) ?? HordePhase(enemy, enemies); }
+            intent ??= Cycle(enemy, enemy.Step++);
             if (!HasAlly(enemy, enemies)) { intent.AllyBuffs = NoStatuses; intent.AllyBlock = 0; }
             return intent;
         }
@@ -52,6 +52,7 @@ namespace LastWish.Domain
             return null;
         }
 
+        private static EnemyIntent Cycle(EnemyState e, int step) => FairCycle(e, step) ?? HordeCycle(e, step);
         private static EnemyIntent HordeCycle(EnemyState e, int step)
         {
             var f = e.Floor; var s = e.Statuses;
@@ -309,7 +310,7 @@ namespace LastWish.Domain
         {
             if (!EnemyCatalog.IsHorde(e.Definition.Ai) || e.Intent == null) return;
             HordeRules.SettleFaces(e);
-            if (e.Grounded) { e.Grounded = false; if (e.Statuses[StatusKind.Flight] == 0 && e.Intent.Id != "take_off") e.Intent = Stunned(e.Floor); }
+            if (e.Grounded) { e.Grounded = false; if (e.Definition.Ai != "buho" || e.Statuses[StatusKind.Flight] == 0 && e.Intent.Id != "take_off") e.Intent = Stunned(e.Floor); }
             switch (e.Intent.Id)
             {
                 case "pecking": var pecks = Pecking(e); if (pecks.Id != e.Intent.Id || pecks.Hits != e.Intent.Hits) e.Intent = pecks; break;

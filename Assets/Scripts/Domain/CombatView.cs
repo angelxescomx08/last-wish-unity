@@ -60,6 +60,8 @@ namespace LastWish.Domain
         /// <summary>The horde: each status that changed with the card, life the sap gave back, the hourglasses that turned over, cards let go or kept, and gold taken.</summary>
         public readonly List<(string enemyId, StatusKind kind, Big change)> Ticks = new List<(string, StatusKind, Big)>();
         public readonly Dictionary<string, Big> SapHeals = new Dictionary<string, Big>(), Taxed = new Dictionary<string, Big>();
+        /// <summary>Gold each Tragaperras has paid for three cards of a kind in a row.</summary>
+        public readonly Dictionary<string, Big> Prizes = new Dictionary<string, Big>();
         public readonly List<string> Turned = new List<string>(), Underground = new List<string>();
         public readonly Dictionary<string, int> Released = new Dictionary<string, int>();
         public readonly Dictionary<string, string> Gulped = new Dictionary<string, string>();
@@ -99,7 +101,7 @@ namespace LastWish.Domain
         public StatusKind? Forbidden;
         /// <summary>The horde: Strength out of spite or out of the statuses it ate (how many), the toll it took, what it gave the hero, the light
         /// that dazzled her and the run it gathered or lost.</summary>
-        public Big SpiteStrength, EatenStrength, TollPaid, GiftStrength, GiftGold, GiftHeal, InertiaGained; public int Eaten, Spat; public bool Dazzled, InertiaLost;
+        public Big SpiteStrength, RiddleStrength, EatenStrength, TollPaid, GiftStrength, GiftGold, GiftHeal, InertiaGained; public int Eaten, Spat; public bool Dazzled, InertiaLost;
     }
 
     /// <summary>Read-only values the combat screen and the hero sheet show, plus previews (no rules here).</summary>

@@ -28,7 +28,7 @@ namespace LastWish.Tests
 
         /// <summary>What is worked out again, or only tells the screen what has just happened. Anything else that a run remembers must be in its save.</summary>
         private static readonly HashSet<string> Passing = new HashSet<string> {
-            "RunState.slotCache", "RunState.slotCacheCount", "RunState.slotCacheVersion", "RunState.fusionVersion", "RunState.eventSessions", "RunState.gifts", "RunState.NewForm", "RunState.LastRaised", "RunState.LastBloom", "RunState.LastGrown",
+            "RunState.slotCache", "RunState.born", "RunState.slotCacheCount", "RunState.slotCacheVersion", "RunState.fusionVersion", "RunState.eventSessions", "RunState.gifts", "RunState.NewForm", "RunState.LastRaised", "RunState.LastBloom", "RunState.LastGrown",
             "RunState.RestedOnFloor", "RunState.HealedByVictory", "CardDefinition.upgradedMemo", "CardDefinition.byCondition", "CardDefinition.Origin", "RunMap.lookup" };
 
         private static void Tell(StringBuilder said, object value, string at, int depth, List<string> lines)

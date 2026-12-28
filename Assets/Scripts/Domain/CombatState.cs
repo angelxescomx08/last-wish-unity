@@ -207,7 +207,7 @@ namespace LastWish.Domain
             HeroStatuses.Tick(StatusKind.Bleed); HeroStatuses.Tick(StatusKind.Necrosis); HeroStatuses.Tick(StatusKind.Exhaustion); HeroStatuses.Tick(StatusKind.Frostbite);
             if (!StealTurn())
                 {
-                    foreach (var enemy in enemies) { enemy.KeepBlock(enemy.Statuses[StatusKind.Shell]); if (ClearMarked(enemy)) enemy.Statuses.Remove(StatusKind.Marked); enemy.Statuses.Remove(StatusKind.Ward); }
+                    foreach (var enemy in enemies) { if (enemy.Statuses[StatusKind.Husk] <= 0) enemy.KeepBlock(enemy.Statuses[StatusKind.Shell]); if (ClearMarked(enemy)) enemy.Statuses.Remove(StatusKind.Marked); enemy.Statuses.Remove(StatusKind.Ward); }
                     hitLastEnemyTurn = false; deathEvents.Clear(); thirstFeeds.Clear(); Shoot(TurnMoment.Open);
                     if (legacy) ExecuteLegacy(); else for (var i = 0; i < enemies.Count; i++) ExecuteEnemy(enemies[i]);
                     AppendQueuedSummons();

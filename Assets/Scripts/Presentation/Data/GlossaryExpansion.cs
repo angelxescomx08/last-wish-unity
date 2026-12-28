@@ -149,6 +149,23 @@ namespace LastWish.Presentation
                 Rule = "Si te queda ese tanto por ciento de tu vida máxima o menos, sus golpes hacen el triple." },
             new StatusEntry { Kind = StatusKind.Hollow, Icon = "void", Short = "+{n} de Fuerza por cada estado que se coma",
                 Rule = "Al actuar se quita todos sus perjuicios y elementos, y gana tanta Fuerza como acumulaciones por cada uno distinto." },
+            // the travelling fair
+            new StatusEntry { Kind = StatusKind.Shut, Icon = "helmet", Short = "los golpes le hacen la mitad",
+                Rule = "Está cerrada: los golpes le hacen la mitad de daño, hasta que se abra." },
+            new StatusEntry { Kind = StatusKind.Gaping, Icon = "vulnerable", Short = "los golpes le hacen el doble",
+                Rule = "Tiene las fauces abiertas: los golpes le hacen el doble de daño. Cuando muerda, se cerrará." },
+            new StatusEntry { Kind = StatusKind.Reels, Icon = "coin_flip", Short = "faltan {n} cartas seguidas del mismo tipo",
+                Rule = "Cartas seguidas del mismo tipo (Ataque, Habilidad o Poder) que te faltan en este turno para el premio: oro para ti, y ella pierde el turno. Cada premio pide una más." },
+            new StatusEntry { Kind = StatusKind.Husk, Icon = "block", Short = "conserva su escudo; si se lo rompes, Aturdido",
+                Rule = "No pierde el escudo entre turnos. Si un golpe se lo quita todo, queda Aturdido y pierde su turno." },
+            new StatusEntry { Kind = StatusKind.OnGuard, Icon = "duel", Short = "los golpes le hacen la mitad",
+                Rule = "Los golpes le hacen la mitad de daño. Se pone En Guardia después de cada carta de Ataque tuya y deja de estarlo cuando juegas otra cosa." },
+            new StatusEntry { Kind = StatusKind.Secret, Icon = "unknown", Short = "no se ve lo que va a hacer",
+                Rule = "Esconde su intención. El primer golpe que la toque en tu turno te deja verla." },
+            new StatusEntry { Kind = StatusKind.Beat, Icon = "heal", Short = "en {n} cartas te golpea",
+                Rule = "Baja 1 con cada carta que juegues. Al llegar a 0 te golpea (tu escudo lo para) y vuelve a 4." },
+            new StatusEntry { Kind = StatusKind.Riddle, Icon = "rule", Short = "juega exactamente {n} cartas este turno",
+                Rule = "Si terminas tu turno habiendo jugado exactamente ese número de cartas, queda Aturdida. Si no, gana 2 de Fuerza y pregunta otra cosa." },
         };
 
         /// <summary>What the cards of Domain UniqueContent leave on an enemy (Duelo, Runa, Cometa, Encadenado: shown as marks) and

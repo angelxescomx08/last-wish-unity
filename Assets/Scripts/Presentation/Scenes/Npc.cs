@@ -97,15 +97,15 @@ namespace LastWish.Presentation
         public RectF Rect(float x, float groundY) => new RectF(x - Feet.x * Scale, groundY - GroundY * Scale, Cell * Scale, Cell * Scale);
         public (float x, float y) ToScreen(RectF rect, (float x, float y) p) => (rect.X + p.x * Scale, rect.Y + p.y * Scale);
 
-        public void Draw(Canvas canvas, string anim, float elapsed, RectF rect, float haloK = 1f)
+        public void Draw(Canvas canvas, string anim, float elapsed, RectF rect, float haloK = 1f, bool flip = false)
         {
             if (!Valid) return;
             var name = Resolve(anim); var c = Clips[name]; var f = FrameAt(name, elapsed);
             var src = new Sprite(sheet, f * Cell, c.Row * Cell, Cell, Cell);
-            canvas.BlitRect(src, rect, Rgba.White);
+            canvas.BlitFlipped(src, rect, flip, false, Rgba.White);
             if (halo == null) return;
             var v = MathX.Round(255 * MathX.Clamp01(canvas.Alpha) * HaloGain * haloK);
-            if (v > 2) canvas.BlitRect(new Sprite(halo, f * Cell, c.Row * Cell, Cell, Cell), rect, new Rgba(v, v, v), Blend.Add);
+            if (v > 2) canvas.BlitFlipped(new Sprite(halo, f * Cell, c.Row * Cell, Cell, Cell), rect, flip, false, new Rgba(v, v, v), Blend.Add);
         }
     }
 

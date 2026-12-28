@@ -10,7 +10,7 @@ namespace LastWish.Tests
 {
     /// <summary>
     /// The horde (user, 2026-12-25: «agrega unos 30 enemigos más y repártelos […] entre jefes, enemigos normales […] élites»): the rule of each of
-    /// the 30, where each one comes out, and all of them on the screen.
+    /// them (30, and the 10 of the travelling fair of 2026-12-28), where each one comes out, and all of them on the screen.
     /// </summary>
     public sealed class HordeEnemyTests
     {
@@ -32,14 +32,14 @@ namespace LastWish.Tests
 
         // ------------------------------------------------------------------ who they are
 
-        [Test] public void ThirtyOfThemInEveryTierAndOnEveryFloor()
+        [Test] public void FortyOfThemInEveryTierAndOnEveryFloor()
         {
-            var all = EnemyCatalog.HordeDefinitions; Assert.That(all.Count, Is.EqualTo(30));
-            Assert.That((all.Count(d => !d.Boss && !d.Elite), all.Count(d => d.Elite), all.Count(d => d.Boss)), Is.EqualTo((16, 7, 7)));
-            foreach (var floor in new[] { 1, 2, 3, 4 }) Assert.That(all.Where(d => EnemyCatalog.Profile(d.Ai).MinFloor == floor).Select(d => d.Boss ? 2 : d.Elite ? 1 : 0), Is.EqualTo(new[] { 0, 0, 0, 1, 2 }), "floor " + floor);
-            Assert.That(all.Count(d => EnemyCatalog.Profile(d.Ai).MinFloor == EnemyCatalog.DeepFloor), Is.EqualTo(10));
+            var all = EnemyCatalog.HordeDefinitions; Assert.That(all.Count, Is.EqualTo(40));
+            Assert.That((all.Count(d => !d.Boss && !d.Elite), all.Count(d => d.Elite), all.Count(d => d.Boss)), Is.EqualTo((24, 9, 7)));
+            foreach (var floor in new[] { 1, 2, 3, 4 }) Assert.That(all.Where(d => EnemyCatalog.Profile(d.Ai).MinFloor == floor).Select(d => d.Boss ? 2 : d.Elite ? 1 : 0), Is.EquivalentTo(new[] { 0, 0, 0, 1, 2 }.Concat(floor == 1 ? new[] { 0, 0 } : floor < 4 ? new[] { 0, 0, 1 } : new int[0])), "floor " + floor);
+            Assert.That(all.Count(d => EnemyCatalog.Profile(d.Ai).MinFloor == EnemyCatalog.DeepFloor), Is.EqualTo(12));
             Assert.That(EnemyCatalog.AllDefinitions.Select(d => d.Name).Distinct().Count(), Is.EqualTo(EnemyCatalog.AllDefinitions.Count()), "no name twice");
-            Assert.That(EnemyCatalog.HordeStatusNames.Values.Distinct().Count(), Is.EqualTo(20)); var names = new HashSet<string>(RunContent.Cards.Select(c => c.Name));
+            Assert.That(EnemyCatalog.HordeStatusNames.Values.Distinct().Count(), Is.EqualTo(28)); var names = new HashSet<string>(RunContent.Cards.Select(c => c.Name));
             foreach (var n in EnemyCatalog.HordeStatusNames.Values.Concat(all.Select(d => d.Name)).Concat(all.Select(d => EnemyCatalog.Profile(d.Ai).Identity).Where(i => !string.IsNullOrEmpty(i)))) Assert.That(names, Does.Not.Contain(n), n + " is a card");
         }
 
@@ -279,13 +279,13 @@ namespace LastWish.Tests
                 var hall = EnemyCatalog.RosterFloor(floor); bool Here(string ai) { var p = EnemyCatalog.Profile(ai); return p.MinFloor <= hall && hall <= p.MaxFloor || p.MinFloor == 5 && floor >= 5; }
                 foreach (var ai in normals) if (Here(ai)) Assert.That(met, Does.Contain(ai), "floor " + floor); else if (floor < 5 && EnemyCatalog.Profile(ai).MinFloor == 5) Assert.That(met, Does.Not.Contain(ai), "floor " + floor);
                 foreach (var g in EnemyCatalog.HordeGroups) Assert.That(groups.Contains(g.Name), Is.EqualTo(g.MinFloor <= hall && hall <= g.MaxFloor || g.MinFloor == 5 && floor >= 5), g.Key + " floor " + floor);
-                Assert.That(elites.Where(EnemyCatalog.IsHorde).Count(), Is.EqualTo(floor < 5 ? 1 : 4), "floor " + floor); Assert.That(bosses.Where(EnemyCatalog.IsHorde).Count(), Is.EqualTo(floor < 5 ? 1 : 4), "floor " + floor);
+                Assert.That(elites.Where(EnemyCatalog.IsHorde).Count(), Is.EqualTo((floor < 5 ? 0 : 3) + (hall == 2 || hall == 3 ? 2 : 1)), "floor " + floor); Assert.That(bosses.Where(EnemyCatalog.IsHorde).Count(), Is.EqualTo(floor < 5 ? 1 : 4), "floor " + floor);
             }
         }
 
         [Test] public void TheirNumbersGrowWithTheFloorWithoutACeiling()
         {
-            foreach (var d in EnemyCatalog.HordeDefinitions.Where(d => d.Ai != "dado"))
+            foreach (var d in EnemyCatalog.HordeDefinitions.Where(d => d.Ai != "dado" && d.Ai != "caja"))
                 foreach (var (low, high) in new[] { (5, 9), (9, 30), (30, 200) })
                 {
                     var a = Foe(d.Ai, low); var b = Foe(d.Ai, high); Assert.That(b.MaxHp, Is.GreaterThan(a.MaxHp * 2), d.Ai);
@@ -295,9 +295,9 @@ namespace LastWish.Tests
 
         [Test] public void EveryFightOfTheirsCanBePlayedToTheEnd()
         {
-            for (var n = 0; n < 90; n++)
+            for (var n = 0; n < 120; n++)
             {
-                var d = EnemyCatalog.HordeDefinitions[n % 30]; var floor = Math.Max(EnemyCatalog.Profile(d.Ai).MinFloor, 1 + n / 30 * 5); var foe = Foe(d.Ai, floor);
+                var d = EnemyCatalog.HordeDefinitions[n % EnemyCatalog.HordeDefinitions.Count]; var floor = Math.Max(EnemyCatalog.Profile(d.Ai).MinFloor, 1 + n / EnemyCatalog.HordeDefinitions.Count * 5); var foe = Foe(d.Ai, floor);
                 var s = Fight(new[] { foe }, Many(Hit(9), 8).Concat(Many(Guard(6), 8)).Concat(Many(Huge(), 4)), true, null, n); s.UsePurse(new Purse(100));
                 for (var turn = 0; turn < 40 && !s.Finished; turn++) { while (s.Hand.Count > 0 && s.CanPlay(0) && !s.Finished) s.Play(0, s.SelectedEnemy); s.EndTurn(); }
                 Assert.That(s.Victory, Is.True, d.Ai + " on floor " + floor);
@@ -307,16 +307,16 @@ namespace LastWish.Tests
 
         [Test] public void PruebasListsThemAfterTheVarietyOnes()
         {
-            const EnemyRoster x = EnemyRoster.Expanded; Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(110));
-            Assert.That(new[] { 83, 98, 99, 110, 111 }.Select(i => EnemyCatalog.EncounterLabel(i, x)), Is.EqualTo(new[] { "Espantapájaros", "Estrella Caída (piso 5 o más)", "Grupo: Maizal Maldito", "Grupo: Fin del Mundo (piso 5 o más)", "Al azar" }));
+            const EnemyRoster x = EnemyRoster.Expanded; Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(123));
+            Assert.That(new[] { 83, 98, 99, 106, 107, 118, 123, 124 }.Select(i => EnemyCatalog.EncounterLabel(i, x)), Is.EqualTo(new[] { "Espantapájaros", "Estrella Caída (piso 5 o más)", "Planta Carnívora", "Eco de Tinta (piso 5 o más)", "Grupo: Maizal Maldito", "Grupo: Fin del Mundo (piso 5 o más)", "Grupo: Tinta y Sangre (piso 5 o más)", "Al azar" }));
             Assert.That((EnemyCatalog.EliteLabel(18, x), EnemyCatalog.EliteLabel(24, x)), Is.EqualTo(("Doctor de la Peste", "Obelisco del Vacío (piso 5 o más)"))); Assert.That((EnemyCatalog.BossLabel(16, x), EnemyCatalog.BossLabel(22, x)), Is.EqualTo(("El Roble Devorador", "El Dios Olvidado (piso 5 o más)")));
-            Assert.That(EnemyCatalog.CreateEncounter(110, 5, "r", x).Select(e => e.Definition.Ai), Is.EqualTo(new[] { "estrella", "enjambre" }));
+            Assert.That(EnemyCatalog.CreateEncounter(118, 5, "r", x).Select(e => e.Definition.Ai), Is.EqualTo(new[] { "estrella", "enjambre" }));
         }
 
         // ------------------------------------------------------------------ on the screen
 
         private static GameContext game;
-        private static GameContext Game()
+        internal static GameContext Game()
         {
             if (game != null) return game;
             var render = new NullRender(); var art = new Art(render, new FileAssets()); art.LoadCore();

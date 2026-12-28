@@ -53,7 +53,7 @@ namespace LastWish.Tests
                 foreach (var road in roads) Assert.That(pool.Count(c => StrategyContent.StrategiesOf(c).Contains(road)), Is.GreaterThanOrEqualTo(StrategyPaths.LeastCards), hero + ": " + road);
                 Assert.That(pool.Count(c => !StrategyContent.StrategiesOf(c).Any(StrategyContent.StrategyNames.ContainsKey)), Is.LessThan(pool.Count / 8), hero + ": only the plainest cards are of none");
             }
-            var known = RunContent.Relics.Count(r => StrategyPaths.RoadsOf(r.Tag).Count > 0); Assert.That(known, Is.GreaterThan(RunContent.Relics.Count * 9 / 10));
+            var known = RunContent.Relics.Count(r => !EventContent.IsRelic(r.Tag) && StrategyPaths.RoadsOf(r.Tag).Count > 0); Assert.That(known, Is.GreaterThan((RunContent.Relics.Count - EventContent.Relics.Count) * 9 / 10));
         }
 
         // ------------------------------------------------------------------ what is on sale

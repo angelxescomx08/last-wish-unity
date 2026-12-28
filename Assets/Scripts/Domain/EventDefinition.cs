@@ -12,17 +12,32 @@ namespace LastWish.Domain
         public int MaxHp { get; }
         public int Luck { get; }
         public int Damage { get; }
+        /// <summary>She chooses a card of her deck: to improve it, to lose it, to have it twice or to turn it golden (<see cref="DeckChoice"/>, when the event is over).</summary>
         public bool Upgrade { get; }
         public bool Remove { get; }
-        public bool Card { get; }
+        public bool Copy { get; }
+        public bool Gild { get; }
+        /// <summary>She keeps one of three cards of at least these stars (0: none are offered).</summary>
+        public int Card { get; }
+        /// <summary>Heridas that go to her deck for good.</summary>
+        public int Wounds { get; }
+        /// <summary>Strength and Dexterity she starts every fight with from now on (<see cref="RunState.StoryStrength"/>).</summary>
+        public int Strength { get; }
+        public int Dexterity { get; }
+        /// <summary>A relic of the pool, at random and of at least these stars (0: none).</summary>
+        public int Gift { get; }
+        /// <summary>Her whole deck improves.</summary>
+        public bool UpgradeAll { get; }
         public string Relic { get; }
         public string Text { get; }
+        public bool ChoosesCard => Upgrade || Remove || Copy || Gild;
         public EventEffect(string text, int gold = 0, int heal = 0, int maxHp = 0, int luck = 0,
-            int damage = 0, bool upgrade = false, bool remove = false, bool card = false, string relic = "")
+            int damage = 0, bool upgrade = false, bool remove = false, int card = 0, string relic = "", bool copy = false, bool gild = false, int wounds = 0,
+            int strength = 0, int dexterity = 0, int gift = 0, bool upgradeAll = false)
         {
-            if (gold < 0 || heal < 0 || maxHp < 0 || luck < 0 || damage < 0) throw new ArgumentOutOfRangeException();
+            if (gold < 0 || heal < 0 || maxHp < 0 || luck < 0 || damage < 0 || wounds < 0 || card < 0 || card > 5 || strength < 0 || dexterity < 0 || gift < 0 || gift > 5) throw new ArgumentOutOfRangeException();
             Text = text; Gold = gold; Heal = heal; MaxHp = maxHp; Luck = luck; Damage = damage;
-            Upgrade = upgrade; Remove = remove; Card = card; Relic = relic;
+            Upgrade = upgrade; Remove = remove; Card = card; Relic = relic; Copy = copy; Gild = gild; Wounds = wounds; Strength = strength; Dexterity = dexterity; Gift = gift; UpgradeAll = upgradeAll;
         }
     }
 
@@ -55,9 +70,11 @@ namespace LastWish.Domain
     public sealed class EventStage
     {
         public string Body { get; }
+        /// <summary>What whoever is there says to her ("" when nobody speaks).</summary>
+        public string Line { get; }
         public ReadOnlyCollection<EventChoice> Choices { get; }
-        public EventStage(string body, params EventChoice[] choices)
-        { Body = body; Choices = Array.AsReadOnly((EventChoice[])choices.Clone()); }
+        public EventStage(string body, string line, params EventChoice[] choices)
+        { Body = body; Line = line ?? ""; Choices = Array.AsReadOnly((EventChoice[])choices.Clone()); }
     }
 
     public sealed class EventDefinition
@@ -68,13 +85,40 @@ namespace LastWish.Domain
         public int MinFloor { get; }
         public int MaxFloor { get; }
         public string RequiredFlag { get; }
-        public string ArtStatus => "Pendiente";
-        public string ArtKey => "";
+        /// <summary>It only happens on the endless floors.</summary>
+        public bool Deep => MinFloor >= EnemyCatalog.DeepFloor;
         public ReadOnlyCollection<EventStage> Stages { get; }
         public EventDefinition(string id, string name, int rarity, int minFloor, int maxFloor, string requiredFlag, params EventStage[] stages)
         {
             Id = id; Name = name; Rarity = rarity; MinFloor = minFloor; MaxFloor = maxFloor;
             RequiredFlag = requiredFlag; Stages = Array.AsReadOnly((EventStage[])stages.Clone());
+        }
+    }
+
+    /// <summary>What an event calls whoever plays it: "cansad{a|o}" is written once and read by the Guerrera and the Pícara one way, and by the Mago the other.</summary>
+    public static class EventWords
+    {
+        private static readonly System.Text.RegularExpressions.Regex Either = new System.Text.RegularExpressions.Regex(@"\{([^{}|]*)\|([^{}|]*)\}");
+        private static readonly Dictionary<(string id, bool his), EventDefinition> told = new Dictionary<(string, bool), EventDefinition>();
+        public static bool His(HeroKind hero) => hero == HeroKind.Mage;
+        public static string For(string text, HeroKind hero) => string.IsNullOrEmpty(text) || text.IndexOf('{') < 0 ? text : Either.Replace(text, His(hero) ? "$2" : "$1");
+        /// <summary>The same event with its words chosen (the very same one if it has nothing to choose).</summary>
+        public static EventDefinition For(EventDefinition of, HeroKind hero)
+        {
+            lock (told)
+            {
+                var key = (of.Id, His(hero)); if (told.TryGetValue(key, out var ready)) return ready; var changed = false;
+                string Say(string text) { var said = For(text, hero); changed |= said != text; return said; }
+                EventEffect Effect(EventEffect e) => e == null ? null : new EventEffect(Say(e.Text), e.Gold, e.Heal, e.MaxHp, e.Luck, e.Damage, e.Upgrade, e.Remove, e.Card, e.Relic, e.Copy, e.Gild, e.Wounds, e.Strength, e.Dexterity, e.Gift, e.UpgradeAll);
+                var stages = new List<EventStage>();
+                foreach (var stage in of.Stages)
+                {
+                    var choices = new List<EventChoice>();
+                    foreach (var c in stage.Choices) choices.Add(new EventChoice(Say(c.Label), Effect(c.Success), c.GoldCost, c.HpCost, c.MaxHpCost, c.SuccessPercent, Effect(c.Failure), c.SetFlag, c.NextEventId, c.NextStage, c.IsExit));
+                    stages.Add(new EventStage(Say(stage.Body), Say(stage.Line), choices.ToArray()));
+                }
+                return told[key] = changed ? new EventDefinition(of.Id, of.Name, of.Rarity, of.MinFloor, of.MaxFloor, of.RequiredFlag, stages.ToArray()) : of;
+            }
         }
     }
 
@@ -182,6 +226,8 @@ namespace LastWish.Domain
         public bool LastSucceeded { get; private set; }
         /// <summary>The effect the last choice applied (its success or its failure).</summary>
         public EventEffect LastEffect => LastChoice == null ? null : LastSucceeded ? LastChoice.Success : LastChoice.Failure ?? LastChoice.Success;
+        /// <summary>The relic it has given (null: none).</summary>
+        public RelicDefinition Given { get; internal set; }
         internal EventSession(RunState run, string roomId, EventDefinition definition)
         {
             this.run = run; Definition = definition; RoomId = roomId; Floor = run.Floor;

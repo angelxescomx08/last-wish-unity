@@ -84,6 +84,7 @@ namespace LastWish.Presentation
             if (action.SelfHarm > 0) parts.Add("él pierde " + action.SelfHarm + " de vida");
             if (action.WickBurned > 0) parts.Add("su llama le quema " + action.WickBurned + " de vida" + (action.WickStrength > 0 ? " y le da " + action.WickStrength + " de Fuerza" : ""));
             if (action.SpiteStrength > 0) parts.Add("nadie la ha tocado: gana " + action.SpiteStrength + " de Fuerza");
+            if (action.RiddleStrength > 0) parts.Add("nadie ha resuelto su acertijo: gana " + action.RiddleStrength + " de Fuerza");
             if (action.Eaten > 0) parts.Add("se come " + action.Eaten + (action.Eaten == 1 ? " estado" : " estados") + " y gana " + action.EatenStrength + " de Fuerza");
             if (action.TollPaid > 0) parts.Add("cobra " + action.TollPaid + " de oro y pega la mitad");
             if (action.GiftStrength > 0) parts.Add("te da " + action.GiftStrength + " de Fuerza");

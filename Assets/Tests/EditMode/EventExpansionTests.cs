@@ -11,12 +11,12 @@ namespace LastWish.Tests
         [SetUp] public void Reset() => Tuning.Reset();
         [TearDown] public void Restore() => Tuning.Reset();
 
-        [Test] public void AddsOneHundredEventsAfterTheOriginalFifty()
+        [Test] public void AddsThreeHundredEventsAfterTheOriginalFifty()
         {
-            Assert.That(EventCatalog.All.Count, Is.EqualTo(150));
+            Assert.That(EventCatalog.All.Count, Is.EqualTo(350));
             Assert.That(EventCatalog.All[0].Id, Is.EqualTo("scattered_coins"));
             Assert.That(EventCatalog.All[49].Id, Is.EqualTo("heart_gate"));
-            Assert.That(EventCatalog.All.Skip(50).Select(e => e.Id).Distinct().Count(), Is.EqualTo(100));
+            Assert.That(EventCatalog.All.Skip(50).Select(e => e.Id).Distinct().Count(), Is.EqualTo(300));
             Assert.That(EventCatalog.All.Skip(50).Count(e => e.Stages.Count > 1), Is.EqualTo(8));
         }
 
@@ -30,7 +30,7 @@ namespace LastWish.Tests
                 CheckLinks(definition, new HashSet<string>());
                 foreach (var stage in definition.Stages)
                 {
-                    Assert.That(stage.Choices.Count, Is.InRange(2, 3), definition.Id);
+                    Assert.That(stage.Choices.Count, Is.InRange(2, 4), definition.Id);
                     Assert.That(stage.Choices.Any(c => c.IsExit && c.GoldCost == 0 && c.HpCost == 0 && c.MaxHpCost == 0), Is.True);
                     foreach (var c in stage.Choices)
                         foreach (var effect in new[] { c.Success, c.Failure }.Where(e => e != null && e.Relic.Length > 0))

@@ -9,7 +9,7 @@ namespace LastWish.Presentation
     public static class Characters
     {
         public static readonly HeroKind[] All = { HeroKind.Warrior, HeroKind.Mage, HeroKind.Rogue };
-        /// <summary>What she has and no other hero does (Domain LegendContent.Traits): «Sangre Caliente: empieza cada combate con 1 de Fuerza.»</summary>
+        /// <summary>The relic she is born with (Domain LegendContent.Traits): «Petaca Abollada: al ganar un combate te curas un 5 % de tu vida máxima.»</summary>
         public static string Trait(HeroKind kind) { var t = LegendContent.Traits[kind]; return t.Name + ": " + char.ToLowerInvariant(t.Description[0]) + t.Description.Substring(1); }
         public static string Description(HeroKind kind)
         {

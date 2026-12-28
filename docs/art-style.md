@@ -1044,9 +1044,9 @@ sistema de efectos del juego (`Presentation/Fx`, con *pooling*), con la paleta y
 ### 4.3 Fondos de los pisos
 
 Los pinta el juego con `PlacePainter` (C#, 640 px nativos de ancho, ×2) con estas mismas reglas; no se guardan como imagen. Un lugar nuevo tiene **arquitectura propia** (no es otro
-color de uno que ya existe), cuatro formas y la sala de su jefe. Lo vistoso va en el centro (x 190-370) y en los bordes; detrás de los nombres de los enemigos (x > 372, y < 66) la pared
+color de uno que ya existe), cuatro formas y una gran sala. El fondo es uno por piso: dura de la primera sala al jefe, así que tiene que aguantar muchas miradas sin cansar. Lo vistoso va en el centro (x 190-370) y en los bordes; detrás de los nombres de los enemigos (x > 372, y < 66) la pared
 queda oscura, y bajo los pies (y 137-157) no hay nada brillante. Las luces de lo que está en el cielo usan `EmitFar`, para que no atraviesen lo que tienen delante.
-La pieza grande de la sala (`Landmark`) se apoya en y 149-153, entre la heroína y los enemigos, y mide de 45 a 75 px. Todos los colores de un lugar pasan por `C`, `Ramp` o `Stuff`, que les dan el tono y la
+La pieza grande del piso (`Landmark`, solo en los combates) se apoya en y 149-153, entre la heroína y los enemigos, y mide de 45 a 75 px. Todos los colores de un lugar pasan por `C`, `Ramp` o `Stuff`, que les dan el tono y la
 luz del piso; solo quedan fijos el fuego, la tinta y el oro.
 
 ---

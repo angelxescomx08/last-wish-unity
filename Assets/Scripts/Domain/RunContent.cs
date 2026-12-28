@@ -64,7 +64,7 @@ namespace LastWish.Domain
     public static class RunContent
     {
         /// <summary>The exported original relics, then the Unity ones (<see cref="SynergyContent"/>, <see cref="FusionContent"/>, <see cref="UniqueContent"/>, <see cref="ComboContent"/>, <see cref="StrategyContent"/>, <see cref="BreakerContent"/>, <see cref="LegendContent"/>).</summary>
-        public static readonly IReadOnlyList<RelicDefinition> Relics = RelicCatalog.All.Concat(SynergyContent.Relics).Concat(FusionContent.Relics).Concat(UniqueContent.Relics).Concat(ComboContent.Relics).Concat(StrategyContent.Relics).Concat(BreakerContent.Relics).Concat(LegendContent.Relics).ToList().AsReadOnly();
+        public static readonly IReadOnlyList<RelicDefinition> Relics = RelicCatalog.All.Concat(SynergyContent.Relics).Concat(FusionContent.Relics).Concat(UniqueContent.Relics).Concat(ComboContent.Relics).Concat(StrategyContent.Relics).Concat(BreakerContent.Relics).Concat(LegendContent.Relics).Concat(EventContent.Relics).ToList().AsReadOnly();
         /// <summary>The exported original cards with the Unity design changes applied (<see cref="CardDesign"/>), then the Unity
         /// cards (<see cref="SynergyContent"/>, <see cref="UniqueContent"/>, <see cref="ComboContent"/>, <see cref="StrategyContent"/>, <see cref="BreakerContent"/>, <see cref="LegendContent"/>). Runs on the original roster never offer the Unity ones (<see cref="RunState.Offers(string)"/>).</summary>
         public static readonly IReadOnlyList<CardDefinition> Cards = CardDesign.Apply(NumericCards.All).Concat(SynergyContent.Cards).Concat(UniqueContent.Cards).Concat(ComboContent.Cards).Concat(StrategyContent.Cards).Concat(BreakerContent.Cards).Concat(LegendContent.Cards).ToList().AsReadOnly();

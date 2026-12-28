@@ -1,11 +1,17 @@
-"""Generate pure C# event data and the Spanish tracking list; never generates artwork."""
+"""Generate pure C# event data, the scene each event is played on (Resources/Game/Data/events.json) and the Spanish list."""
 import argparse
 import json
+import re
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 RARITIES = ('Común', 'Poco común', 'Raro', 'Épico', 'Legendario')
-EFFECT_FIELDS = ('gold', 'heal', 'maxHp', 'luck', 'damage', 'upgrade', 'remove', 'card', 'relic')
+EFFECT_FIELDS = ('gold', 'heal', 'maxHp', 'luck', 'damage', 'upgrade', 'remove', 'card', 'relic', 'copy', 'gild', 'wounds', 'strength', 'dexterity', 'gift', 'upgradeAll')
+SCENE_FIELDS = ('place', 'hour', 'weather', 'twist', 'landmark', 'actor', 'prop')
+# What the game reads: an event is played in the place of the floor she is on (user, 2026-12-28), so where it was thought of stays in the catalog.
+GAME_FIELDS = ('hour', 'actor', 'prop')
+GIFTS = (('gold','+{} de oro'),('heal','+{} de vida'),('maxHp','+{} de vida máxima'),('luck','+{} de suerte'),('damage','−{} de vida'),('upgrade','mejoras una carta que eliges'),('remove','pierdes una carta que eliges'),
+         ('copy','copias una carta que eliges'),('gild','una carta que eliges se vuelve dorada'),('card','eliges 1 de 3 cartas de {}★ o más'),('wounds','+{} Heridas en tu mazo'),('strength','+{} de Fuerza para siempre'),('dexterity','+{} de Destreza para siempre'),('upgradeAll','mejoras todo el mazo'),('gift','una reliquia al azar de {}★ o más'),('relic','reliquia `{}`'))
 CHOICE_FIELDS = ('goldCost', 'hpCost', 'maxHpCost', 'successPercent', 'setFlag', 'nextEventId', 'nextStage', 'isExit')
 
 def value(v):
@@ -23,14 +29,18 @@ def option(data):
     if 'failure' in data: args.append('failure: '+effect(data['failure']))
     return 'new EventChoice('+', '.join(args)+')'
 
+def gifts(e): return ', '.join(t.format(e[k]) for k,t in GIFTS if e.get(k)) or 'nada'
+
+def either(text): return re.sub(r'\{([^{}|]*)\|([^{}|]*)\}', r'\1/\2', text)              # «cansad{a|o}»: the Guerrera and the Pícara / the Mago
+
 def detail(c):
     costs = [f'{c[k]} {label}' for k,label in [('goldCost','oro'),('hpCost','vida'),('maxHpCost','vida máxima')] if c.get(k)]
     text = c['label'] + (' ['+', '.join(costs)+']' if costs else '')
     if c.get('successPercent',100)<100: text += f" ({c['successPercent']}% éxito)"
-    text += ': '+c['success']['text']
-    if 'failure' in c: text += ' Fallo: '+c['failure']['text']
+    text += ': **'+gifts(c['success'])+'**. '+c['success']['text']
+    if 'failure' in c: text += ' Si falla, **'+gifts(c['failure'])+'**. '+c['failure']['text']
     if c.get('nextStage',-1)>=0: text += ' Abre otra decisión en esta sala.'
-    return text.replace('|','/').replace('\n',' ')
+    return either(text).replace('|','/').replace('\n',' ')
 
 def generate(root, check=False):
     events=json.loads((root/'docs/events-catalog.json').read_text(encoding='utf-8'))
@@ -40,7 +50,7 @@ def generate(root, check=False):
     for e in events:
         assert 1<=e['rarity']<=5 and 1<=e['minFloor']<=e['maxFloor']
         assert not e['requiredFlag'] or e['requiredFlag'] in flags
-        assert e['artStatus']=='Pendiente' and not e['artKey']
+        assert (e['scene'].get('actor') or e['scene'].get('prop')) and set(e['scene'])<=set(SCENE_FIELDS), e['id']
         for i,s in enumerate(e['stages']):
             assert any(c.get('isExit') for c in s['choices'])
             for c in s['choices']:
@@ -58,33 +68,34 @@ def generate(root, check=False):
         cs.append('            new EventDefinition('+', '.join(args)+',')
         stages=[]
         for s in e['stages']:
-            stages.append('                new EventStage('+value(s['body'])+',\n'+',\n'.join('                    '+option(c) for c in s['choices'])+')')
+            stages.append('                new EventStage('+value(s['body'])+', '+value(s.get('line',''))+',\n'+',\n'.join('                    '+option(c) for c in s['choices'])+')')
         cs.append(',\n'.join(stages)+'),')
     cs+=['        });','        public static EventDefinition Find(string id) => All.FirstOrDefault(e => e.Id == id);','    }','}']
     roots=[e for e in events if not e['requiredFlag'] and any(c.get('nextEventId') for s in e['stages'] for c in s['choices'])]
     staged=sum(len(e['stages'])>1 for e in events)
+    relics={c['success']['relic'] for e in events for s in e['stages'] for c in s['choices'] if c['success'].get('relic')}-{'rabbit_foot','iron_heart','silver_horseshoe'}
     md=['# Eventos de Last Wish — catálogo y seguimiento', '',
-        f'{len(events)} eventos implementados en Unity. **Arte y diseño visual: pendientes en los {len(events)}**; no se generan imágenes ni efectos. '
-        f'El catálogo incluye {len(roots)} historias enlazadas y {staged} encuentros de varias etapas.', '',
-        'La fuente editable es `docs/events-catalog.json`. Ejecuta `python Tools/GenerateEvents.py` para regenerar el catálogo C# y esta lista; `--check` detecta desajustes. Python es solo una herramienta de edición: el juego ejecuta C# y no lee este JSON.', '',
+        f'{len(events)} eventos, {len(roots)} historias enlazadas y {staged} encuentros de varias etapas. Cada uno se juega en su propia escena, sobre el fondo del piso (`Places.Floor`): quien está en ella y lo que hay delante. Hay '
+        f'{len(relics)} reliquias que solo dan los eventos (`Domain/EventRelics.cs`).', '',
+        'La fuente editable es `docs/events-catalog.json`. Ejecuta `python Tools/GenerateEvents.py` para regenerar el catálogo C# y esta lista; `--check` detecta desajustes. `scene` va a `Resources/Game/Data/events.json` (lo lee `EventScene`): `hour` es la luz sobre quien está en ella; `place`, `weather` y `twist` dicen dónde se imaginó y no salen en el juego, porque el fondo es uno por piso; `actor` es una hoja de enemigo o `npc:` y un personaje de sala; `prop`, uno de los objetos de `Tools/SpriteEvents` (o `foe:` y una hoja de enemigo).', '',
         '## Reglas de aparición y resolución', '',
-        '- Pisos 1, 2 y 3 tienen sucesos propios; también hay contenido exclusivo para 4–6, 7–9 y 10+, además de eventos generales y algunas historias que llegan hasta el piso 9.',
+        '- Los pisos 1 a 4 tienen sucesos propios. Más de 100 solo salen en los pisos infinitos (`minFloor` 5 o más; los últimos, desde el 20): a partir del piso 5, seis de cada diez salas buscan primero entre ellos.',
         '- Cada sala selecciona una rareza entre las disponibles con pesos 50/28/14/6/2 (Común/Poco común/Raro/Épico/Legendario), y luego un evento de esa rareza. Son pesos de categoría, no porcentajes por evento. La suerte no altera la aparición de sucesos.',
         '- Cada evento aparece una vez por partida. Si se agota el conjunto de eventos independientes del piso, se reutiliza Monedas entre las grietas para que siempre exista un encuentro.',
         f'- Las {len(roots)} historias enlazadas se desbloquean solo al aceptar la opción indicada. El próximo capítulo tiene prioridad en la siguiente sala de evento de un piso permitido; espera si aún estás demasiado arriba. Puede aparecer en el mismo piso si cumple su mínimo. Si rechazas continuar, no hay más capítulos. En los cuatro relatos con bifurcación, la elección central abre un solo final; el otro no puede aparecer.',
         '- No hay combate obligatorio ni cambios del mapa. Los eventos de varias etapas permiten entrar, decidir y comprar dentro de la misma sala. Salir siempre está disponible; una entrada ya pagada no se devuelve.',
         '- Los sacrificios de vida y vida máxima se validan antes de cobrar; siempre conservas al menos 1. La pérdida de vida máxima es permanente durante la partida y limita tu vida actual. El daño de un fallo tampoco mata.',
-        '- Las cartas que se mejoran son la primera sin mejorar; las que se eliminan son la primera del mazo. Las opciones lo indican. No se elimina la última carta. Las cartas recibidas respetan la clase del héroe y el sistema de recompensas existente.',
-        '- Las reliquias indicadas son las existentes, sin imágenes nuevas. No se permite comprar una que ya posees. Los precios de eventos son fijos: no usan descuentos, vales ni multiplicador de oro de Pruebas. Las ganancias sí pasan por el mecanismo normal de intereses.',
+        '- Quien juega elige qué carta mejora, pierde, copia o se vuelve dorada, al terminar el evento (`DeckChoice` `upgrade`, `burn`, `copy`, `gild`); no se elimina la última. Las cartas que ofrece un evento son tres, de las estrellas que dice o más, y se queda con una (`offer`).',
+        '- Las reliquias de `EventRelics` solo salen de aquí: ni cofres, ni jefes, ni tienda, ni gachapón. No se permite comprar una que ya posees. Los precios de eventos son fijos: no usan descuentos, vales ni multiplicador de oro de Pruebas. Las ganancias sí pasan por el mecanismo normal de intereses.',
         '- Reabrir una sala conserva su sesión, decisiones y resultado. Cada elección se aplica una vez. Las salas usan semillas independientes; abrirlas no consume la aleatoriedad de combate, tienda o mapa.',
         '- `RunState.EventHistory` guarda por partida las decisiones, el piso, la sala y los resultados; `EventFlags` conserva las marcas de las cadenas. No añade guardado en disco (el juego actualmente no guarda partidas).', '',
         '## Lista de seguimiento', '',
-        '| # | ID | Evento | Rareza | Pisos | Requiere | Enlaza con | Etapas | Programación | Diseño visual | Imagen |',
-        '|---|---|---|---|---|---|---|---|---|---|---|']
+        '| # | ID | Evento | Rareza | Pisos | Requiere | Enlaza con | Etapas | Escena | Reliquia propia |',
+        '|---|---|---|---|---|---|---|---|---|---|']
     for i,e in enumerate(events,1):
         f=str(e['minFloor']) if e['minFloor']==e['maxFloor'] else f"{e['minFloor']}+" if e['maxFloor']==999999999 else f"{e['minFloor']}–{e['maxFloor']}"
         links=sorted({c['nextEventId'] for s in e['stages'] for c in s['choices'] if c.get('nextEventId')})
-        md.append(f"| {i} | `{e['id']}` | {e['name']} | {RARITIES[e['rarity']-1]} | {f} | {e['requiredFlag'] or '—'} | {', '.join(links) or '—'} | {len(e['stages'])} | Implementada | Pendiente | Sin imagen |")
+        md.append(f"| {i} | `{e['id']}` | {e['name']} | {RARITIES[e['rarity']-1]} | {f} | {e['requiredFlag'] or '—'} | {', '.join(links) or '—'} | {len(e['stages'])} | {', '.join(e['scene'][k] for k in ('place','actor','prop') if k in e['scene'])} | {', '.join('`'+c['success']['relic']+'`' for s in e['stages'] for c in s['choices'] if c['success'].get('relic')) or '—'} |")
     # Show chain paths and alternate endings directly in the tracking list.
     by_id={e['id']:e for e in events}
     def story_paths(event_id, trail=()):
@@ -102,11 +113,12 @@ def generate(root, check=False):
     for i,e in enumerate(events,1):
         md += [f"### {i:02}. {e['name']} (`{e['id']}`)",'']
         for n,s in enumerate(e['stages'],1):
-            md += [f"Etapa {n}: {s['body']}",'']
+            md += [f"Etapa {n}: {either(s['body'])}",'']+([either(s['line']),''] if s.get('line') else [])
             for c in s['choices']:
                 md.append('- '+detail(c)+(f" Marca: `{c['setFlag']}` → `{c['nextEventId']}`." if c.get('setFlag') else ''))
             md.append('')
-    outputs={'Assets/Scripts/Domain/EventCatalog.Generated.cs':'\n'.join(cs)+'\n','docs/events.md':'\n'.join(md)+'\n'}
+    scenes={e['id']:{k:e['scene'][k] for k in GAME_FIELDS if k in e['scene']} for e in events}
+    outputs={'Assets/Scripts/Domain/EventCatalog.Generated.cs':'\n'.join(cs)+'\n','Assets/Resources/Game/Data/events.json':'{\n'+',\n'.join(' '+json.dumps(k)+': '+json.dumps(v,ensure_ascii=False) for k,v in scenes.items())+'\n}\n','docs/events.md':'\n'.join(md)+'\n'}
     for relative,content in outputs.items():
         path=root/relative
         if check:

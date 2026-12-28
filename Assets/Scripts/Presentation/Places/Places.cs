@@ -10,19 +10,20 @@ namespace LastWish.Presentation
 
     /// <summary>What has happened to a place when an endless run comes back to it.</summary>
     public enum Twist { None, Flooded, Overgrown, Frozen, Haunted, Crystal, Burning, Webbed, Gilded, Shattered, Enchanted, Toxic, Buried }
-    /// <summary>What falls, blows or floats in a room on top of the air of its place.</summary>
+    /// <summary>What falls, blows or floats on a floor, on top of the air of its place.</summary>
     public enum Weather { Still, Rain, Storm, Snow, Embers, Petals, Spores, Sand, Souls, Stars, Motes, Bats, Butterflies, Mist }
-    /// <summary>The great thing that stands in a room, whatever its place is.</summary>
+    /// <summary>The great thing that stands on a floor, whatever its place is.</summary>
     public enum Landmark { None, Fountain, Skull, Meteor, Obelisk, Cage, Swords, Orb, Thorns, Tentacles, Head, Treasure, Cauldron, Camp, Totem, Portal, Bell, Guardian, Telescope, Coffin, Geode, Blossom, Altar, Well, Cannon }
     /// <summary>The light of a floor: how strong its colours are and what they are bathed in. It is drawn apart from the hue.</summary>
     public enum Hour { Natural, Vivid, Faded, Dusk, Moonlit, Blood, Golden, Jade, Violet, Ashen }
 
-    /// <summary>One room of one floor: what it takes to paint it again, always the same.</summary>
+    /// <summary>What one floor looks like: what it takes to paint it again, always the same.</summary>
     public sealed class PlacePlan
     {
+        /// <summary>The common rooms of a place. Past them there is one more architecture: its great hall.</summary>
         public const int Forms = 4;
         public Place Place { get; }
-        /// <summary>What everything in the room is drawn from.</summary>
+        /// <summary>What everything in the picture is drawn from.</summary>
         public ulong Seed { get; }
         public int Floor { get; }
         /// <summary>How many times the endless floors have gone through every place before this one.</summary>
@@ -30,23 +31,23 @@ namespace LastWish.Presentation
         /// <summary>What has happened to the place, and what else on the deep floors.</summary>
         public Twist Twist { get; } public Twist Second { get; }
         public Weather Weather { get; } public Landmark Landmark { get; } public Hour Hour { get; }
-        /// <summary>The architecture of the room inside its place (0 to <see cref="Forms"/> - 1).</summary>
+        /// <summary>The architecture inside the place (0 to <see cref="Forms"/> - 1), unless it is its great <see cref="Hall"/>.</summary>
         public int Form { get; }
-        public bool Boss { get; }
-        /// <summary>The first fight of its floor.</summary>
-        public bool First { get; internal set; }
+        public bool Hall { get; }
         /// <summary>How the colours of the place are turned: hue in degrees, saturation, value.</summary>
         public (float hue, float saturation, float value) Mood { get; }
-        public PlacePlan(Place place, ulong seed, int floor = 1, int lap = 0, int form = 0, bool boss = false, (float, float, float)? mood = null, Twist twist = Twist.None, Twist second = Twist.None, Weather weather = Weather.Still, Landmark landmark = Landmark.None, Hour hour = Hour.Natural)
-        { Twist = twist; Second = second; Weather = weather; Landmark = landmark; Hour = hour; Place = place; Seed = seed; Floor = floor; Lap = lap; Form = ((form % Forms) + Forms) % Forms; Boss = boss; Mood = mood ?? (0, 1, 1); }
-        public override string ToString() => Place + " " + Form + (Boss ? " boss" : "") + " floor " + Floor + " lap " + Lap + " " + Twist + "+" + Second + " " + Weather + " " + Landmark + " " + Hour + " " + (int)Mood.hue + " " + Seed.ToString("x");
+        public PlacePlan(Place place, ulong seed, int floor = 1, int lap = 0, int form = 0, bool hall = false, (float, float, float)? mood = null, Twist twist = Twist.None, Twist second = Twist.None, Weather weather = Weather.Still, Landmark landmark = Landmark.None, Hour hour = Hour.Natural)
+        { Twist = twist; Second = second; Weather = weather; Landmark = landmark; Hour = hour; Place = place; Seed = seed; Floor = floor; Lap = lap; Form = ((form % Forms) + Forms) % Forms; Hall = hall; Mood = mood ?? (0, 1, 1); }
+        public override string ToString() => Place + " " + Form + (Hall ? " hall" : "") + " floor " + Floor + " lap " + Lap + " " + Twist + "+" + Second + " " + Weather + " " + Landmark + " " + Hour + " " + (int)Mood.hue + " " + Seed.ToString("x");
     }
 
     /// <summary>
     /// Which place each floor is (user, 2026-12-25: «quiero que armes los fondos de los diferentes pisos […] que en los pisos infinitos vaya cambiando […] que no se repitan»).
     /// The first four floors are where their enemies live: crypt, cistern, citadel, forge. From the fifth on, the floors of the citadel's enemies go through the cold places and those of the
     /// forge's through the hot ones, in an order of each run, and no place comes back until all of its kind have been seen; when it does, its colours, its light, its
-    /// architecture and what has happened to it have changed. Every room of a floor is another room of its place: no two fights of a run are fought in the same one.
+    /// architecture and what has happened to it have changed.
+    /// A floor is one place from its first room to its boss (user, 2026-12-28: «que los fondos sean una vez por piso […] y no esté cambiando […] que dure todo el piso y ya»): its architecture, its weather,
+    /// its colours, its light and what stands in it are drawn once, for the whole floor.
     /// </summary>
     public static class Places
     {
@@ -71,21 +72,18 @@ namespace LastWish.Presentation
             var before = Round(kind, runSeed, lap - 1); if (order[0].Equals(before[before.Length - 1])) (order[0], order[1]) = (order[1], order[0]); return order;
         }
 
-        /// <summary>
-        /// A room of a floor. <paramref name="step"/> is how many fights of the floor were entered before it: two in a row share neither their architecture, nor their weather, nor what stands in them.
-        /// The place, what has happened to it and its colours are of the floor; everything else is of the room.
-        /// </summary>
-        /// <param name="scene">A fight has room for something great in the middle; the shop, the events and the rest have their own things there.</param>
-        public static PlacePlan Room(long runSeed, int floor, string roomId, int step, bool boss = false, bool scene = false)
+        /// <summary>The background of a floor of a run, the same one in all its rooms.</summary>
+        /// <param name="quiet">The shop, the events and the rest have their own things in the middle: the same place without the great thing that stands in its fights.</param>
+        public static PlacePlan Floor(long runSeed, int floor, bool quiet = false)
         {
-            var (place, lap) = Of(runSeed, floor); var ground = Mix((ulong)runSeed, (ulong)floor); var seed = Mix(ground, PyRandom.Crc32(roomId ?? "room") * 31UL + (boss ? 7UL : 0)); var own = new Dice(Mix(seed, 0xA17UL)); var (first, second) = TwistOf(runSeed, floor, place, lap);
-            var weather = own.Chance(0.26f) ? Weather.Still : Turn(WeathersOf(place), ground ^ 0x3EA7UL, step); var mark = scene || own.Chance(0.2f) ? Landmark.None : Turn(Landmarks, ground ^ 0x57A4DUL, step);
-            return new PlacePlan(place, seed, floor, lap, (int)(ground % PlacePlan.Forms) + step, boss, MoodOf(runSeed, floor, lap, place), first, second, weather, mark, HourOf(runSeed, floor, lap)) { First = step == 0 && !boss };
+            var (place, lap) = Of(runSeed, floor); var ground = Mix((ulong)runSeed, (ulong)floor); var seed = Mix(ground, 0xF100UL); var own = new Dice(Mix(seed, 0xA17UL)); var (first, second) = TwistOf(runSeed, floor, place, lap); var form = own.I(0, PlacePlan.Forms);
+            var weathers = WeathersOf(place); var weather = own.Chance(0.26f) ? Weather.Still : weathers[own.I(0, weathers.Count - 1)]; var mark = quiet || own.Chance(0.2f) ? Landmark.None : MarkOf(runSeed, floor);
+            return new PlacePlan(place, seed, floor, lap, form, form == PlacePlan.Forms, MoodOf(runSeed, floor, lap, place), first, second, weather, mark, HourOf(runSeed, floor, lap));
         }
-        /// <summary>The step-th of a list in an order of its own: none comes back until all have been.</summary>
-        private static T Turn<T>(IReadOnlyList<T> of, ulong seed, int step)
+        /// <summary>The great thing of a floor, in an order of each run: none comes back until all have been seen.</summary>
+        private static Landmark MarkOf(long runSeed, int floor)
         {
-            var order = new int[of.Count]; for (var i = 0; i < order.Length; i++) order[i] = i; var h = seed; for (var i = order.Length - 1; i > 0; i--) { h = Mix(h, (ulong)i); var j = (int)(h % (ulong)(i + 1)); (order[i], order[j]) = (order[j], order[i]); } return of[order[step % order.Length]];
+            var order = (Landmark[])Landmarks.Clone(); var h = (ulong)runSeed ^ 0x57A4DUL; for (var i = order.Length - 1; i > 0; i--) { h = Mix(h, (ulong)i); var j = (int)(h % (ulong)(i + 1)); (order[i], order[j]) = (order[j], order[i]); } return order[floor % order.Length];
         }
 
         /// <summary>Places under the ground or under the sea: no sky, so nothing that falls from one.</summary>
@@ -117,14 +115,11 @@ namespace LastWish.Presentation
             if (floor < 5 || !d.Chance(Math.Min(0.7f, 0.1f + (floor - 5) * 0.03f))) return (first, Twist.None); var with = new List<Twist>(); foreach (var t in of) if (Together(first, t)) with.Add(t); return (first, with[d.I(0, with.Count - 1)]);
         }
 
-        /// <summary>A room of the map of a run. The form follows the fights of the floor, so that each one is fought in another architecture than the last.</summary>
-        public static PlacePlan For(RunState run, MapRoom room)
-        {
-            var step = 0; foreach (var n in run.Map.Nodes) if (n.Visited && n.Id != room.Id && IsFight(n.Kind)) step++; return Room(run.Seed, run.Floor, room.Id, IsFight(room.Kind) ? step : step + 2, room.Kind == RoomKind.Boss, !IsFight(room.Kind));
-        }
+        /// <summary>What is behind a room of the map of a run: the place of its floor.</summary>
+        public static PlacePlan For(RunState run, MapRoom room) => Floor(run.Seed, run.Floor, !IsFight(room.Kind));
         public static bool IsFight(RoomKind kind) => kind == RoomKind.Combat || kind == RoomKind.Elite || kind == RoomKind.Boss;
-        /// <summary>One run of each four starts in the crypt that was drawn by hand (Dungeon/Floor1).</summary>
-        public static bool IsFirstCrypt(PlacePlan plan) => plan.Floor == 1 && plan.First && plan.Seed % 4 == 0;
+        /// <summary>One run of each four has the crypt that was drawn by hand (Dungeon/Floor1) on its first floor.</summary>
+        public static bool IsDrawnCrypt(PlacePlan plan) => plan.Floor == 1 && plan.Seed % 4 == 0;
 
         /// <summary>Each floor has its own shade; a third of them, and all from the second round on, another colour altogether: one of twelve round the wheel, five steps away from the last floor's.</summary>
         private static (float, float, float) MoodOf(long runSeed, int floor, int lap, Place place)
@@ -140,7 +135,7 @@ namespace LastWish.Presentation
             var d = new Dice(Mix((ulong)runSeed ^ 0x70FEUL, (ulong)floor)); if (d.Chance(floor <= 4 ? 0.45f : lap == 0 ? 0.25f : 0.1f)) return Hour.Natural; return (Hour)(1 + (int)((Mix((ulong)runSeed, 0x11FEUL) + (ulong)(floor * 4)) % (ulong)Hour.Ashen));
         }
         /// <summary>
-        /// The rooms anyone would call different: places × architectures (with the hall of the boss) × what has happened to them (nothing, one thing or two) × weathers × what stands in them × colours × lights.
+        /// The floors anyone would call different: places × architectures (with the great hall) × what has happened to them (nothing, one thing or two) × weathers × what stands in them × colours × lights.
         /// The windows, the sky, the floor, the fires and the small things of each one come from the seed on top of that, and are not counted.
         /// </summary>
         public static long Combinations
@@ -154,17 +149,17 @@ namespace LastWish.Presentation
 
         // ------------------------------------------------------------------ painting ahead of time
 
-        private static readonly Dictionary<ulong, Task<PlaceImage>> ready = new Dictionary<ulong, Task<PlaceImage>>(); private static readonly List<ulong> order = new List<ulong>(); private const int Kept = 8;
-        /// <summary>Starts painting a room outside the main thread: the map asks for the ones she can enter, so the fight opens with it done.</summary>
+        private static readonly Dictionary<ulong, Task<PlaceImage>> ready = new Dictionary<ulong, Task<PlaceImage>>(); private static readonly List<ulong> order = new List<ulong>(); private const int Kept = 4;   // the pictures of a floor (its fights, their reward, its other rooms) and one more
+        /// <summary>Starts painting a floor outside the main thread: the map asks for it, so the first fight opens with it done and the others find it painted.</summary>
         internal static Task<PlaceImage> Prepare(PlacePlan plan, bool tall = false)
         {
             lock (ready)
             {
-                var key = Mix(Mix(plan.Seed, (ulong)(plan.Form + (int)plan.Place * 8 + (tall ? 1000 : 0) + (plan.Boss ? 500 : 0))), (ulong)((int)plan.Twist + (int)plan.Second * 16 + (int)plan.Weather * 256 + (int)plan.Landmark * 4096 + (int)plan.Hour * 131072)); if (ready.TryGetValue(key, out var t)) return t; t = Task.Run(() => PlacePainter.Paint(plan, tall ? 360 : 240)); ready[key] = t; order.Add(key);
+                var key = Mix(Mix(plan.Seed, (ulong)(plan.Form + (int)plan.Place * 8 + (tall ? 1000 : 0) + (plan.Hall ? 500 : 0))), (ulong)((int)plan.Twist + (int)plan.Second * 16 + (int)plan.Weather * 256 + (int)plan.Landmark * 4096 + (int)plan.Hour * 131072)); if (ready.TryGetValue(key, out var t)) return t; t = Task.Run(() => PlacePainter.Paint(plan, tall ? 360 : 240)); ready[key] = t; order.Add(key);
                 while (order.Count > Kept) { ready.Remove(order[0]); order.RemoveAt(0); } return t;
             }
         }
         /// <param name="tall">The whole screen, for the rooms that are not a fight (a fight hides everything under the hand).</param>
-        public static void Ahead(PlacePlan plan, bool tall = false) { if (tall || !IsFirstCrypt(plan)) Prepare(plan, tall); }
+        public static void Ahead(PlacePlan plan, bool tall = false) { if (!IsDrawnCrypt(plan)) Prepare(plan, tall); }
     }
 }

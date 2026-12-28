@@ -468,6 +468,7 @@ namespace LastWish.Presentation
                 case "thorns": return ("Pinchos", "Pinchos de ", "damage");
                 case "reflect": return ("¡Reflejo!", "Reflejo de ", "void");
                 case "bleed": return ("Sangrado", "Sangrado", "fury");
+                case "beat": return ("¡Late!", "Latido de ", "heal");
                 case "tax": return ("Impuestos sin pagar", "Impuestos de ", "debt");
                 default: return ("¡Réplica!", "Réplica de ", "damage");
             }
@@ -587,7 +588,7 @@ namespace LastWish.Presentation
             var g = Game.Data.Glossary;
             foreach (var (id, kind, change) in result.Ticks)
             {
-                var name = g.StatusName.TryGetValue(kind, out var n) ? n : kind.ToString(); var good = kind == StatusKind.Countdown || kind == StatusKind.Boil ? change > 0 == (kind == StatusKind.Countdown) : change < 0 && kind != StatusKind.Sand;
+                var name = g.StatusName.TryGetValue(kind, out var n) ? n : kind.ToString(); var good = kind == StatusKind.Beat ? change > 0 : kind == StatusKind.Countdown || kind == StatusKind.Boil ? change > 0 == (kind == StatusKind.Countdown) : change < 0 && kind != StatusKind.Sand;
                 EnemyRow(id, (change > 0 ? "+" : "−") + (change > 0 ? change : -change) + " " + name, good ? ParryText : StrengthText, delay + 0.15f, g.StatusIconOf(name, true));
             }
             foreach (var pair in result.SapHeals)
@@ -613,6 +614,11 @@ namespace LastWish.Presentation
                 EnemyRow(pair.Key, "Se queda " + pair.Value, HeldInk, delay + 0.2f, "hoard");
                 log.Effect(state.Turn, "hoard", NameOfEnemy(pair.Key) + " se queda " + pair.Value, new[] { "Gelatina: es la primera carta de tu turno. La recuperas al matarlo." }, null);
             }
+            foreach (var pair in result.Prizes)
+            {
+                var rect = RectOfEnemy(pair.Key); if (rect.HasValue) { fx.AddText(rect.Value.CenterX, rect.Value.Y + 14, "¡PREMIO!", GoldText, 1.8f, delay + 0.1f); combatFx.Rise(rect.Value, delay + 0.1f, CombatFx.Gold); }
+                HeroRow("+" + pair.Value + " de oro", GoldText, delay + 0.25f, "coin"); log.Effect(state.Turn, "coin", NameOfEnemy(pair.Key) + " canta premio", new[] { "Has jugado cartas del mismo tipo seguidas: suelta " + pair.Value + " de oro y queda Aturdida. La próxima vez pedirá una más." }, null);
+            }
             foreach (var pair in result.Taxed)
             {
                 HeroRow("−" + pair.Value + " de oro (Impuestos)", GoldText, delay + 0.2f, "debt");
@@ -637,6 +643,7 @@ namespace LastWish.Presentation
             if (action.Dazzled) HeroRow("¡Deslumbrado!", DebuffText, at + 0.2f, "dawn");
             if (id == null) return;
             if (action.SpiteStrength > 0) EnemyRow(id, "¡Despecho!", StrengthText, at, "fury");
+            if (action.RiddleStrength > 0) EnemyRow(id, "¡Sin respuesta!", StrengthText, at, "unknown");
             if (action.Eaten > 0) EnemyRow(id, "Se come " + action.Eaten + (action.Eaten == 1 ? " estado" : " estados"), StrengthText, at, "void");
             if (action.InertiaLost) EnemyRow(id, "¡Lo has frenado!", ParryText, at + 0.2f, "combo");
         }

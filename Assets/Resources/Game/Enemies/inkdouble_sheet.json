@@ -1,0 +1,148 @@
+{
+ "cell_w": 222,
+ "cell_h": 154,
+ "columns": 24,
+ "anchor": [
+  140,
+  148
+ ],
+ "scale": 2,
+ "sheet": "inkdouble_sheet.png",
+ "halo": {
+  "sheet": "inkdouble_halo.png",
+  "gain": 0.55
+ },
+ "animations": {
+  "idle": {
+   "row": 0,
+   "frames": 24,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": true
+  },
+  "attack": {
+   "row": 1,
+   "frames": 10,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "cast": {
+   "row": 2,
+   "frames": 12,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83
+   ],
+   "loop": false
+  },
+  "hurt": {
+   "row": 3,
+   "frames": 7,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83
+   ],
+   "loop": false
+  },
+  "death": {
+   "row": 4,
+   "frames": 17,
+   "durations_ms": [
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84,
+    83,
+    83,
+    84
+   ],
+   "loop": false
+  }
+ },
+ "events": {
+  "attack": {
+   "strikes": [
+    4
+   ]
+  },
+  "cast": {
+   "strikes": [
+    4
+   ]
+  }
+ },
+ "moves": {
+  "give_back": "attack",
+  "blot": "cast",
+  "ink_arms": "cast"
+ },
+ "top_native": 28,
+ "idle_bbox_native": [
+  92,
+  33,
+  183,
+  151
+ ],
+ "style": "docs/art-style.md",
+ "generator": "Tools/SpriteEnemies/export.py (inkdouble.sprite)"
+}

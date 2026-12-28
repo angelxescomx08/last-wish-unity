@@ -9,7 +9,8 @@ namespace LastWish.Domain
     {
         private static readonly Dictionary<string, LegendRule[]> relicRules = new Dictionary<string, LegendRule[]>();
         /// <summary>What each relic does, when it is a line of the language (the others have a rule of their own).</summary>
-        public static IReadOnlyDictionary<string, LegendRule[]> RelicRules => relicRules;
+        public static IReadOnlyDictionary<string, LegendRule[]> RelicRules => allRules ??= relicRules.Concat(EventContent.Rules).ToDictionary(r => r.Key, r => r.Value);
+        private static IReadOnlyDictionary<string, LegendRule[]> allRules;
         private static RelicDefinition Relic(string tag, string name, int rarity, string description, string classId = N, params LegendRule[] rules)
         { if (rules.Length > 0) relicRules[tag] = rules; return new RelicDefinition("r_" + tag, name, description, rarity, tag, classId); }
         private static LegendRule On(When when, Deed deed, int amount = 1, Per per = Per.One, int step = 1, int every = 1, int most = 0, int fight = 0, If only = If.Always, int value = 0) =>
@@ -222,12 +223,15 @@ namespace LastWish.Domain
         // ------------------------------------------------------------------ what each hero is born with
         /// <summary>The part of her life the Guerrera gets back on winning a fight (user, 2026-12-27: «debería de curarte una vez por combate un poquito para que puedas jugar ese tipo de cartas»): what one or two of her cards of blood cost.</summary>
         public const int HotBlood = 5;
-        /// <summary>One thing of her own for each hero (user, 2026-12-27: «subir un poquito más la suerte o la fuerza o así, y darle otra cosa al personaje, pero que siempre tengan el mismo maná base»):
-        /// it is bound to the fight like a relic, but it is not one: nothing offers it, counts it or takes it away.</summary>
+        /// <summary>The gold the Pícara's relic adds to every fight won.</summary>
+        public const int Pickpocket = 5;
+        /// <summary>The relic each hero starts with (user, 2026-12-28: «solo deja la de la Guerrera […] como reliquia», «robar está muy fuerte […] tiene que ser algo más ligero», «dejarlas como reliquias»; of the
+        /// ones offered for the Pícara he chose the gold: «me gusta más el del oro»). A hero is her cards and her numbers: this is one small thing, without draw or mana, that goes with the class and not with one of
+        /// its strategies. It is seen first in the list of her relics, but nothing offers it, counts it, sells it or fuses it.</summary>
         public static readonly IReadOnlyDictionary<HeroKind, RelicDefinition> Traits = new Dictionary<HeroKind, RelicDefinition> {
-            [HeroKind.Warrior] = Relic("trait_warrior", "Sangre Caliente", 1, "Empieza cada combate con 1 de Fuerza y, al ganarlo, recupera el " + HotBlood + " % de su vida máxima.", W, On(When.FightStart, Deed.Strength, 1)),
-            [HeroKind.Mage] = Relic("trait_mage", "Chispa Interior", 1, "Cada turno empieza con 2 de escudo, su primer Ataque deja 2 de Fuego a todos y cada reacción hace 4 de daño a todos.", M, On(When.TurnStart, Deed.Block, 2), On(When.Attack, Deed.Fire, 2, most: 1), On(When.Reaction, Deed.Area, 4)),
-            [HeroKind.Rogue] = Relic("trait_rogue", "Manos Ligeras", 1, "La tercera carta que juega cada turno le hace robar 1.", R, On(When.Card, Deed.Draw, 1, most: 1, only: If.Many, value: 3)),
+            [HeroKind.Warrior] = Relic("trait_warrior", "Petaca Abollada", 1, "Al ganar un combate recuperas el " + HotBlood + " % de tu vida máxima.", W),
+            [HeroKind.Mage] = Relic("trait_mage", "Rueda de Cerillas", 1, "Al empezar cada combate, 2 de un elemento al azar a todos los enemigos.", M, On(When.FightStart, Deed.AnyElement, 2)),
+            [HeroKind.Rogue] = Relic("trait_rogue", "Monedero Ajeno", 1, "Ganas " + Pickpocket + " de oro más en cada combate.", R),
         };
         public static bool IsTrait(string tag) => tag != null && tag.StartsWith("trait_", StringComparison.Ordinal);
 

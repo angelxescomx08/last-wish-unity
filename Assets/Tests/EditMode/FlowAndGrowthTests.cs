@@ -108,6 +108,24 @@ namespace LastWish.Tests
             Assert.That(PauseMenu.MapButtonRect(new MapScene(Game(), m.Run)), Is.Null, "only a fight needs it");
         }
 
+        /// <summary>User, 2026-12-28: «cuando estás en un lugar puedes consultar el mapa y salirte». In every room, as many times as she wants.</summary>
+        [Test] public void TheMapIsLookedAtFromAnyRoomAsManyTimesAsSheWants()
+        {
+            var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded); var g = Game(); var m = new SceneManager(g, new MainMenuScene(g, false, false)); m.StartRun(run); run.EnterRoom(run.Map.AvailableNodes().First().Id); var room = run.CurrentRoomId;
+            foreach (var place in new Func<Scene>[] { () => new ShopScene(g, run), () => new ShopScene(g, run, ShopKind.Packs), () => new WarlockScene(g, run), () => new FusionScene(g, run), () => new GachaScene(g, run), () => new PurgeScene(g, run), () => new EventScene(g, run, room) })
+            {
+                var scene = place(); var name = scene.GetType().Name; m.Push(scene); Run(m, 40); var gold = run.Gold;
+                for (var time = 0; time < 3; time++)
+                {
+                    var button = PauseMenu.MapButtonRect(m.Top); Assert.That(button.HasValue, Is.True, name); if (time == 1) Press(m, Key.M); else Click(m, button.Value.CenterX, button.Value.CenterY);
+                    Assert.That(m.MapPeek, Is.Not.Null, name + " " + time); Run(m, 20); foreach (var r in ((Dictionary<string, IRect>)typeof(MapScene).GetField("nodeRects", F).GetValue(m.MapPeek.Map)).Values.ToArray()) Click(m, r.CenterX, r.CenterY);
+                    if (time == 1) Press(m, Key.Escape); else Click(m, MapPeek.BackRect.CenterX, MapPeek.BackRect.CenterY); Assert.That(m.MapPeek, Is.Null, name); Run(m, 5);
+                    Assert.That(m.Top, Is.SameAs(scene), name + ": back where she was"); Assert.That((run.CurrentRoomId, run.Gold), Is.EqualTo((room, gold)), name);
+                }
+                m.Pop();
+            }
+        }
+
         // ------------------------------------------------------------------ plays pile up
 
         [Test] public void AnotherCardIsPlayedInTheMiddleOfAGoldenOne()
@@ -132,7 +150,7 @@ namespace LastWish.Tests
             var scene = Fight(HeroKind.Rogue, new[] { "rata", "sapo", "cuervo" }, 16); var state = scene.State; var hand = (List<CardDefinition>)typeof(CombatState).GetField("hand", F).GetValue(state);
             foreach (var chroma in new[] { ChromaKind.Diamond, ChromaKind.Golden, ChromaKind.Diamond }) hand.Add(Card("ep_tormenta_veneno").WithChroma(chroma)); hand.Add(Card("a_furia").WithChroma(ChromaKind.Golden)); Frames(scene, 5);
             for (var k = 0; k < 4; k++) { Play(scene, 0, 0); Frames(scene, 8); }
-            Assert.That(state.Hand.Count, Is.EqualTo(1), "her third card has drawn one (Manos Ligeras)"); Assert.That(Get<System.Collections.ICollection>(scene, "behind").Count, Is.EqualTo(3));
+            Assert.That(state.Hand.Count, Is.Zero); Assert.That(Get<System.Collections.ICollection>(scene, "behind").Count, Is.EqualTo(3));
             Frames(scene, 420); Assert.That(scene.PresentationBusy, Is.False); Assert.That(Bars(scene), Is.EqualTo(state.Enemies.Select(e => e.Hp).ToArray()));
             Assert.That(typeof(CombatScene).GetField("shownStatuses", F).GetValue(scene), Is.Null, "the badges are the real ones");
         }

@@ -5,7 +5,9 @@ using System.Linq;
 namespace LastWish.Domain
 {
     /// <summary>What a blow of the horde looks at before it lands.</summary>
-    public enum HordeAim { None, Block, Toll, Reap, Drift, Boil, Held, HeldHits, Parts, Attacks, HeroPoison }
+    public enum HordeAim { None, Block, Toll, Reap, Drift, Boil, Held, HeldHits, Parts, Attacks, HeroPoison,
+        /// <summary>The hero has no block (La Guillotina); half of the heaviest blow it has taken (El Eco).</summary>
+        Bare, Echo }
 
     /// <summary>
     /// Combat rules of the horde: what each card does to them (crows, sap, sand, snow, taxes, the first card of the turn that stays in El Cubo),
@@ -29,7 +31,7 @@ namespace LastWish.Domain
         /// <summary>After a card (enemies still alive).</summary>
         private void AfterCardHorde(PlayResult result, CardDefinition card, (Big hp, int hits)[] snapshot)
         {
-            foreach (var enemy in enemies) if (enemy.UnderHits > 0) result.Underground.Add(enemy.Id);
+            foreach (var enemy in enemies) if (enemy.UnderHits > 0) result.Underground.Add(enemy.Id); CountRun(card);
             for (var i = 0; i < enemies.Count && !Defeat; i++)
             {
                 var enemy = enemies[i]; if (!enemy.Alive || enemy.Fresh) continue; var s = enemy.Statuses;
@@ -43,6 +45,7 @@ namespace LastWish.Domain
                 if (enemy.Definition.Ai == "kraken" && enemy.Stomach.Count > 0 && HordeRules.Shaken(enemy)) result.Released[enemy.Id] = LetGo(enemy);
                 if (s[StatusKind.Gel] > 0 && cardsPlayed == 1) KeepCard(enemy, card, result);
                 if (s[StatusKind.Tax] > 0) Charge(enemy, s[StatusKind.Tax], result);
+                AfterCardFair(enemy, card, result);
             }
             if (ticksBefore == null) return;
             for (var i = 0; i < enemies.Count && i < ticksBefore.Length; i++)
@@ -80,11 +83,14 @@ namespace LastWish.Domain
         {
             foreach (var enemy in enemies)
             {
+                if (enemy.Alive && enemy.Intent != null) AskRiddle(enemy);
                 var intent = enemy.Intent; if (!enemy.Alive || intent == null || intent.Extras.Aim == HordeAim.None) continue;
                 var x = intent.Extras; var value = x.AimBase; var hits = x.AimHits; var s = enemy.Statuses;
                 switch (x.Aim)
                 {
                     case HordeAim.Block: value += Block * x.AimPer / 100; break;
+                    case HordeAim.Bare: if (Block <= 0) value *= x.AimPer; break;
+                    case HordeAim.Echo: value = Num.Max(value, Num.Min(EnemyCatalog.Scale(FairRules.EchoMost, enemy.Floor), enemy.Heaviest / 2)); break;
                     case HordeAim.Toll: if (Gold >= x.Toll) value = Num.Max(1, value / 2); break;
                     case HordeAim.Reap: if (Hp * 100 <= Hero.MaxHp * s[StatusKind.Reaping]) value *= x.AimPer; break;
                     case HordeAim.Drift: value += s[StatusKind.Drift] * x.AimPer; break;
@@ -108,6 +114,7 @@ namespace LastWish.Domain
                 var kinds = 0; foreach (var kind in Cleansed) if (enemy.Statuses[kind] > 0) { kinds++; enemy.Statuses.Remove(kind); }
                 if (kinds > 0) { action.Eaten = kinds; action.EatenStrength = hollow * kinds; enemy.Statuses.Add(StatusKind.Strength, action.EatenStrength); }
             }
+            if (enemy.Statuses[StatusKind.Riddle] > 0) { action.RiddleStrength = EnemyCatalog.Grow(2, enemy.Floor); enemy.Statuses.Add(StatusKind.Strength, action.RiddleStrength); }   // nobody has answered
             var spite = enemy.Statuses[StatusKind.Spite];
             if (spite > 0 && !enemy.Struck) { enemy.Statuses.Add(StatusKind.Strength, spite); action.SpiteStrength = spite; }
         }
@@ -134,8 +141,8 @@ namespace LastWish.Domain
         /// <summary>Once its move is over: the lantern that nobody put out, the run that was stopped or not, the count.</summary>
         private bool AfterActHorde(EnemyState enemy, EnemyAction action)
         {
-            if (!enemy.Alive || action.Stunned) return false;
-            var s = enemy.Statuses; var any = false; var ai = enemy.Definition.Ai;
+            var any = enemy.Alive && AfterActFair(enemy); if (!enemy.Alive || action.Stunned) return any;
+            var s = enemy.Statuses; var ai = enemy.Definition.Ai;
             if (ai == "rape")
             {
                 if (s[StatusKind.Lantern] > 0 && !BlocksDebuff(StatusKind.Exhaustion, 1, enemy)) { HeroStatuses.Add(StatusKind.Exhaustion, 1); action.Dazzled = true; any = true; }

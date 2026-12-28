@@ -48,22 +48,22 @@ namespace LastWish.Domain
             new EnemyDefinition("parca", "La Parca", "reaper", 165, true),
             new EnemyDefinition("luna", "La Luna Caída", "moon", 170, true),
             new EnemyDefinition("dios", "El Dios Olvidado", "oldgod", 170, true),
-        });
-        private static readonly string[] HordeSoloOrder = { "espantajo", "totem", "gato", "barquero", "rape", "sirena", "morsa", "reloj_arena", "buho", "dado", "genio", "ciempies", "maniqui", "enjambre", "cubo", "estrella" };
+        }.Concat(FairDefinitions).ToArray());
+        private static readonly string[] HordeSoloOrder = new[] { "espantajo", "totem", "gato", "barquero", "rape", "sirena", "morsa", "reloj_arena", "buho", "dado", "genio", "ciempies", "maniqui", "enjambre", "cubo", "estrella" }.Concat(FairSolos).ToArray();
         /// <summary>Their elites, floor by floor: one for each of floors 1 to 4 and the three of the depths.</summary>
-        private static readonly string[] HordeElites = { "peste", "tortuga", "mamut", "locomotora", "recaudador", "gorgona", "obelisco" };
+        private static readonly string[] HordeElites = new[] { "peste", "tortuga", "mamut", "locomotora", "recaudador", "gorgona", "obelisco" }.Concat(FairElites).ToArray();
         private static HashSet<string> hordeAis;
         public static bool IsHorde(string ai) => ai != null && (hordeAis ??= new HashSet<string>(HordeDefinitions.Select(d => d.Ai))).Contains(ai);
         /// <summary>Not one of the fifteen or so each floor was born with: the variety enemies and the horde.</summary>
         public static bool IsGuest(string ai) => IsVariety(ai) || IsHorde(ai);
 
-        /// <summary>Spanish names of their statuses (no collisions with cards, relics, identities, intents or other floors).</summary>
-        public static readonly IReadOnlyDictionary<StatusKind, string> HordeStatusNames = new Dictionary<StatusKind, string> {
+        /// <summary>Spanish names of their statuses, and of the fair's (no collisions with cards, relics, identities, intents or other floors).</summary>
+        public static readonly IReadOnlyDictionary<StatusKind, string> HordeStatusNames = FairStatusNames.Select(s => new KeyValuePair<StatusKind, string>(s.kind, s.name)).Concat(new Dictionary<StatusKind, string> {
             [StatusKind.Crows] = "Cuervos", [StatusKind.Faces] = "Caras", [StatusKind.Lives] = "Vidas", [StatusKind.Sap] = "Savia", [StatusKind.Lantern] = "Linterna", [StatusKind.Spite] = "Despecho",
             [StatusKind.Scales] = "Escamas", [StatusKind.Flight] = "Vuelo", [StatusKind.Sand] = "Granos", [StatusKind.Inertia] = "Inercia", [StatusKind.Drift] = "Nevada", [StatusKind.Buried] = "Bajo Tierra",
             [StatusKind.Countdown] = "Cuenta Atrás", [StatusKind.Boil] = "Hervor", [StatusKind.Mimicry] = "Imitación", [StatusKind.Swarm] = "Bandada", [StatusKind.Gel] = "Gelatina", [StatusKind.Tax] = "Impuestos",
             [StatusKind.Reaping] = "Siega", [StatusKind.Hollow] = "Hambruna",
-        };
+        }).ToDictionary(s => s.Key, s => s.Value);
 
         private const string CountdownRule = "Cuenta Atrás: baja 1 cada vez que actúa. Si en un turno le quitas un 15 % de su vida o más, sube 1.";
         private static IEnumerable<EnemyProfile> BuildHordeProfiles() => new[] {
@@ -190,7 +190,7 @@ namespace LastWish.Domain
             new EncounterGroup { Key = "galeria", Name = "Galería Hundida", Members = L("ciempies", "fundidor"), HpFactor = .7, MinFloor = 4, MaxFloor = 4, Synergy = "Mientras el Ciempiés está Bajo Tierra, el Fundidor te llena de Ascuas." },
             new EncounterGroup { Key = "museo", Name = "Museo de Cera", Members = L("maniqui", "cubo"), MinFloor = DeepFloor, MaxFloor = NoLastFloor, Synergy = "El Cubo se queda tu primera carta y el Maniquí copia las demás." },
             new EncounterGroup { Key = "fin_del_mundo", Name = "Fin del Mundo", Members = L("estrella", "enjambre"), MinFloor = DeepFloor, MaxFloor = NoLastFloor, Synergy = "Si matas a la Estrella te estalla encima, y si no la matas, también." },
-        });
+        }.Concat(FairGroups).ToArray());
 
         /// <summary>Their boss fights: one for each of floors 1 to 4 and the three of the depths.</summary>
         public static IReadOnlyList<BossEncounter> HordeBossEncounters => hordeBossEncounters ??= Array.AsReadOnly(
@@ -234,19 +234,21 @@ namespace LastWish.Domain
         /// <summary>Grains in the hourglass, blows to put the lantern out, and the most blows of Copiar el Paso, Estrujar and the like.</summary>
         public const int Sand = 14, Lantern = 2, MostHits = 6;
         /// <summary>Statuses that change while the hero plays: the screen shows each change beside its owner.</summary>
-        public static readonly IReadOnlyList<StatusKind> Ticking = Array.AsReadOnly(new[] { StatusKind.Crows, StatusKind.Faces, StatusKind.Lantern, StatusKind.Scales, StatusKind.Flight, StatusKind.Sand, StatusKind.Drift, StatusKind.Countdown, StatusKind.Boil });
+        public static readonly IReadOnlyList<StatusKind> Ticking = Array.AsReadOnly(new[] { StatusKind.Crows, StatusKind.Faces, StatusKind.Lantern, StatusKind.Scales, StatusKind.Flight, StatusKind.Sand, StatusKind.Drift, StatusKind.Countdown, StatusKind.Boil, StatusKind.Reels, StatusKind.OnGuard, StatusKind.Beat });
 
-        /// <summary>What a blow does before it finds the block: nothing under the floor, half through Escamas or in the air.</summary>
+        /// <summary>What a blow does before it finds the block: nothing under the floor, half through Escamas, in the air, shut or on guard, and twice into an open mouth.</summary>
         internal static Big Soften(EnemyState enemy, Big amount) =>
-            enemy.Statuses[StatusKind.Scales] > 0 || enemy.Statuses[StatusKind.Flight] > 0 ? (amount + 1) / 2 : amount;
+            enemy.Statuses[StatusKind.Gaping] > 0 ? amount * 2 : enemy.Statuses[StatusKind.Scales] > 0 || enemy.Statuses[StatusKind.Flight] > 0 || enemy.Statuses[StatusKind.Shut] > 0 || enemy.Statuses[StatusKind.OnGuard] > 0 ? (amount + 1) / 2 : amount;
         /// <summary>Vidas: a blow takes one of them at most.</summary>
         internal static Big OneLife(EnemyState enemy, Big amount)
         { var lives = enemy.Statuses[StatusKind.Lives]; return lives > 0 ? Num.Min(amount, Num.Max(1, (enemy.MaxHp + lives - 1) / lives)) : amount; }
 
         /// <summary>After a blow reached it (its block or its life).</summary>
-        internal static void AfterTouch(EnemyState enemy)
+        internal static void AfterTouch(EnemyState enemy, Big absorbed)
         {
             var s = enemy.Statuses;
+            if (s[StatusKind.Husk] > 0 && absorbed > 0 && enemy.Block <= 0) enemy.Grounded = true;   // the shell is broken
+            if (s[StatusKind.Secret] > 0) s.Remove(StatusKind.Secret);
             if (s[StatusKind.Scales] > 0) s.Tick(StatusKind.Scales);
             if (s[StatusKind.Lantern] > 0) s.Tick(StatusKind.Lantern);
             if (s[StatusKind.Boil] > 0) s.Add(StatusKind.Boil, 1);

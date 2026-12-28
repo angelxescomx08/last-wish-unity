@@ -34,16 +34,21 @@ namespace LastWish.Domain
         public int Rarity => Relic?.Definition.Rarity ?? 0;
     }
 
-    /// <summary>A deck choice a relic asked for: "remove" (Tijeras del Sastre) or "innate" (Cartas Marcadas).</summary>
+    /// <summary>A deck choice a relic asked for: "remove" (Tijeras del Sastre) or "innate" (Cartas Marcadas); an event can also ask for "burn" (one to lose), "upgrade", "copy" and "gild".</summary>
     public sealed class DeckChoice
     {
         public string Kind { get; }
         public int Count { get; }
-        public bool Remove => Kind == "remove";
+        public bool Remove => Kind == "remove" || Kind == "burn";
+        private static readonly string[] Kinds = { "remove", "innate", "paw", "mask", "certificate", "burn", "upgrade", "copy", "gild", "offer" };
+        /// <summary>Cards an event offers: <see cref="Count"/> is the least stars they have.</summary>
+        public bool Offer => Kind == "offer";
+        /// <summary>What an event asked for has to be done: it is what she agreed to.</summary>
+        public static bool Must(string kind) => kind == "burn" || kind == "upgrade" || kind == "copy" || kind == "gild";
         /// <summary>A choice of relics, not of cards: "paw" (Pata de Mono) or "mask" (Máscara Partida).</summary>
         public bool Relic => Kind == "paw" || Kind == "mask" || Kind == "certificate";
         public DeckChoice(string kind, int count)
-        { if (kind != "remove" && kind != "innate" && kind != "paw" && kind != "mask" && kind != "certificate") throw new ArgumentException(nameof(kind)); if (count < 0 || count > 10000) throw new ArgumentOutOfRangeException(); Kind = kind; Count = count; }
+        { if (Array.IndexOf(Kinds, kind) < 0) throw new ArgumentException(nameof(kind)); if (count < 0 || count > 10000) throw new ArgumentOutOfRangeException(); Kind = kind; Count = count; }
     }
 
     /// <summary>
@@ -269,11 +274,11 @@ namespace LastWish.Domain
         public CombatState CreateCombat(IEnumerable<EnemyState> enemies, int? combatSeed = null)
         {
             var t = Tuning.Current;
-            var hero = Hero.WithBonuses(t.ExtraDamage, t.ExtraMana, MaxHp - Hero.MaxHp, Luck - Hero.Luck, t.ExtraDexterity + StomachBonus);
+            var hero = Hero.WithBonuses(t.ExtraDamage, t.ExtraMana, MaxHp - Hero.MaxHp, Luck - Hero.Luck, t.ExtraDexterity + StomachBonus + StoryDexterity);
             var seed = combatSeed ?? unchecked((int)(uint)(EnemySeed(CurrentRoomId ?? "combat") & uint.MaxValue));
             var state = new CombatState(hero, deck, seed, Num.Min(Hp, hero.MaxHp), enemies, Math.Max(0, t.ExtraDraw), FightRelics()) { Invincible = t.Invincible };
             ReleaseCaptive(state);  // Jaula Vacía
-            state.CarryStrength(CarriedStrength + StomachBonus);   // Cinturón de Cicatrices, Estómago de Piedra
+            state.CarryStrength(CarriedStrength + StomachBonus + StoryStrength);   // Cinturón de Cicatrices, Estómago de Piedra, what an event left in her
             state.CarrySoldiers(CarriedSoldiers);   // La Última Reina
             state.CarryRecord(RecordBlow); state.CarryBought(VictoriesBought);   // Libro de Récords, Comprar la Victoria
             state.UsePurse(this);   // Soborno and Monedero de Cuero pay into the run at once
@@ -312,7 +317,7 @@ namespace LastWish.Domain
             var gold = worth + Big.Positive(bonusGold);
             if (hpLost.HasValue && hpLost.Value <= 0) { gold += RelicEffect("canteen", 35); BonusLuck = Clamp((long)BonusLuck + RelicEffect("rascal_boots", 5)); }
             if (turns.HasValue && turns.Value <= 3) gold += RelicEffect("hunting_trophy", 50);
-            if (elite) gold += RelicEffect("grinning_skull", 70);
+            if (elite) gold += RelicEffect("grinning_skull", 70); gold += VictoryPick;
             GainGold(gold); NoteVictory(turns, boss); AfterVictoryLegend(boss); HealedByVictory = Big.Positive(Hp - Num.Max(1, hpAfter));
             return gold;
         }
@@ -439,7 +444,7 @@ namespace LastWish.Domain
         public List<RelicDefinition> RelicPool(int minimum = 1)
         {
             var own = RunContent.ClassOf(HeroKind);
-            var allowed = RunContent.Relics.Where(r => (r.ClassId == "neutral" || r.ClassId == own || HasRelic(LegendContent.Chaos)) && Offers(r.Id)).ToList();
+            var allowed = RunContent.Relics.Where(r => (r.ClassId == "neutral" || r.ClassId == own || HasRelic(LegendContent.Chaos)) && !EventContent.IsRelic(r.Tag) && Offers(r.Id)).ToList();
             if (HasRelic("antiquary_seal")) { var high = allowed.Where(r => r.Rarity >= 3).ToList(); if (high.Count > 0) allowed = high; }
             var owned = new HashSet<string>(ownedRelics.Select(r => r.Definition.Tag));
             var pool = allowed.Where(r => !owned.Contains(r.Tag)).ToList();
@@ -559,15 +564,20 @@ namespace LastWish.Domain
 
         // ------------------------------------------------------------ deck choices
         public int ChoiceLimit(string kind, int count) =>
-            kind == "remove" ? Math.Max(0, Math.Min(count, deck.Count - MinDeck)) : Math.Max(0, Math.Min(count, deck.Count));
+            kind == "remove" || kind == "burn" ? Math.Max(0, Math.Min(count, deck.Count - MinDeck)) : Math.Max(0, Math.Min(count, deck.Count(c => CanChoose(kind, c))));
+        /// <summary>A card that this choice does something to: one already improved is not improved again, nor a golden one gilded.</summary>
+        public static bool CanChoose(string kind, CardDefinition card) => kind == "upgrade" ? CanUpgrade(card) : kind == "gild" ? card.Chroma == ChromaKind.None && card.Id != StrategyContent.Wound : kind != "copy" || card.Id != StrategyContent.Wound;
 
         /// <summary>deck_choice.apply_choice: invalid or repeated indices are ignored. Returns the cards affected.</summary>
         public int ApplyChoice(string kind, IEnumerable<int> indices)
         {
-            var valid = indices.Where(i => i >= 0 && i < deck.Count).Distinct().OrderBy(i => i).ToList();
+            var valid = indices.Where(i => i >= 0 && i < deck.Count && CanChoose(kind, deck[i])).Distinct().OrderBy(i => i).ToList();
             valid = valid.Take(ChoiceLimit(kind, valid.Count)).ToList();
-            if (kind == "remove") { for (var k = valid.Count - 1; k >= 0; k--) deck.RemoveAt(valid[k]); NoteGone(valid.Count); }
+            if (kind == "remove" || kind == "burn") { for (var k = valid.Count - 1; k >= 0; k--) deck.RemoveAt(valid[k]); NoteGone(valid.Count); }
             else if (kind == "innate") foreach (var i in valid) deck[i] = deck[i].WithInnate();
+            else if (kind == "upgrade") foreach (var i in valid) deck[i] = deck[i].Upgrade();
+            else if (kind == "gild") foreach (var i in valid) deck[i] = deck[i].WithChroma(ChromaKind.Golden);
+            else if (kind == "copy") foreach (var i in valid) AddCard(deck[i].Copy());
             return valid.Count;
         }
 

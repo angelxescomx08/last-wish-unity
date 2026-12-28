@@ -30,9 +30,9 @@ recompensa del combate ganado o, si saliste dentro de una sala, en el mapa antes
 juego se borra. Empezar una partida nueva con otra guardada pregunta antes, y las que arrancan desde **Pruebas > Mazo inicial** no se guardan. Código:
 `Domain/RunSave.cs`, `Presentation/Data/RunStore.cs`, `SceneManager`; pruebas: `SavedRunTests`.
 
-Cada piso es un lugar distinto y cada sala se dibuja sola con su semilla, así que no se repiten: la cripta, la cisterna, la ciudadela helada y la forja en los cuatro
-primeros, y desde el quinto otros veinticuatro (biblioteca, pantano, barco volador, puerto, colmena, mina, teatro, laboratorio, prisión, entrañas de una bestia…). A cada sala se le sortean
-aparte la forma, lo que le ha pasado, el clima, la pieza grande que hay en ella, el color y la luz: más de 321 millones de combinaciones. Código: `Assets/Scripts/Presentation/Places`; pruebas: `PlacesTests`.
+Cada piso es un lugar distinto, el mismo desde su primera sala hasta su jefe (también en la tienda, los sucesos y las recompensas), y se dibuja solo con la semilla de la partida, así que no se repiten: la cripta, la cisterna, la ciudadela helada y la forja en los cuatro
+primeros, y desde el quinto otros veinticuatro (biblioteca, pantano, barco volador, puerto, colmena, mina, teatro, laboratorio, prisión, entrañas de una bestia…). A cada piso se le sortean
+aparte la forma, lo que le ha pasado, el clima, la pieza grande que hay en sus combates, el color y la luz: más de 321 millones de combinaciones. Código: `Assets/Scripts/Presentation/Places`; pruebas: `PlacesTests`.
 
 En el combate, el enemigo que recibe más daño (Vulnerable, Marcado, Tierra…) lleva una etiqueta sobre la vida («+50 %»), y al señalar una carta se ve cuánta vida le quitaría a cada uno. Código:
 `Scenes/CombatScene.Openings.cs` y `Domain/WeakPoints.cs`; pruebas: `OpeningsTests`. En **Ajustes** se puede activar la explicación de dónde sale cada número.
@@ -581,7 +581,7 @@ arte, avisos, el contador, las elecciones y la segunda recompensa del Gemelo Mal
 - **Reliquias que traen reliquias:** Suscripción Mensual, Espada Colgante, Una Caja Dentro de Otra, Visión Doble, Compostera, Cabeza de Jefe, Robo del Siglo. Al llegar se enseñan en un aviso.
 - **Mazos diminutos o enormes:** el Incinerador deja quemar cartas sin límite en el altar, la Compostera paga una reliquia cada 5 y el Estante Vacío sube la vida; en el otro extremo, cartas y reliquias que cuentan
   el tamaño del mazo. Con Tocar Fondo, la Fuerza, la Carga y el Multi nunca bajan.
-- **Rasgos de nacimiento:** cada héroe tiene uno (Sangre Caliente, Chispa Interior, Manos Ligeras). Todos tienen 3 de maná.
+- **Reliquias de nacimiento:** cada héroe empieza con una ligera (Petaca Abollada, Rueda de Cerillas, Monedero Ajeno). Todos tienen 3 de maná.
 - **Quemar una carta** dura medio segundo: el fuego la recorre con un frente ondulado y suelta brasas (`Fx/CardBurn.cs`). Lo usan el altar, las tijeras y las cartas que se agotan.
 
 Reglas en `Domain/LegendContent.cs`, `LegendRelics.cs`, `LegendRules.cs` (el pequeño idioma en que están escritas casi todas), `CombatState.Legend.cs` y `RunState.Legend.cs`; textos en `Resources/Game/Data/legend.json`;
@@ -744,6 +744,8 @@ Cloaca, Muñeco Vudú, Hombre de Nieve, Grimorio Prohibido, Gólem de Vidrio y B
 Y otros treinta el mismo día (`docs/enemies.md`, «La horda»): 16 normales, 7 élites y 7 jefes. Cinco en cada piso del 1 al 4 y diez que solo salen del piso 5 en adelante, entre
 ellos tres jefes: La Parca, La Luna Caída y El Dios Olvidado. Cada uno trae una regla que nadie más tiene. Con ellos hay 119 enemigos.
 
+Y diez de «La feria» (28-12-2026; `docs/enemies.md`), cada uno pendiente de algo que nadie más mira: la planta que solo se deja herir cuando abre la boca, la tragaperras que paga tres cartas iguales seguidas, la caja que esconde lo que va a hacer, la guillotina que castiga ir sin escudo, la Esfinge que pide un número exacto de cartas… 129 enemigos en total.
+
 ```powershell
 python Tools/SpriteEnemies/export.py --check   # las hojas instaladas coinciden con los .sprite
 ```
@@ -817,7 +819,7 @@ pueda pagar sus cartas de sangre. La placa «Vida» de la recompensa y la barra 
 
 ## Eventos con decisiones
 
-Hay 150 eventos con decisiones, rarezas, restricciones por piso, vendedores extraños, sacrificios de vida y vida máxima, riesgos y 16 historias enlazadas; cuatro tienen finales alternativos. Algunos tienen varias decisiones en la misma sala. Se manejan con clic o ↑/↓, 1–3 y Enter. La lista completa, recompensas, enlaces y seguimiento de imágenes está en [docs/events.md](docs/events.md). La sala tiene su interfaz propia (04-11-2026): placa con un arco mágico dibujado por código, la historia en un panel, una tarjeta por opción con iconos de coste, recompensa y riesgo (al pasar el ratón se ve la carta o la reliquia en juego), opciones bloqueadas que dicen por qué y un resultado con lo que cambió. La ilustración propia de cada evento sigue pendiente en los 150.
+Hay 350 eventos con decisiones, rarezas, restricciones por piso, vendedores extraños, sacrificios de vida y vida máxima, riesgos y 29 historias enlazadas; cuatro tienen finales alternativos. Más de 100 solo salen en los pisos infinitos (del 5 en adelante; seis de cada diez salas de evento miran primero ahí) y 51 reliquias solo se consiguen en un evento. Algunos tienen varias decisiones en la misma sala. Se manejan con clic o ↑/↓, 1–3 y Enter. La lista completa, recompensas, enlaces y seguimiento de imágenes está en [docs/events.md](docs/events.md). Cada evento se juega en su propia escena (28-12-2026, `EventTheatre`): un lugar con su hora y su tiempo, quien está en él, lo que tiene delante (55 objetos animados de `Tools/SpriteEvents`), el héroe que entra andando, lo que dicen en un bocadillo y lo que se paga y se gana volando de uno a otro. Debajo, la historia se escribe letra a letra y cada opción es una tarjeta con su coste, su recompensa y su riesgo; las bloqueadas dicen por qué. Un evento puede dejarte elegir una carta para mejorarla, copiarla, dorarla o perderla, ofrecer 1 de 3 cartas raras, mejorar todo el mazo, dar una reliquia al azar o dejar Fuerza o Destreza para siempre.
 
 Las historias que quedan abiertas se ven en el mapa (04-11-2026): un panel «Historias» a la izquierda del plano con cada historia pendiente, su capítulo y dónde sigue («En el próximo evento», «Tras la historia anterior» o «Desde el piso N»), y un pergamino sobre cada sala de evento donde puede aparecer el capítulo siguiente. Al elegir una opción que continúa, el resultado dice en qué piso sigue.
 

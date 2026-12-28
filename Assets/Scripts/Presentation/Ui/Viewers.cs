@@ -196,7 +196,7 @@ namespace LastWish.Presentation
             var room = Math.Max(1, (box.Bottom - 28 - (box.Y + 43)) / 19);
             if (lines.Count > room) { lines = lines.GetRange(0, room); lines[lines.Count - 1] = TextFit.Fit(font, lines[lines.Count - 1] + "…", box.W - 115); }
             for (var i = 0; i < lines.Count; i++) font.Draw(canvas, lines[i], box.X + 96, box.Y + 43 + i * 19, Colors.TextPrimary);
-            var status = item.Active ? "Activa" : "Agotada";
+            var status = LegendContent.IsTrait(def.Tag) ? "La llevas desde el principio" : item.Active ? "Activa" : "Agotada";
             if (item.Chroma != ChromaKind.None) status += "  ·  " + ChromaFx.Style(item.Chroma).ShortNote;
             f.Get(12).Draw(canvas, status, box.X + 96, box.Bottom - 24, Colors.TextSecondary);
             if (item.Chroma != ChromaKind.None) ChromaFx.DrawBox(canvas, Game.Art, box, item.Chroma, Game.Time, 8);

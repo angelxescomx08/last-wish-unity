@@ -112,6 +112,32 @@ oldgod_cast 1.3 .37 | inquisitor_judgment .8 1. 0 .8 | highpriest_call .8 .7 .02
 oldgod_shield 1.3 .37 | inquisitor_judgment .9 1. 0 .8 | highpriest_call .9 .7 .02 .7 | clockmaker_chime .8 .5 .04 .8
 oldgod_foot 1.3 .37 | inquisitor_judgment .7 1. 0 .8 | highpriest_call .7 .7 .02 .7 | clockmaker_chime .6 .5 .04 .8
 oldgod_death 3.0 .40 | highpriest_death .7 .9 0 .6 | paladin_death .6 .8 .4 .6 | mirrorqueen_shatter .7 .7 1.0 .8
+flytrap_attack .9 .35 | toad_tongue .8 .9 0 .7 | mimic_attack .9 .8 .04 .6 | viper_attack .8 .5 .02 .8
+flytrap_cast .9 .32 | toad_attack .9 .8 0 .7 | larva_attack .8 .7 .03 .6 | ooze_attack 1.2 .4 .05 .6
+flytrap_death 1.6 .32 | broodmother_death 1.3 .7 0 .5 | mimic_death .8 .6 .05 .6 | larva_death .7 .7 .3 .6
+slotmachine_attack .9 .35 | anvil_clang 1.2 .7 0 .8 | automaton_attack 1.1 .7 .02 .7 | gacha_coin_toss 1. .8 .08 1.
+slotmachine_death 1.9 .35 | automaton_death 1. .8 0 .7 | gacha_coin_slot .9 .8 .3 1. | gacha_coin_toss .8 .9 .6 1. | gacha_wobble .9 .7 .15 1.
+chestcrab_attack .8 .34 | scorpion_attack .8 .9 0 .8 | skeleton_bash 1.2 .6 .03 .7 | beetle_attack .9 .6 .02 .7
+chestcrab_death 1.7 .33 | beetle_death .7 .8 0 .7 | mimic_death .7 .7 .1 .6 | gacha_coin_toss .9 .9 .35 1.
+cardjack_attack .7 .34 | duelist_fleche .9 .9 0 .9 | duelist_attack 1.1 .6 .02 .8 | soulsmith_thrust 1.2 .5 .02 .8
+cardjack_cast .9 .33 | bat_attack 1.3 .8 0 .8 | duelist_attack 1.3 .5 .06 .8 | crow_attack 1.2 .4 .12 .7
+cardjack_death 1.5 .31 | illusion_death 1. .8 0 .8 | mirrorqueen_shatter 1.4 .3 .2 .8 | bat_death 1.3 .6 .15 .7
+ettin_attack 1.1 .40 | troll_attack .8 1. 0 .6 | slagcolossus_stomp .9 .7 .03 .5 | golem_attack .8 .6 .02 .5
+ettin_heavy 1.4 .42 | slagcolossus_crush .9 1. 0 .6 | troll_attack .65 .8 0 .6 | golem_attack .65 .8 .04 .5
+ettin_death 2.4 .38 | troll_death .8 1. 0 .6 | troll_death 1.05 .6 .25 .7 | slagcolossus_stomp .8 .8 1. .5
+jackbox_attack .9 .36 | ooze_split 1.4 .5 0 .9 | mimic_attack 1.2 .8 .02 .7 | gacha_wobble 1.4 .7 .04 1. | rat_attack 1.2 .4 .05 .8
+jackbox_cast 1.0 .34 | gacha_wobble 1.2 .9 0 1. | ooze_split 1.5 .5 .02 .9 | rat_attack 1.4 .5 .08 .8
+jackbox_death 1.7 .33 | clockmaker_death 1.4 .7 0 .8 | gacha_wobble .8 .9 .2 1. | mourner_wail 1.6 .35 .1 .8
+guillotine_attack 1.0 .40 | executioner_behead 1. 1. 0 .9 | anvil_clang .8 .6 .05 .7 | golem_attack 1.2 .5 .04 .5
+guillotine_death 2.0 .36 | livingmail_death .8 .8 0 .7 | golem_death 1.1 .8 .3 .5 | anvil_death .8 .6 .5 .6
+sphinx_attack 1.0 .38 | wendigo_claws .8 1. 0 .8 | minotaur_attack .9 .7 .02 .6 | shard_attack .8 .3 .04 .8
+sphinx_heavy 1.3 .41 | gargoyle_dive .7 .9 0 .7 | golem_attack .7 1. .05 .5 | slagcolossus_stomp .9 .6 .05 .5
+sphinx_death 2.4 .36 | golem_death .7 1. 0 .6 | highpriest_death .8 .6 .1 .6 | minotaur_death .8 .6 .3 .6
+heart_attack .8 .37 | leech_attack .7 .9 0 .6 | slagcolossus_stomp 1.2 .5 0 .3 | hydra_attack 1. .5 .02 .6
+heart_death 2.0 .34 | leech_death .7 .9 0 .6 | slagcolossus_stomp 1.1 .6 .4 .3 | slagcolossus_stomp .9 .5 .9 .3 | ooze_death .7 .6 .2 .5
+inkdouble_attack .8 .35 | zealot_slash .9 .8 0 .8 | shade_rend 1.1 .7 .02 .7 | ooze_attack 1.1 .4 .02 .6
+inkdouble_cast 1.0 .34 | ooze_split .9 .8 0 .7 | wraith_attack 1.1 .7 .03 .7 | zealot_slash 1.1 .5 .08 .8
+inkdouble_death 1.7 .32 | wraith_death .9 .8 0 .7 | ooze_death .8 .8 .2 .6 | slime_death .7 .5 .5 .6
 '''
 for line in HORDE.strip().split('\n'):
     head, *parts = line.split(' | '); name, seconds, peak = head.split()

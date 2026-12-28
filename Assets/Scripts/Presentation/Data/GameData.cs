@@ -90,6 +90,8 @@ namespace LastWish.Presentation
                 foreach (var pair in Json.Obj(added.Get("cards"))) Cards[pair.Key] = ParseCard(pair.Value);
                 foreach (var pair in Json.Obj(added.Get("relics"))) RelicsByTag[pair.Key] = ParseRelic(pair.Key, pair.Value);
             }
+            // the ones that only an event gives and the ones each hero starts with are written once, in the domain
+            foreach (var r in EventContent.Relics.Concat(LegendContent.Traits.Values)) RelicsByTag[r.Tag] = new RelicInfo { Tag = r.Tag, Id = r.Id, Name = r.Name, Description = r.Description, Rarity = r.Rarity, Class = r.ClassId, Sprite = r.Name };
             ApplyUpgrades(Json.Obj(Json.Parse(source.ReadText("Data/upgrades"))));
             var enemies = Json.Obj(Json.Parse(source.ReadText("Data/enemies")));
             foreach (var pair in Json.Obj(enemies.Get("enemies")))

@@ -43,7 +43,7 @@ namespace LastWish.Domain
         /// <summary>Estática: at the end of the hero's turn it deals its stacks for each mana left (block absorbs it, not an attack) and goes.</summary>
         private void DischargeStatic()
         {
-            enemiesAct = true; StaticDealt = StaticLost = StaticMana = 0; attacksCounted = attacksThisTurn; skillsCounted = skillsThisTurn; attacksThisTurn = skillsThisTurn = 0;
+            enemiesAct = true; StaticDealt = StaticLost = StaticMana = 0; attacksCounted = attacksThisTurn; cardsCounted = cardsPlayed; skillsCounted = skillsThisTurn; attacksThisTurn = skillsThisTurn = 0;
             var charge = HeroStatuses[StatusKind.Static]; if (charge <= 0) return;
             HeroStatuses.Remove(StatusKind.Static);
             StaticMana = Num.Max(0, Mana); if (StaticMana <= 0 || Defeat) return;

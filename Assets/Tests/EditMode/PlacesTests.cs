@@ -7,7 +7,7 @@ using NUnit.Framework;
 
 namespace LastWish.Tests
 {
-    /// <summary>User, 2026-12-25: «quiero que armes los fondos de los diferentes pisos para que haya variedad, pero que haya diferentes formas, o sea que en los pisos infinitos vaya cambiando […] que no se repitan».</summary>
+    /// <summary>User, 2026-12-25: «quiero que armes los fondos de los diferentes pisos para que haya variedad, pero que haya diferentes formas, o sea que en los pisos infinitos vaya cambiando […] que no se repitan»; and on 2026-12-28: «que los fondos sean una vez por piso […] que dure todo el piso y ya».</summary>
     public sealed class PlacesTests
     {
         private sealed class Recorder : IRenderBackend, ITextureStreaming
@@ -53,18 +53,18 @@ namespace LastWish.Tests
         {
             var seen = new Dictionary<Place, PlacePlan>(); for (var f = 1; f <= 60; f++)
             {
-                var plan = Places.Room(42, f, "r", 0); if (plan.Lap > 0) Assert.That(plan.Twist, Is.Not.EqualTo(Twist.None), plan.ToString()); if (plan.Twist != Twist.None) Assert.That(Places.TwistsOf(plan.Place), Does.Contain(plan.Twist));
+                var plan = Places.Floor(42, f); if (plan.Lap > 0) Assert.That(plan.Twist, Is.Not.EqualTo(Twist.None), plan.ToString()); if (plan.Twist != Twist.None) Assert.That(Places.TwistsOf(plan.Place), Does.Contain(plan.Twist));
                 if (seen.TryGetValue(plan.Place, out var before) && plan.Lap > 0) { Assert.That(plan.Seed, Is.Not.EqualTo(before.Seed)); Assert.That(plan.Twist, Is.Not.EqualTo(before.Twist), plan.ToString()); Assert.That(plan.Mood, Is.Not.EqualTo(before.Mood)); } seen[plan.Place] = plan;
             }
-            var first = Places.Room(42, 5, "r", 0); var back = Enumerable.Range(6, 60).Select(f => Places.Room(42, f, "r", 0)).First(p => p.Place == first.Place); Assert.That(Apart(Paint(first, out _), Paint(back, out _)), Is.GreaterThan(0.6), "nobody would take one for the other");
+            var first = Places.Floor(42, 5); var back = Enumerable.Range(6, 60).Select(f => Places.Floor(42, f)).First(p => p.Place == first.Place); Assert.That(Apart(Paint(first, out _), Paint(back, out _)), Is.GreaterThan(0.6), "nobody would take one for the other");
         }
 
         [Test] public void ChanceReachesEveryFloor()
         {
             foreach (var floor in new[] { 1, 2, 3, 4, 5, 6, 9 })
             {
-                var rooms = Enumerable.Range(0, 300).Select(s => Places.Room(s * 7919L + 3, floor, "r", 0)).ToList(); Assert.That(rooms.Select(r => (r.Place, r.Twist, r.Form)).Distinct().Count(), Is.GreaterThan(floor <= 4 ? 18 : 60), "floor " + floor);
-                Assert.That(rooms.Count(r => r.Twist != Twist.None) / 300.0, Is.InRange(floor <= 4 ? 0.24 : 0.4, floor <= 4 ? 0.44 : 0.72)); Assert.That(rooms.Count(r => Math.Abs(r.Mood.hue) > 16) / 300.0, Is.InRange(0.18, floor == 2 ? 0.95 : 0.72), "water has the colour of its depth, the others their own"); Assert.That(rooms.Select(r => r.Form).Distinct().Count(), Is.EqualTo(PlacePlan.Forms));
+                var rooms = Enumerable.Range(0, 300).Select(s => Places.Floor(s * 7919L + 3, floor)).ToList(); Assert.That(rooms.Select(r => (r.Place, r.Twist, r.Form, r.Hall)).Distinct().Count(), Is.GreaterThan(floor <= 4 ? 18 : 60), "floor " + floor);
+                Assert.That(rooms.Count(r => r.Twist != Twist.None) / 300.0, Is.InRange(floor <= 4 ? 0.24 : 0.4, floor <= 4 ? 0.44 : 0.72)); Assert.That(rooms.Count(r => Math.Abs(r.Mood.hue) > 16) / 300.0, Is.InRange(0.18, floor == 2 ? 0.95 : 0.72), "water has the colour of its depth, the others their own"); Assert.That(rooms.Select(r => r.Hall ? PlacePlan.Forms : r.Form).Distinct().Count(), Is.EqualTo(PlacePlan.Forms + 1), "the four rooms of a place and its great hall");
             }
         }
 
@@ -72,12 +72,11 @@ namespace LastWish.Tests
         [Test] public void EverythingIsDrawnApart()
         {
             Assert.That(Every.Length, Is.EqualTo(28)); Assert.That(Places.Kinds, Is.EqualTo(28)); Assert.That(Places.Combinations, Is.GreaterThan(100_000_000L));
-            var rooms = Enumerable.Range(0, 4000).Select(i => Places.Room(i * 7919L + 3, 1 + i % 40, "r" + i % 7, i % 5)).ToList(); foreach (Hour h in Enum.GetValues(typeof(Hour))) Assert.That(rooms.Count(r => r.Hour == h), Is.GreaterThan(100), h.ToString()); foreach (Weather w in Enum.GetValues(typeof(Weather))) Assert.That(rooms.Count(r => r.Weather == w), Is.GreaterThan(60), w.ToString());
+            var rooms = Enumerable.Range(0, 4000).Select(i => Places.Floor(i * 7919L + 3, 1 + i % 40)).ToList(); foreach (Hour h in Enum.GetValues(typeof(Hour))) Assert.That(rooms.Count(r => r.Hour == h), Is.GreaterThan(100), h.ToString()); foreach (Weather w in Enum.GetValues(typeof(Weather))) Assert.That(rooms.Count(r => r.Weather == w), Is.GreaterThan(60), w.ToString());
             foreach (Landmark l in Enum.GetValues(typeof(Landmark))) Assert.That(rooms.Count(r => r.Landmark == l), Is.GreaterThan(60), l.ToString()); foreach (Twist t in Enum.GetValues(typeof(Twist))) Assert.That(rooms.Count(r => r.Twist == t), Is.GreaterThan(60), t.ToString()); Assert.That(rooms.Select(r => (int)Math.Round(r.Mood.hue / (360.0 / 13))).Distinct().Count(), Is.EqualTo(13));
             Assert.That(rooms.All(r => r.Weather == Weather.Still || Places.WeathersOf(r.Place).Contains(r.Weather)), Is.True); Assert.That(rooms.Where(r => r.Second != Twist.None).All(r => Places.Together(r.Twist, r.Second) && Places.TwistsOf(r.Place).Contains(r.Second)), Is.True); Assert.That(rooms.Count(r => r.Second != Twist.None && r.Floor > 25), Is.GreaterThan(rooms.Count(r => r.Second != Twist.None && r.Floor <= 15) * 2), "the deeper, the more has happened");
-            Assert.That(rooms.Select(r => (r.Place, r.Form, r.Twist, r.Second, r.Weather, r.Landmark, r.Hour, (int)r.Mood.hue / 14)).Distinct().Count(), Is.GreaterThan(3950), "of four thousand rooms hardly any share even what can be named");
-            foreach (var floor in new[] { 1, 6, 11, 30 }) { var steps = Enumerable.Range(0, 9).Select(i => Places.Room(42, floor, "r" + i, i)).ToList(); Assert.That(steps.Where(r => r.Landmark != Landmark.None).GroupBy(r => r.Landmark).All(g => g.Count() == 1), Is.True, "nothing great stands in two fights of the same floor"); for (var i = 1; i < 9; i++) if (steps[i].Weather != Weather.Still) Assert.That(steps[i].Weather, Is.Not.EqualTo(steps[i - 1].Weather)); }
-            var run = new RunState(HeroKind.Mage, 42, EnemyRoster.Expanded); Assert.That(run.Map.Nodes.Where(n => !Places.IsFight(n.Kind)).All(n => Places.For(run, n).Landmark == Landmark.None), Is.True, "the shop and the events have their own things in the middle");
+            Assert.That(rooms.Select(r => (r.Place, r.Hall ? PlacePlan.Forms : r.Form, r.Twist, r.Second, r.Weather, r.Landmark, r.Hour, (int)r.Mood.hue / 14)).Distinct().Count(), Is.GreaterThan(3950), "of four thousand floors hardly any share even what can be named");
+            for (var seed = 0; seed < 20; seed++) Assert.That(Enumerable.Range(1, 24).Select(f => Places.Floor(seed, f).Landmark).Where(l => l != Landmark.None).GroupBy(l => l).All(g => g.Count() == 1), Is.True, "nothing great comes back in twenty-four floors");
         }
 
         [Test] public void EachThingChangesThePicture()
@@ -88,13 +87,19 @@ namespace LastWish.Tests
             foreach (Hour h in Enum.GetValues(typeof(Hour))) if (h != Hour.Natural) Assert.That(Apart(Look(Plan(h: h)), plain), Is.GreaterThan(h == Hour.Vivid ? 0.05 : 0.12), h.ToString()); Assert.That(Apart(Look(Plan(hue: 120)), plain), Is.GreaterThan(0.2));
         }
 
-        [Test] public void NoTwoRoomsOfARunAreTheSame()
+        /// <summary>«Que los fondos sean una vez por piso […] y no esté cambiando, porque se hace un poquito pesado […] que dure todo el piso y ya».</summary>
+        [Test] public void AFloorIsOnePlaceFromItsFirstRoomToItsBoss()
         {
-            var run = new RunState(HeroKind.Mage, 42, EnemyRoster.Expanded); var seeds = new HashSet<ulong>();
-            foreach (var room in run.Map.Nodes) Assert.That(seeds.Add(Places.For(run, room).Seed), Is.True, room.Id); for (var f = 2; f < 40; f++) foreach (var id in new[] { "a", "b", "c" }) Assert.That(seeds.Add(Places.Room(42, f, id, 0).Seed), Is.True);
-            // from the first fight to the last of a floor: every one in another architecture than the one before
-            PlacePlan last = null; while (run.Map.AvailableNodes().Any()) { var node = run.Map.AvailableNodes().OrderByDescending(n => Places.IsFight(n.Kind)).First(); var plan = Places.For(run, node); run.Map.MarkVisited(node.Id); Assert.That(Places.For(run, node).ToString(), Is.EqualTo(plan.ToString()), "the same before and after going in"); if (!Places.IsFight(node.Kind)) continue; if (last != null) Assert.That(plan.Form, Is.Not.EqualTo(last.Form)); last = plan; }
-            foreach (var floor in new[] { 1, 3, 5, 8 }) { var rooms = Enumerable.Range(0, 4).Select(i => Paint(Places.Room(42, floor, "r" + i, i), out _)).ToList(); for (var i = 0; i < 4; i++) for (var j = 0; j < i; j++) Assert.That(Apart(rooms[i], rooms[j]), Is.GreaterThan(0.12), "floor " + floor + " rooms " + j + " and " + i); }
+            var run = new RunState(HeroKind.Mage, 42, EnemyRoster.Expanded); string fights = null, others = null;
+            foreach (var node in run.Map.Nodes) { var plan = Places.For(run, node).ToString(); if (Places.IsFight(node.Kind)) { if (fights == null) fights = plan; Assert.That(plan, Is.EqualTo(fights), node.Id); } else { if (others == null) others = plan; Assert.That(plan, Is.EqualTo(others), node.Id); } }
+            Assert.That(run.Map.Nodes.Any(n => n.Kind == RoomKind.Boss), Is.True); Assert.That(others, Is.Not.Null);
+            for (var f = 1; f <= 30; f++)
+            {
+                PlacePlan fight = Places.Floor(42, f), other = Places.Floor(42, f, quiet: true); Assert.That(other.Landmark, Is.EqualTo(Landmark.None), "the shop and the events have their own things in the middle");
+                Assert.That((other.Place, other.Seed, other.Form, other.Hall, other.Twist, other.Second, other.Weather, other.Hour, other.Mood), Is.EqualTo((fight.Place, fight.Seed, fight.Form, fight.Hall, fight.Twist, fight.Second, fight.Weather, fight.Hour, fight.Mood)));
+                if (f % 6 == 0) Assert.That(Apart(Paint(fight, out _), Paint(other, out _)), Is.LessThan(0.08), "floor " + f + ": the same room, without what stands in the middle of its fights");
+            }
+            var seeds = new HashSet<ulong>(); for (var f = 1; f <= 60; f++) Assert.That(seeds.Add(Places.Floor(42, f).Seed), Is.True); foreach (var f in new[] { 1, 3, 5, 8 }) Assert.That(Apart(Paint(Places.Floor(42, f), out _), Paint(Places.Floor(42, f + 1), out _)), Is.GreaterThan(0.3), "and the next one is another");
         }
 
         // ------------------------------------------------------------------ how they are painted
@@ -124,9 +129,10 @@ namespace LastWish.Tests
         {
             var data = new GameData(new FileAssets()); var game = new GameContext(new Canvas(render), art, new SoundPlayer(null), new Preferences(), null) { Data = data }; var m = new SceneManager(game, new MainMenuScene(game, false, false)); var run = new RunState(HeroKind.Rogue, 7, EnemyRoster.Expanded); m.StartRun(run); m.Update(0.02f);
             ((MapScene)m.Top).SelectedNode = run.Map.AvailableNodes().First(n => n.Kind == RoomKind.Combat); m.Update(0.02f); Assert.That(m.Top, Is.InstanceOf<CombatScene>()); for (var i = 0; i < 5; i++) { m.Update(0.02f); game.Canvas.BeginFrame(); m.Draw(game.Canvas); game.Canvas.EndFrame(); }
-            var plan = Places.For(run, run.CurrentRoom); Assert.That(plan.Place, Is.EqualTo(Place.Crypt)); Assert.That(plan.First, Is.True); Assert.That(render.Painted.Count, Is.EqualTo(Places.IsFirstCrypt(plan) ? 0 : 4)); m.Pop(); Assert.That(render.Painted, Is.Empty, "its textures go with it");
+            var plan = Places.For(run, run.CurrentRoom); Assert.That(plan.Place, Is.EqualTo(Place.Crypt)); Assert.That(Places.IsDrawnCrypt(plan), Is.False, "this run paints its crypt"); Assert.That(render.Painted.Count, Is.EqualTo(4)); m.Pop(); Assert.That(render.Painted, Is.Empty, "its textures go with it");
             var shop = new ShopScene(game, run); Assert.That(render.Painted.Values.Max(p => p.h), Is.GreaterThanOrEqualTo(360), "the other rooms of the floor fill the screen"); shop.Closed(); Assert.That(render.Painted, Is.Empty);
-            Assert.That(Enumerable.Range(0, 200).Count(s => Places.IsFirstCrypt(Places.Room(s, 1, "f1_r0_c2", 0))), Is.InRange(25, 80), "the crypt drawn by hand is one of the rooms a run can start in"); Assert.That(Places.IsFirstCrypt(Places.Room(0, 1, "x", 1)) || Places.IsFirstCrypt(Places.Room(0, 2, "x", 0)), Is.False);
+            Assert.That(Enumerable.Range(0, 200).Count(s => Places.IsDrawnCrypt(Places.Floor(s, 1))), Is.InRange(25, 80), "the crypt drawn by hand is the first floor of some runs"); Assert.That(Enumerable.Range(0, 200).Any(s => Places.IsDrawnCrypt(Places.Floor(s, 2))), Is.False);
+            var drawn = Enumerable.Range(0, 200).First(s => Places.IsDrawnCrypt(Places.Floor(s, 1))); run = new RunState(HeroKind.Rogue, drawn, EnemyRoster.Expanded); run.EnterRoom(run.Map.AvailableNodes().First().Id); Assert.That(Backdrops.ForFight(art, Places.For(run, run.CurrentRoom)), Is.InstanceOf<CryptBackdrop>()); Assert.That(Backdrops.ForRoom(art, run, 1), Is.InstanceOf<CryptBackdrop>(), "and then it is in all its rooms");
         }
     }
 }

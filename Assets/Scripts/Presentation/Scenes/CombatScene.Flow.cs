@@ -121,7 +121,7 @@ namespace LastWish.Presentation
         /// appears when the hero's turn begins.</summary>
         private (EnemyIntent intent, Big damage, bool acting, float alpha) ShownIntent(EnemyState e)
         {
-            if (shownFrame == null) return (e.Intent, e.HitDamage(state.HeroStatuses), false, Math.Min(1f, sinceCuts / 0.25f));
+            if (shownFrame == null) return (e.SeenIntent, e.HidesIntent ? 0 : e.HitDamage(state.HeroStatuses), false, Math.Min(1f, sinceCuts / 0.25f));
             if (!announced.TryGetValue(e.Id, out var a) || cutClock >= a.until) return (null, 0, false, 0f);
             return (a.intent, a.damage, cutClock >= a.from, 1f);
         }

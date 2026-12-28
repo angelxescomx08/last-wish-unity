@@ -23,7 +23,9 @@ namespace LastWish.Domain
         // BreakerContent cards: states of the hero, then the ice an enemy keeps
         Everything, FightLuck, Rigged, Gamble, Captains, Generals, Burnt, RuleOfTurn, IceStore,
         // LegendContent cards and relics: states of the hero, then the order an enemy has to obey
-        Form, SecondGear, Asleep, Libero, SavedMana, SavedMulti, SavedCards, Obeying }
+        Form, SecondGear, Asleep, Libero, SavedMana, SavedMulti, SavedCards, Obeying,
+        // the travelling fair (EnemyCatalog.Fair): enemy buffs
+        Shut, Gaping, Reels, Husk, OnGuard, Secret, Beat, Riddle }
     public enum ElementKind { Fire, Water, Earth, Air }
     public enum IntentKind { Unknown, Attack, Block, Buff, Debuff, Summon, Stun }
 
@@ -187,6 +189,12 @@ namespace LastWish.Domain
         // ---- horde state
         /// <summary>El Búho has just run out of Vuelo; its Cuenta Atrás was already pushed back this turn.</summary>
         internal bool Grounded, Pushed;
+        /// <summary>What La Esfinge was going to do before her riddle was answered (null: it is not).</summary>
+        internal EnemyIntent Puzzled;
+        /// <summary>The box is closed: what it is going to do is not seen (<see cref="StatusKind.Secret"/>).</summary>
+        public bool HidesIntent => Alive && Statuses[StatusKind.Secret] > 0 && Intent != null && Intent.Kind != IntentKind.Stun;
+        /// <summary>What the hero can see of it.</summary>
+        public EnemyIntent SeenIntent => HidesIntent ? EnemyPatterns.Hidden : Intent;
         /// <summary>Blows that found it Bajo Tierra during the card.</summary>
         internal int UnderHits;
         /// <summary>It falls by its own rules (it explodes, splits, is sacrificed, vanishes or leaves): Vidrio Templado does not hold it.</summary>
@@ -213,7 +221,7 @@ namespace LastWish.Domain
         /// <summary>Libro de Récords: the first blow of the fight does at least this.</summary>
         internal Big AtLeast;
         /// <summary>The hardest blow it has taken in this fight, its block included.</summary>
-        internal Big Heaviest;
+        public Big Heaviest;
         /// <summary>Corazón de Glaciar: while it is Frozen, what it takes is kept in the ice.</summary>
         internal bool Glacier;
         /// <summary>Orden Absoluta: it has already obeyed once, and never again.</summary>
@@ -257,7 +265,7 @@ namespace LastWish.Domain
             copy.ParriedHits = ParriedHits; copy.DamagingHits = DamagingHits;
             copy.Stage = Stage; copy.MinionsLost = MinionsLost; copy.ReflectPending = ReflectPending; copy.HeadsCut = HeadsCut; copy.Bound = Bound;
             copy.RageStrength = RageStrength; copy.RageGained = RageGained; copy.HpAtTurnStart = HpAtTurnStart;
-            copy.Fled = Fled; copy.Grounded = Grounded; copy.Pushed = Pushed; copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
+            copy.Fled = Fled; copy.Grounded = Grounded; copy.Pushed = Pushed; copy.Puzzled = Puzzled; copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
             copy.Sheltered = Sheltered; copy.Overkill = Overkill; copy.IceAge = IceAge; copy.Brittle = Brittle; copy.Struck = Struck; copy.Fresh = Fresh; copy.Heaviest = Heaviest; copy.Glacier = Glacier; copy.Obeyed = Obeyed; copy.IceHeld = IceHeld;
             copy.Stomach = new List<CardDefinition>(Stomach);
             return copy;
@@ -305,7 +313,7 @@ namespace LastWish.Domain
             var over = amount - Hp;
             var lost = LoseHp(Num.Min(amount, Hp));
             if (!Alive) Overkill = over; if (Glacier && frozen) IceHeld += absorbed + lost;
-            if (absorbed > 0 || lost > 0) { DamagingHits++; Struck = true; if (iced) Statuses.Remove(StatusKind.Frozen); Floor4Rules.AfterTouch(this); HordeRules.AfterTouch(this); }
+            if (absorbed > 0 || lost > 0) { DamagingHits++; Struck = true; if (iced) Statuses.Remove(StatusKind.Frozen); Floor4Rules.AfterTouch(this); HordeRules.AfterTouch(this, absorbed); }
             if (lost > 0) { Floor2Rules.AfterHit(this, lost); Floor3Rules.AfterHit(this); }
             if (shared > 0) { LinkedTo.sharing = true; LinkedTo.Damage(shared); LinkedTo.sharing = false; }
             return lost;

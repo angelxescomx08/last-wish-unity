@@ -11,7 +11,8 @@ CLI = os.environ.get('SPRITE_CLI', 'sprite'); KEYS = 'abcdefghijklmnopqrstuvwxyz
 ALL = ['candle', 'hand', 'jellyfish', 'voodoo', 'snowman', 'grimoire', 'glassgolem', 'bombard',
        'scarecrow', 'totem', 'cat', 'plaguedoctor', 'oak', 'ferryman', 'anglerfish', 'siren', 'tombturtle', 'kraken',
        'walrus', 'hourglass', 'frostowl', 'bonemammoth', 'oldwinter', 'demondie', 'djinn', 'ironcentipede', 'hellengine', 'bronzebull',
-       'mannequin', 'abyssswarm', 'gelcube', 'fallenstar', 'taxdemon', 'gorgon', 'obelisk', 'reaper', 'moon', 'oldgod']
+       'mannequin', 'abyssswarm', 'gelcube', 'fallenstar', 'taxdemon', 'gorgon', 'obelisk', 'reaper', 'moon', 'oldgod',
+       'flytrap', 'slotmachine', 'chestcrab', 'cardjack', 'ettin', 'jackbox', 'guillotine', 'sphinx', 'heart', 'inkdouble']
 
 
 def run(*a, script=None):

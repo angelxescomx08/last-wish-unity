@@ -68,7 +68,7 @@ namespace LastWish.Presentation
         {
             var known = new HashSet<string>(); var allCards = new List<CatalogEntry>(); var allRelics = new List<CatalogEntry>();
             foreach (var card in RunContent.Cards.Concat(RunContent.StarterCards)) if (known.Add(card.Id)) { allCards.Add(EntryOf(game, card)); yield return allCards[allCards.Count - 1]; }
-            foreach (var relic in RunContent.Relics) if (!UniqueContent.IsMaskVariant(relic.Id)) { allRelics.Add(EntryOf(game, relic)); yield return allRelics[allRelics.Count - 1]; }
+            foreach (var relic in RunContent.Relics) if (!UniqueContent.IsMaskVariant(relic.Id)) { var own = EntryOf(game, relic); if (EventContent.IsRelic(relic.Tag)) own.How = "Solo se consigue en un suceso"; allRelics.Add(own); yield return allRelics[allRelics.Count - 1]; }
             foreach (var (made, by) in RunContent.Cards.SelectMany(c => CardMakes.Of(c).Select(m => (m, "La crea la carta " + c.Name))).Concat(RunContent.Relics.SelectMany(r => CardMakes.OfRelic(r.Tag).Select(m => (m, "La crea la reliquia " + r.Name)))))
             {
                 if (!known.Add(made.Card.Id)) continue;
@@ -418,7 +418,7 @@ namespace LastWish.Presentation
         {
             if (e.Relic != null) return RelicTip(game, e.Relic, Chroma);
             var card = e.CardAs(Finish); var s = Bonus.For(card); var content = Tooltip.Card(game, card, s.BonusDamage, s.BonusBlock);
-            if (e.Made) content.Lines.Add("  " + e.How + ".");
+            if (!string.IsNullOrEmpty(e.How)) content.Lines.Add("  " + e.How + ".");
             return content;
         }
     }

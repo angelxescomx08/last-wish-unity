@@ -24,7 +24,7 @@ namespace LastWish.Presentation
         /// <summary>The settings, opened from the pause in the middle of a run.</summary>
         public SettingsPanel Settings { get; private set; }
         public HeroSheetOverlay HeroSheet { get; private set; }
-        /// <summary>The map of the floor, looked at from a fight.</summary>
+        /// <summary>The map of the floor, looked at from a fight or a room.</summary>
         public MapPeek MapPeek { get; private set; }
         /// <summary>The pages that explain the game, over whatever is open.</summary>
         public GuideOverlay Guide { get; private set; }
@@ -78,12 +78,15 @@ namespace LastWish.Presentation
             Sound.PlayConfirm();
         }
 
-        /// <summary>The map of the floor over the fight, which waits.</summary>
+        /// <summary>The map of the floor over the fight or the room she is in, which waits: it can be looked at as many times as she likes (user, 2026-12-28).</summary>
         public void OpenMap()
         {
-            if (Run == null || !(Top is CombatScene combat)) return;
-            combat.CancelSelection(); MapPeek = new MapPeek(game, Run, combat.State); Sound.PlayConfirm();
+            if (Run == null || !PauseMenu.MapButtonRect(Top).HasValue) return;
+            (Top as CombatScene)?.CancelSelection(); MapPeek = new MapPeek(game, Run, (Top as CombatScene)?.State, BackTo(Top)); Sound.PlayConfirm();
         }
+        /// <summary>What the button that closes the map says: where it goes back to.</summary>
+        private static string BackTo(Scene scene) => scene is CombatScene ? "Volver al combate" : scene is ShopScene shop ? shop.Kind == ShopKind.Cards ? "Volver a la tienda" : "Volver a los sobres" : scene is FusionScene ? "Volver con la Alquimista"
+            : scene is WarlockScene ? "Volver con el Brujo" : scene is GachaScene ? "Volver al gachapón" : scene is EventScene ? "Volver al suceso" : scene is TreasureScene ? "Volver al tesoro" : scene is VictoryRewardScene ? "Volver a la recompensa" : "Volver a la sala";
 
         // ------------------------------------------------------------------ the guide
         /// <summary>The whole guide, open on a page.</summary>
@@ -248,8 +251,14 @@ namespace LastWish.Presentation
             if (run == null || run.PendingChoices.Count == 0) return;
             var top = Top;
             if (top is DeckChoiceScene || top is CombatScene || top is PackOpeningScene || top is MainMenuScene || top is CharacterSelectScene || top is DeathScene || top is RunWonScene
-                || top is TreasureScene || top is CombatRewardScene || top is BossRewardScene) return;
+                || top is TreasureScene || top is CombatRewardScene || top is BossRewardScene || top is EventScene) return;
             var choice = run.NextChoice();
+            if (choice != null && choice.Offer)
+            {
+                // what an event gives: she keeps one of three
+                var cards = run.PickEventCards(choice); cardChoice = game.Track(p => p.OfferCards(run, "event", cards.Select(c => c.Card)));
+                Push(new PackOpeningScene(game, cards, "Regalo del suceso", choice.Count >= 4 ? PackTheme.Epico : PackTheme.Magia, run.Floor, ChromaKind.None, CardBonus.ForRun(run), LuckReport.For(run), 1)); return;
+            }
             if (choice != null && choice.Relic)
             {
                 var offers = run.ChoiceRelics(choice);
@@ -422,7 +431,7 @@ namespace LastWish.Presentation
         {
             var run = Run; var state = run.CreateCombat(enemies);
             game.Track(p => p.BeginCombat(run, state, room, enemies));
-            Push(new CombatScene(game, state, run.OwnedRelics, room == RoomKind.Boss, run.RelicSlots, run.Floor, run.CurrentRoom == null ? null : Places.For(run, run.CurrentRoom)));
+            Push(new CombatScene(game, state, run.OwnedRelics, room == RoomKind.Boss, run.ShownRelics, run.Floor, run.CurrentRoom == null ? null : Places.For(run, run.CurrentRoom)));
         }
 
         private void TMap(MapScene scene)

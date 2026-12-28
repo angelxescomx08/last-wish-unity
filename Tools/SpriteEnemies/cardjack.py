@@ -1,0 +1,38 @@
+"""Sota de Picas: it fell out of a deck that nobody has closed since. It fences by the book, and the book is one page long."""
+import kit; CANVAS = (240, 164, 146, 148); kit.canvas(*CANVAS)
+from kit import *
+from fair import At, clips, gaze
+CARD = ramp('4a4058', '8e84a0', 'cfc6cc', 'f2eadc', 'fffdf2'); BLUE = ramp('0e1030', '222a6a', '3a54b4', '6a90e4', 'b4d0ff'); RED = ramp('2a0a1a', '7a1a30', 'c83a40', 'f07a5a'); GOLD = ramp('4a2a0c', 'a86a1a', 'f0c044', 'fff4a8'); PIKE = ramp('14141e', '2c2e40', '565c78', '9aa4bc', 'e4ecf4')
+PALETTE = CARD + BLUE + RED + GOLD + PIKE; GAZE = ramp('3a0a10', 'b02028', 'f0482c', 'ffb070')
+def spade(f, z, k, r, a=0., lo=0., line=None):
+    c, s = math.cos(a), math.sin(a); Q = lambda i, j: (z[0] + (i * c + j * s) * k, z[1] + (i * s - j * c) * k); return f.form([Q(0, 9) + (1,), Q(-3, 4), Q(-7, 0), Q(-6.5, -4.4), Q(-2, -4.4), Q(-1, -4), Q(-3, -8.5), Q(3, -8.5), Q(1, -4), Q(2, -4.4), Q(6.5, -4.4), Q(7, 0), Q(3, 4)], r, max(2, 4 * k), lo, line=line)
+def figure(p, t):
+    f = Fig(); A = At(p, CX, GROUND); s = lambda k: math.sin(tau * (t - k)); b = p['bend']; C = lambda x, y: A(x + b * (1 - ((y - 53) / 31) ** 2) * 9 - b * 4, y)
+    for k in range(p['fan'][0]):                                                                                    # the rest of its suit, behind
+        a = (-1 + 2 * k / max(1, p['fan'][0] - 1)) * p['fan'][1]; z = A(0, 42); u, v = math.sin(a), math.cos(a); Q = lambda i, j: (z[0] + i * v + j * u, z[1] + i * u - j * v); f.form([Q(-12, 14), Q(12, 14), Q(12, 52), Q(-12, 52)], CARD, 3, -.22 + .04 * (k % 2), soft=False); spade(f, Q(0, 41), .72, RED if k % 2 else BLUE, a, -.05)
+    for x, d in ((9, .1), (-8, .4)):                                                                                # legs in hose
+        q = p['step'] * (1 if x < 0 else -.5); foot = A(x + q, 0); f.limb([C(x, 25), (C(x, 25)[0] * .5 + foot[0] * .5 - 3, C(x, 25)[1] * .5 + foot[1] * .5), (foot[0], foot[1] - 4)], (4.4, 3.6, 2.8), BLUE if x > 0 else RED, -.1 * (x > 0)); f.form([(foot[0] + 5, foot[1] + 1), (foot[0] + 4, foot[1] - 6), (foot[0] - 5, foot[1] - 6), (foot[0] - 14, foot[1] - 8), (foot[0] - 9, foot[1] + 1)], GOLD, 3, -.05)
+    h = p['arms']; far, near, pa = h                                                                                # far hand, near hand, angle of the pike
+    F0, N0 = A(*far), A(*near); u = (math.cos(pa), -math.sin(pa)); mid = ((F0[0] + N0[0]) / 2, (F0[1] + N0[1]) / 2)
+    f.limb([C(15, 66), ((C(15, 66)[0] + N0[0]) / 2 + 9, (C(15, 66)[1] + N0[1]) / 2 + 9), N0], (5., 4.4, 3.2), RED, -.12)
+    P = [C(-19, 25), C(-19.5, 53), C(-19, 82), C(-16, 85), C(16, 85), C(19, 82), C(19.5, 53), C(19, 25), C(16, 22), C(-16, 22)]; f.form([(x + 3.5, y + 1) for x, y in P], CARD, 3, -.45); f.form(P, CARD, 5, .16)
+    G = [C(-14.5, 28), C(-15, 53), C(-14.5, 80), C(14.5, 80), C(15, 53), C(14.5, 28)]; f.stroke(G + [G[0]], BLUE[2], .7, n=90)
+    f.form([C(-13, 30), C(-13, 44), C(-7, 50), C(0, 46), C(7, 50), C(13, 44), C(13, 30)], BLUE, 6, .05); f.form([C(-3.5, 30), C(-3, 46), C(3, 46), C(3.5, 30)], GOLD, 3, .02); [f.orb(*C(0, y), 1.5, 1.5, RED, .2) for y in (34, 40)]
+    f.form([C(-10, 48), C(-11, 52), C(0, 49), C(11, 52), C(10, 48), C(0, 44)], RED, 3, .12)                          # collar
+    f.form([C(-12, 70), C(-14, 56), C(-8, 54), C(8, 54), C(14, 56), C(12, 70)], GOLD, 5, -.02); f.form([C(-9.5, 68), C(-9, 56), C(-3, 50.5), C(4, 51), C(9, 57), C(9, 69)], CARD, 6, .1)
+    for x in (-5, 4): z = C(x, 62.5); gaze(f, z, 3., 2.7, GAZE, p['eye'], .45 if x < 0 else -.45, BLUE[0])
+    z = C(-1, 55.6); f.stroke([(z[0] - 5.5, z[1] + 1.6), (z[0], z[1] - .6 - p['mouth']), (z[0] + 5.5, z[1] + 1.8)], BLUE[0], .9); f.stroke([(z[0] - 1.4, z[1] - 1 + 1.7 * p['mouth'] + 1.6), (z[0] + 2, z[1] - .5 + 1.7 * p['mouth'] + 1.6)], RED[2], .6 + p['mouth'])
+    f.form([C(-13, 67), C(-15, 73), C(-10, 79), C(4, 81), C(14, 77), C(14, 67), C(0, 70)], RED, 6, .08); f.form([C(-13, 66), C(-13, 70), C(13, 70), C(13, 66)], GOLD, 2, .05, soft=False)
+    q = 5 * s(.2) + p['plume']; f.limb([C(9, 76), A(18, 91), A(29 + q * .6, 96 + q * .3), A(38 + q, 88 + q * .5)], (2., 5., 5.4, 1.), CARD, -.02, tex=lambda q, d: .1 * np.sin(q * 60))
+    for x, y in ((-14.5, 77), (14.5, 31)): spade(f, C(x, y), .42, BLUE, 0 if x < 0 else math.pi, -.1, line=CARD[3])
+    e0, e1 = (mid[0] - u[0] * 42, min(GROUND, mid[1] - u[1] * 42)), (mid[0] + u[0] * 52, mid[1] + u[1] * 52); f.limb([e0, mid, e1], (1.7, 1.7, 1.7), GOLD, -.12, n=80); f.orb(e0[0], e0[1], 3, 3, GOLD, .1)
+    spade(f, (e1[0] + u[0] * 9, e1[1] + u[1] * 9), 1.28, PIKE, math.pi / 2 - pa, .05); f.orb(e1[0] - u[0] * 3, e1[1] - u[1] * 3, 3.4, 3.4, RED, .15)
+    f.orb(N0[0], N0[1], 4.6, 4.4, CARD, .05); f.limb([C(-16, 66), ((C(-16, 66)[0] + F0[0]) / 2 + 3, (C(-16, 66)[1] + F0[1]) / 2 + 10), F0], (5.4, 4.8, 3.4), RED, .05); f.orb(F0[0], F0[1], 4.9, 4.7, CARD, .12)
+    if p['slash'] > 0: e = (e1[0] + u[0] * 14, e1[1] + u[1] * 14); m = tube([(e[0] - u[0] * 66 * p['slash'], e[1] - u[1] * 66 * p['slash'] - 5), (e[0] - u[0] * 30, e[1] - u[1] * 30 - 6), e], (.2, 1.6, 2.4), 50)[0]; f.glow(np.where(m & ~f.solid, .75 * p['slash'], 0), GAZE)
+    f.p = p; return f
+H = ((-29, 52), (-23, 34), 1.8)
+KEYS = dict(bend=dict(rest=0., idle=lambda t: .35 * math.sin(tau * t), attack=[0, .4, .9, 1.1, -1., -1.1, -.6, -.2, 0, 0], cast=[0, .3, .6, .8, -.5, -.6, -.4, -.3, -.1, .2, .1, 0], hurt=[-1, -1.3, -.8, .3, .2, 0, 0], death=[-1, -1.4, -.5, .4, .8, 1, 1, 1, 1, 1]), step=dict(rest=0, attack=[0, 3, 5, 6, -15, -18, -14, -7, -2, 0], hurt=[4, 6, 4, 1, 0, 0, 0], death=[4, 6, 2, 0, -3, -6, -9, -10, -10, -10]),
+    fan=dict(rest=(0, 0.), cast=[(0, 0.), (0, 0.), (0, 0.), (7, .15), (7, .7), (7, 1.05), (7, 1.12), (7, 1.05), (7, .7), (7, .2), (0, 0.), (0, 0.)], death=[(0, 0.)] * 3 + [(5, .3), (5, .8), (5, 1.1), (5, 1.3), (5, 1.4), (5, 1.45), (5, 1.45)]), eye=dict(rest=1., idle=lambda t: .1 if .7 < t < .76 else 1., hurt=[.2, .2, .5, .9, 1, 1, 1], death=[.2, .2, 1.1, .8, .5, .3, .2, .1, .05, .05]), mouth=dict(rest=0, attack=[0, 0, .5, .8, 1.5, 1.2, .6, 0, 0, 0], hurt=[1.4, 1.2, .6, 0, 0, 0, 0], death=[1.4, 1.5, 1.5, 1., .6, .5, .5, .5, .5, .5]),
+    plume=dict(rest=0, attack=[0, 4, 9, 10, -14, -10, -2, 4, 2, 0], hurt=[-12, -14, -6, 5, 3, 0, 0], cast=[0, 0, 4, 6, -8, -12, -6, 0, 3, 4, 0, 0], death=[-12, -14, -10, 2, 6, 4, 0, -4, -5, -5]), slash=dict(rest=0, attack=[0, 0, 0, 0, 1, .5, 0, 0, 0, 0]),
+    arms=dict(rest=H, idle=lambda t: ((-29 + math.sin(tau * (t - .1)), 52 + 1.4 * math.sin(tau * (t - .15))), (-23 + .6 * math.sin(tau * (t - .2)), 34 + 1.4 * math.sin(tau * (t - .2))), 1.8 + .03 * math.sin(tau * t)), attack=[H, ((-20, 52), (28, 44), 2.5), ((-8, 57), (34, 52), 3.0), ((-4, 58), (37, 54), 3.12), ((-46, 52), (-8, 52), 3.14), ((-50, 50), (-12, 51), 3.18), ((-42, 49), (-2, 48), 3.05), ((-33, 48), (12, 44), 2.6), ((-29, 50), (-8, 39), 2.1), H], cast=[H, ((-28, 52), (24, 44), 1.9), ((-30, 60), (24, 50), 1.7), ((-31, 66), (24, 54), 1.6), ((-32, 58), (25, 48), 1.62), ((-32, 58), (25, 48), 1.62), ((-32, 57), (25, 47), 1.65), ((-31, 55), (25, 46), 1.7), ((-29, 52), (25, 44), 1.8), ((-28, 50), (0, 38), 1.9), H, H], hurt=[((-22, 58), (30, 40), 1.5), ((-18, 64), (34, 42), 1.2), ((-22, 58), (30, 40), 1.6), ((-28, 52), (-6, 38), 1.9), H, H, H], death=[((-22, 58), (30, 40), 1.5), ((-18, 64), (34, 42), 1.2), ((-22, 60), (30, 50), 1.5), ((-28, 52), (24, 44), 2.), ((-32, 48), (22, 40), 2.5), ((-34, 42), (22, 36), 2.9), ((-36, 34), (22, 30), 3.06), ((-37, 28), (22, 26), 3.1), ((-37, 24), (22, 23), 3.12), ((-37, 22), (22, 22), 3.13)]))
+CLIPS = clips(figure, KEYS, soft=.6, breath=1.3, sway=.02); STRIKES = dict(attack=[4], cast=[4])

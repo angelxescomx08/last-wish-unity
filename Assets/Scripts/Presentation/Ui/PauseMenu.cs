@@ -119,12 +119,16 @@ namespace LastWish.Presentation
             if (rect.Contains(mouse)) HoverLabel(canvas, art, rect, "Héroe y estadísticas");
         }
 
-        /// <summary>In a fight the map is a button too, and says the floor.</summary>
-        public static RectF? MapButtonRect(Scene scene) => scene is CombatScene && PauseButtonRect(scene).HasValue ? (RectF)CombatScene.MapRect : (RectF?)null;
+        /// <summary>The map is a button too: wide and with the floor in a fight, small beside the other two in the rooms. On the map itself there is none.</summary>
+        public static RectF? MapButtonRect(Scene scene)
+        {
+            var stats = StatsButtonRect(scene); if (stats == null || scene is MapScene || scene is MainMenuScene || scene is RunWonScene) return null;
+            return scene is CombatScene ? (RectF)CombatScene.MapRect : new RectF(stats.Value.Right + StatsGap, stats.Value.Y, stats.Value.W, stats.Value.H);
+        }
 
         public static void DrawMapButton(Canvas canvas, Art art, RectF rect, int floor, (float x, float y) mouse, bool pressed, float t)
         {
-            PixelUi.Button(canvas, art, rect, "Piso " + floor, "bronze", State(rect, mouse, pressed), "tower", "M", t, 0f, 14);
+            PixelUi.Button(canvas, art, rect, rect.W > 100 ? "Piso " + floor : "", "bronze", State(rect, mouse, pressed), "tower", "M", t, 0f, 14);
             if (rect.Contains(mouse)) HoverLabel(canvas, art, rect, "Ver el mapa del piso");
         }
     }

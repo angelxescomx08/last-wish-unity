@@ -1,7 +1,7 @@
 # Bestiario
 
 Todos los enemigos del juego: los 19 originales del juego Python, los 17 nuevos del piso 1, los 15 nuevos del piso 2, los 15 nuevos del piso 3, los 15 nuevos del piso 4, los 8 de «más variedad»
-(25-12-2026), que se reparten por los cuatro pisos, y los 30 de «la horda» (25-12-2026), con los primeros propios del piso 5 en adelante: 119 en total.
+(25-12-2026), que se reparten por los cuatro pisos, y los 30 de «la horda» (25-12-2026), con los primeros propios del piso 5 en adelante, y los 10 de «la feria» (28-12-2026): 129 en total.
 Abreviaturas de los patrones: **A x** = ataque de x, **A x×n** = n golpes de x, **B x** = gana x de escudo.
 Los números son los de diseño: en cada piso la vida y los golpes se multiplican como dice «Cuánto crecen por piso».
 Los estados no escalan.
@@ -850,6 +850,38 @@ anterior. `pack.py` recorta cada figura a lo que ocupa; en `enemies.json` van `b
 (`CombatScene.Settled`), para que la cabeza no tape su nombre ni su intención. Gestos propios: el Ciempiés tiene `dig`, `under` (la tierra que se mueve mientras está Bajo Tierra) y `rise`;
 la Estrella, `nova`; el Dios, `cast`, `shield` y `foot`, uno por mandamiento.
 
+## La feria: 10 más (28-12-2026)
+
+Pedido del usuario: «quiero que añadas más enemigos para más variedad, más ataques, diferentes habilidades». Son **8 normales y 2 élites**, y cada uno mira algo que nadie más mira: cuándo pegas, en qué orden
+juegas, cuántas cartas, si has visto lo que va a hacer. Se suman a las listas de la horda (`HordeDefinitions`…) y salen con ella. Datos en `EnemyCatalog.Fair.cs`, movimientos en `EnemyPatterns.Fair.cs`,
+reglas en `CombatState.Fair.cs` y `HordeRules`, pruebas en `FairEnemyTests` (y las de la horda, que los recorren a todos). Cantidades del piso 1; crecen con la curva.
+
+| Enemigo | Pisos | Vida | Regla | Movimientos |
+| --- | --- | --- | --- | --- |
+| Planta Carnívora (`planta`, `flytrap`) | 1-2 | 54 | **Cerrada**: los golpes le hacen la mitad. Para morder tiene que abrirse, y abierta (**Fauces Abiertas**) le hacen el doble. | Abrirse 6 → Dentellada 15 (se cura lo que quite y se cierra) |
+| Tragaperras Manca (`tragaperras`, `slotmachine`) | 1-4 | 52 | **Rodillos**: 3 cartas seguidas del mismo tipo en un turno cantan premio: 12 de oro (crece con el piso) y queda Aturdida. Cada premio pide una carta más. | Tres Cerezas 4×3 · El Brazo 12 · Luces de Neón (8 de escudo, Vulnerable 1) |
+| Cangrejo de Cofre (`cangrejo`, `chestcrab`) | 2-3 | 44 | **Caparazón**: no pierde el escudo entre turnos (empieza con 12). Si un golpe se lo quita todo, queda Aturdido. | Meterse en el Cofre (16 de escudo) · Pinza 11 · Tijeretazo 5×2 y 7 de escudo |
+| Sota de Picas (`sota`, `cardjack`) | 2-4 | 46 | **En Guardia** después de cada Ataque tuyo: los golpes le hacen la mitad hasta que juegues otra cosa. | Estocada 11 · Abanico 4×3 · Barajarse (+1 Fuerza, 9 de escudo) |
+| Caja Sorpresa (`caja`, `jackbox`) | 3-4 | 48 | **Sorpresa**: no se ve lo que va a hacer (ni suma en el daño previsto) hasta que la toca un golpe en ese turno. Tira un dado. | ¡Bu! 15 · Confeti 5×3 · Risa Enlatada (+2 Fuerza, 10 de escudo) · Flor de Agua 7, Débil 1 y Frágil 1 |
+| Guillotina Viviente (`guillotina`, `guillotine`) | 3-4 | 46 | Caída Libre pega el **doble si no tienes escudo** en ese momento (`HordeAim.Bare`). | Caída Libre 11 · Izar (+1 Fuerza, 10 de escudo) · La Cesta 9 y Frágil 1 |
+| Corazón Delator (`corazon`, `heart`) | 5+ | 52 | **Latido**: cada 4 cartas que juegas te golpea (3; tu escudo lo para). | Palpitación 13 · Acelerarse (+2 Fuerza, 9 de escudo) · Taquicardia 3×4 |
+| Eco de Tinta (`eco`, `inkdouble`) | 5+ | 50 | Devolver el Golpe pega **la mitad del golpe más fuerte** que le hayas dado, hasta 24 (`HordeAim.Echo`). | Devolver 8 · Borrón (11 de escudo, Débil 1) · Brazos de Tinta 6×2 |
+| Gigante Bicéfalo (`ettin`), élite | 2 | 90 | Hace dos cosas cada turno. Con la mitad de vida, **Una Menos**: +3 de Fuerza y ya solo golpea. | 12 y 8 de escudo · 7×2 y Frágil 1 · 9 y +2 Fuerza → 15 / 8×2 |
+| La Esfinge (`esfinge`, `sphinx`), élite | 3 | 92 | **Acertijo** N (2 a 5): si terminas el turno habiendo jugado justo N cartas queda Aturdida; si no, gana 2 de Fuerza. Otro número cada turno. | Zarpa 15 · Batir de Alas 8×2 · Mirada de Siglos (13 de escudo, Débil 1) · con la mitad, El Último Enigma (+3 Fuerza) |
+
+Grupos: Jardín Hambriento (planta + sapo, pisos 1-2), Timba Clandestina (tragaperras + sota, 2-4), Orilla del Naufragio (cangrejo + rape, 2-3), Juicio Sumarísimo (guillotina + caja, 3-4) y Tinta y Sangre
+(corazón + eco, 5+). En Pruebas van detrás de los normales y de los grupos de la horda.
+
+### Medido
+
+Bots del 28-12-2026, 600 partidas del novato (nivel 2) y 120 del medio, ya con los 350 eventos. Vida que quita cada combate: solos, 3-8 % (la media de su piso es 4-5 %); las parejas quedaron en 15-20 %, como las
+otras parejas duras (`HpFactor` 0,66 / 0,52 / 0,7 / 0,54 / 0,75). Las élites, 4 % y 10 % (media 4 %). La partida no cambia: el novato llega de media al piso 2,9 (antes 2,95) y el medio alcanza el 5 en el 67 % (antes 68 %).
+
+`EnemyState.SeenIntent` es lo que se enseña de una intención (`EnemyPatterns.Hidden` mientras la caja está cerrada): el dibujo, el tooltip y el daño previsto leen siempre ese. El acertijo cambia la intención en
+el momento (`CombatState.AskRiddle`) y la devuelve si juegas una carta de más.
+
+Dibujo: `Tools/SpriteEnemies/<id>.py` con las poses comunes de `fair.py` (el cuerpo se inclina, se estira y cae; cada uno añade su boca, su cuchilla o su muelle cuadro a cuadro); sonidos en `sounds.py`.
+
 ## Enemigos originales
 
 | Enemigo | Id | Nivel | Vida | Identidad | Patrón | Hoja |
@@ -897,7 +929,7 @@ Parejas originales:
   no regeneran ninguna hoja.
 - Las 15 del piso 4 nacieron en PixelLab (23-12-2026): no tienen generador ni página HTML. Se montan con
   `Tools/PixelLab/pixellab_enemy.py build <id>` desde `Tools/PixelLab/enemies/<id>.json` (`docs/pixellab-workflow.md` §5).
-- Las 8 de «Más variedad» y las 30 de «La horda» (25-12-2026) salen del editor de sprites del usuario: `Tools/SpriteEnemies` (ver esa sección).
+- Las 8 de «Más variedad» y las 30 de «La horda» (25-12-2026) y las 10 de «La feria» (28-12-2026) salen del editor de sprites del usuario: `Tools/SpriteEnemies` (ver esa sección).
 - Usan el mismo formato JSON que las 19 originales.
 - El generador valida cada hoja: claves y filas, alfa del idle, destello de `hurt` 72/53/23 %, contorno oscuro, y que toda acción salvo `death` y las terminales acabe en el frame 0 del idle.
 

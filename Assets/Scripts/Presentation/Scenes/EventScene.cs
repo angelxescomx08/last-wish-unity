@@ -1,34 +1,30 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.RegularExpressions;
 using LastWish.Domain;
 
 namespace LastWish.Presentation
 {
     /// <summary>
-    /// Event room (interface redesigned 2026-11-04). The dungeon room behind a violet focus; a title band with the
-    /// event's name and a ribbon with its rarity and floor; on the left a plate with a code-drawn arch whose opening glows
-    /// (<see cref="EventPortal"/>, until each event has its own art); on the right the story in an iron panel and one card per choice, whose costs,
-    /// rewards and risk are pixel chips with icons. After a choice, a result panel shows what happened and what changed.
-    /// All payments and outcomes belong to the domain session; this screen only reads it.
+    /// An event. Above, the story happens (<see cref="EventTheatre"/>: the place, she, whoever is there, the thing, what they say and what her choice does); below, on the left it is told, written as it is read,
+    /// and on the right there is a card per choice, whose costs, rewards and risk are pixel chips with icons. After a choice, what happened and what changed.
+    /// All payments and outcomes belong to the domain session; this screen only reads it. A card to choose or to win is asked for when the event is over (<see cref="DeckChoice"/>).
     /// </summary>
     public sealed class EventScene : Scene
     {
         // ------------------------------------------------------------------ layout
-        public const int PlateX = 88, PlateW = 304, ColX = 416, ColW = 776, FooterY = 682, PlateMinH = 380;
-        /// <summary>The band where the plate and the column are centred (under the title band, over the footer).</summary>
-        public const int AreaTop = 108, AreaBottom = 648, StoryMinH = 84;
-        public const int CardH = 88, CompactH = 52, Gap = 12, ChipH = 24, ChipGap = 8, BodyLine = 24, SmallLine = 22;
-        private const int TitleMaxW = 720, ContinueW = 248, ContinueH = 48;
-        private const float AppearT = 0.32f, StaggerT = 0.07f;
+        public const int StoryX = 36, StoryW = 612, ColX = 664, ColW = 580, StatusX = 16, StatusY = 62, StatusW = 300;
+        /// <summary>The band of the panels: they start under the feet of whoever is on the stage and, when there is a lot to say, a little higher.</summary>
+        public const int AreaTop = 300, RestTop = 384, AreaBottom = 694, StoryMinH = 150;
+        public const int CardH = 76, CompactH = 46, Gap = 8, ChipH = 24, ChipGap = 8, BodyLine = 28, SmallLine = 22, BodySize = 20, TitleX = 788;
+        private const int TitleMaxW = 660, ContinueW = 248, ContinueH = 48;
+        private const float AppearT = 0.32f, StaggerT = 0.07f, Letters = 95f;
 
         private static readonly Rgba Ink = Colors.Ink, Cream = Colors.Cream, Dim = new Rgba(186, 176, 160), Faint = new Rgba(132, 124, 116),
             Gilt = new Rgba(255, 214, 120), Violet = new Rgba(170, 100, 255), Lilac = new Rgba(222, 200, 255),
             Gain = new Rgba(120, 226, 116), Loss = new Rgba(255, 112, 96), Risk = new Rgba(244, 188, 76), Story = new Rgba(190, 140, 255),
             Upgrade = new Rgba(108, 182, 255), Purge = new Rgba(255, 150, 70), Short = new Rgba(255, 140, 118);
         private static readonly string[] RarityNames = { "común", "poco común", "raro", "épico", "legendario" };
-        private static readonly Regex DetailPattern = new Regex(@"(Mejorada|Eliminada|Recibiste): ([^.]+)\.", RegexOptions.CultureInvariant);
 
         /// <summary>A cost, reward, risk or story tag: icon (Art.Icon name, may be null), text and colour.</summary>
         public struct Chip
@@ -58,37 +54,37 @@ namespace LastWish.Presentation
         public sealed class EventLayout
         {
             public string Title; public int TitleSize; public RectF TitleRect; public string Ribbon;
-            public RectF Plate, Story; public List<string> Previous = new List<string>(), Body = new List<string>();
+            public RectF Story; public List<string> Previous = new List<string>(), Body = new List<string>();
             public List<ChoiceView> Choices = new List<ChoiceView>();
-            public bool Result; public RectF ResultPanel; public string ResultTitle = ""; public Chip? Outcome;
+            public bool Result; public RectF ResultPanel, GainsPanel; public string ResultTitle = ""; public int ResultTitleSize = 20; public Chip? Outcome;
             public List<string> ResultLines = new List<string>(); public List<Piece> ResultPieces = new List<Piece>(); public RectF Continue;
             public float ResultHeaderH, ResultTextY;
             public float ContentBottom;
         }
 
         private readonly RunState run;
-        private readonly IBackdrop backdrop;
         private readonly BurstParticles fx;
-        private readonly Rng rng;
         private int selected, hovered = -1, shakeIndex = -1;
-        private float time, appear, shake, moteClock, feedbackT;
+        private float time, appear, shake, feedbackT;
         private string feedback = "";
         private string previous = "";
         private (Big gold, Big hp, Big maxHp, int luck) before;
-        private List<CardDefinition> deckBefore = new List<CardDefinition>();
+        private float told;
         private (float x, float y) mouse = (-1, -1);
         private EventLayout layout; private string layoutKey;
         public EventSession Session { get; }
+        public EventTheatre Stage { get; }
         public bool Cleared { get; set; }
+        /// <summary>The whole text is on the screen.</summary>
+        public bool Told => told * Letters >= TextLength;
+        private int TextLength { get { var lay = Layout(); return (lay.Result ? lay.ResultLines : lay.Body).Sum(l => l.Length); } }
 
         public EventScene(GameContext game, RunState run, string roomId) : base(game)
         {
             this.run = run; Session = run.OpenEvent(roomId);
             var seed = (int)(Hash(Session.Definition.Id) & 0x7fffffff);
-            backdrop = Backdrops.ForRoom(Art, run, seed % 997 + 5);
-            fx = new BurstParticles(400, seed);
-            rng = new Rng(seed);
-            before = Snapshot(); deckBefore = run.Deck.ToList();
+            fx = new BurstParticles(300, seed); Stage = new EventTheatre(game, run, Session.Definition);
+            before = Snapshot(); if (!Session.Completed) Stage.Say(Session.Stage.Line);
             selected = FirstOpen();
         }
 
@@ -111,6 +107,7 @@ namespace LastWish.Presentation
             if (e.Type == EventType.MouseMove) mouse = (e.X, e.Y);
             if (Cleared || e.Repeat) return;
             var lay = Layout();
+            var (ex, ey) = (e.X, e.Y); if (!Told && e.IsLeftDown && !lay.Choices.Any(c => c.Rect.Contains(ex, ey)) && !(Session.Completed && lay.Continue.Contains(e.X, e.Y))) { told = 1000; Stage.Hurry(); return; }   // it is all told at once
             if (Session.Completed)
             {
                 if (e.Type == EventType.MouseMove) { var over = lay.Continue.Contains(e.X, e.Y) ? 0 : -1; if (over != hovered && over >= 0) Sound.PlayNav(); hovered = over; }
@@ -152,13 +149,12 @@ namespace LastWish.Presentation
                 Sound.PlayError(); return;
             }
             var card = Layout().Choices.FirstOrDefault(c => c.Index == index)?.Rect ?? new RectF(ColX, AreaTop, ColW, CardH);
-            before = Snapshot(); deckBefore = run.Deck.ToList();
-            if (!Session.Choose(index)) return;
-            Sound.PlayReward();
+            before = Snapshot(); if (!Session.Choose(index)) return;
+            if (Session.LastChoice.IsExit) Sound.PlayConfirm(); else if (Session.LastSucceeded) Sound.PlayReward(); else Sound.PlayError();
             fx.Burst(card.X + 30, card.Y + 22, 18, new[] { Rgba.White, Lilac, Violet }, (60f, 220f), null, (0.3f, 0.6f), (1.5f, 3f), ParticleStyle.Spark, 3f);
-            previous = Session.Completed ? "" : Session.Message;
-            selected = FirstOpen(); hovered = -1; appear = 0; layoutKey = null;
-            if (Session.Completed) Celebrate();
+            previous = Session.Completed ? "" : Session.Message; Stage.Play(Session.LastChoice, Session.LastEffect, Session.LastSucceeded, Session.Completed, Session.Given);
+            selected = FirstOpen(); hovered = -1; appear = 0; told = 0; layoutKey = null;
+            if (Session.Completed) Celebrate(); else Stage.Next(Session.Stage.Line);
         }
 
         /// <summary>Sparks on the result panel in the colours of what changed.</summary>
@@ -174,28 +170,17 @@ namespace LastWish.Presentation
         }
 
         // ------------------------------------------------------------------ simulation
-        public override void Closed() => Backdrops.Close(backdrop);
+        public override void Closed() => Stage.Release();
         public override void Update(float dt)
         {
             dt = Math.Min(0.1f, Math.Max(0f, dt));
-            time += dt; appear += dt;
-            shake = Math.Max(0f, shake - dt * 3f); feedbackT = Math.Max(0f, feedbackT - dt);
-            backdrop.Update(dt);
-            moteClock -= dt;
-            if (moteClock <= 0)
-            {
-                moteClock = (float)rng.Uniform(0.07, 0.16);
-                var (cx, cy) = EmblemCenter(Layout());
-                var x = cx + (float)rng.Uniform(-40, 40); var y = cy + (float)rng.Uniform(-8, 70);
-                fx.Emit(x, y, (float)rng.Uniform(-6, 6), (float)rng.Uniform(-42, -18), (float)rng.Uniform(0.9, 1.7), new[] { Lilac, Violet, Glows.Scaled(Violet, 0.6) }, (float)rng.Uniform(1.5, 2.5), ParticleStyle.Square, 0.3f);
-            }
+            time += dt; appear += dt; if (Stage.Arrived || Session.StageIndex > 0) told += dt;
+            shake = Math.Max(0f, shake - dt * 3f); feedbackT = Math.Max(0f, feedbackT - dt); Stage.Update(dt);
             fx.Update(dt);
         }
 
         // ------------------------------------------------------------------ texts and chips
-        private string RarityText => "Suceso " + RarityNames[Math.Max(1, Math.Min(5, Session.Definition.Rarity)) - 1];
-
-        private CardDefinition FirstUpgradable => run.Deck.FirstOrDefault(RunState.CanUpgrade);
+        private string RarityText => (Session.Definition.Deep ? "Suceso del infinito  ·  " : "Suceso ") + RarityNames[Math.Max(1, Math.Min(5, Session.Definition.Rarity)) - 1];
 
         private static RelicDefinition RelicDef(string id) => RunContent.RelicById(id) ?? RunContent.RelicByTag(id);
         private static string RelicName(string id) => RelicDef(id)?.Name ?? "una reliquia";
@@ -209,21 +194,25 @@ namespace LastWish.Presentation
             if (e.Heal > 0) list.Add(new Chip("heal", "+" + e.Heal + " vida", Gain));
             if (e.MaxHp > 0) list.Add(new Chip("heal", "+" + e.MaxHp + " vida máx.", Gain));
             if (e.Luck > 0) list.Add(new Chip("clover", "+" + e.Luck + " suerte", Gain));
+            if (e.Strength > 0) list.Add(new Chip("strength", "+" + e.Strength + " de Fuerza para siempre", Gain));
+            if (e.Dexterity > 0) list.Add(new Chip("block", "+" + e.Dexterity + " de Destreza para siempre", Gain));
             if (e.Damage > 0) list.Add(new Chip("fury", "hasta −" + e.Damage + " vida", Loss));
-            if (e.Upgrade)
-            {
-                var card = FirstUpgradable;
-                list.Add(new Chip("buff", "Mejora " + (card?.Name ?? "una carta"), Upgrade) { Card = card, After = card?.Upgrade() });
-            }
-            if (e.Remove)
-            {
-                var card = run.Deck.Count > 0 ? run.Deck[0] : null;
-                list.Add(new Chip("exhaust", "Pierdes " + (card?.Name ?? "una carta"), Purge) { Card = card });
-            }
-            if (e.Card) list.Add(new Chip("draw", "Carta nueva", Gain));
+            if (e.UpgradeAll) list.Add(new Chip("buff", "Mejora todo tu mazo", Upgrade));
+            if (e.Upgrade) list.Add(new Chip("buff", "Mejora la carta que elijas", Upgrade));
+            if (e.Gild) list.Add(new Chip("buff", "Dora la carta que elijas", Gilt));
+            if (e.Copy) list.Add(new Chip("draw", "Copia la carta que elijas", Gain));
+            if (e.Remove) list.Add(new Chip("exhaust", "Pierdes la carta que elijas", Purge));
+            if (e.Card > 0) list.Add(new Chip("draw", OfferText(e.Card), CardWidget.RarityColor(Math.Max(2, e.Card))));
+            if (e.Wounds > 0) list.Add(new Chip("fury", e.Wounds == 1 ? "1 Herida en tu mazo" : e.Wounds + " Heridas en tu mazo", Loss));
+            if (e.Gift > 0) list.Add(new Chip("bag", GiftText(e.Gift), Gilt));
             if (e.Relic.Length > 0) list.Add(new Chip("bag", "Reliquia: " + RelicName(e.Relic), Gilt) { Relic = RelicDef(e.Relic) });
             return list;
         }
+
+        private static readonly string[] AtLeast = { "", "1 de 3 cartas", "1 de 3 cartas poco comunes o mejores", "1 de 3 cartas raras o mejores", "1 de 3 cartas épicas o mejores", "1 de 3 cartas legendarias" };
+        private static readonly string[] GiftLeast = { "", "", " poco común o mejor", " rara o mejor", " épica o mejor", " legendaria" };
+        public static string GiftText(int stars) => "Una reliquia al azar" + GiftLeast[Math.Max(1, Math.Min(5, stars))];
+        public static string OfferText(int stars) => "Elige " + AtLeast[Math.Max(1, Math.Min(5, stars))];
 
         /// <summary>The price of a choice (at most one per choice in the catalogue).</summary>
         public static Chip? CostChip(EventChoice c)
@@ -293,58 +282,37 @@ namespace LastWish.Presentation
             // title band
             lay.TitleSize = TextWidth(def.Name, 30, true) <= TitleMaxW ? 30 : 20;
             lay.Title = TextFit.Fit(Fonts.Bold(lay.TitleSize), def.Name, TitleMaxW);
-            lay.TitleRect = Txt.Place(TextWidth(lay.Title, lay.TitleSize, true), TextHeight(lay.TitleSize, true), Anchor.Center, 640, 38);
-            lay.Ribbon = RarityText + "  ·  Piso " + Session.Floor;
-            Place(lay, AreaTop);
-            var height = Math.Max(PlateMinH, lay.ContentBottom - AreaTop);
-            var top = Math.Max(AreaTop, (int)Math.Floor((AreaTop + AreaBottom - height) / 4f) * 2);
-            if (top != AreaTop) { var keepTitle = (lay.Title, lay.TitleSize, lay.TitleRect, lay.Ribbon); lay = new EventLayout(); (lay.Title, lay.TitleSize, lay.TitleRect, lay.Ribbon) = keepTitle; Place(lay, top); }
-            lay.Plate = new RectF(PlateX, top, PlateW, Math.Max(PlateMinH, lay.ContentBottom - top));
-            // a column shorter than the plate sits in the middle of it
-            var slack = (int)Math.Floor((lay.Plate.Bottom - lay.ContentBottom) / 4f) * 2;
-            if (slack > 0) Shift(lay, slack);
-            return layout = lay;
-        }
-
-        private static void Shift(EventLayout lay, float dy)
-        {
-            static List<Piece> Moved(List<Piece> list, float d) => list.Select(p => { var q = p; q.Rect = p.Rect.Move(0, d); return q; }).ToList();
-            lay.Story = lay.Story.Move(0, dy);
-            foreach (var c in lay.Choices)
-            {
-                c.Rect = c.Rect.Move(0, dy); c.LabelRect = c.LabelRect.Move(0, dy); c.CostRect = c.CostRect.Move(0, dy); c.ReasonRect = c.ReasonRect.Move(0, dy);
-                c.Pieces = Moved(c.Pieces, dy); c.NoteY += dy;
-            }
-            lay.ResultPanel = lay.ResultPanel.Move(0, dy); lay.ResultTextY += dy; lay.ResultPieces = Moved(lay.ResultPieces, dy);
-            lay.Continue = lay.Continue.Move(0, dy); lay.ContentBottom += dy;
+            lay.TitleRect = Txt.Place(TextWidth(lay.Title, lay.TitleSize, true), TextHeight(lay.TitleSize, true), Anchor.Center, TitleX, 30);
+            lay.Ribbon = RarityText + "  ·  Piso " + Session.Floor + (def.Stages.Count > 1 ? "  ·  Parte " + (Session.StageIndex + 1) + " de " + def.Stages.Count : "") + (def.RequiredFlag.Length > 0 ? "  ·  Capítulo " + EventStories.Chapter(def.Id) : "");
+            Place(lay, RestTop); var over = lay.ContentBottom - AreaBottom; if (over <= 0) return layout = lay;
+            var kept = (lay.Title, lay.TitleSize, lay.TitleRect, lay.Ribbon); lay = new EventLayout(); (lay.Title, lay.TitleSize, lay.TitleRect, lay.Ribbon) = kept; Place(lay, Math.Max(AreaTop, RestTop - (float)Math.Ceiling(over / 2) * 2)); return layout = lay;
         }
 
         /// <summary>Lay the column out from <paramref name="top"/> (story and choices, or the result).</summary>
         private void Place(EventLayout lay, float top)
         {
-            var inner = ColW - 48;
+            var inner = StoryW - 48;
             float y = top;
             if (!Session.Completed)
             {
                 // story panel: what the previous step settled (multi-stage events), a rule, then the story
                 if (previous.Length > 0) lay.Previous = TextFit.Wrap(Fonts.Get(13), previous, inner - 28);
-                lay.Body = TextFit.Wrap(Fonts.Get(16), Session.Stage.Body, inner);
+                lay.Body = TextFit.Wrap(Fonts.Get(BodySize), Session.Stage.Body, inner);
                 var h = 22 + lay.Body.Count * BodyLine + 22;
                 if (lay.Previous.Count > 0) h += lay.Previous.Count * SmallLine + 16;
-                lay.Story = new RectF(ColX, y, ColW, Math.Max(StoryMinH, h));
-                y = lay.Story.Bottom + 16;
+                lay.Story = new RectF(StoryX, y, StoryW, Math.Max(StoryMinH, h));
                 for (var i = 0; i < Session.Stage.Choices.Count; i++)
                 {
                     var view = BuildChoice(i, y);
                     lay.Choices.Add(view);
                     y = view.Rect.Bottom + Gap;
                 }
-                lay.ContentBottom = y - Gap;
+                lay.ContentBottom = Math.Max(lay.Story.Bottom, y - Gap); lay.Story.H = lay.ContentBottom - lay.Story.Y;   // both columns end together
             }
             else
             {
                 BuildResult(lay, top);
-                lay.ContentBottom = lay.Continue.Bottom;
+                lay.ContentBottom = Math.Max(lay.ResultPanel.Bottom, lay.Continue.Bottom);
             }
         }
 
@@ -356,11 +324,11 @@ namespace LastWish.Presentation
             if (story.HasValue) gains.Add(story.Value);
             v.Compact = c.IsExit && gains.Count == 0 && !v.Cost.HasValue && c.SuccessPercent == 100;
             var x = ColX + 52; var width = ColW - 52 - 24;
-            v.LabelRect = Txt.Place(TextWidth(c.Label, 16, true), TextHeight(16, true), Anchor.MidLeft, x, y + (v.Compact ? CompactH / 2 : 24));
+            v.LabelRect = Txt.Place(TextWidth(c.Label, 16, true), TextHeight(16, true), Anchor.MidLeft, x, y + (v.Compact ? CompactH / 2 : 21));
             if (v.Cost.HasValue)
             {
                 var cw = ChipWidth(v.Cost.Value);
-                v.CostRect = new RectF(ColX + ColW - 20 - cw, y + 12, cw, ChipH);
+                v.CostRect = new RectF(ColX + ColW - 20 - cw, y + 9, cw, ChipH);
             }
             if (v.Compact) { v.Rect = new RectF(ColX, y, ColW, CompactH); return v; }
             if (c.SuccessPercent < 100) v.Pieces.Add(new Piece { Chip = new Chip("unknown", c.SuccessPercent + " % de éxito", Risk) });
@@ -371,7 +339,7 @@ namespace LastWish.Presentation
                 v.Pieces.Add(new Piece { Label = true, Chip = new Chip(null, fail.Count == 0 ? "Si falla: nada." : "Si falla:", Dim) });
                 foreach (var f in fail) v.Pieces.Add(new Piece { Chip = f });
             }
-            var rowY = y + 48;
+            var rowY = y + 40;
             var rows = Flow(v.Pieces, x, rowY, width);
             float bottom;
             if (rows == 0)
@@ -383,22 +351,22 @@ namespace LastWish.Presentation
             else bottom = rowY + rows * (ChipH + 6) - 6;
             if (v.Blocked)
             {
-                v.ReasonRect = new RectF(x, bottom + 8, Math.Min(width, TextWidth(v.Reason, 13) + 22), 20);
+                v.ReasonRect = new RectF(x, bottom + 5, Math.Min(width, TextWidth(v.Reason, 13) + 22), 20);
                 bottom = v.ReasonRect.Bottom;
             }
-            v.Rect = new RectF(ColX, y, ColW, Math.Max(CardH, bottom + 16 - y));
+            v.Rect = new RectF(ColX, y, ColW, Math.Max(CardH, bottom + 12 - y));
             return v;
         }
 
         private void BuildResult(EventLayout lay, float top)
         {
             var choice = Session.LastChoice; var effect = Session.LastEffect;
-            var inner = ColW - 48;
+            var inner = StoryW - 48;
             lay.Result = true;
-            lay.ResultTitle = TextFit.Fit(Fonts.Bold(20), choice?.Label ?? Session.Definition.Name, inner);
+            var chosen = choice?.Label ?? Session.Definition.Name; lay.ResultTitleSize = TextWidth(chosen, 20, true) <= inner ? 20 : 16; lay.ResultTitle = TextFit.Fit(Fonts.Bold(lay.ResultTitleSize), chosen, inner);
             if (choice != null && choice.SuccessPercent < 100)
                 lay.Outcome = Session.LastSucceeded ? new Chip("buff", "¡Éxito!", Gain) : new Chip("lethal", "Ha fallado", Loss);
-            lay.ResultLines = TextFit.Wrap(Fonts.Get(16), effect?.Text ?? Session.Message, inner);
+            lay.ResultLines = TextFit.Wrap(Fonts.Get(BodySize), effect?.Text ?? Session.Message, inner);
             // what changed: the hero's numbers, then the cards and relics the session names
             var pieces = new List<Piece>();
             void Add(string icon, string text, Rgba color, CardDefinition card = null, RelicDefinition relic = null)
@@ -409,13 +377,12 @@ namespace LastWish.Presentation
             if (dm != 0) Add("heal", Signed(dm) + " vida máx.", dm > 0 ? Gain : Loss);
             if (dh != 0) Add(dh > 0 ? "heal" : "fury", Signed(dh) + " vida", dh > 0 ? Gain : Loss);
             if (dl != 0) Add("clover", Signed(dl) + " suerte", dl > 0 ? Gain : Loss);
-            foreach (Match m in DetailPattern.Matches(Session.Message))
+            if (effect != null && !(choice?.IsExit ?? true))
             {
-                var name = m.Groups[2].Value;
-                if (m.Groups[1].Value == "Mejorada") Add("buff", "Mejorada: " + name, Upgrade, run.Deck.LastOrDefault(c => c.Name == name));
-                else if (m.Groups[1].Value == "Eliminada") Add("exhaust", "Eliminada: " + name, Purge, deckBefore.FirstOrDefault(c => c.Name == name));
-                else if (effect != null && effect.Relic.Length > 0 && name == RelicName(effect.Relic)) Add("bag", "Reliquia: " + name, Gilt, null, RelicDef(effect.Relic));
-                else Add("draw", "Nueva carta: " + name, Gain, run.Deck.LastOrDefault(c => c.Name == name));
+                if (effect.Strength > 0) Add("strength", "+" + effect.Strength + " de Fuerza para siempre", Gain); if (effect.Dexterity > 0) Add("block", "+" + effect.Dexterity + " de Destreza para siempre", Gain); if (effect.UpgradeAll) Add("buff", "Todo tu mazo ha mejorado", Upgrade);
+                if (effect.Upgrade) Add("buff", "Ahora eliges qué carta mejorar", Upgrade); if (effect.Gild) Add("buff", "Ahora eliges qué carta dorar", Gilt); if (effect.Copy) Add("draw", "Ahora eliges qué carta copiar", Gain); if (effect.Remove) Add("exhaust", "Ahora eliges qué carta dejar", Purge);
+                if (effect.Card > 0) Add("draw", "Ahora eliges tu carta", Gain); if (effect.Wounds > 0) Add("fury", effect.Wounds == 1 ? "1 Herida en tu mazo" : effect.Wounds + " Heridas en tu mazo", Loss);
+                if (Session.Given != null && (effect.Relic.Length > 0 || effect.Gift > 0)) Add("bag", "Reliquia: " + Session.Given.Name, Gilt, null, Session.Given);
             }
             if (choice != null && Session.LastSucceeded && (choice.NextEventId.Length > 0 || choice.SetFlag.Length > 0))
             {
@@ -428,39 +395,15 @@ namespace LastWish.Presentation
             var titleH = TextHeight(20, true);
             var headerH = 12 + titleH + (lay.Outcome.HasValue ? ChipH + 8 : 0) + 8;
             lay.ResultHeaderH = headerH;
-            var y = top + 8 + headerH + 18;
+            var y = top + 8 + headerH + 16;
             lay.ResultTextY = y;
-            y += lay.ResultLines.Count * BodyLine + 12;
-            var rows = Flow(pieces, ColX + 24, y, inner);
-            if (rows == 0)
-            {
-                pieces.Add(new Piece { Label = true, Chip = new Chip(null, "Nada más cambia.", Dim) });
-                rows = Flow(pieces, ColX + 24, y, inner);
-            }
-            lay.ResultPieces = pieces;
-            y += rows * (ChipH + 6) - 6 + 22;
-            lay.ResultPanel = new RectF(ColX, top, ColW, y - top);
-            lay.Continue = new RectF(ColX + ColW / 2 - ContinueW / 2, lay.ResultPanel.Bottom + 18, ContinueW, ContinueH);
-        }
-
-        /// <summary>The middle of the arch: the arch, the rarity tag and the chapter lines are centred in the plate.</summary>
-        private (float x, float y) EmblemCenter(EventLayout lay)
-        {
-            var def = Session.Definition;
-            var notes = (def.Stages.Count > 1 ? 1 : 0) + (def.RequiredFlag.Length > 0 ? 1 : 0);
-            var block = EventPortal.H * 2 + 14 + ChipH + (notes > 0 ? 14 + notes * SmallLine : 0);
-            return (lay.Plate.CenterX, (float)Math.Floor((lay.Plate.CenterY - block / 2f) / 2) * 2 + EventPortal.H);
-        }
-
-        private (Sprite paint, Sprite light, Sprite rune) PortalArt(int rarity)
-        {
-            var gem = CardWidget.RarityColor(rarity);
-            Rgba[] built = null, glow = null;
-            void Build() { if (built == null) (built, glow) = EventPortal.Paint(gem); }
-            var paint = new Sprite(Art.Procedural("event_portal_" + rarity, EventPortal.W, EventPortal.H, () => { Build(); return built; }));
-            var light = new Sprite(Art.Procedural("event_portal_light_" + rarity, EventPortal.W, EventPortal.H, () => { Build(); return glow; }));
-            var rune = new Sprite(Art.Procedural("event_rune", EventPortal.RuneW, EventPortal.RuneH, EventPortal.RuneSprite));
-            return (paint, light, rune);
+            y += lay.ResultLines.Count * BodyLine + 20;
+            lay.ResultPanel = new RectF(StoryX, top, StoryW, Math.Max(StoryMinH, y - top));
+            // on the right, what has changed and the way on
+            if (pieces.Count == 0) pieces.Add(new Piece { Label = true, Chip = new Chip(null, "Nada más cambia.", Dim) });
+            var rows = Flow(pieces, ColX + 24, top + 56, ColW - 48); lay.ResultPieces = pieces;
+            lay.GainsPanel = new RectF(ColX, top, ColW, 56 + rows * (ChipH + 6) - 6 + 22);
+            lay.Continue = new RectF(ColX + ColW / 2 - ContinueW / 2, lay.GainsPanel.Bottom + 18, ContinueW, ContinueH);
         }
 
         /// <summary>The card of choice <paramref name="index"/> (tests click it).</summary>
@@ -471,15 +414,13 @@ namespace LastWish.Presentation
         public override void Draw(Canvas canvas)
         {
             var lay = Layout();
-            backdrop.Draw(canvas);
-            canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(8, 4, 14, 150));
-            canvas.BlitRect(Vignette(), new RectF(0, 0, Canvas.Width, Canvas.Height), Rgba.White);
+            Stage.Draw(canvas); canvas.BlitRect(Dark(), new RectF(0, 270, Canvas.Width, Canvas.Height - 270), Rgba.White);
             DrawBand(canvas, lay);
-            DrawPlate(canvas, lay);
             if (lay.Result) DrawResult(canvas, lay);
             else { DrawStory(canvas, lay); foreach (var c in lay.Choices) DrawChoice(canvas, c); }
+            DrawStatus(canvas); Stage.DrawBubble(canvas);
             fx.Draw(canvas, Art);
-            DrawFooter(canvas, lay);
+            DrawHints(canvas);
             DrawFeedback(canvas);
             DrawPreview(canvas, lay);
         }
@@ -530,17 +471,13 @@ namespace LastWish.Presentation
             return new RectF(x, Math.Max(8, y), w, h);
         }
 
-        private Sprite Vignette() => new Sprite(Art.Procedural("event_vignette", 160, 90, () =>
+        /// <summary>The floor of the stage goes into the dark, where the story is told.</summary>
+        private Sprite Dark() => new Sprite(Art.Procedural("event_dark", 1, 90, () =>
         {
-            var px = new Rgba[160 * 90]; const double cx = 80, cy = 50;
-            for (var y = 0; y < 90; y++)
-                for (var x = 0; x < 160; x++)
-                {
-                    var d = Math.Sqrt(Math.Pow((x - cx) / 92.0, 2) + Math.Pow((y - cy) / 60.0, 2));
-                    px[y * 160 + x] = new Rgba(4, 2, 10, (int)(230 * Math.Pow(MathX.Clamp01((d - 0.5) / 0.6), 1.4)));
-                }
+            var px = new Rgba[90];
+            for (var y = 0; y < 90; y++) px[y] = new Rgba(7, 5, 12, (int)(244 * MathX.Clamp01(y / 24.0) * MathX.Clamp01(y / 24.0)));
             return px;
-        }, smooth: true));
+        }));
 
         private Sprite Band() => new Sprite(Art.Procedural("event_band", 1, 96, () =>
         {
@@ -552,9 +489,8 @@ namespace LastWish.Presentation
         private void DrawBand(Canvas canvas, EventLayout lay)
         {
             canvas.BlitRect(Band(), new RectF(0, 0, Canvas.Width, 96), Rgba.White);
-            Glows.Draw(canvas, Art, 640, 40, 150, Glows.Scaled(new Rgba(60, 28, 96), 1.0));
-            Text(canvas, lay.Title, lay.TitleSize, Anchor.Center, 640, 38, Lilac, true, true);
-            PixelUi.Ribbon(canvas, Art, 640, 80, lay.Ribbon, 13);
+            Text(canvas, lay.Title, lay.TitleSize, Anchor.Center, TitleX, 30, Lilac, true, true);
+            PixelUi.Ribbon(canvas, Art, TitleX, 70, lay.Ribbon, 13);
         }
 
         /// <summary>A box with notched 2 px corners, a 2 px edge and an optional light top row.</summary>
@@ -594,84 +530,14 @@ namespace LastWish.Presentation
             Text(canvas, c.Text, 13, Anchor.MidLeft, x, r.CenterY - 1, Glows.Scaled(c.Color, 1.3));
         }
 
-        private void DrawPlate(Canvas canvas, EventLayout lay)
-        {
-            var plate = lay.Plate; var def = Session.Definition; var rarity = Math.Max(1, Math.Min(5, def.Rarity)); var rc = CardWidget.RarityColor(rarity);
-            PixelUi.Panel(canvas, Art, plate);
-            var inner = plate.Inflate(-24, -24);
-            canvas.Fill(inner, new Rgba(10, 6, 18, 200));
-            var (cx, cy) = EmblemCenter(lay);
-            var pulse = 0.5 + 0.5 * Math.Sin(time * 2.1);
-            // the arch in the crypt wall: light behind it on the plate, the stone, the glow of its opening, the rune
-            Glows.Draw(canvas, Art, cx, cy + 8, 170, Glows.Scaled(new Rgba(56, 26, 98), 0.8 + 0.2 * pulse));
-            for (var row = 0; row < 3; row++)
-            {
-                var w = 228 - row * 36; var yy = cy + EventPortal.H - 4 + row * 2;
-                canvas.Fill(new RectF((float)Math.Floor((cx - w / 2f) / 2) * 2, yy, w, 2), new Rgba(4, 2, 8, 120 + row * 40));
-            }
-            var art = PortalArt(rarity);
-            var dst = new RectF(cx - EventPortal.W, cy - EventPortal.H, EventPortal.W * 2, EventPortal.H * 2);
-            canvas.BlitRect(art.paint, dst, Rgba.White);
-            canvas.BlitRect(art.light, dst, Glows.Scaled(Rgba.White, 0.75 + 0.35 * pulse), Blend.Add);
-            Glows.Draw(canvas, Art, cx, cy + (EventPortal.GlowY - EventPortal.H / 2) * 2, 54, Glows.Scaled(new Rgba(120, 70, 200), 0.35 + 0.2 * pulse));
-            var bob = (float)Math.Round(Math.Sin(time * 1.7) * 1.4) * 2;
-            var runeY = cy + (EventPortal.GlowY - 8 - EventPortal.H / 2) * 2;
-            var rune = new RectF(cx - EventPortal.RuneW, runeY - EventPortal.RuneH + bob, EventPortal.RuneW * 2, EventPortal.RuneH * 2);
-            canvas.BlitRect(art.rune, rune, Rgba.White);
-            canvas.BlitRect(art.rune, rune, Glows.Scaled(new Rgba(150, 100, 230), 0.25 + 0.35 * pulse), Blend.Add);
-            Twinkles(canvas, cx, cy);
-            // rarity and chapter
-            var y = cy + EventPortal.H + 14;
-            var chip = new Piece { Chip = new Chip(null, char.ToUpper(RarityText[0]) + RarityText.Substring(1), rc) };
-            var cw = ChipWidth(chip.Chip) + 14;
-            chip.Rect = new RectF((float)Math.Floor(cx - cw / 2f), y, cw, ChipH);
-            PixelBox(canvas, chip.Rect, Glows.Scaled(rc, 0.2).WithAlpha(235), Glows.Scaled(rc, 0.85), Glows.Scaled(rc, 0.34).WithAlpha(235));
-            Gem(canvas, chip.Rect.X + 12, chip.Rect.CenterY, rc);
-            Text(canvas, chip.Chip.Text, 13, Anchor.MidLeft, chip.Rect.X + 20, chip.Rect.CenterY - 1, Glows.Scaled(rc, 1.3));
-            y += ChipH + 14;
-            var notes = new List<string>();
-            if (def.Stages.Count > 1) notes.Add("Parte " + (Session.StageIndex + 1) + " de " + def.Stages.Count);
-            if (def.RequiredFlag.Length > 0) notes.Add("Continúa una historia");
-            var scroll = Art.Icon("spoil");
-            foreach (var n in notes)
-            {
-                var w = TextWidth(n, 13) + (scroll.Valid ? scroll.W + 6 : 0); var x = (float)Math.Floor(cx - w / 2f);
-                if (scroll.Valid) { canvas.BlitRect(scroll, new RectF(x, (float)Math.Floor(y - scroll.H / 2f), scroll.W, scroll.H), Rgba.White); x += scroll.W + 6; }
-                Text(canvas, n, 13, Anchor.MidLeft, x, y - 1, Story);
-                y += SmallLine;
-            }
-            if (rarity >= 4)
-            {
-                var k2 = 0.5 + 0.5 * Math.Sin(time * 2.2);
-                Halo2(canvas, plate.Inflate(-8, -8), Glows.Scaled(rc, 0.55 + 0.35 * k2));
-            }
-        }
-
-        /// <summary>A 6×6 rarity gem on the 2 px grain.</summary>
-        private static void Gem(Canvas canvas, float cx, float cy, Rgba c)
-        {
-            float x = (float)Math.Floor(cx / 2) * 2 - 4, y = (float)Math.Floor(cy / 2) * 2 - 4;
-            canvas.Fill(new RectF(x + 2, y, 4, 8), Ink); canvas.Fill(new RectF(x, y + 2, 8, 4), Ink);
-            canvas.Fill(new RectF(x + 2, y + 2, 4, 4), c); canvas.Fill(new RectF(x + 2, y + 2, 2, 2), Glows.Scaled(c, 1.5));
-        }
-
-        private static readonly (float dx, float dy, float ph)[] StarSpots = { (-112, -64, 0f), (108, -92, 1.9f), (114, 18, 3.4f), (-118, 44, 4.6f), (-54, -126, 2.7f), (64, -130, 5.5f) };
-
-        /// <summary>Four-point stars that come and go around the doorway.</summary>
-        private void Twinkles(Canvas canvas, float cx, float cy)
-        {
-            foreach (var (dx, dy, ph) in StarSpots)
-            {
-                var k = Math.Sin(time * 1.9 + ph); if (k < 0.25) continue;
-                var arm = 2 * (1 + (int)(k * 2.2));
-                var x = (float)Math.Floor((cx + dx) / 2) * 2; var y = (float)Math.Floor((cy + dy) / 2) * 2;
-                var col = Glows.Scaled(Lilac, 0.6 + 0.4 * k);
-                canvas.Fill(new RectF(x - arm, y, 2 * arm + 2, 2), col); canvas.Fill(new RectF(x, y - arm, 2, 2 * arm + 2), col);
-                canvas.Fill(new RectF(x, y, 2, 2), Rgba.White);
-            }
-        }
-
         private float Appear(float delay) => Smooth((appear - delay) / AppearT);
+
+        /// <summary>The lines of the story as they are told: letter by letter.</summary>
+        private void Tell(Canvas canvas, List<string> lines, float x, float y)
+        {
+            var left = (int)(told * Letters);
+            foreach (var line in lines) { if (left <= 0) return; Text(canvas, line.Length <= left ? line : line.Substring(0, left), BodySize, Anchor.MidLeft, x, y + BodyLine / 2f - 1, Cream); left -= line.Length; y += BodyLine; }
+        }
 
         private void DrawStory(Canvas canvas, EventLayout lay)
         {
@@ -680,8 +546,7 @@ namespace LastWish.Presentation
             var rise = (int)Math.Round((1 - k) * 6) * 2;
             var r = lay.Story.Move(0, rise);
             PixelUi.Panel(canvas, Art, r);
-            var used = lay.Body.Count * BodyLine + (lay.Previous.Count > 0 ? lay.Previous.Count * SmallLine + 16 : 0);
-            float y = (float)Math.Floor((r.CenterY - used / 2f) / 2) * 2;
+            float y = r.Y + 22;
             if (lay.Previous.Count > 0)
             {
                 var scroll = Art.Icon("spoil");
@@ -691,7 +556,7 @@ namespace LastWish.Presentation
                 DitherRule(canvas, r.X + 24, y, r.W - 48, new Rgba(120, 96, 64));
                 y += 10;
             }
-            foreach (var line in lay.Body) { Text(canvas, line, 16, Anchor.MidLeft, r.X + 24, y + BodyLine / 2f - 1, Cream); y += BodyLine; }
+            Tell(canvas, lay.Body, r.X + 24, y);
             canvas.PopAlpha();
         }
 
@@ -748,7 +613,7 @@ namespace LastWish.Presentation
             DitherRule(canvas, inner.X, inner.Y + headerH, inner.W, Glows.Scaled(col, 0.3).WithAlpha(150));
             canvas.Fill(new RectF(inner.X + 4, inner.Y + headerH + 4, inner.W - 8, 2), Glows.Scaled(col, 0.7));
             float y = r.Y + 12 + 8;
-            Text(canvas, lay.ResultTitle, 20, Anchor.MidTop, r.CenterX, y, Cream, true, true);
+            Text(canvas, lay.ResultTitle, lay.ResultTitleSize, Anchor.MidTop, r.CenterX, y, Cream, true, true);
             y += TextHeight(20, true) + 4;
             if (lay.Outcome.HasValue)
             {
@@ -756,12 +621,13 @@ namespace LastWish.Presentation
                 DrawChip(canvas, new Piece { Chip = o, Rect = new RectF((float)Math.Floor(r.CenterX - w / 2f), y, w, ChipH) });
             }
             y = lay.ResultTextY + rise;
-            foreach (var line in lay.ResultLines) { Text(canvas, line, 16, Anchor.MidTop, r.CenterX, y, Cream); y += BodyLine; }
+            Tell(canvas, lay.ResultLines, r.X + 24, y);
+            var g = lay.GainsPanel.Move(0, rise); PixelUi.Panel(canvas, Art, g); Text(canvas, "Lo que cambia", 16, Anchor.MidTop, g.CenterX, g.Y + 20, Gilt, false, true);
             // the chips are laid out from the left; centre each row in the panel
             foreach (var row in lay.ResultPieces.GroupBy(p => p.Rect.Y))
             {
                 var list = row.ToList(); var left = list.Min(p => p.Rect.X); var right = list.Max(p => p.Rect.Right);
-                var shift = (float)Math.Floor((r.CenterX - (left + right) / 2f) / 2) * 2;
+                var shift = (float)Math.Floor((g.CenterX - (left + right) / 2f) / 2) * 2;
                 foreach (var p in list) { var q = p; q.Rect = p.Rect.Move(shift, rise); DrawChip(canvas, q); }
             }
             canvas.PopAlpha();
@@ -772,10 +638,10 @@ namespace LastWish.Presentation
             canvas.PopAlpha();
         }
 
-        private void DrawFooter(Canvas canvas, EventLayout lay)
+        /// <summary>The hero: life (with the price of the focused choice blinking) and luck.</summary>
+        private void DrawStatus(Canvas canvas)
         {
-            // the hero: life (with the price of the focused choice blinking) and luck
-            var plate = new RectF(PlateX, FooterY - 20, PlateW, 40);
+            var plate = new RectF(StatusX, StatusY, StatusW, 40);
             PixelUi.Panel(canvas, Art, plate);
             var bar = new IRect((int)plate.X + 38, (int)plate.CenterY - 7, 120, 14);
             var ratio = Big.Share(run.Hp, run.MaxHp);
@@ -799,16 +665,20 @@ namespace LastWish.Presentation
             var luckText = "Suerte " + run.Luck; var lx = plate.Right - 18 - TextWidth(luckText, 13) - 20;
             if (clover.Valid) canvas.BlitRect(clover, new RectF(lx, (float)Math.Floor(plate.CenterY - clover.H / 2f), clover.W, clover.H), Rgba.White);
             Text(canvas, luckText, 13, Anchor.MidLeft, lx + 20, plate.CenterY - 1, new Rgba(170, 236, 150));
-            // key hints, right-aligned under the column
-            var hints = Session.Completed ? new[] { ("Enter", "Continuar") } : new[] { ("1-" + Session.Stage.Choices.Count, "Elegir"), ("Enter", "Confirmar") };
+        }
+
+        /// <summary>Key hints, right-aligned under the column.</summary>
+        private void DrawHints(Canvas canvas)
+        {
+            const float y = 706; var hints = !Told ? new[] { ("Clic", "Leer todo de una vez") } : Session.Completed ? new[] { ("Enter", "Continuar") } : new[] { ("1-" + Session.Stage.Choices.Count, "Elegir"), ("Enter", "Confirmar") };
             float x = ColX + ColW;
-            if (Device.Touch) Text(canvas, Session.Completed ? "" : "Toca una opción para mirarla y tócala otra vez para elegirla", 13, Anchor.MidRight, x, FooterY - 1, Dim);
+            if (Device.Touch) Text(canvas, !Told ? "Toca el texto para leerlo entero" : Session.Completed ? "" : "Toca una opción para mirarla y tócala otra vez para elegirla", 13, Anchor.MidRight, x, y - 1, Dim);
             else for (var i = hints.Length - 1; i >= 0; i--)
             {
                 var (key, label) = hints[i];
-                var t = Text(canvas, label, 13, Anchor.MidRight, x, FooterY - 1, Dim);
+                var t = Text(canvas, label, 13, Anchor.MidRight, x, y - 1, Dim);
                 var kw = PixelUi.KeycapWidth(Art, key);
-                PixelUi.Keycap(canvas, Art, t.X - kw / 2f - 2, FooterY, key);
+                PixelUi.Keycap(canvas, Art, t.X - kw / 2f - 2, y, key);
                 x = t.X - kw - 18;
             }
         }
@@ -818,160 +688,10 @@ namespace LastWish.Presentation
             if (feedbackT <= 0) return;
             canvas.PushAlpha(Math.Min(1f, feedbackT / 0.3f));
             var w = TextWidth(feedback, 16) + 48;
-            var box = RectF.CenteredInt(ColX + ColW / 2f, FooterY - 52, w, 40);
+            var box = RectF.CenteredInt(ColX + ColW / 2f, 664, w, 40);
             PixelUi.Panel(canvas, Art, box);
             Text(canvas, feedback, 16, Anchor.Center, box.CenterX, box.CenterY - 1, Short);
             canvas.PopAlpha();
-        }
-    }
-}
-
-namespace LastWish.Presentation
-{
-    /// <summary>
-    /// The art of the event plate, drawn by code in native pixels (shown ×2, docs/art-style.md): a stone arch in the crypt
-    /// wall whose opening glows violet, two worn steps, a keystone with a gem in the event's rarity colour, and the "?" rune
-    /// of the map's event room floating inside. Two layers like every sprite: the opaque paint and the light of the magic
-    /// (the opening and the rune) to add on top.
-    /// </summary>
-    public static class EventPortal
-    {
-        public const int W = 96, H = 112, Cx = 48, SpringY = 46, OuterR = 36, InnerR = 24, BaseY = 96, Course = 8, GlowY = 72;
-        public const int RuneW = 13, RuneH = 17;
-        private static readonly int[,] Bayer = { { 0, 8, 2, 10 }, { 12, 4, 14, 6 }, { 3, 11, 1, 9 }, { 15, 7, 13, 5 } };
-        private static float B(int x, int y) => (Bayer[y & 3, x & 3] + 0.5f) / 16f;
-        private static readonly Rgba Ink = new Rgba(7, 5, 12), Mortar = new Rgba(13, 10, 20);
-        private static readonly Rgba[] Stone = { new Rgba(18, 14, 26), new Rgba(29, 24, 40), new Rgba(42, 35, 56), new Rgba(58, 49, 80), new Rgba(76, 67, 102), new Rgba(100, 91, 130) };
-        private static readonly Rgba[] Void = { new Rgba(11, 6, 20), new Rgba(23, 11, 42), new Rgba(38, 18, 67), new Rgba(58, 27, 102), new Rgba(87, 41, 154), new Rgba(126, 69, 207) };
-        private static readonly Rgba[] Rim = { new Rgba(64, 40, 110), new Rgba(104, 74, 176), new Rgba(150, 118, 226) };
-        private static readonly string[] Rune =
-        {
-            "...XXXXX...", "..XXXXXXX..", ".XXX...XXX.", ".XX.....XX.", ".......XXX.", "......XXX..", ".....XXX...", "....XXX....", "....XX.....", "....XX.....", "...........", "....XX.....", "....XX.....",
-        };
-
-        private static bool InArc(float px, float py, float r) => py < SpringY ? (px - Cx) * (px - Cx) + (py - SpringY) * (py - SpringY) <= r * r : Math.Abs(px - Cx) <= r;
-        private static bool Opening(int x, int y) => y < BaseY && InArc(x + .5f, y + .5f, InnerR);
-        private static bool Arch(int x, int y) => y < BaseY && InArc(x + .5f, y + .5f, OuterR) && !Opening(x, y);
-        private static bool Keystone(int x, int y) { var hw = 4f + (26 - y) * 0.36f; return y >= 7 && y < 26 && Math.Abs(x + .5f - Cx) <= hw && !Opening(x, y); }
-        private static bool Step(int x, int y) => y >= BaseY && y < BaseY + 6 && x >= 5 && x < W - 5 || y >= BaseY + 6 && y < H - 1 && x >= 0 && x < W;
-        private static uint Hash(int a, int b) { var h = (uint)(a * 73856093) ^ (uint)(b * 19349663); h ^= h >> 13; h *= 0x5bd1e995; return h ^ (h >> 15); }
-
-        /// <summary>Which stone a wall pixel belongs to (-1: mortar or none).</summary>
-        private static int StoneId(int x, int y)
-        {
-            if (Keystone(x, y)) return 1000;
-            if (Step(x, y))
-            {
-                var row = y < BaseY + 6 ? 0 : 1; var off = row == 0 ? 5 : 13; var w = 16;
-                if (x == 0 || (x + off) % w == 0) return -1;
-                if (row == 0 && y == BaseY || row == 1 && y == BaseY + 6) return 2000 + row * 100 + (x + off) / w;   // top face
-                return 3000 + row * 100 + (x + off) / w;
-            }
-            if (!Arch(x, y)) return -1;
-            float px = x + .5f, py = y + .5f, dx = px - Cx;
-            if (py < SpringY)
-            {
-                var r = (float)Math.Sqrt(dx * dx + (py - SpringY) * (py - SpringY));
-                var a = Math.Atan2(py - SpringY, dx) + Math.PI;      // 0 left … π right
-                const double seg = Math.PI / 9; var k = a / seg; var near = Math.Abs(k - Math.Round(k)) * seg * r;
-                if (near < 0.75) return -1;
-                return (int)Math.Floor(k);
-            }
-            var course = (int)((py - SpringY) / Course);
-            if ((int)(py - SpringY) % Course == 0) return -1;
-            var left = dx < 0; var jx = left ? x - (Cx - OuterR) : x - (Cx + InnerR); var half = (OuterR - InnerR) / 2;
-            if (course % 2 == 1 && jx == half) return -1;
-            return 100 + course * 4 + (left ? 0 : 2) + (course % 2 == 1 && jx > half ? 1 : 0);
-        }
-
-        /// <summary>The paint (opaque stone, dark opening) and the light (the glow of the opening) of the arch.</summary>
-        public static (Rgba[] paint, Rgba[] light) Paint(Rgba gem)
-        {
-            var paint = new Rgba[W * H]; var light = new Rgba[W * H];
-            var ids = new int[W * H]; var solid = new bool[W * H];
-            for (var y = 0; y < H; y++)
-                for (var x = 0; x < W; x++)
-                {
-                    ids[y * W + x] = StoneId(x, y);
-                    solid[y * W + x] = Arch(x, y) || Keystone(x, y) || Step(x, y) || Opening(x, y);
-                }
-            int Id(int x, int y) => x < 0 || y < 0 || x >= W || y >= H ? -2 : ids[y * W + x];
-            bool Solid(int x, int y) => x >= 0 && y >= 0 && x < W && y < H && solid[y * W + x];
-            for (var y = 0; y < H; y++)
-                for (var x = 0; x < W; x++)
-                {
-                    var i = y * W + x; if (!solid[i]) continue;
-                    float px = x + .5f, dx = px - Cx;
-                    if (Opening(x, y) && !Keystone(x, y))
-                    {
-                        // the opening: dark at the edges, glowing violet towards the lower middle
-                        var gx = dx / (InnerR + 2f); var gy = (y + .5f - GlowY) / 40f; var d = (float)Math.Sqrt(gx * gx + gy * gy);
-                        var v = Math.Max(0f, 1f - d);
-                        var level = Math.Min(5, (int)Math.Floor(Math.Pow(v, 0.85) * 5.2f + B(x, y) - 0.2f));
-                        level = Math.Max(0, level);
-                        paint[i] = Void[level];
-                        if (level >= 3) light[i] = Glows.Scaled(Void[level], 0.35 + 0.15 * (level - 3));
-                        continue;
-                    }
-                    var id = ids[i];
-                    if (id == -1) { paint[i] = Mortar; continue; }
-                    int tone;
-                    if (id >= 3000) tone = id >= 3100 ? 1 : 2;          // step fronts
-                    else if (id >= 2000) tone = 4;                       // step tops
-                    else if (id == 1000) tone = 4;                       // keystone
-                    else tone = 2 + (int)(Hash(id, 7) % 2) + (dx < -4 ? 1 : 0);
-                    // bevel: lit where the stone meets mortar above or to its left, shaded below / right
-                    if (Id(x, y - 1) != id || Id(x - 1, y) != id) tone++;
-                    else if (Id(x, y + 1) != id || Id(x + 1, y) != id) tone--;
-                    if (id < 1000 && Hash(x, y) % 23 == 0) tone--;      // pits in the old stone
-                    paint[i] = Stone[Math.Max(0, Math.Min(5, tone))];
-                    // the opening lights the inner rim of the arch and the middle of the steps
-                    if (Arch(x, y) || Keystone(x, y))
-                    {
-                        var r = y + .5f < SpringY ? InnerR + 2.2f - (float)Math.Sqrt(dx * dx + (y + .5f - SpringY) * (y + .5f - SpringY)) : InnerR + 2.2f - Math.Abs(dx);
-                        var near = Math.Max(0f, 1f - Math.Abs(y + .5f - GlowY) / 60f);
-                        var k = (1f - Math.Abs(r) / 2.4f) * (0.5f + 0.5f * near);
-                        if (r < 0 && k > 0 && k + (B(x, y) - .5f) * 0.5f > 0.3f) paint[i] = Rim[k > 0.62f ? 1 : 0];
-                    }
-                    else if (id >= 2000 && id < 3000 && Math.Abs(dx) + B(x, y) * 6 < 22) paint[i] = Rim[Math.Abs(dx) < 10 ? 2 : 1];
-                    else if (id >= 3000 && id < 3100 && Math.Abs(dx) + B(x, y) * 8 < 17) paint[i] = Rim[0];
-                }
-            // the gem on the keystone, in the event's rarity colour
-            var gy0 = 14;
-            for (var y = 0; y < 5; y++)
-                for (var x = 0; x < 5; x++)
-                {
-                    var m = Math.Abs(x - 2) + Math.Abs(y - 2); if (m > 2) continue;
-                    var i = (gy0 + y) * W + Cx - 3 + x;
-                    paint[i] = m == 2 ? Ink : x + y <= 3 ? Glows.Scaled(gem, 1.45) : gem;
-                    if (m < 2) light[i] = Glows.Scaled(gem, 0.55);
-                }
-            // one dark outline round the whole silhouette and between the stone and the opening
-            var outline = new List<int>();
-            for (var y = 0; y < H; y++)
-                for (var x = 0; x < W; x++)
-                {
-                    var i = y * W + x;
-                    if (!solid[i]) { if (Solid(x - 1, y) || Solid(x + 1, y) || Solid(x, y - 1) || Solid(x, y + 1)) outline.Add(i); continue; }
-                    if (Opening(x, y) && !Keystone(x, y) && (Arch(x - 1, y) || Arch(x + 1, y) || Arch(x, y - 1) || Keystone(x, y - 1))) outline.Add(i);
-                }
-            foreach (var i in outline) { paint[i] = Ink; light[i] = default; }
-            return (paint, light);
-        }
-
-        /// <summary>The floating "?" rune (ink outline, lilac body, white core) — drawn opaque, then added again as light.</summary>
-        public static Rgba[] RuneSprite()
-        {
-            var px = new Rgba[RuneW * RuneH];
-            bool On(int x, int y) => y >= 0 && y < Rune.Length && x >= 0 && x < Rune[0].Length && Rune[y][x] == 'X';
-            for (var y = 0; y < RuneH; y++)
-                for (var x = 0; x < RuneW; x++)
-                {
-                    int rx = x - 1, ry = y - 2;   // the glyph with a pixel of outline round it
-                    if (On(rx, ry)) px[y * RuneW + x] = On(rx, ry - 1) && On(rx - 1, ry) ? new Rgba(255, 255, 255) : On(rx, ry - 1) || On(rx - 1, ry) ? new Rgba(240, 228, 255) : new Rgba(199, 155, 255);
-                    else if (On(rx - 1, ry) || On(rx + 1, ry) || On(rx, ry - 1) || On(rx, ry + 1)) px[y * RuneW + x] = new Rgba(58, 33, 99);
-                }
-            return px;
         }
     }
 }

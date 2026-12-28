@@ -12,7 +12,7 @@ namespace LastWish.Presentation
     {
         public enum Way { Exact, Compressed, Left }
         public const string Root = "Assets/Resources/Game/";
-        private static readonly string[] Sheets = { "Enemies/", "Heroes/", "Cards/Anim/", "Shop/", "Warlock/", "Alchemist/" };
+        private static readonly string[] Sheets = { "Enemies/", "Heroes/", "Cards/Anim/", "Shop/", "Warlock/", "Alchemist/", "Events/" };
 
         /// <param name="path">Asset path of the picture.</param>
         /// <param name="exists">Whether there is an asset at a path.</param>

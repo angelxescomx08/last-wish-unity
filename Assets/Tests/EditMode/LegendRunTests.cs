@@ -30,7 +30,7 @@ namespace LastWish.Tests
         {
             var heroes = new[] { HeroKind.Warrior, HeroKind.Mage, HeroKind.Rogue }.Select(HeroDefinition.ExpandedFor).ToList();
             Assert.That(heroes.Select(h => h.MaxMana).Distinct(), Is.EqualTo(new Big[] { 3 }), "the mana is the same for everybody (user, 2026-12-27)");
-            foreach (var h in heroes) { Assert.That(h.MaxHp, Is.InRange((Big)80, (Big)100), h.Name); Assert.That(h.AttackBonus, Is.InRange((Big)5, (Big)8), h.Name); Assert.That(h.Dexterity, Is.InRange((Big)3, (Big)4), h.Name); Assert.That(h.Luck, Is.InRange(4, 8), h.Name); }
+            foreach (var h in heroes) { Assert.That(h.MaxHp, Is.InRange((Big)80, (Big)110), h.Name); Assert.That(h.AttackBonus, Is.InRange((Big)5, (Big)10), h.Name); Assert.That(h.Dexterity, Is.InRange((Big)3, (Big)5), h.Name); Assert.That(h.Luck, Is.InRange(4, 8), h.Name); }
             foreach (var kind in new[] { HeroKind.Warrior, HeroKind.Mage, HeroKind.Rogue })
             {
                 var run = New(kind); Assert.That((run.Hero.MaxHp, run.Hero.AttackBonus), Is.EqualTo((HeroDefinition.ExpandedFor(kind).MaxHp, HeroDefinition.ExpandedFor(kind).AttackBonus))); Assert.That(run.Trait, Is.Not.Null);
@@ -51,10 +51,14 @@ namespace LastWish.Tests
             finally { Tuning.Current.StartingGold = kept; }
         }
 
-        [Test] public void TheFirstBlowOfTheMageLightsThemUp()
+        /// <summary>One light thing each, without draw or mana (user, 2026-12-28): her life, an element, five coins.</summary>
+        [Test] public void WhatEachHeroIsBornWithIsARelicOfHers()
         {
-            var run = New(HeroKind.Mage); var state = run.CreateCombat(new[] { StrategyContentTests.Dummy("a", 1000), StrategyContentTests.Dummy("b", 1000) }); Assert.That(state.Block, Is.EqualTo((Big)2)); int Next() => state.Hand.ToList().FindIndex(c => c.Id == "proyectil_base");
-            for (var i = 0; i < 2; i++) { var at = Next(); if (at < 0) break; state.Play(at, 0); Assert.That(state.Enemies.Select(e => e.Statuses[StatusKind.Fire]), Is.EqualTo(new Big[] { 2, 2 }), "once a turn, on everybody"); }
+            var foes = new[] { StrategyContentTests.Dummy("a", 1000), StrategyContentTests.Dummy("b", 1000) }; var state = New(HeroKind.Mage).CreateCombat(foes); var kinds = new[] { StatusKind.Fire, StatusKind.Water, StatusKind.Earth, StatusKind.Air };
+            Assert.That(state.Enemies.Select(e => kinds.Aggregate((Big)0, (sum, k) => sum + e.Statuses[k])), Is.EqualTo(new Big[] { 2, 2 }), "the Rueda de Cerillas"); state.EndTurn(); Assert.That(state.Enemies.All(e => kinds.Aggregate((Big)0, (sum, k) => sum + e.Statuses[k]) <= 2), Is.True, "once a fight");
+            var warrior = New(); warrior.ApplyCombatVictory(50, new EnemyState[0]); Assert.That(warrior.Hp, Is.EqualTo(50 + warrior.MaxHp * LegendContent.HotBlood / 100)); var rogue = New(HeroKind.Rogue); var mage = New(HeroKind.Mage); foreach (var run in new[] { rogue, mage }) run.ApplyCombatVictory(run.Hp, new EnemyState[0]);
+            Assert.That(rogue.Gold - mage.Gold, Is.EqualTo((Big)LegendContent.Pickpocket)); Assert.That(mage.Hp, Is.EqualTo(mage.MaxHp));
+            foreach (var kind in new[] { HeroKind.Warrior, HeroKind.Mage, HeroKind.Rogue }) { var run = New(kind); Assert.That(run.ShownRelics.Single().Parts[0].Definition.Tag, Is.EqualTo(run.Trait.Tag)); Assert.That(run.OwnedRelics, Is.Empty); }
         }
 
         // ------------------------------------------------------------------ relics that bring relics

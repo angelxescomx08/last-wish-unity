@@ -118,12 +118,12 @@ namespace LastWish.Presentation
             overlay?.Draw(canvas);
         }
 
-        private string aheadOf;
-        /// <summary>The rooms she can enter now are painted while the map is on screen, outside the main thread.</summary>
+        private int aheadOf;
+        /// <summary>The place of the floor, for its fights and for its other rooms, is painted while the map is on screen, outside the main thread.</summary>
         private void PaintAhead()
         {
-            var here = run.Floor + ":" + run.CurrentRoomId; if (Peek || run.Map == null || here == aheadOf) return; aheadOf = here;
-            foreach (var node in run.Map.AvailableNodes()) if (node.Kind != RoomKind.Purge) Places.Ahead(Places.For(run, node), !Places.IsFight(node.Kind));
+            if (Peek || run.Map == null || run.Floor == aheadOf) return; aheadOf = run.Floor;
+            Places.Ahead(Places.Floor(run.Seed, run.Floor)); Places.Ahead(Places.Floor(run.Seed, run.Floor, quiet: true), tall: true);
         }
 
         // ---------------------------------------------------------------- the plan and its textures
@@ -319,7 +319,7 @@ namespace LastWish.Presentation
             Txt.OutlinedAt(canvas, Fonts.Get(11), Numbers.Pair(hp, most), Anchor.Center, bar.CenterX, bar.CenterY, Colors.Cream);
             if (Rested > 0 && Life == null && restT >= RestAt && restT < RestAt + RestShow)
             { canvas.PushAlpha(MathX.Clamp01((RestAt + RestShow - restT) / 0.6f)); Tooltip.DrawChipCentered(canvas, Art, new TooltipChip("+" + Rested + " de vida", Healing, "heal"), 780, 26); canvas.PopAlpha(); }
-            PixelUi.Button(canvas, Art, relicRect, "Reliquias (" + run.RelicSlots.Count + ")", icon: "bag", state: PixelUi.StateOf(relicRect, mouse, false), size: 15, t: Game.Time);
+            PixelUi.Button(canvas, Art, relicRect, "Reliquias (" + run.ShownRelics.Count + ")", icon: "bag", state: PixelUi.StateOf(relicRect, mouse, false), size: 15, t: Game.Time);
             PixelUi.Button(canvas, Art, deckRect, "Mazo (" + run.Deck.Count + ")", icon: "deck", state: PixelUi.StateOf(deckRect, mouse, false), size: 15, t: Game.Time);
             if (run.CanSkipRooms && !Peek) PixelUi.Button(canvas, Art, skipRect, Skipping ? "Cancelar" : "Saltar una sala", icon: "cards", state: PixelUi.StateOf(skipRect, mouse, Skipping), size: 15, t: Game.Time);
         }
@@ -474,7 +474,7 @@ namespace LastWish.Presentation
         private void Click(float x, float y)
         {
             if (SelectedNode != null) return;
-            if (relicRect.Contains(x, y)) { overlay = new RelicViewer(Game, run.RelicSlots); Sound.PlayConfirm(); return; }
+            if (relicRect.Contains(x, y)) { overlay = new RelicViewer(Game, run.ShownRelics); Sound.PlayConfirm(); return; }
             if (deckRect.Contains(x, y)) { overlay = new PileViewer(Game, "Tu mazo", run.Deck, CardBonus.ForRun(run)); Sound.PlayCard(); return; }
             if (Peek) return;
             if (run.CanSkipRooms && skipRect.Contains(x, y)) { Skipping = !Skipping; if (Skipping) Sound.PlayConfirm(); else Sound.PlayCancel(); return; }

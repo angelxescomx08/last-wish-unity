@@ -207,7 +207,7 @@ namespace LastWish.Tests
             Press(scene, Key.Return);
             Assert.That(scene.TookRelic, Is.True);
             Tick(scene, VictoryRewardScene.FlyT + 0.05f);
-            Assert.That(scene.ShownRelicCount, Is.EqualTo(run.OwnedRelics.Count + 1));
+            Assert.That(scene.ShownRelicCount, Is.EqualTo(run.ShownRelics.Count + 1));
             Tick(scene, VictoryRewardScene.TakeT);
             Assert.That(scene.Cleared, Is.True);
             Assert.That(scene.Steps[2].Result, Is.EqualTo(scene.Relic.Definition.Name));

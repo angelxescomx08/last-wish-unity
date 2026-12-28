@@ -13,11 +13,13 @@ Commands:
   build  <id> [--check]            assemble and install Assets/Resources/Game/Heroes/<id>_new_{96,192,halo_96}.png and
                                    point <id>.json at them; --check only compares with the files on disk (exit 1)
 
+What is put right by hand afterwards (the Guerrera's blade, the faces of the others) is in retouch.py.
+
 Sheet rules (same for every hero): rows, frame counts and 83/84 ms timing come from the hero's original json
 (Tools/PixelLab/originals/<id>.json): idle 24, attack 10, guard 9, hurt 7, cast 12, death 17. Idle frame 0 is the base
 pose; attack, guard, hurt and cast end on it pixel for pixel; hurt and death open with the white hit flash all heroes
 use (drawn here, PixelLab is told "no flash"); detached dark specks are removed; the halo is the blurred light of
-cyan, white, warm and violet pixels; the ground contact is measured per frame like Tools/VfxLab/export_hero_art.py.
+the effects (retouch.lights); the ground contact is measured per frame like Tools/VfxLab/export_hero_art.py.
 """
 import argparse
 import base64
@@ -33,6 +35,8 @@ import urllib.request
 import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage
+
+from retouch import lights, retouch
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -208,16 +212,6 @@ def fix_pink(px, box):
     return out
 
 
-def emissive(px):
-    rgb = px[..., :3].astype(float) / 255
-    r, g, b = rgb[..., 0], rgb[..., 1], rgb[..., 2]
-    m = (px[..., 3] > 0) & (((b > 0.7) & (g > 0.65) & (r < g - 0.15)) | (rgb.min(axis=2) > 0.88)
-                            | ((r > 0.85) & (g > 0.45) & (b < 0.5)) | ((r > 0.6) & (b > 0.8) & (g < 0.55)))
-    e = np.zeros(rgb.shape)
-    e[m] = rgb[m]
-    return e
-
-
 def blur(e):
     im = Image.fromarray((np.clip(e, 0, 1) * 255).astype(np.uint8))
     near = np.asarray(im.filter(ImageFilter.GaussianBlur(1.4)), float) / 255
@@ -238,9 +232,15 @@ def build_rows(hero, cfg):
     box = sheet['idle'].get('fix_pink')
     rows['idle'] = [base if i == 0 else only_main(fix_pink(f, box) if box else f) for i, f in enumerate(idle)]
     for row in ('attack', 'guard', 'cast'):
-        rows[row] = [drop_dark_specks(f) for f in take(row)] + [base]
+        rows[row] = [drop_dark_specks(f) for f in take(row)]
     for row in ('hurt', 'death'):
-        fr = take(row)
+        rows[row] = take(row)
+    rows = retouch(hero, rows)
+    base = rows['idle'][0]
+    for row in ('attack', 'guard', 'cast'):
+        rows[row].append(base)
+    for row in ('hurt', 'death'):
+        fr = rows[row]
         fr[0] = flash(fr[0], 0.9, 0.75)
         fr[1] = flash(fr[1], 0.5, 0.4, (200, 205, 225))
         rows[row] = [only_main(f, keep_motes=row == 'death') for f in fr]
@@ -286,7 +286,7 @@ def cmd_build(args):
         for c, px in enumerate(rows[name]):
             s96[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = px
             if not (name in ('hurt', 'death') and c < 2):      # the hit flash is not a light source
-                light[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = blur(emissive(px) * HALO)
+                light[r * CELL:(r + 1) * CELL, c * CELL:(c + 1) * CELL] = blur(lights(px) * HALO)
     s192 = np.repeat(np.repeat(s96, 2, 0), 2, 1)
     h96 = np.concatenate([(light * 255 + 0.5).astype(np.uint8), np.full(light.shape[:2] + (1,), 255, np.uint8)], axis=2)
 

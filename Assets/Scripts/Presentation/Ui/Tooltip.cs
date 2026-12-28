@@ -299,7 +299,7 @@ namespace LastWish.Presentation
             if (inspired != 0) parts.Add("+" + inspired + " Inspiración");
             var run = enemy.Statuses[StatusKind.Inertia];
             if (run != 0) parts.Add("+" + run + " Inercia");
-            if (enemy.Intent.Extras.EmberBonus && hero != null && Floor4Rules.EmbersWhenEnemiesAct(hero) > 0) parts.Add("+" + Floor4Rules.EmbersWhenEnemiesAct(hero) + " Ascuas");
+            if (enemy.SeenIntent.Extras.EmberBonus && hero != null && Floor4Rules.EmbersWhenEnemiesAct(hero) > 0) parts.Add("+" + Floor4Rules.EmbersWhenEnemiesAct(hero) + " Ascuas");
             if (enemy.Statuses[StatusKind.Weak] > 0) parts.Add("Débil −25 %");
             var water = enemy.Statuses[StatusKind.Water];
             if (water != 0) parts.Add("−" + water + " Agua");
@@ -310,7 +310,7 @@ namespace LastWish.Presentation
 
         public static List<string> IntentLines(GameContext game, EnemyState enemy, Big? hitDamage, CombatState player)
         {
-            var g = game.Data.Glossary; var it = enemy.Intent; var lines = new List<string>();
+            var g = game.Data.Glossary; var it = enemy.SeenIntent; var lines = new List<string>();
             if (it.Kind == IntentKind.Attack)
             {
                 var dmg = hitDamage ?? it.Value; var hits = Math.Max(1, it.Hits); var total = dmg * hits;
@@ -363,7 +363,7 @@ namespace LastWish.Presentation
         /// <summary>Lines of the expansion intent extras (summons, Strength theft, block siphon, molt, swallow, split, revival, Carga).</summary>
         private static void ExpansionIntentLines(GameContext game, EnemyState enemy, CombatState player, List<string> lines)
         {
-            var it = enemy.Intent; var x = it.Extras;
+            var it = enemy.SeenIntent; var x = it.Extras;
             if (!x.Any) return;
             foreach (var s in x.Summons)
                 lines.Add("[[ritual]]Invocará " + (s.Count == 1 ? "1 " : s.Count + " ") + EnemyName(s.Ai, s.Count) + " (máximo 3 enemigos en pantalla).");
@@ -443,6 +443,8 @@ namespace LastWish.Presentation
                 case HordeAim.Boil: lines.Add("[[steam]]Suma " + x.AimPer + " por cada Hervor" + Now(s[StatusKind.Boil] * x.AimPer)); break;
                 case HordeAim.Held: lines.Add("[[cards]]Suma " + x.AimPer + " por cada carta tuya que tenga dentro" + Now(enemy.SwallowedCards.Count * x.AimPer)); break;
                 case HordeAim.HeroPoison: lines.Add("[[poison]]Suma a su golpe el Veneno que tengas" + Now((player?.HeroStatuses[StatusKind.Poison] ?? 0) * x.AimPer)); break;
+                case HordeAim.Bare: lines.Add("[[block]]Si no tienes escudo cuando le toque, pegará el doble."); break;
+                case HordeAim.Echo: lines.Add("[[duel]]Pega la mitad del golpe más fuerte que le hayas dado, hasta " + EnemyCatalog.Scale(FairRules.EchoMost, enemy.Floor) + Now(enemy.Heaviest / 2)); break;
                 case HordeAim.HeldHits: lines.Add("[[cards]]Un golpe más por cada carta tuya que tenga agarrada."); break;
                 case HordeAim.Parts: lines.Add("[[sandstorm]]Cuanta más vida le quites, menos veces golpeará."); break;
                 case HordeAim.Attacks: lines.Add("[[wild]]Un golpe por cada Ataque que juegues este turno."); break;
@@ -460,8 +462,8 @@ namespace LastWish.Presentation
         private static List<TooltipPanel> IntentPanels(GameContext game, EnemyState enemy)
         {
             var list = new List<TooltipPanel>();
-            if (enemy.Intent.Cards == null) return list;
-            foreach (var c in enemy.Intent.Cards)
+            if (enemy.SeenIntent.Cards == null) return list;
+            foreach (var c in enemy.SeenIntent.Cards)
             {
                 var card = CombatState.StatusCard(c.Id);
                 if (card != null) list.Add(new TooltipPanel(card.Name, CardRuleLines(game, card), "cards", new Rgba(170, 230, 110), "Carta de estado"));
@@ -475,7 +477,7 @@ namespace LastWish.Presentation
 
         public static TooltipContent Intent(GameContext game, EnemyState enemy, Big? hitDamage, CombatState player)
         {
-            var it = enemy.Intent;
+            var it = enemy.SeenIntent;
             var content = new TooltipContent(!string.IsNullOrEmpty(it.Name) ? it.Name : IntentTitle[it.Kind])
             {
                 Icon = IntentIcon(it, hitDamage), Subtitle = "Intención de " + enemy.Definition.Name + "  ·  ocurre al terminar tu turno",
@@ -527,7 +529,7 @@ namespace LastWish.Presentation
 
         public static TooltipContent Enemy(GameContext game, EnemyState enemy, Big? hitDamage, CombatState player)
         {
-            var g = game.Data.Glossary; var it = enemy.Intent;
+            var g = game.Data.Glossary; var it = enemy.SeenIntent;
             var lines = new List<string> { "Vida: " + enemy.Hp + " / " + enemy.MaxHp };
             var identity = Identity(game, enemy);
             if (identity.Length > 0) lines.Add(identity);
@@ -555,7 +557,7 @@ namespace LastWish.Presentation
 
         public static string IntentSummary(GameContext game, EnemyState enemy, Big? hitDamage)
         {
-            var g = game.Data.Glossary; var it = enemy.Intent; var parts = new List<string>();
+            var g = game.Data.Glossary; var it = enemy.SeenIntent; var parts = new List<string>();
             if (it.Kind == IntentKind.Attack)
             {
                 var dmg = hitDamage ?? it.Value; var hits = Math.Max(1, it.Hits);
@@ -611,7 +613,7 @@ namespace LastWish.Presentation
         {
             Big pierce = 0;
             foreach (var e in state.Enemies)
-                if (e.Alive && e.Intent != null && e.Intent.Kind == IntentKind.Attack && e.Intent.Extras.Pierce && state.CanHit(e)) pierce += e.HitDamage(state.HeroStatuses) * Math.Max(1, e.Intent.Hits);
+                if (e.Alive && e.SeenIntent != null && e.SeenIntent.Kind == IntentKind.Attack && e.SeenIntent.Extras.Pierce && state.CanHit(e)) pierce += e.HitDamage(state.HeroStatuses) * Math.Max(1, e.SeenIntent.Hits);
             pierce = Num.Max(0, Num.Min(pierce, incoming));
             var lost = state.GlassLoss(pierce + Big.Positive(incoming - pierce - state.Block));   // Corazón de Cristal
             if (state.Soldiers > 0) lost = Num.Min(lost, LossBehindSoldiers(state));               // La Legión
@@ -625,11 +627,11 @@ namespace LastWish.Presentation
             Big block = state.Block, through = 0; var soldiers = state.Soldiers;
             foreach (var e in state.Enemies)
             {
-                if (!e.Alive || e.Intent == null || e.Intent.Kind != IntentKind.Attack || !state.CanHit(e)) continue;
+                if (!e.Alive || e.SeenIntent == null || e.SeenIntent.Kind != IntentKind.Attack || !state.CanHit(e)) continue;
                 var blow = e.HitDamage(state.HeroStatuses);
-                for (var hit = 0; hit < Math.Max(1, e.Intent.Hits); hit++)
+                for (var hit = 0; hit < Math.Max(1, e.SeenIntent.Hits); hit++)
                 {
-                    var stopped = e.Intent.Extras.Pierce ? 0 : Num.Min(block, blow); block -= stopped; var left = blow - stopped;
+                    var stopped = e.SeenIntent.Extras.Pierce ? 0 : Num.Min(block, blow); block -= stopped; var left = blow - stopped;
                     if (left > 0 && soldiers > 0) { soldiers--; left = Big.Positive(left - StrategyContent.SoldierBlock); }
                     through += left;
                 }

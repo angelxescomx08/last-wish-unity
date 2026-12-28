@@ -53,7 +53,7 @@ namespace LastWish.Tests
         {
             var g = Game();
             foreach (var card in LegendContent.Cards) Assert.That(CardArtAnimations.For(g.Art, card.Id), Is.Not.Null, card.Id);
-            foreach (var relic in LegendContent.Relics) foreach (ChromaKind chroma in Enum.GetValues(typeof(ChromaKind))) Assert.That(g.Art.Relic(relic.Name, chroma).Valid, Is.True, relic.Name);
+            foreach (var relic in LegendContent.Relics.Concat(EventContent.Relics).Concat(LegendContent.Traits.Values)) foreach (ChromaKind chroma in Enum.GetValues(typeof(ChromaKind))) Assert.That(g.Art.Relic(relic.Name, chroma).Valid, Is.True, relic.Name);
             foreach (var kind in LegendContent.StatusNames.Keys) Assert.That(g.Art.HasIcon(g.Data.Glossary.StatusIcon[LegendContent.StatusNames[kind]]), Is.True, kind.ToString());
         }
         /// <summary>Every kind of event the rules tell has its words, and their icon exists.</summary>

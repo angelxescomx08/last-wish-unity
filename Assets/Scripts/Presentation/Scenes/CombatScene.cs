@@ -187,7 +187,7 @@ namespace LastWish.Presentation
             this.relics = relics ?? Array.Empty<OwnedRelic>();
             ownSlots = slots ?? this.relics.Select(r => new RelicSlot(new[] { r })).ToList();
             backdrop = place != null ? Backdrops.ForFight(game.Art, place) : Backdrops.ForFloor(game.Art, state.Enemies.Count > 0 ? state.Enemies.Max(e => e.Floor) : 1);
-            if (place != null) Places.Ahead(place, tall: true);   // the reward is given in the same room
+            if (place != null) Places.Ahead(place, tall: true);   // the reward is given in the same place
             var heroName = state.Hero.Name;
             heroId = Art.HeroIdFor(heroName) ?? "warrior";
             hasHeroSprites = Art.HeroIdFor(heroName) != null;
@@ -620,10 +620,10 @@ namespace LastWish.Presentation
             for (var i = 0; i < EnemyCount; i++)
             {
                 var e = E(i);
-                if (!e.Alive || e.Intent.Kind != IntentKind.Attack || !state.CanHit(e)) continue;
+                if (!e.Alive || e.SeenIntent.Kind != IntentKind.Attack || !state.CanHit(e)) continue;
                 var hit = e.HitDamage(state.HeroStatuses);
-                if (banner <= 0) { total += hit * Math.Max(1, e.Intent.Hits); continue; }
-                for (var h = Math.Max(1, e.Intent.Hits); h > 0; h--) if (banner > 0) banner -= hit; else total += hit;
+                if (banner <= 0) { total += hit * Math.Max(1, e.SeenIntent.Hits); continue; }
+                for (var h = Math.Max(1, e.SeenIntent.Hits); h > 0; h--) if (banner > 0) banner -= hit; else total += hit;
             }
             return total;
         }

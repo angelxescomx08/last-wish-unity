@@ -12,14 +12,15 @@ namespace LastWish.Presentation
         void Draw(Canvas canvas);
     }
 
-    /// <summary>What is behind each room of a run: the places of <see cref="Places"/>, and the first crypt, which was drawn by hand and is one of the rooms the first floor can start in.</summary>
+    /// <summary>What is behind each room of a run: the places of <see cref="Places"/>, and the crypt that was drawn by hand, which is the first floor of some runs.</summary>
     public static class Backdrops
     {
-        public static IBackdrop ForFight(Art art, PlacePlan place) => Places.IsFirstCrypt(place) ? new CryptBackdrop(art) : (IBackdrop)new PlaceBackdrop(art, place);
+        public static IBackdrop ForFight(Art art, PlacePlan place) => Of(art, place);
+        private static IBackdrop Of(Art art, PlacePlan place, float budget = 1f, bool tall = false) => Places.IsDrawnCrypt(place) ? new CryptBackdrop(art, budget) : (IBackdrop)new PlaceBackdrop(art, place, budget, tall);
         /// <summary>A fight outside a run (tests and tools).</summary>
-        public static IBackdrop ForFloor(Art art, int floor) => floor <= 1 ? new CryptBackdrop(art) : (IBackdrop)new PlaceBackdrop(art, Places.Room(0, floor, "room", 0));
+        public static IBackdrop ForFloor(Art art, int floor) => floor <= 1 ? new CryptBackdrop(art) : (IBackdrop)new PlaceBackdrop(art, Places.Floor(0, floor));
         /// <summary>The other rooms of the floor (shop, event, reward…) are in the same place as its fights, behind their own dark.</summary>
-        public static IBackdrop ForRoom(Art art, RunState run, int seed) => run?.CurrentRoom == null ? new DungeonBackdrop(art, seed, 0.6f) : (IBackdrop)new PlaceBackdrop(art, Places.For(run, run.CurrentRoom), 0.6f, tall: true);
+        public static IBackdrop ForRoom(Art art, RunState run, int seed) => run?.CurrentRoom == null ? new DungeonBackdrop(art, seed, 0.6f) : Of(art, Places.For(run, run.CurrentRoom), 0.6f, tall: true);
         /// <summary>Lets the textures of a backdrop go when its screen closes.</summary>
         public static void Close(IBackdrop backdrop) => (backdrop as PlaceBackdrop)?.Release();
     }

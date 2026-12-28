@@ -7,8 +7,8 @@ using NUnit.Framework;
 
 namespace LastWish.Tests
 {
-    /// <summary>Event room interface (2026-11-04 redesign): every stage and every result of the 150 events fits its boxes
-    /// (title, story, choice cards, chips, result panel), nothing overlaps, every phase draws and the cards answer the mouse
+    /// <summary>Event room interface (2026-12-28 redesign, <see cref="EventTheatre"/> above and the panels below): every stage and every result of the 350 events fits its boxes
+    /// (title, story, choice cards, chips, result panels), nothing overlaps, every phase draws and the cards answer the mouse
     /// and the keys (null renderer, real fonts).</summary>
     public sealed class EventLayoutTests
     {
@@ -79,24 +79,26 @@ namespace LastWish.Tests
         private static bool Inside(RectF inner, RectF outer) => inner.X >= outer.X - 0.01f && inner.Y >= outer.Y - 0.01f && inner.Right <= outer.Right + 0.01f && inner.Bottom <= outer.Bottom + 0.01f;
         private static readonly RectF Column = new RectF(EventScene.ColX, EventScene.AreaTop, EventScene.ColW, EventScene.AreaBottom - EventScene.AreaTop);
 
+        private static readonly RectF Told = new RectF(EventScene.StoryX, EventScene.AreaTop, EventScene.StoryW, EventScene.AreaBottom - EventScene.AreaTop);
+
         private static void AssertChoices(EventScene scene, string label)
         {
             var lay = scene.Layout();
             Assert.That(lay.Title, Is.EqualTo(scene.Session.Definition.Name), label + ": whole title");
-            Assert.That(lay.TitleRect.X, Is.GreaterThan(PauseMenu.PauseButton.Right + 64 + 8), label + ": title clear of the pause and hero buttons");
+            Assert.That(lay.TitleRect.X, Is.GreaterThan(PauseMenu.MapButtonRect(scene).Value.Right + 4), label + ": title clear of the pause and hero buttons");
             Assert.That(lay.TitleRect.Right, Is.LessThan(1268 - 160), label + ": title clear of the gold counter");
             Assert.That(Words(lay.Body), Is.EqualTo(Words(new[] { scene.Session.Stage.Body })), label + ": every word of the story");
-            Assert.That(Inside(lay.Story, Column), Is.True, label + ": story " + lay.Story);
+            Assert.That(Inside(lay.Story, Told), Is.True, label + ": story " + lay.Story);
             Assert.That(lay.Choices.Count, Is.EqualTo(scene.Session.Stage.Choices.Count), label);
-            Assert.That(Inside(lay.Plate, new RectF(0, EventScene.AreaTop, Canvas.Width, EventScene.AreaBottom - EventScene.AreaTop)), Is.True, label + ": plate");
-            var previous = lay.Story;
+Assert.That(lay.Story.H, Is.GreaterThanOrEqualTo(44 + lay.Body.Count * EventScene.BodyLine + (lay.Previous.Count > 0 ? lay.Previous.Count * EventScene.SmallLine + 16 : 0)), label + ": the story fits its panel");
+            var previous = new RectF(EventScene.ColX, 0, EventScene.ColW, EventScene.AreaTop);
             foreach (var c in lay.Choices)
             {
                 var name = label + " #" + (c.Index + 1);
                 Assert.That(Inside(c.Rect, Column), Is.True, name + ": card on screen " + c.Rect);
                 Assert.That(c.Rect.Y, Is.GreaterThanOrEqualTo(previous.Bottom), name + ": below the box before it");
                 previous = c.Rect;
-                var inner = c.Rect.Inflate(-24, -16);
+                var inner = c.Rect.Inflate(-24, -10);
                 Assert.That(Inside(c.LabelRect, inner), Is.True, name + ": label inside");
                 if (c.Cost.HasValue)
                 {
@@ -155,12 +157,12 @@ namespace LastWish.Tests
                     if (!scene.Session.Completed) continue;
                     var lay = scene.Layout();
                     Assert.That(lay.Result, Is.True, label);
-                    Assert.That(Inside(lay.ResultPanel, Column), Is.True, label + ": panel " + lay.ResultPanel);
+                    Assert.That(Inside(lay.ResultPanel, Told), Is.True, label + ": panel " + lay.ResultPanel);
                     Assert.That(Inside(lay.Continue, Column), Is.True, label + ": continue " + lay.Continue);
-                    Assert.That(lay.Continue.Y, Is.GreaterThan(lay.ResultPanel.Bottom), label);
-                    Assert.That(lay.ResultTitle, Is.EqualTo(def.Stages[0].Choices[i].Label), label + ": whole title");
+                    Assert.That(Inside(lay.GainsPanel, Column), Is.True, label); Assert.That(lay.Continue.Y, Is.GreaterThan(lay.GainsPanel.Bottom), label); Assert.That(lay.ResultTextY + lay.ResultLines.Count * EventScene.BodyLine, Is.LessThanOrEqualTo(lay.ResultPanel.Bottom - 12), label);
+                    Assert.That(lay.ResultTitle, Is.EqualTo(EventWords.For(def.Stages[0].Choices[i].Label, run.HeroKind)), label + ": whole title");
                     Assert.That(Words(lay.ResultLines), Is.EqualTo(Words(new[] { scene.Session.LastEffect.Text })), label + ": every word of the outcome");
-                    foreach (var p in lay.ResultPieces) Assert.That(Inside(p.Rect, lay.ResultPanel.Inflate(-24, -16)), Is.True, label + ": " + p.Chip.Text);
+                    foreach (var p in lay.ResultPieces) Assert.That(Inside(p.Rect, lay.GainsPanel.Inflate(-24, -16)), Is.True, label + ": " + p.Chip.Text);
                     var texts = lay.ResultPieces.Select(p => p.Chip.Text).ToList();
                     if (run.Gold != gold) Assert.That(texts, Has.Some.EqualTo((run.Gold > gold ? "+" : "−") + Math.Abs((run.Gold - gold).Count()) + " oro"), label);
                     if (run.Hp != hp) Assert.That(texts, Has.Some.EndsWith(Math.Abs((run.Hp - hp).Count()) + " vida"), label);
@@ -211,7 +213,7 @@ namespace LastWish.Tests
             scene.HandleEvent(new InputEvent(EventType.MouseMove, card.CenterX, card.CenterY));
             scene.HandleEvent(new InputEvent(EventType.MouseDown, card.CenterX, card.CenterY, 1));
             Assert.That(scene.Session.Completed, Is.True);
-            Assert.That(run.Gold, Is.EqualTo(32));
+            Assert.That(run.Gold, Is.EqualTo(10 + def.Stages[0].Choices[0].Success.Gold));
             Assert.That(scene.Cleared, Is.False);
             var button = scene.ContinueRect;
             scene.HandleEvent(new InputEvent(EventType.MouseDown, button.X - 4, button.Y - 4, 1));
@@ -245,7 +247,7 @@ namespace LastWish.Tests
             scene.HandleEvent(new InputEvent(EventType.KeyDown, key: Key.Return));
             Assert.That(scene.Session.Completed, Is.True);
             Assert.That(scene.Session.LastChoice.Label, Is.EqualTo("Recoger la bolsa de al lado"));
-            Assert.That(run.Gold, Is.EqualTo(12));
+            Assert.That(run.Gold, Is.EqualTo(def.Stages[0].Choices[1].Success.Gold));
             scene.HandleEvent(new InputEvent(EventType.KeyDown, key: Key.Return));
             Assert.That(scene.Cleared, Is.True);
         }
@@ -260,21 +262,56 @@ namespace LastWish.Tests
             Assert.That(scene.Session.StageIndex, Is.EqualTo(1));
             var lay = scene.Layout();
             Assert.That(Words(lay.Previous), Is.EqualTo(Words(new[] { def.Stages[0].Choices[0].Success.Text })));
-            Assert.That(lay.Choices.Count, Is.EqualTo(3));
+            Assert.That(lay.Choices.Count, Is.EqualTo(def.Stages[1].Choices.Count));
             AssertChoices(scene, "bazaar stage 2");
         }
 
         [Test] public void ChipsNameTheCardAndRelicAtStake()
         {
             var bazaar = EventCatalog.Find("masked_bazaar"); var scene = Open(RunFor(bazaar), bazaar);
-            var upgrade = scene.EffectChips(new EventEffect("x", upgrade: true)).Single();
-            Assert.That(upgrade.Card, Is.Not.Null); Assert.That(upgrade.After.Name, Is.EqualTo(upgrade.Card.Name + "+"));
-            Assert.That(upgrade.Text, Is.EqualTo("Mejora " + upgrade.Card.Name));
+            Assert.That(scene.EffectChips(new EventEffect("x", upgrade: true)).Single().Text, Is.EqualTo("Mejora la carta que elijas"));
             var relic = scene.EffectChips(new EventEffect("x", relic: "rabbit_foot")).Single();
             Assert.That(relic.Relic, Is.Not.Null); Assert.That(relic.Text, Is.EqualTo("Reliquia: " + relic.Relic.Name));
-            var all = scene.EffectChips(new EventEffect("x", gold: 5, heal: 6, maxHp: 7, luck: 8, damage: 9, remove: true, card: true));
-            Assert.That(all.Select(c => c.Text), Is.EqualTo(new[] { "+5 oro", "+6 vida", "+7 vida máx.", "+8 suerte", "hasta −9 vida", "Pierdes " + scene.EffectChips(new EventEffect("x", remove: true))[0].Card.Name, "Carta nueva" }));
+            var all = scene.EffectChips(new EventEffect("x", gold: 5, heal: 6, maxHp: 7, luck: 8, damage: 9, remove: true, card: 4, copy: true, gild: true, wounds: 2));
+            Assert.That(all.Select(c => c.Text), Is.EqualTo(new[] { "+5 oro", "+6 vida", "+7 vida máx.", "+8 suerte", "hasta −9 vida", "Dora la carta que elijas", "Copia la carta que elijas", "Pierdes la carta que elijas", "Elige 1 de 3 cartas épicas o mejores", "2 Heridas en tu mazo" }));
             Assert.That(EventScene.CostChip(new EventChoice("a", new EventEffect("x"), goldCost: 1000000)).Value.Text, Is.EqualTo("−1000000 oro"));
+        }
+
+        [Test] public void EveryEventHasSomebodyOrSomethingInIt()
+        {
+            var game = Game(); var scenes = EventSceneInfo.All(game.Art); Assert.That(scenes.Keys, Is.EquivalentTo(EventCatalog.All.Select(e => e.Id)));
+            var sheets = System.IO.Directory.GetFiles(System.IO.Path.Combine(Clips.Root, "Events"), "*.png").Select(System.IO.Path.GetFileNameWithoutExtension).ToList();
+            foreach (var pair in scenes)
+            {
+                Assert.That(pair.Value.Actor != null || pair.Value.Prop != null, Is.True, pair.Key); var prop = pair.Value.Prop; if (prop == null || prop.StartsWith("foe:")) continue;
+                Assert.That(sheets, Has.Member(prop)); Assert.That(sheets, Has.Member(prop + "_halo"));
+            }
+            Assert.That(sheets.Where(s => !s.EndsWith("_halo")), Is.EquivalentTo(scenes.Values.Select(s => s.Prop).Where(p => p != null && !p.StartsWith("foe:")).Distinct()), "nothing is left over");
+            Assert.That(scenes.Values.Select(s => s.Actor).Distinct().Count(), Is.GreaterThan(50));
+        }
+
+        [Test] public void TheThingChangesOnceAndStaysChanged()
+        {
+            Assert.That(EventProp.At(0, -1), Is.EqualTo((0, 0))); Assert.That(EventProp.At(1.6f, -1).row, Is.Zero); Assert.That(EventProp.At(9, 0), Is.EqualTo((1, 0))); Assert.That(EventProp.At(9, .45f), Is.EqualTo((1, 5)));
+            for (var t = .51f; t < 6; t += .1f) { var (row, column) = EventProp.At(9, t); Assert.That(row, Is.EqualTo(2)); Assert.That(column, Is.InRange(0, EventProp.Cells - 1)); }
+        }
+
+        [Test] public void WhatSheChoosesHappensOnTheStage()
+        {
+            var def = EventCatalog.Find("bottle_vendor"); var run = RunFor(def); SetGold(run, 200); var scene = Open(run, def); Assert.That(scene.Stage.Line, Is.EqualTo(def.Stages[0].Line)); Assert.That(scene.Stage.HasActor && scene.Stage.HasProp, Is.True);
+            Assert.That(scene.Told, Is.False); scene.HandleEvent(new InputEvent(EventType.MouseDown, 200, 460, 1)); Assert.That(scene.Told, Is.True, "a click on the text tells it all"); Assert.That(scene.Session.Completed, Is.False);
+            var card = scene.ChoiceRect(0); scene.HandleEvent(new InputEvent(EventType.MouseDown, card.CenterX, card.CenterY, 1)); Assert.That(scene.Stage.Flying, Is.GreaterThan(3), "the coins she pays"); for (var i = 0; i < 90; i++) scene.Update(1 / 20f); Assert.That(scene.Stage.Flying, Is.Zero); Assert.That(scene.Stage.HeroAnim, Is.EqualTo("idle"));
+            def = EventCatalog.Find("corpse_wedding"); run = RunFor(def); SetGold(run, 200); scene = Open(run, def); scene.HandleEvent(new InputEvent(EventType.KeyDown, key: Key.D1)); Assert.That(scene.Stage.Line, Is.EqualTo(def.Stages[1].Line));
+            scene.HandleEvent(new InputEvent(EventType.KeyDown, key: Key.D3)); for (var i = 0; i < 40; i++) scene.Update(1 / 20f); Assert.That(scene.Stage.PrizeRelic.Tag, Is.EqualTo("bridal_veil")); Assert.That(run.HasRelic("bridal_veil"), Is.True);
+        }
+
+        [Test] public void WhatIsSaidIsNeverOffTheScreen()
+        {
+            foreach (var def in EventCatalog.All)
+            {
+                if (def.Stages[0].Line.Length == 0) continue; var run = RunFor(def); var scene = Open(run, def); scene.Stage.Hurry(); scene.Stage.Say(def.Stages[0].Line); scene.Update(.1f); var view = scene.Stage.Bubble();
+                Assert.That(Inside(view.Box, new RectF(330, 90, Canvas.Width - 340, EventTheatre.GroundY - 90)), Is.True, def.Id + ": " + view.Box);
+            }
         }
 
         [TestCase(0)] [TestCase(1)] [TestCase(999)] [TestCase(int.MaxValue)]
