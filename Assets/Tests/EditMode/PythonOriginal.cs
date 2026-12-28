@@ -33,7 +33,10 @@ namespace LastWish.Tests
             "wr_tajo_brutal",
             "r_tirar_los_dados", "r_vaciar_bolsillos", "wr_torbellino_acero", "wr_transfusion", "wr_voluntad_hierro",
             // 2026-12-27, the roads that fell behind
-            "m_veneno", "r_hoja_envenenada", "wr_rugido", "wr_puno_hierro", "wr_sangre_hirviente", "mg_piel_granito", "e_muro_de_mana" };
+            "m_veneno", "r_hoja_envenenada", "wr_rugido", "wr_puno_hierro", "wr_sangre_hirviente", "mg_piel_granito", "e_muro_de_mana",
+            // 2026-12-28, less draw, less mana, less healing and smaller numbers
+            "m_vision", "m_absorcion", "wr_grito_batalla", "mg_remolino", "a_corte_rapido", "a_tajo", "e_escudo_reactivo", "r_tajo_veloz", "wr_vendaje", "wr_respiro", "wr_ira_carmesi", "wr_golpe_vampirico", "wr_regeneracion",
+            "wr_corte_sangriento", "wr_escudo_sangre" };
         public static bool Reborn(string id) => Cards.Contains(id);
 
         /// <summary>The same for the relics that act in a fight (<c>StrongerRelicsTests</c>).</summary>

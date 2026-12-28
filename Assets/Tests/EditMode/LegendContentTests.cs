@@ -71,7 +71,7 @@ namespace LastWish.Tests
             return played;
         }
         private static EnemyState Wall(int zeros) => new EnemyState("wall", new EnemyDefinition("fixture", "Muro", "wraith", 1000, true), 1, Ten(zeros));
-        private static CombatState Engine(HeroKind hero, string[] deck, params string[] relics) { var wall = Wall(12); Plan(wall, Wait()); return Deck(hero, deck.Select(C).ToArray(), With(relics), wall); }
+        private static CombatState Engine(HeroKind hero, string[] deck, params string[] relics) { var wall = Wall(12); Plan(wall, Wait()); return Deck(hero, deck.Select(id => id.EndsWith("+") ? C(id.TrimEnd('+')).Upgrade() : C(id)).ToArray(), With(relics), wall); }
 
         [Test] public void LaGuerreraHasEndlessBlood()
         {
@@ -82,10 +82,11 @@ namespace LastWish.Tests
         }
         [Test] public void ElMagoHasPerpetualMotion()
         {
-            // every element answers the one before: each reaction pays the next card and draws it
-            var s = Engine(HeroKind.Mage, new[] { "mg_movimiento_perpetuo", "mg_soplo_helado", "mg_estaca_de_roca", "mg_esfera_en_espiral", "mg_lengua_fuego" }); Mana(s, 9); Assert.That(Spin(s), Is.EqualTo(400)); Assert.That(Loss(s), Is.GreaterThan(3000));
+            // every element answers the one before: each reaction pays the next two cards and draws them, but only once the Power is upgraded (user, 2026-12-28: «que las tengas que trabajar»)
+            var plain = Engine(HeroKind.Mage, new[] { "mg_movimiento_perpetuo", "mg_soplo_helado", "mg_estaca_de_roca", "mg_esfera_en_espiral", "mg_lengua_fuego" }); Mana(plain, 9); Assert.That(Spin(plain), Is.LessThan(40));
+            var s = Engine(HeroKind.Mage, new[] { "mg_movimiento_perpetuo+", "mg_soplo_helado", "mg_estaca_de_roca", "mg_esfera_en_espiral", "mg_lengua_fuego" }); Mana(s, 9); Assert.That(Spin(s), Is.EqualTo(400)); Assert.That(Loss(s), Is.GreaterThan(3000));
             // with the Exponente every reaction is stronger than the last one
-            var more = Engine(HeroKind.Mage, new[] { "mg_movimiento_perpetuo", "mg_soplo_helado", "mg_estaca_de_roca", "mg_esfera_en_espiral", "mg_lengua_fuego" }, "exponent"); Mana(more, 9); Spin(more); Assert.That(Loss(more), Is.GreaterThan(Loss(s) * 2));
+            var more = Engine(HeroKind.Mage, new[] { "mg_movimiento_perpetuo+", "mg_soplo_helado", "mg_estaca_de_roca", "mg_esfera_en_espiral", "mg_lengua_fuego" }, "exponent"); Mana(more, 9); Spin(more); Assert.That(Loss(more), Is.GreaterThan(Loss(s) * 2));
         }
         [Test] public void LaPicaraIsFasterThanTheEye()
         {
@@ -111,8 +112,8 @@ namespace LastWish.Tests
             var s = Go(HeroKind.Warrior, Trick(), Trick(), C("a_tirachinas")); Play(s, "trick"); Play(s, "trick"); Assert.That(Deals(s, "a_tirachinas"), Is.EqualTo(3 + 4 + 2 * 2));
             s = Go(HeroKind.Warrior, Trick(16), C("wr_empellon")); Play(s, "trick"); Assert.That(Deals(s, "wr_empellon"), Is.EqualTo(7 + 4 + 5), "20 of block");
             s = Go(HeroKind.Warrior, Trick(), C("a_remate_rapido"), C("a_remate_rapido")); Mana(s, 9); Play(s, "trick"); Assert.That(Deals(s, "a_remate_rapido"), Is.EqualTo(2 * 12)); Assert.That(Deals(s, "a_remate_rapido"), Is.EqualTo(12), "an Ataque was the last one now");
-            s = Deck(HeroKind.Warrior, new[] { C("a_muerte_subita") }); Assert.That(Deals(s, "a_muerte_subita"), Is.EqualTo(3 * 19)); s = Go(HeroKind.Warrior, C("a_muerte_subita")); Assert.That(Deals(s, "a_muerte_subita"), Is.EqualTo(19));
-            s = Deck(HeroKind.Warrior, new[] { C("a_perder_la_cabeza") }); Mana(s, 1); Assert.That(Deals(s, "a_perder_la_cabeza"), Is.EqualTo(4 * 16)); s = Deck(HeroKind.Warrior, new[] { C("a_perder_la_cabeza") }); Assert.That(Deals(s, "a_perder_la_cabeza"), Is.EqualTo(16), "there is mana left");
+            s = Deck(HeroKind.Warrior, new[] { C("a_muerte_subita") }); Assert.That(Deals(s, "a_muerte_subita"), Is.EqualTo(3 * 17)); s = Go(HeroKind.Warrior, C("a_muerte_subita")); Assert.That(Deals(s, "a_muerte_subita"), Is.EqualTo(17));
+            s = Deck(HeroKind.Warrior, new[] { C("a_perder_la_cabeza") }); Mana(s, 1); Assert.That(Deals(s, "a_perder_la_cabeza"), Is.EqualTo(4 * 14)); s = Deck(HeroKind.Warrior, new[] { C("a_perder_la_cabeza") }); Assert.That(Deals(s, "a_perder_la_cabeza"), Is.EqualTo(14), "there is mana left");
             s = Go(HeroKind.Warrior, C("wr_mil_heridas"), Wound, Wound, Wound); Assert.That(Deals(s, "wr_mil_heridas"), Is.EqualTo(8 + 4 + 15));
             s = Go(HeroKind.Mage, C("mg_masa_critica")); s.Enemies[0].Statuses.Add(StatusKind.Fire, 6); Assert.That(Deals(s, "mg_masa_critica"), Is.EqualTo(12 + 8 + 12));
             s = Go(HeroKind.Rogue, C("r_golpe_de_suerte")); Assert.That(Deals(s, "r_golpe_de_suerte"), Is.EqualTo(6 + 6 + 2), "8 of Suerte");
@@ -172,12 +173,12 @@ namespace LastWish.Tests
         }
         [Test] public void WhatWaitsForTheNextTurn()
         {
-            var s = Go(HeroKind.Mage, C("m_en_un_descanso"), C("e_recepcion"), C("m_reunir_energia")); Mana(s, 6); Play(s, "e_recepcion"); Play(s, "m_reunir_energia"); Play(s, "m_en_un_descanso"); Assert.That((s.Mana, s.HeroStatuses[StatusKind.SavedMana], s.HeroStatuses[StatusKind.SavedMulti], s.HeroStatuses[StatusKind.SavedCards]), Is.EqualTo(((Big)0, (Big)8, (Big)2, (Big)1)));
-            s.EndTurn(); Assert.That((s.Mana, s.MultiNow, s.Hand.Count), Is.EqualTo(((Big)3 + 8, (Big)300, 6))); Assert.That(s.HeroStatuses[StatusKind.SavedMana], Is.EqualTo((Big)0));
+            var s = Go(HeroKind.Mage, C("m_en_un_descanso"), C("e_recepcion"), C("m_reunir_energia")); Mana(s, 6); Play(s, "e_recepcion"); Play(s, "m_reunir_energia"); Play(s, "m_en_un_descanso"); Assert.That((s.Mana, s.HeroStatuses[StatusKind.SavedMana], s.HeroStatuses[StatusKind.SavedMulti], s.HeroStatuses[StatusKind.SavedCards]), Is.EqualTo(((Big)0, (Big)4, (Big)2, (Big)1)));
+            s.EndTurn(); Assert.That((s.Mana, s.MultiNow, s.Hand.Count), Is.EqualTo(((Big)3 + 4, (Big)300, 6))); Assert.That(s.HeroStatuses[StatusKind.SavedMana], Is.EqualTo((Big)0));
             s = Go(HeroKind.Mage, Blow(), C("m_reunir_energia")); Play(s, "hit"); Play(s, "m_reunir_energia"); s.EndTurn(); Assert.That(s.MultiNow, Is.EqualTo((Big)100), "an Ataque was played");
         }
         [Test] public void SleepingNobodyTouchesHer()
-        { var s = Fight(HeroKind.Mage, new[] { C("mg_mil_anos_de_siesta") }, null, -1, Dummy("a", 1000, Hit(40))); Play(s, "mg_mil_anos_de_siesta"); s.EndTurn(); Assert.That((s.Hp, s.Mana, s.Hand.Count), Is.EqualTo((s.Hero.MaxHp, (Big)5, 7))); Plan(s.Enemies[0], Hit(40)); s.EndTurn(); Assert.That(s.Hp, Is.LessThan(s.Hero.MaxHp)); }
+        { var s = Fight(HeroKind.Mage, new[] { C("mg_mil_anos_de_siesta") }, null, -1, Dummy("a", 1000, Hit(40))); Play(s, "mg_mil_anos_de_siesta"); s.EndTurn(); Assert.That((s.Hp, s.Mana, s.Hand.Count), Is.EqualTo((s.Hero.MaxHp, (Big)4, 6))); Plan(s.Enemies[0], Hit(40)); s.EndTurn(); Assert.That(s.Hp, Is.LessThan(s.Hero.MaxHp)); }
         [Test] public void PilesThatChangePlaces()
         {
             var s = Go(HeroKind.Mage, Blow(1, 0, "x"), Trick(0, 0, "y"), C("mg_caja_paradoja"), Blow(1, 0, "z")); Play(s, "x"); Play(s, "y"); Play(s, "mg_caja_paradoja"); Assert.That(s.Hand.Select(c => c.Id), Is.EquivalentTo(new[] { "x", "y" })); Assert.That(s.DiscardPile.Any(c => c.Id == "z") && s.DiscardPile.Any(c => c.Id == "mg_caja_paradoja"), Is.True);
@@ -206,7 +207,7 @@ namespace LastWish.Tests
             s = Go(HeroKind.Mage, C("mg_pozo_sin_fondo")); Mana(s, 4); Play(s, "mg_pozo_sin_fondo"); s.EndTurn(); Assert.That(Loss(s), Is.EqualTo((Big)27)); s = Go(HeroKind.Mage, C("mg_invierno_sin_fin")); Play(s, "mg_invierno_sin_fin"); s.EndTurn(); Assert.That(s.Enemies[0].Statuses[StatusKind.Water], Is.EqualTo((Big)3));
             s = Go(HeroKind.Rogue, C("r_nido_de_viboras"), Trick(), Trick(), Trick(), Trick()); Play(s, "r_nido_de_viboras"); for (var i = 0; i < 4; i++) { Assert.That(s.Enemies[0].Statuses[StatusKind.Poison], Is.EqualTo((Big)0)); Play(s, "trick"); } Assert.That(s.Enemies[0].Statuses[StatusKind.Poison], Is.EqualTo((Big)5));
             s = Go(HeroKind.Rogue, C("r_manos_de_seda"), Trick(), Trick(), Trick()); Play(s, "r_manos_de_seda"); var mana = s.Mana; for (var i = 0; i < 3; i++) Play(s, "trick"); Assert.That(s.Mana, Is.EqualTo(mana + 1)); s = Rich(Go(HeroKind.Rogue, C("r_invertir_en_una_misma")), 350); Play(s, "r_invertir_en_una_misma"); s.EndTurn(); Assert.That(s.AttackBonusNow, Is.EqualTo((Big)9));
-            s = Go(HeroKind.Mage, C("m_contrato_de_estrellas")); Mana(s, 0); Play(s, "m_contrato_de_estrellas"); Assert.That((s.Mana, s.MultiNow, s.Hp), Is.EqualTo(((Big)3, (Big)400, s.Hero.MaxHp))); s.EndTurn(); Assert.That(s.Hp, Is.EqualTo(s.Hero.MaxHp - 2));
+            s = Go(HeroKind.Mage, C("m_contrato_de_estrellas")); Mana(s, 0); Play(s, "m_contrato_de_estrellas"); Assert.That((s.Mana, s.MultiNow, s.Hp), Is.EqualTo(((Big)2, (Big)400, s.Hero.MaxHp))); s.EndTurn(); Assert.That(s.Hp, Is.EqualTo(s.Hero.MaxHp - 3));
             s = Go(HeroKind.Rogue, C("r_fabrica_de_copias")); Play(s, "r_fabrica_de_copias"); s.EndTurn(); Assert.That(s.Hand.Count(s.IsForged), Is.EqualTo(2)); s = Go(HeroKind.Warrior, C("wr_armeria")); Play(s, "wr_armeria"); s.EndTurn(); Assert.That(s.Hand.Count(c => StrategyContent.IsWeapon(c.Id) && s.CardCost(c) == 0), Is.EqualTo(1));
         }
 

@@ -128,7 +128,7 @@ namespace LastWish.Domain
             if (attacksPlayed > 0 && attacksPlayed == skillsPlayed) AddBlock(RelicPower("balance_bracelet",14));
             AddBlock(Mana*RelicPower("empty_bowl",6));
             if (Mana > 0 && HasRelic("arcane_battery")) storedMana=Saturate(Mana+RelicPower("arcane_battery"));
-            if (HpLostThisTurn > 0) HealHero(RelicPower("field_bandage",5));
+            if (HpLostThisTurn > 0) HealHero(RelicPower("field_bandage",3));
             if (Block == 0) AddBlock(RelicPower("ragged_cape",7));
             if (Block > 0 && HasRelic("legion_banner"))
             {
@@ -149,8 +149,8 @@ namespace LastWish.Domain
             if (Turn <= ComboContent.SandTurns) GainManaOver(RelicPower("counted_sand"));
             if (Block == 0) turnAttackBonus=RelicPower("brazier",5);
             for (var i=0;i<RelicPower("racing_heart");i++) GainStrength(Num.Max(1,Strength/2));   // Corazón Desbocado: it beats faster every turn
-            HealHero(RelicPower("titan_heart",4));
-            return (Turn % 3 == 0 ? RelicPower("hourglass",3) : 0) + RelicPower("upside_candle");
+            HealHero(RelicPower("titan_heart",3));
+            return (Turn % 3 == 0 ? RelicPower("hourglass",2) : 0) + RelicPower("upside_candle");
         }
         private bool ClearMarked(EnemyState enemy)
         {
@@ -169,8 +169,8 @@ namespace LastWish.Domain
             var combo=KeywordResolved(EffectCondition.Combo); var spoil=KeywordResolved(EffectCondition.Spoil);
             var fury=KeywordResolved(EffectCondition.Fury);var endure=KeywordResolved(EffectCondition.Endure);var empty=KeywordResolved(EffectCondition.Void);
             if (combo) { AddBlock(RelicPower("evasion_brooch",4)); HitRandom(RelicPower("throwing_knife",8),"throwing_knife"); }
-            if (spoil) { AddBlock(RelicPower("rag_sack",5)); if (spoilsPlayed==0) DrawCards(RelicPower("grappling_hook",2)); }
-            if (card.IsAttack && attacksPlayed==0) HealHero(RelicPower("iron_fang",3));
+            if (spoil) { AddBlock(RelicPower("rag_sack",5)); if (spoilsPlayed==0) DrawCards(RelicPower("grappling_hook")); }
+            if (card.IsAttack && attacksPlayed==0) HealHero(RelicPower("iron_fang",2));
             if (fury) GainStrength(RelicPower("torn_banner"));
             CheckRelicDeaths(); SpreadPoison();
             if (card.IsAttack) { attackPlayedCombat=true; if(fury) furyAttackDone=true; }
@@ -223,6 +223,6 @@ namespace LastWish.Domain
             attacker.Damage(RelicPower("thorn_crown",7));return LegendIncoming(damage);
         }
         private int OnReshuffle()
-        { Wake(When.Shuffle); AddBlock(RelicPower("tidy_pile",12));var wheel=RelicPower("perpetual_wheel",2);GainManaOver(wheel);if(reshuffled)return wheel;reshuffled=true;return Few((long)wheel+RelicPower("magic_deck",2)); }
+        { Wake(When.Shuffle); AddBlock(RelicPower("tidy_pile",12));var wheel=RelicPower("perpetual_wheel",2);GainManaOver(RelicPower("perpetual_wheel"));if(reshuffled)return wheel;reshuffled=true;return Few((long)wheel+RelicPower("magic_deck",2)); }
     }
 }

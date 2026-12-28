@@ -24,7 +24,7 @@ namespace LastWish.Domain
     {
         public static readonly IReadOnlyList<CardDefinition> Cards = Array.AsReadOnly(new[] {
             new CardDefinition("wr_herida_que_no_cierra", "Herida que no Cierra", 0, 0, 0, 1, 0, false, 3, "warrior", "magia", effects: new[] {
-                new EffectLayer(EffectCondition.Always, 0, 0, 1, 0, commands: new[] { new CardCommand(CommandKind.LoseHp, 2) }, text: "pierdes 2 de vida"),
+                new EffectLayer(EffectCondition.Always, 0, 0, 1, 0, commands: new[] { new CardCommand(CommandKind.LoseHp, 3) }, text: "pierdes 3 de vida"),
                 new EffectLayer(EffectCondition.Fury, 0, commands: new[] { new CardCommand(CommandKind.ReturnToHand) }, text: "vuelve a tu mano") }, kind: CardKind.Skill),
             new CardDefinition("mg_vaiven", "Vaivén", 0, 3, 0, 0, 0, false, 2, "mage", "acero", effects: new[] {
                 new EffectLayer(EffectCondition.Always, 3, commands: new[] { new CardCommand(CommandKind.ElementSwing, 1) }, text: "aplica 1 del elemento que reacciona con el suyo (o Fuego)"),
@@ -42,8 +42,8 @@ namespace LastWish.Domain
         });
 
         public static readonly IReadOnlyList<RelicDefinition> Relics = Array.AsReadOnly(new[] {
-            new RelicDefinition("r_leech", "Sanguijuela", "Cada vez que pierdes vida por tus cartas, te curas 6.", 4, "leech", "warrior", Array.Empty<string>()),
-            new RelicDefinition("r_iron_fount", "Fuente de Hierro", "Al final de tu turno, te curas la cuarta parte de tu escudo.", 4, "iron_fount", "warrior", Array.Empty<string>()),
+            new RelicDefinition("r_leech", "Sanguijuela", "Cada vez que pierdes vida por tus cartas, te curas 4.", 4, "leech", "warrior", Array.Empty<string>()),
+            new RelicDefinition("r_iron_fount", "Fuente de Hierro", "Al final de tu turno, te curas la sexta parte de tu escudo.", 4, "iron_fount", "warrior", Array.Empty<string>()),
             new RelicDefinition("r_echo_stone", "Piedra de Eco", "Cuando provocas una reacción, el enemigo se queda con 3 del elemento que la provocó.", 4, "echo_stone", "mage", Array.Empty<string>()),
             new RelicDefinition("r_juggler_sheath", "Funda de Malabarista", "Al empezar cada combate, mete 4 Dagas Ocultas en tu pila de robo. Tus Dagas Ocultas cuentan como carta jugada.", 4, "juggler_sheath", "rogue", Array.Empty<string>()),
             new RelicDefinition("r_leather_purse", "Monedero de Cuero", "Al final de cada turno de combate, ganas 8 de oro.", 2, "leather_purse", "neutral", Array.Empty<string>()),

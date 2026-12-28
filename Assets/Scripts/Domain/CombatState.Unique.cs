@@ -134,7 +134,7 @@ namespace LastWish.Domain
                 case CommandKind.ShatterArmor: ShatterArmor(n); return true;
                 case CommandKind.Duel: StartDuel(enemy); return true;
                 case CommandKind.BloodDebt:
-                    GainManaOver(UniqueContent.DebtMana); debt = Saturate(debt + n); HeroStatuses.Set(StatusKind.Debt, debt); return true;
+                    debt = Saturate(debt + n); HeroStatuses.Set(StatusKind.Debt, debt); return true;
                 case CommandKind.Forge: Forge(n * spentMana); return true;
                 case CommandKind.InstantFoe: if (enemy.Alive) ActNow(enemy); return true;
                 case CommandKind.PainLesson: painLessons++; return true;
@@ -167,7 +167,7 @@ namespace LastWish.Domain
                 case CommandKind.GhostStep: ghostSteps++; return true;
                 case CommandKind.FalseIdentity: FalseIdentity(); return true;
                 case CommandKind.ExactKill: if (LastHit > 0 && !enemy.Alive && enemy.Overkill == 0) { RefillMana(); Tell("exact", enemy); } return true;
-                case CommandKind.DestinyDie: DestinyDie(Or(n, 8), n > 0 ? 3 : 2); return true;
+                case CommandKind.DestinyDie: DestinyDie(Or(n, 8), n > 0 ? 2 : 1); return true;
                 case CommandKind.Truce:
                     truce = true; HeroStatuses.Set(StatusKind.Truce, 1); foreach (var e in enemies) e.Sheltered = true; return true;
                 case CommandKind.CurseDeck:
@@ -504,7 +504,7 @@ namespace LastWish.Domain
             if (roll == 1) LoseOwnHp(6);
             if (roll == 2) DiscardRandom();
             if (roll == 3 || roll == 6) GainEffectBlock(shield);
-            if (roll == 4 || roll == 6) pendingDraws += 2;
+            if (roll == 4 || roll == 6) pendingDraws = Few(pendingDraws + (long)mana.Count(HandMaxSize));
             if (roll == 5 || roll == 6) GainManaOver(mana);
         }
 
@@ -727,9 +727,7 @@ namespace LastWish.Domain
         {
             var card = lastRepeatable; var x = lastRepeatableMana; lastRepeatable = null;
             if (ghostSteps <= 0 || card == null) return;
-            var overflow = manaOverflow; manaOverflow = true;
-            try { for (var i = 0; i < ghostSteps && !Finished; i++) { Tell("ghost", null, 0, card.Name); PlayFree(card, x); } }
-            finally { manaOverflow = overflow; }
+            for (var i = 0; i < ghostSteps && !Finished; i++) { Tell("ghost", null, 0, card.Name); PlayFree(card, x); }
             CheckRelicDeaths(); SpreadPoison(); EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(); EnsureTarget();
         }
 

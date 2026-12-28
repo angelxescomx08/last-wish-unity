@@ -164,7 +164,7 @@ namespace LastWish.Tests
                 var state = new CombatState(HeroDefinition.OriginalFor(HeroKind.Mage), Enumerable.Repeat(comet.WithChroma(chroma), 10), 42, -1, new[] { enemy });
                 state.Play(0, 0);
                 for (var turn = 0; turn < UniqueContent.CometTurns; turn++) { Assert.That(state.Enemies[0].Hp, Is.EqualTo(1000), chroma + ": still far"); state.EndTurn(); }
-                Assert.That(state.Enemies[0].Hp, Is.EqualTo(1000 - 34 * casts), chroma.ToString());
+                Assert.That(state.Enemies[0].Hp, Is.EqualTo(1000 - 28 * casts), chroma.ToString());
             }
         }
 

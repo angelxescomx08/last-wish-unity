@@ -64,7 +64,7 @@ namespace LastWish.Tests
 
         /// <summary>The numbers that are written with a word, or as the result of a sum: the card and what it must say.</summary>
         private static readonly Dictionary<string, string> InWords = new Dictionary<string, string> {
-            ["r_dagas_ocultas"] = "mete 6 en vez de 4", ["wr_sin_armadura"] = "el triple del", ["r_tirar_los_dados"] = "de 2 a 4 de maná", ["mg_avivar"] = "cuadruplica", ["r_cadena_perfecta"] = "cada tercera carta", ["mg_sobrecarga"] = "triplica", ["mg_invocar_hechizo"] = "una estrella más",
+            ["r_dagas_ocultas"] = "mete 6 en vez de 4", ["wr_sin_armadura"] = "el triple del", ["r_tirar_los_dados"] = "de 1 a 3 de maná", ["mg_avivar"] = "cuadruplica", ["r_cadena_perfecta"] = "cada tercera carta", ["mg_sobrecarga"] = "triplica", ["mg_invocar_hechizo"] = "una estrella más",
             ["m_precio_inflado"] = "se multiplican por 4", ["r_plancha_de_imprenta"] = "cuatro en tu pila de robo", ["wr_aplastar"] = "la tercera parte", ["mg_tres_dos_uno"] = "se multiplica por 4", ["wr_dolor_compartido"] = "pierden el triple" };
 
         /// <summary>The card shows the numbers its rule uses, with no «mejora especial» nobody can read.</summary>
@@ -80,6 +80,27 @@ namespace LastWish.Tests
                     else if (now != was && plain == better) wrong.Add(card.Id + " · " + what + " " + was + "→" + now + " no se dice: " + better);
             }
             Assert.That(wrong, Is.Empty, string.Join("\n", wrong));
+        }
+
+        /// <summary>User, 2026-12-28: «las cartas que roben, de base roben una, y ya mejoradas pues sí te roben 2 […] si te da 2 de maná, que tenga un efecto negativo en ti, fuerte».
+        /// The Épicas and Legendarias that cost mana may draw 2 and then 3; a card that costs mana and only draws gives 2 (Absorción, Concentración).</summary>
+        [Test] public void DrawAndManaAreWorkedFor()
+        {
+            foreach (var card in RunContent.Cards.Where(c => c.Effects != null))
+            {
+                int Draws(CardDefinition c) => c.Effects.Max(l => l.Draw); Big Mana(CardDefinition c) => c.Effects.Max(l => l.Mana);
+                var paid = card.Cost > 0 && (card.Rarity >= 4 || card.Damage.Value == 0 && card.Block == 0); var discards = card.Id == "r_rotacion";
+                Assert.That(Draws(card), Is.LessThanOrEqualTo(paid || discards ? 2 : 1), card.Id); Assert.That(Draws(card.Upgrade()), Is.LessThanOrEqualTo((paid || discards ? 2 : 1) + 1), card.Id);
+                Assert.That(Mana(card), Is.LessThanOrEqualTo((Big)1), card.Id); Assert.That(Mana(card.Upgrade()), Is.LessThanOrEqualTo((Big)2), card.Id);
+                foreach (var command in card.Effects.SelectMany(l => l.Commands).Where(k => k.Kind == CommandKind.ManaOver || k.Kind == CommandKind.CurseDeck || LegendContent.GiftOf(k) == Deed.Mana))
+                    if (command.Amount >= 2) Assert.That(card.Id, Is.AnyOf("wr_deuda_de_sangre", "m_contrato_de_estrellas", "m_herencia_maldita", "mg_pedir_la_luna"), "two of mana ask for life, a Herida or a debt");
+            }
+        }
+
+        /// <summary>An upgrade gives better numbers or a lower cost: both only for the cards whose number is a small thing.</summary>
+        [Test] public void AnUpgradeIsStrongerOrCheaper()
+        {
+            var both = All.Where(c => c.Upgrade().Cost < c.Cost && Numbers(c).Any(n => n.was != n.now)).Select(c => c.Id).ToList(); Assert.That(both.Count, Is.LessThanOrEqualTo(23), string.Join(", ", both));
         }
 
         [Test] public void EveryUpgradedFaceFitsItsWords()
@@ -150,9 +171,9 @@ namespace LastWish.Tests
         private static readonly Dictionary<string, (string before, string after)> Needs = new Dictionary<string, (string, string)> {
             ["wr_tajo_brutal"] = ("LoseHp:3", ""), ["wr_postura_firme"] = ("LoseHp:3", ""), ["wr_represalia"] = ("LoseHp:3", ""), ["r_tirar_y_cortar"] = ("DiscardRandom:1", ""), ["r_manto_raido"] = ("DiscardRandom:1", ""),
             ["r_hoja_unica"] = ("deck=small", ""), ["a_furia"] = ("deck=small god=1", ""), ["r_corte_afortunado"] = ("Luck:50", ""), ["wr_dolor_compartido"] = ("", "LoseHp:3"), ["r_compas"] = ("@a_tajo", "a_tajo"), ["r_carterista"] = ("enemy=9", "hit"), ["mg_catalizador"] = ("water", "fire"), ["wr_fortaleza_interior"] = ("hp=30", "Heal:3"),
-            ["ep_ejecucion"] = ("enemy=80", ""), ["r_rapina"] = ("", "DiscardRandom:1"), ["r_asesina"] = ("enemy=17", "hit"), ["a_soborno"] = ("", ""), ["r_carta_trampa"] = ("DiscardRandom:9", ""), ["r_manos_largas"] = ("strength=20", ""), ["r_numero_trece"] = ("god=1", ""),
+            ["ep_ejecucion"] = ("enemy=68", ""), ["r_rapina"] = ("", "DiscardRandom:1"), ["r_asesina"] = ("enemy=17", "hit"), ["a_soborno"] = ("", ""), ["r_carta_trampa"] = ("DiscardRandom:9", ""), ["r_manos_largas"] = ("strength=20", ""), ["r_numero_trece"] = ("god=1", ""),
             ["wr_hoja_sedienta"] = ("enemy=14 deck=small", ""), ["mg_quinto_elemento"] = ("fire water", ""), ["mg_cataclismo_perfecto"] = ("fire water earth air", ""), ["mg_supernova"] = ("mana=3", ""), ["r_ultimo_acto"] = ("deck=small", ""), ["a_decima_campanada"] = ("draw all", ""),
-            ["mg_tinta_roja"] = ("@mg_pagina_en_blanco", "mg_pagina_en_blanco"), ["mg_tinta_elemental"] = ("fire @mg_pagina_en_blanco", "mg_pagina_en_blanco"), ["mg_meteoro_perezoso"] = ("god=1", ""), ["mg_hacer_anicos"] = ("frozen=1", ""), ["mg_intereses"] = ("Credit:4", ""), ["mg_embargo"] = ("Credit:4", ""),
+            ["mg_tinta_roja"] = ("@mg_pagina_en_blanco", "mg_pagina_en_blanco"), ["mg_tinta_elemental"] = ("fire @mg_pagina_en_blanco", "mg_pagina_en_blanco"), ["mg_meteoro_perezoso"] = ("god=1", ""), ["mg_hacer_anicos"] = ("frozen=1", ""), ["mg_condensar"] = ("fire=6", ""), ["mg_intereses"] = ("Credit:4", ""), ["mg_embargo"] = ("Credit:4", ""),
             ["mg_numeros_rojos"] = ("@5", "mana=0 five"), ["mg_bancarrota"] = ("", "Credit:7 Credit:7"), ["wr_cambiar_de_arma"] = ("#wr_hacha_de_verdugo deck+wr_mangual", ""), ["wr_costuras"] = ("@status_herida", ""), ["wr_orgullo_de_cicatrices"] = ("deck=small SwallowPain:3", ""),
             ["wr_dolor_util"] = ("deck=small", ""), ["wr_muro_de_escudos"] = ("Soldiers:3", ""), ["wr_a_la_carga"] = ("Soldiers:3", ""), ["wr_palanca"] = ("Strength:20", ""), ["mg_ecuacion"] = ("mana=3", ""), ["mg_invocar_hechizo"] = ("mana=3", ""), ["a_vitrina"] = ("relics=2", ""),
             // the third lot

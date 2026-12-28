@@ -51,7 +51,24 @@ Regla del usuario: cada piso tiene que costar más que el anterior, cada vez má
 | 30 | ×2e44 | ×1,3e29 |
 | 50 | ×1,6e442 | ×1,7e290 |
 
-### Cinco pisos y después el modo infinito (2026-12-27, noche; lo que hay ahora)
+### Menos robo, menos maná y números más bajos (2026-12-28; lo que hay ahora)
+
+El usuario, tras jugar hasta el piso 2 con la Guerrera: «hay mucho motor de robo y mucho maná», «los números están muy inflados en general», «te puedes curar demasiado» y «vas a tener que volver a balancear el daño de los enemigos». Al bajar
+lo que hacen las cartas (`docs/port-status.md`, «Draw and mana are worked for») los enemigos bajan un poco desde el piso 2: vida ×1,45 / ×1,9 / ×2,8 / ×4,6 y golpes ×1,3 / ×1,65 / ×2,2 / ×3 en los pisos 1 a 4 (eran ×2,9 y ×5 de vida en los pisos
+3 y 4, y ×1,7 / ×2,3 / ×3,2 de golpe en los pisos 2 a 4); el piso 5 sube +92 y +52 % (+95 y +55) y su jefe lleva ×2 de vida y ×1,45 de golpe encima (×2,2 y ×1,5). El piso 1 no cambia. Partidas nuevas: novato 450, medio 102, experto 90 (±1, ±5 y ±5):
+
+| Supera el piso | Novato | Medio | Experto |
+|---:|---:|---:|---:|
+| 1 | 90 % | 95 % | 100 % |
+| 2 | 61 % | 88 % | 100 % |
+| 3 | 26 % | 77 % | 93 % |
+| 4 | 11 % | 66 % | 88 % |
+| 5 (termina el juego) | 3 % | 51 % | 67 % |
+
+Por héroe (Guerrera, Mago, Pícara) lo terminan: medio 53, 53 y 47 %; experto 57, 67 y 77 %. El experto baja (era el 81 %) porque era quien más exprimía el robo, el maná y el Multi. Con las mismas semillas, los combates que el medio gana en el
+primer turno pasan del 20 al 13 % en el piso 2 y del 28 al 21 % en el 3; con la Guerrera, del 14 al 7 % y del 22 al 10 %.
+
+### Cinco pisos y después el modo infinito (2026-12-27, noche)
 
 El usuario: «no deberías poderte pasar el juego la primera vez si eres un novato. Si eres medio, pues sí deberías tal vez pasarte algunas veces si tienes un mazo fuerte. Y ya en modo experto, pues sí deberías ser capaz de pasártelas» y «que ya
 sean los primeros 5 niveles […] y ya a partir de ahí que ya sea el modo infinito». El juego acaba con el jefe del piso 5 (`RunState.LastFloor`, `docs/port-status.md`, «The end of the game»). Con la dificultad anterior y ese final, el novato

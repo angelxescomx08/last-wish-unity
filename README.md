@@ -44,6 +44,7 @@ en Ajustes. Código: `Ui/Guide.cs`, `Scenes/CombatScene.Notes.cs`; pruebas: `Gui
 Mejorar una carta sube también sus números de dentro: el elemento que pone (2 → 3 de Fuego), lo que añade su Combo o su Furia y el número de su regla. El Brujo dice cada cambio antes de cobrar, y una carta ya mejorada la puede dorar y después hacer de diamante
 (`Domain/RunState.Brew.cs`): para eso sirve el oro de los últimos pisos.
 Código: `Domain/CardUpgrades.cs` y `Data/upgrades.json` (los textos); pruebas: `UpgradeTests`.
+**El robo y el maná se trabajan** (28-12-2026): una carta que roba da 1 y mejorada 2; una que da maná, 1 y mejorada 2, y las que dan más cobran vida, una Herida o una deuda. Las Épicas y Legendarias que cuestan maná pueden robar 2 y 3. Mejorar sube los números **o** baja el coste, nunca las dos cosas (salvo unas pocas en las que el número es lo de menos). El maná que ganas siempre se suma, también por encima del máximo. Pruebas: `UpgradeTests`, `ComboContentTests.ManaIsWonWithTheManaFull`.
 
 Para probar cosas: **Colección** enseña todas las cartas y reliquias con filtros (héroe, tipo, rareza, mecánica) y búsqueda al escribir. En **Pruebas** se
 cambian los stats, las probabilidades y los enemigos, con un botón para restablecerlo todo; y desde ahí **Mazo inicial** elige las cartas y las
@@ -541,7 +542,7 @@ en EditMode; `StrategyCardTests` en PlayMode (se reparten y juegan en pantalla, 
 ofrece la partida del menú.
 
 - **El Multi:** un contador junto al maná que multiplica el daño de los Ataques. Empieza cada turno en ×1; primero se suma todo y después se
-  multiplica. Cada Ataque gasta la mitad de lo que pase de ×1 (de ×3 pasa a ×2), así que el que más pega va primero. Lo suben Diapasón, Crescendo, Palanca, Ecuación, Compás, Cheque en Blanco, Pira…; Al Cuadrado lo multiplica por sí mismo, Todo Cuenta
+  multiplica. Solo vale para un golpe: el primer Ataque que juegues lo gasta entero, así que se guarda para el que más pega. Lo suben Diapasón, Crescendo, Palanca, Ecuación, Compás, Cheque en Blanco, Pira…; Al Cuadrado lo multiplica por sí mismo, Todo Cuenta
   lo lleva al escudo, las curas, el Veneno, los elementos, los Soldados, la Carga y el oro, y con Nota Sostenida los Ataques no lo gastan y al terminar el turno solo pierde la mitad.
 - **Maná sin techo:** Sobrecarga, Reactor, Rayo de Maná, Condensar, Invocar Hechizo, Fundir el Escudo, Multi a Crédito.
 - **Cartas que crecen y cartas que crean otras mejores:** Matrioska, Cachorro de Lobo → Lobo Negro → Fenrir, Chispa Estudiosa → Chispa Sabia,

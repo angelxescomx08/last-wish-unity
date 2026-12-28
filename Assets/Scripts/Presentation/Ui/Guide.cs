@@ -64,7 +64,7 @@ namespace LastWish.Presentation
             new Lesson { Id = Multi, Title = "El Multi", Icon = "multi", Ink = Gold, Lead = "Multiplica el daño de tus Ataques. Empieza en ×1 y lo ves junto a tu maná.",
                 Points = new[] {
                     ("multi", "Primero súbelo y después pega: con ×3, un Ataque de 8 hace 24."),
-                    ("attack_1", "Cada Ataque gasta la mitad: de ×3 pasa a ×2, y de ×2 a ×1,5. Juega primero el que más pega."),
+                    ("attack_1", "Solo vale para un golpe: el primer Ataque que juegues lo gasta entero. Guárdalo para el que más pega."),
                     ("endure", "Al terminar tu turno vuelve a ×1. Algunas cartas y reliquias lo suben cada turno."),
                     ("ritual", "Los poderes y las reliquias que pegan por su cuenta no lo usan."),
                 } },

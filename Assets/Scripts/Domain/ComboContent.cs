@@ -37,7 +37,7 @@ namespace LastWish.Domain
         public static int ThirstOf(CardDefinition card) { var n = UniqueContent.AmountOf(card, CommandKind.Thirst); return n > 0 ? n.Count() : ThirstDamage; }
         public const int WishDamage = 50, FifthBonus = 5, SharedPain = 2, CoinCasts = 2;
         /// <summary>Arena Contada: turns she cannot die, first turn it charges for them and its price. Embudo de Cristal: extra mana counted.</summary>
-        public const int SandTurns = 5, SandDebtTurn = 10, SandDebt = 8, FunnelMana = 4, DealerMana = 3;
+        public const int SandTurns = 5, SandDebtTurn = 10, SandDebt = 8, FunnelMana = 4, DealerMana = 2;
 
         // ------------------------------------------------------------------ cards
         private static CardCommand Do(CommandKind kind, int amount = 0) => new CardCommand(kind, amount);
@@ -55,10 +55,10 @@ namespace LastWish.Domain
             Card(W, "wr_contrapeso", "Contrapeso", 1, 2, "escudo", Skill, "gana 1 de Fuerza por cada 6 de escudo que tengas", c: Do(CommandKind.BlockToStrength, 6)),
             Card(W, "wr_dolor_compartido", "Dolor Compartido", 0, 3, "magia", Skill, "hasta tu próximo turno, cuando pierdas vida, todos los enemigos pierden el doble", c: Do(CommandKind.SharePain, 1)),
             Card(W, "wr_hierro_en_bruto", "Hierro en Bruto", 1, 3, "acero", Attack, "mete Hoja Templada en tu pila de robo. Agotar", 6, c: Do(CommandKind.NextLink, 0)),
-            Card(W, Thirsty, "Hoja Sedienta", 1, 3, "acero", Attack, "cada vez que mata, hace 4 de daño más el resto de la partida", 13, c: Do(CommandKind.Thirst)),
-            Card(W, Edge, "Al Borde del Abismo", 0, 4, "acero", Attack, "solo con el 30 % de vida o menos: 100 de daño a todos", c: Do(CommandKind.Area, 100)),
+            Card(W, Thirsty, "Hoja Sedienta", 1, 3, "acero", Attack, "cada vez que mata, hace 4 de daño más el resto de la partida", 11, c: Do(CommandKind.Thirst)),
+            Card(W, Edge, "Al Borde del Abismo", 0, 4, "acero", Attack, "solo con el 30 % de vida o menos: 80 de daño a todos", c: Do(CommandKind.Area, 80)),
             Card(W, "wr_romper_el_limite", "Romper el Límite", 1, 4, "magia", Skill, "pierdes un cuarto de tu vida y duplicas tu Fuerza (al menos +8)", c: Do(CommandKind.DoubleStrength, 8)),
-            Card(W, "wr_despertar_del_coloso", "Despertar del Coloso", 7, 4, "acero", Attack, "80 de daño a todos; cuesta 1 menos por cada vez que perdiste vida en este combate", c: new[] { Do(CommandKind.Area, 80), Do(CommandKind.CheaperByPain) }),
+            Card(W, "wr_despertar_del_coloso", "Despertar del Coloso", 7, 4, "acero", Attack, "65 de daño a todos; cuesta 1 menos por cada vez que perdiste vida en este combate", c: new[] { Do(CommandKind.Area, 65), Do(CommandKind.CheaperByPain) }),
             Card(W, "wr_moneda_de_sangre", "Moneda de Sangre", 1, 5, "epico", Power, "si te falta maná, pagas 2 de vida por cada uno", c: Do(CommandKind.BloodCoin)),
 
             // El Mago: everything he starts keeps growing
@@ -67,7 +67,7 @@ namespace LastWish.Domain
             Card(M, "mg_embalse_arcano", "Embalse Arcano", 1, 3, "magia", Power, "el maná que no gastes pasa a tu siguiente turno", c: Do(CommandKind.Reservoir)),
             Card(M, "mg_espiral_arcana", "Espiral Arcana", 0, 3, "acero", Attack, "cada vez que la juegas, dobla su daño y cuesta 1 más este combate", 6, c: Do(CommandKind.Spiral)),
             Card(M, Egg, "Huevo de Dragón", 0, 3, "magia", Skill, "Injugable. Se queda en tu mano y se calienta con el Fuego que apliques: con 6 nace un Dragón", c: Do(CommandKind.EggWarms, 6)),
-            Card(M, Cataclysm, "Cataclismo Perfecto", 0, 4, "acero", Attack, "solo si aplicaste los 4 elementos este turno: 200 de daño a todos", c: Do(CommandKind.MageArea, 200)),
+            Card(M, Cataclysm, "Cataclismo Perfecto", 0, 4, "acero", Attack, "solo si aplicaste los 4 elementos este turno: 160 de daño a todos", c: Do(CommandKind.MageArea, 160)),
             Card(M, "mg_deja_vu", "Déjà Vu", 0, 5, "epico", Skill, "al empezar tu próximo turno se repiten gratis todas las cartas que juegues en este. Agotar", c: Do(CommandKind.DejaVu)),
             Card(M, "mg_supernova", "Supernova", 0, 5, "acero", Attack, "gasta tu maná: 4 de daño a todos, y se dobla por cada uno", c: Do(CommandKind.Supernova, 4)),
             Card(M, "mg_gran_conjuncion", "Gran Conjunción", 2, 5, "epico", Power, "aplica 2 de cada elemento a todos; cuando hayas provocado 5 reacciones distintas en este combate, ganas el combate", c: new[] { Do(CommandKind.Conjunction), Do(CommandKind.Convergence, 2) }),
@@ -78,9 +78,9 @@ namespace LastWish.Domain
             Card(R, "r_reventar_la_ampolla", "Reventar la Ampolla", 1, 2, "magia", Skill, "aplica 6 de Veneno y le hace tanto daño como Veneno tenga", c: Do(CommandKind.BurstBoil, 6)),
             Card(R, "r_moneda_al_aire", "Moneda al Aire", 0, 3, "magia", Skill, "cara: tu siguiente carta se lanza 2 veces más. Cruz: robas 1 carta", c: Do(CommandKind.CoinToss, CoinCasts)),
             Card(R, "r_mano_de_poker", "Mano de Póker", 1, 3, "acero", Attack, "daño según tu mano: pareja 18, trío 38, full 58, póker 80", c: Do(CommandKind.PokerHand)),
-            Card(R, "r_baraja_de_cuchillos", "Baraja de Cuchillos", 1, 3, "magia", Skill, "descarta tu mano y mete 1 Daga Oculta en tu pila de robo por cada carta", draw: 3, c: Do(CommandKind.KnifeDeck)),
-            Card(R, LastAct, "Último Acto", 0, 4, "acero", Attack, "solo si tu pila de robo está vacía: 100 de daño a todos", c: Do(CommandKind.Area, 100)),
-            Card(R, "r_el_plan", "El Plan", 0, 4, "epico", Skill, "mete La Infiltración en tu pila de robo. Agotar", draw: 2, c: Do(CommandKind.NextLink, 2)),
+            Card(R, "r_baraja_de_cuchillos", "Baraja de Cuchillos", 1, 3, "magia", Skill, "descarta tu mano y mete 1 Daga Oculta en tu pila de robo por cada carta", draw: 2, c: Do(CommandKind.KnifeDeck)),
+            Card(R, LastAct, "Último Acto", 0, 4, "acero", Attack, "solo si tu pila de robo está vacía: 80 de daño a todos", c: Do(CommandKind.Area, 80)),
+            Card(R, "r_el_plan", "El Plan", 0, 4, "epico", Skill, "mete La Infiltración en tu pila de robo. Agotar", draw: 1, c: Do(CommandKind.NextLink, 2)),
             Card(R, "r_plaga_eterna", "Plaga Eterna", 2, 5, "epico", Power, "aplica 6 de Veneno a todos; el Veneno de los enemigos ya no baja: se duplica cada turno", c: Do(CommandKind.EternalPlague, 6)),
 
             // Neutral: wishes, seals and the ways to get there
@@ -89,9 +89,9 @@ namespace LastWish.Domain
             Card(N, "m_atajo", "Atajo", 0, 2, "magia", Skill, "la carta más cara de tu mano cuesta 1 menos el resto del combate", c: Do(CommandKind.Shortcut, 1)),
             Card(N, "m_corazonada", "Corazonada", 0, 3, "magia", Skill, "trae a tu mano la carta de mayor rareza de tu pila de robo", c: Do(CommandKind.Tutor)),
             Card(N, "e_quemar_las_naves", "Quemar las Naves", 0, 3, "escudo", Skill, "agota todo tu descarte: 3 de escudo por cada carta", c: Do(CommandKind.BurnShips, 3)),
-            Card(N, "m_mano_llena", "Mano Llena", 1, 3, "magia", Skill, "roba hasta tener 10 cartas en la mano", c: Do(CommandKind.FillHand)),
+            Card(N, "m_mano_llena", "Mano Llena", 1, 3, "magia", Skill, "roba hasta tener 6 cartas en la mano", c: Do(CommandKind.FillHand, 6)),
             Card(N, "m_reflejo_roto", "Reflejo Roto", 0, 4, "magia", Skill, "copia la carta a su derecha; la copia cuesta 0 este turno y se agota al jugarla", c: Do(CommandKind.Mirror)),
-            Card(N, TenthBell, "Décima Campanada", 0, 4, "acero", Attack, "solo si es tu décima carta del turno (o más): 250 de daño a todos", c: Do(CommandKind.Area, 250)),
+            Card(N, TenthBell, "Décima Campanada", 0, 4, "acero", Attack, "solo si es tu décima carta del turno (o más): 200 de daño a todos", c: Do(CommandKind.Area, 200)),
             Card(N, "m_primer_deseo", "Primer Deseo", 0, 4, "epico", Skill, "mete Segundo Deseo en tu pila de robo. Agotar", draw: 1, c: Do(CommandKind.NextLink, 4)),
             Card(N, "e_esperar_al_alba", "Esperar al Alba", 2, 5, "escudo", Skill, "si sigues con vida dentro de 5 turnos, ganas el combate. Agotar", c: Do(CommandKind.AwaitDawn)),
             Card(N, "m_los_cinco_sellos", "Los Cinco Sellos", 2, 5, "epico", Skill, "mete 5 Sellos en tu pila de robo: se quedan en tu mano y, con los 5, ganas el combate. Agotar", c: Do(CommandKind.FiveSeals)),
@@ -119,19 +119,19 @@ namespace LastWish.Domain
 
         /// <summary>El Brujo's version of the cards whose number sits in their rule.</summary>
         private static readonly Dictionary<string, CardDefinition> Plus = new[] {
-            Card(W, Edge, "Al Borde del Abismo", 0, 4, "acero", Attack, "", plus: true, c: Do(CommandKind.Area, 140)),
+            Card(W, Edge, "Al Borde del Abismo", 0, 4, "acero", Attack, "", plus: true, c: Do(CommandKind.Area, 110)),
             Card(M, "mg_rosa_de_los_vientos", "Rosa de los Vientos", 0, 1, "magia", Skill, "", draw: 1, plus: true, c: Do(CommandKind.WindRose, 2)),
             Card(M, Egg, "Huevo de Dragón", 0, 3, "magia", Skill, "", plus: true, c: Do(CommandKind.EggWarms, 4)),
-            Card(M, Cataclysm, "Cataclismo Perfecto", 0, 4, "acero", Attack, "", plus: true, c: Do(CommandKind.MageArea, 280)),
+            Card(M, Cataclysm, "Cataclismo Perfecto", 0, 4, "acero", Attack, "", plus: true, c: Do(CommandKind.MageArea, 220)),
             Card(M, "mg_supernova", "Supernova", 0, 5, "acero", Attack, "", plus: true, c: Do(CommandKind.Supernova, 6)),
             Card(R, "r_cortar_la_baraja", "Cortar la Baraja", 0, 2, "magia", Skill, "", block: 5, plus: true, c: Do(CommandKind.CutDeck)),
             Card(R, "r_reventar_la_ampolla", "Reventar la Ampolla", 1, 2, "magia", Skill, "", plus: true, c: Do(CommandKind.BurstBoil, 10)),
             Card(R, "r_mano_de_poker", "Mano de Póker", 1, 3, "acero", Attack, "", plus: true, c: Do(CommandKind.PokerHand, 12)),
             Card(R, "r_moneda_al_aire", "Moneda al Aire", 0, 3, "magia", Skill, "", plus: true, c: Do(CommandKind.CoinToss, CoinCasts + 1)),
-            Card(R, LastAct, "Último Acto", 0, 4, "acero", Attack, "", plus: true, c: Do(CommandKind.Area, 140)),
+            Card(R, LastAct, "Último Acto", 0, 4, "acero", Attack, "", plus: true, c: Do(CommandKind.Area, 110)),
             Card(N, "m_atajo", "Atajo", 0, 2, "magia", Skill, "", plus: true, c: Do(CommandKind.Shortcut, 2)),
             Card(N, "e_quemar_las_naves", "Quemar las Naves", 0, 3, "escudo", Skill, "", plus: true, c: Do(CommandKind.BurnShips, 5)),
-            Card(N, TenthBell, "Décima Campanada", 0, 4, "acero", Attack, "", plus: true, c: Do(CommandKind.Area, 350)),
+            Card(N, TenthBell, "Décima Campanada", 0, 4, "acero", Attack, "", plus: true, c: Do(CommandKind.Area, 280)),
             Card(M, Dragon, "Dragón", 0, 5, "acero", Attack, "", plus: true, c: new[] { Do(CommandKind.MageArea, 55), Do(CommandKind.FireAll, 4) }),
         }.ToDictionary(c => c.Id);
 
@@ -150,7 +150,7 @@ namespace LastWish.Domain
             Relic("r_paper_phoenix", "Fénix de Papel", "La primera carta que se agota al jugarla cada turno vuelve a tu mano.", 4, "paper_phoenix"),
             Relic("r_early_offering", "Ofrenda Previa", "Al empezar cada combate, 2 Poderes al azar de tu mazo se juegan solos y gratis.", 4, "early_offering"),
             Relic("r_crystal_funnel", "Embudo de Cristal", "Tus cartas de coste X cuentan 4 de maná más del que gastas.", 4, "crystal_funnel"),
-            Relic("r_perpetual_wheel", "Rueda Perpetua", "Cada vez que barajas tu descarte en la pila de robo, ganas 2 de maná y robas 2 cartas.", 5, "perpetual_wheel"),
+            Relic("r_perpetual_wheel", "Rueda Perpetua", "Cada vez que barajas tu descarte en la pila de robo, ganas 1 de maná y robas 2 cartas.", 5, "perpetual_wheel"),
             Relic("r_glass_heart", "Corazón de Cristal", "Tus Ataques hacen el doble de daño, pero los golpes enemigos te quitan el doble de vida.", 5, "glass_heart"),
             Relic("r_counted_sand", "Arena Contada", "En los 5 primeros turnos de cada combate no puedes morir y ganas 1 de maná más. Desde el turno 10 pierdes 8 de vida por turno.", 5, "counted_sand"),
             Relic("r_black_bandage", "Vendaje Negro", "Con la mitad de la vida o menos, tus cartas cuestan 1 menos.", 4, "black_bandage", W),
@@ -158,7 +158,7 @@ namespace LastWish.Domain
             Relic("r_elemental_atlas", "Atlas Elemental", "La primera vez que provocas cada tipo de reacción en un combate, ganas 1 de maná y robas 1 carta.", 4, "elemental_atlas", M),
             Relic("r_quintessence", "Quintaesencia", "Al reaccionar, el enemigo conserva el elemento que ya tenía. Tus reacciones son el doble de fuertes.", 5, "quintessence", M),
             Relic("r_loaded_coin", "Moneda Trucada", "La primera moneda que lanzas cada turno siempre sale cara.", 3, "loaded_coin", R),
-            Relic("r_dealer_gloves", "Guantes de Crupier", "La primera vez cada turno que tu pila de robo se queda vacía, ganas 3 de maná.", 4, "dealer_gloves", R),
+            Relic("r_dealer_gloves", "Guantes de Crupier", "La primera vez cada turno que tu pila de robo se queda vacía, ganas 2 de maná.", 4, "dealer_gloves", R),
         });
         public const string ScarBelt = "scar_belt";
 

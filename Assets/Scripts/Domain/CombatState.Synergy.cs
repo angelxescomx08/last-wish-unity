@@ -157,7 +157,7 @@ namespace LastWish.Domain
         private void EndTurnSynergyRelics()
         {
             var fount = RelicPower("iron_fount");
-            if (fount > 0 && Block > 0) HealHero((Block / 4) * fount);
+            if (fount > 0 && Block > 0) HealHero((Block / 6) * fount);
             GainGold(RelicPower("leather_purse", 8));
         }
     }

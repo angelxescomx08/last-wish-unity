@@ -5,7 +5,8 @@ namespace LastWish.Domain
     /// <summary>
     /// What an upgrade does to the numbers inside a card (user, 2026-12-26: «he notado que nada más suben ciertas cosas, ¿no? El maná y tal, pero que también puedan subir números
     /// internos […] que en lugar de ser 2 de fuego hagan 3 […] y así con todas»). Besides its damage, its block, its cost or its cards, an upgraded card has better: the element it
-    /// applies, what its condition adds (Combo, Furia, Vacío…) and the number of its rule. A price (life lost, Heridas) never goes up. The words of each upgrade are in
+    /// applies, what its condition adds (Combo, Furia, Vacío…) and the number of its rule. A price (life lost, Heridas) never goes up. A card gets better numbers or a lower cost, never both, and a
+    /// card nobody asked to draw only draws once upgraded if nothing else in it improves (user, 2026-12-28: «el robo y el maná son muy fuertes […] que las tengas que trabajar»). The words of each upgrade are in
     /// Data/upgrades.json, and <c>UpgradeTests</c> checks that they say these numbers.
     /// </summary>
     public static class CardUpgrades
@@ -21,12 +22,12 @@ namespace LastWish.Domain
             [CommandKind.DateMana] = 1, [CommandKind.EternalBlizzard] = 1, [CommandKind.ManaOver] = 1, [CommandKind.Shatter] = 1, [CommandKind.ScarPride] = 1, [CommandKind.ShieldWall] = 1, [CommandKind.Soldiers] = 1,
             [CommandKind.ArmsMistress] = 1, [CommandKind.PocketGold] = 1, [CommandKind.DateMulti] = 1, [CommandKind.PrintingPlate] = 1, [CommandKind.Knot] = 1,
             [CommandKind.SendCard] = 3, [CommandKind.Bounty] = 3, [CommandKind.Catapult] = 3, [CommandKind.Fair] = 3, [CommandKind.EightGates] = 1, [CommandKind.GoodNews] = 1, [CommandKind.Memorize] = 1, [CommandKind.Requiem] = 1, [CommandKind.FlipUntil] = 1, [CommandKind.RestNow] = 1,
-            [CommandKind.Libero] = 1, [CommandKind.FromTheStart] = 1,
+            [CommandKind.Libero] = 1, [CommandKind.FromTheStart] = 1, [CommandKind.FillHand] = 2, [CommandKind.EyeDraw] = 1,
             [CommandKind.ManaBlock] = 2, [CommandKind.GraniteSkin] = 2, [CommandKind.PoisonAll] = 4, [CommandKind.BoilingBlood] = 1 };
 
         /// <summary>«Por cada N» and «si tienes N»: the fewer, the better.</summary>
         private static readonly Dictionary<CommandKind, int> Shrinks = new Dictionary<CommandKind, int> {
-            [CommandKind.BlockToStrength] = 2, [CommandKind.Lever] = 1, [CommandKind.HoardBlock] = 1, [CommandKind.InfiniteLibrary] = 2, [CommandKind.AbsoluteZero] = 2, [CommandKind.Sprint] = 1, [CommandKind.BloodDebt] = 4 };
+            [CommandKind.BlockToStrength] = 2, [CommandKind.Lever] = 1, [CommandKind.HoardBlock] = 1, [CommandKind.InfiniteLibrary] = 3, [CommandKind.AbsoluteZero] = 2, [CommandKind.Sprint] = 1 };
 
         /// <summary>The commands that keep their number in their rule (their amount is 0): what it is once upgraded.</summary>
         private static readonly Dictionary<CommandKind, int> Hidden = new Dictionary<CommandKind, int> {
@@ -44,6 +45,53 @@ namespace LastWish.Domain
             CommandKind.GraniteSkin, CommandKind.SecondSkin, CommandKind.Dexterity, CommandKind.InnerFortress, CommandKind.Scavenge, CommandKind.DaggerMaster, CommandKind.PerfectChain, CommandKind.Assassin,
             CommandKind.Archmage, CommandKind.SteelSkin, CommandKind.Berserker, CommandKind.IronWill, CommandKind.BareArmor, CommandKind.Bankruptcy, CommandKind.TitanBeat, CommandKind.PoisonPulse, CommandKind.Beat,
             CommandKind.Thirteen, CommandKind.EternalBlizzard, CommandKind.RedNumbers, CommandKind.ScarPride, CommandKind.UsefulPain, CommandKind.InfiniteLibrary };
+
+        /// <summary>What a card has to be worked for (user, 2026-12-28: «que las cartas que roben de base roben una, y que ya mejoradas pues sí te roben 2 […] te da 1 de maná y ya mejorada te da 2»):
+        /// how many cards and how much mana more each part of it that already gives some gives once upgraded, and how much less life it asks for.</summary>
+        private static readonly Dictionary<string, (int draw, int mana, int life)> Worked = new Dictionary<string, (int, int, int)> {
+            ["m_barrera_magica"] = (1, 0, 0), ["ep_poder_oculto"] = (1, 0, 0), ["m_herencia_maldita"] = (1, 0, 0), ["wr_grito_batalla"] = (1, 0, 0), ["r_astucia"] = (1, 0, 0), ["a_corte_rapido"] = (1, 0, 0), ["r_estocada_oportuna"] = (1, 0, 0),
+            ["r_estilo_propio"] = (1, 0, 0), ["ep_escudo_arcano"] = (1, 0, 0), ["mg_corriente"] = (1, 0, 0), ["mg_remolino"] = (1, 0, 0), ["mg_volver_atras"] = (1, 0, 0), ["mg_viento_de_cola"] = (1, 0, 0), ["mg_bancarrota"] = (1, 0, 0),
+            ["ep_descarga"] = (1, 1, 0), ["mg_movimiento_perpetuo"] = (1, 1, 0), ["wr_pacto_hierro"] = (0, 1, 0), ["mg_pedir_la_luna"] = (0, 1, 0), ["wr_herida_que_no_cierra"] = (0, 0, 1) };
+
+        /// <summary>The Armas whose number is in the rules (Domain CombatState.Arms): upgraded they strike harder, so they do not get cheaper.</summary>
+        private static bool Sharper(string id) => id == StrategyContent.Axe || id == StrategyContent.Mace;
+
+        /// <summary>Cards whose number is a small thing next to what they do: a lower cost is their upgrade, and the number comes with it.</summary>
+        private static readonly HashSet<string> Slight = new HashSet<string> {
+            "wr_costuras", "wr_tensar_el_arco", "wr_resorte", "wr_la_ultima_reina", "wr_maestra_de_armas", "wr_golpe_del_juicio", "mg_quinto_elemento", "mg_cadena_arcana", "mg_tinta_roja", "mg_invierno_sin_fin", "mg_gran_conjuncion",
+            "mg_el_dia_senalado", "mg_cero_absoluto", "r_carterista", "r_dagas_ocultas", "r_fortuna_audaz", "r_nido_de_viboras", "r_ojo_clinico", "r_dama_de_la_suerte", "r_hilo_de_marioneta", "r_plaga_eterna", "m_vender_un_monorrail", "m_una_vez_mas" };
+
+        /// <summary>Something inside the card gets better by itself, besides its damage and its block: then its cost stays and it does not draw because of it.</summary>
+        internal static bool Improves(CardDefinition card)
+        {
+            if (Slight.Contains(card.Id)) return false;
+            if (Worked.ContainsKey(card.Id) || Sharper(card.Id)) return true;
+            if (card.Effects == null) return false;
+            foreach (var l in card.Effects)
+            {
+                var b = Better(l, false, 0); if (b.Stacks != l.Stacks || b.Damage != l.Damage || b.Block != l.Block) return true;
+                for (var i = 0; i < l.Commands.Count; i++) if (l.Commands[i].Amount != b.Commands[i].Amount || l.Commands[i].Times != b.Commands[i].Times) return true;
+                for (var i = 0; i < l.TurnCommands.Count; i++) if (l.TurnCommands[i].Amount != b.TurnCommands[i].Amount || l.TurnCommands[i].Times != b.TurnCommands[i].Times) return true;
+            }
+            return false;
+        }
+
+        /// <summary>The layer of an upgraded card with what it was worked for (<see cref="Worked"/>).</summary>
+        internal static EffectLayer Earned(string id, EffectLayer l)
+        {
+            if (!Worked.TryGetValue(id, out var more)) return l;
+            CardCommand[] All(IReadOnlyList<CardCommand> list)
+            {
+                var earned = new CardCommand[list.Count];
+                for (var i = 0; i < earned.Length; i++)
+                {
+                    var c = list[i]; var gift = LegendContent.GiftOf(c); var amount = c.Amount + (gift == Deed.Mana ? more.mana : gift == Deed.Draw ? more.draw : c.Kind == CommandKind.LoseHp ? -more.life : 0);
+                    earned[i] = amount == c.Amount ? c : new CardCommand(c.Kind, amount, c.Times);
+                }
+                return earned;
+            }
+            return new EffectLayer(l.Condition, l.Damage, l.Block, l.Draw > 0 ? l.Draw + more.draw : 0, l.Mana > 0 ? l.Mana + more.mana : 0, l.Element, l.Stacks, l.AllEnemies, All(l.Commands), All(l.TurnCommands), l.Text);
+        }
 
         private static Big Third(Big n, int least) => n + Num.Max(least, n / 3);
 
@@ -110,7 +158,7 @@ namespace LastWish.Domain
             if (power.Id == StrategyContent.Axe || power.Id == StrategyContent.Mace) return true;
             foreach (var layer in power.Effects)
             {
-                foreach (var c in layer.Commands) if (Lasting.Contains(c.Kind)) return true;
+                foreach (var c in layer.Commands) if (Lasting.Contains(c.Kind) || c.Kind == CommandKind.Vow && (Worked.ContainsKey(power.Id) || Better(c).Amount != c.Amount)) return true;
                 foreach (var c in layer.TurnCommands) if (Hidden.ContainsKey(c.Kind) || Grows.ContainsKey(c.Kind)) return true;
             }
             return false;

@@ -35,10 +35,10 @@ namespace LastWish.Tests
             var state = Fight(HeroKind.Warrior, new[] { herida.WithInnate(), herida.WithInnate() }.Concat(Fillers(8)), new OwnedRelic[0]);
             var hand = state.Hand.Count;
             Assert.That(state.PlayCard(IndexOf(state, herida.Id)), Is.True);
-            Assert.That(state.Hp, Is.EqualTo(98)); Assert.That(state.Hand.Count, Is.EqualTo(hand), "played one, drew one");
+            Assert.That(state.Hp, Is.EqualTo(97)); Assert.That(state.Hand.Count, Is.EqualTo(hand), "played one, drew one");
             Assert.That(state.Hand.Count(c => c.Id == herida.Id), Is.EqualTo(1), "without Furia it goes to the discard");
             Assert.That(state.PlayCard(IndexOf(state, herida.Id)), Is.True);
-            Assert.That(state.Hp, Is.EqualTo(96));
+            Assert.That(state.Hp, Is.EqualTo(94));
             Assert.That(state.Hand.Count(c => c.Id == herida.Id), Is.EqualTo(1), "with Furia it comes back to the hand");
         }
         [Test] public void LeechAndIronWillMakeHeridaAFreeLoopThatFeedsTheGauntlet()
@@ -56,18 +56,18 @@ namespace LastWish.Tests
         }
 
         // ------------------------------------------------------------ Desbordamiento
-        [Test] public void IronFountHealsAQuarterOfTheBlockAndTitanTurnsTheOverflowIntoBlock()
+        [Test] public void IronFountHealsASixthOfTheBlockAndTitanTurnsTheOverflowIntoBlock()
         {
             var guard = new CardDefinition("guard", "Muro", 0, 0, 20);
             var alone = Fight(HeroKind.Warrior, new[] { guard.WithInnate() }.Concat(Fillers(9)), new[] { Owned("iron_fount") }, 60);
             alone.PlayCard(IndexOf(alone, "guard")); alone.EndTurn();
-            Assert.That(alone.Hp, Is.EqualTo(66), "20 + 4 Destreza of block heal 6");
+            Assert.That(alone.Hp, Is.EqualTo(64), "20 + 4 Destreza of block heal 4");
             var combo = Fight(HeroKind.Warrior, new[] { guard.WithInnate() }.Concat(Fillers(9)),
                 new[] { Owned("iron_fount"), Owned("titan_heart"), Owned("worn_roundel"), Owned("crimson_chalice") });
             var enemyHp = combo.EnemyHp;
             combo.PlayCard(IndexOf(combo, "guard")); combo.EndTurn();
-            Assert.That(combo.Block, Is.EqualTo(18 + 8), "24 block + 12 from the overflow, half kept by the Rodela, and the 4 the Titán heals when the turn starts");
-            Assert.That(enemyHp - combo.EnemyHp, Is.EqualTo(6 + 4), "Cáliz Carmesí: the overflow also hits");
+            Assert.That(combo.Block, Is.EqualTo(16 + 6), "24 block + 8 from the overflow, half kept by the Rodela, and the 3 the Titán heals when the turn starts");
+            Assert.That(enemyHp - combo.EnemyHp, Is.EqualTo(4 + 3), "Cáliz Carmesí: the overflow also hits");
         }
 
         // ------------------------------------------------------------ Eco elemental

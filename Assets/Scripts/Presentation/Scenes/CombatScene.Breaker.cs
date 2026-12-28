@@ -169,7 +169,7 @@ namespace LastWish.Presentation
         {
             if (!MultiShows || !MultiRect.Contains(mouse.x, mouse.y)) return null;
             var lines = new List<string> { "Tus Ataques hacen su daño " + (ShownMulti > BreakerContent.One ? "multiplicado por " + Numbers.Times(ShownMulti).Substring(1) : "normal") + ".", "Primero se suma todo (tu Fuerza, reliquias…) y después se multiplica: juega antes lo que suma.",
-                state.MultiHeld ? "Nota Sostenida: tus Ataques no lo gastan y al terminar tu turno solo pierde la mitad." : state.MultiAfterAttack < ShownMulti ? "Cada Ataque gasta la mitad: el siguiente lo deja en " + Numbers.Times(state.MultiAfterAttack) + ". Al terminar tu turno vuelve a ×1." : "Cada Ataque gasta la mitad de lo que pase de ×1. Al terminar tu turno vuelve a ×1." };
+                state.MultiHeld ? "Nota Sostenida: tus Ataques no lo gastan y al terminar tu turno solo pierde la mitad." : state.MultiAfterAttack < ShownMulti ? "Es solo para tu próximo Ataque: lo gasta entero. Al terminar tu turno también vuelve a ×1." : "Es solo para el primer Ataque que juegues después de subirlo: lo gasta entero. Al terminar tu turno también vuelve a ×1." };
             if (state.MultiPeak > BreakerContent.One) { lines.Add(""); lines.Add("El más alto de este combate: " + Numbers.Times(state.MultiPeak) + "."); }
             return new TooltipContent("Multi " + Numbers.Times(ShownMulti)) { Icon = "multi", Accent = MultiInk, Lines = lines };
         }

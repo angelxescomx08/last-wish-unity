@@ -14,8 +14,9 @@ namespace LastWish.Domain
         public const int Gentle = 4;
         /// <summary>Floors 1 to 4 against what the enemies were designed with. They used to begin at 1 and add 15 % each: too easy (user, 2026-12-24). They are set so that each
         /// player gets where he should now that the fifth floor ends the game (user, 2026-12-27: «no deberías poderte pasar el juego la primera vez si eres un novato. Si eres medio […] algunas veces si tienes
-        /// un mazo fuerte. Y ya en modo experto, pues sí deberías ser capaz»): with the bots, one novice in fifteen finishes it, four middling ones in ten and eight masters in ten (docs/enemies.md).</summary>
-        public static readonly double[] EarlyLife = { 1.45, 1.9, 2.9, 5.0 }, EarlyBlow = { 1.3, 1.7, 2.3, 3.2 };
+        /// un mazo fuerte. Y ya en modo experto, pues sí deberías ser capaz»): with the bots, few novices finish it, half of the middling ones and seven masters in ten (docs/enemies.md).
+        /// Softer from the second floor since the cards draw, give mana, shield and heal less (user, 2026-12-28: «vas a tener que volver a balancear el daño de los enemigos»); they were 1.45, 1.9, 2.9, 5 and 1.3, 1.7, 2.3, 3.2.</summary>
+        public static readonly double[] EarlyLife = { 1.45, 1.9, 2.8, 4.6 }, EarlyBlow = { 1.3, 1.65, 2.2, 3.0 };
         /// <summary>What the plain fights of the first floors have on top (not the elites nor the bosses): half of them ended without a scratch (user, 2026-12-25).</summary>
         public static readonly double[] FightLife = { 1.1, 1.05, 1.05, 1.1, 1.05, 1.02 }, FightBlow = { 1.3, 1.15, 1.15, 1.2, 1.15, 1.1 };
         /// <summary>The enemies of a plain fight of that floor, toughened.</summary>
@@ -25,7 +26,7 @@ namespace LastWish.Domain
             return enemies;
         }
         /// <summary>What the bosses of the first floors have on top; the last value is that of the boss that ends the game (<see cref="RunState.LastFloor"/>), and the ones after it go back to the value before.</summary>
-        public static readonly double[] BossLife = { 1.05, 1.1, 1.25, 1.35, 2.2 }, BossBlow = { 1, 1.05, 1.12, 1.18, 1.5 };
+        public static readonly double[] BossLife = { 1.05, 1.1, 1.25, 1.32, 2.0 }, BossBlow = { 1, 1.05, 1.12, 1.17, 1.45 };
         /// <summary>Life and blows of each boss, so that the ones of a floor are as dangerous as each other: the same decks lost 20 % of their life to two of the first floor and 2 to 9 % to the other five (788 runs, 2026-12-27).</summary>
         private static readonly System.Collections.Generic.Dictionary<string, (double life, double blow)> BossWeight = new System.Collections.Generic.Dictionary<string, (double, double)>
         {
@@ -41,7 +42,7 @@ namespace LastWish.Domain
         }
         /// <summary>Extra over the floor before on floor 5, and by how much the step (as a power of ten) is multiplied on each floor after it. Steeper each time the user gave her more
         /// to choose from (.55 and .32, then .70 and .38, before the game had an end): whoever got past the fourth floor finished it almost always, novice included.</summary>
-        public const double LifeStart = .95, LifeRise = 1.12, BlowStart = .55, BlowRise = 1.12;
+        public const double LifeStart = .92, LifeRise = 1.12, BlowStart = .52, BlowRise = 1.12;
         private const int Known = 512;
         private static readonly double[] LifePower = Powers(EarlyLife, LifeStart, LifeRise), BlowPower = Powers(EarlyBlow, BlowStart, BlowRise);
 

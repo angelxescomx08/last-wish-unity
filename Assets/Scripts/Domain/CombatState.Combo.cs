@@ -130,7 +130,7 @@ namespace LastWish.Domain
                 case CommandKind.Shortcut: Shortcut(n.Count()); return true;
                 case CommandKind.Tutor: FetchBest(); return true;
                 case CommandKind.BurnShips: var burnt = discard.Count; exhausted.AddRange(discard); discard.Clear(); GainEffectBlock(burnt * n); Tell("burn_ships", null, burnt); return true;
-                case CommandKind.FillHand: DrawCards(HandMaxSize - hand.Count); return true;
+                case CommandKind.FillHand: DrawCards(Num.Max(0, Or(n, HandMaxSize).Count(HandMaxSize) - hand.Count)); return true;
                 case CommandKind.Mirror: Mirror(); return true;
                 case CommandKind.AwaitDawn: dawn = dawn == 0 ? Or(n, ComboContent.DawnTurns).Count() : Num.Max(1, dawn - 1); HeroStatuses.Set(StatusKind.Dawn, dawn); return true;
                 case CommandKind.FiveSeals:
@@ -437,10 +437,9 @@ namespace LastWish.Domain
         {
             if (replay.Count > 0)
             {
-                var again = replay.ToArray(); replay.Clear(); var overflow = manaOverflow; manaOverflow = true;
+                var again = replay.ToArray(); replay.Clear();
                 Tell("deja_vu", null, Num.Min(MaxFreePlays, again.Length));
-                try { foreach (var (card, x) in again) { if (Finished) break; PlayFree(card, x); } }
-                finally { manaOverflow = overflow; }
+                foreach (var (card, x) in again) { if (Finished) break; PlayFree(card, x); }
                 CheckRelicDeaths(); SpreadPoison(); EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(); EnsureTarget();
             }
             var breaks = false;

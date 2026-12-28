@@ -160,7 +160,7 @@ namespace LastWish.Tests
             Assert.That(CardWidget.TypeOf(g, Run("r_sombra_gemela")), Is.EqualTo("POWER"));
             Assert.That(g.Data.Card(Run("r_sombra_gemela")).Texts, Is.EqualTo(new[] { CardDesign.TextChanges["r_sombra_gemela"] }));
             var lines = CardWidget.AbilityLines(g, Run("ep_poder_oculto"), 0, 0, 0);
-            Assert.That(lines, Is.EqualTo(new[] { "Roba 4 cartas." }), "no more 'Poder permanente'");
+            Assert.That(lines, Is.EqualTo(new[] { "Roba 2 cartas." }), "no more 'Poder permanente'");
         }
 
         // ------------------------------------------------------------------ the combat screen

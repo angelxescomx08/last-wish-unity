@@ -87,8 +87,8 @@ namespace LastWish.Tests
             var foes = new[] { Dummy("a"), Dummy("b") }; var state = Fight(HeroKind.Mage, new[] { Card("mg_carta_al_futuro"), Card("mg_escudo_de_manana"), Card("mg_meteoro_perezoso") }, With("stained_planner"), -1, foes);
             Play(state, "mg_carta_al_futuro"); Play(state, "mg_escudo_de_manana"); Play(state, "mg_meteoro_perezoso"); Assert.That(state.Dates.Select(d => d.Turns), Is.EqualTo(new[] { 1, 2, 2, 3 })); Assert.That(state.HeroStatuses[StatusKind.Dates], Is.EqualTo(4));
             state.EndTurn(); Assert.That(state.Block, Is.EqualTo(14 + 10), "the shield and the Agenda"); Assert.That(state.Mana, Is.EqualTo(3)); Assert.That(state.Hand.Count, Is.EqualTo(5));
-            state.EndTurn(); Assert.That(state.Block, Is.EqualTo(14 + 20)); Assert.That(state.Mana, Is.EqualTo(6)); Assert.That(state.Hand.Count, Is.EqualTo(8));
-            state.EndTurn(); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 40, 40 })); Assert.That(state.Dates, Is.Empty); Assert.That(state.HeroStatuses[StatusKind.Dates], Is.EqualTo(0));
+            state.EndTurn(); Assert.That(state.Block, Is.EqualTo(14 + 20)); Assert.That(state.Mana, Is.EqualTo(5)); Assert.That(state.Hand.Count, Is.EqualTo(7));
+            state.EndTurn(); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 34, 34 })); Assert.That(state.Dates, Is.Empty); Assert.That(state.HeroStatuses[StatusKind.Dates], Is.EqualTo(0));
         }
         [Test] public void AStolenTurnAndTheClockBringThemCloser()
         {
@@ -100,9 +100,9 @@ namespace LastWish.Tests
         {
             var state = Deck(HeroKind.Mage, new[] { Card("mg_meteoro_perezoso"), Card("mg_cita_doble"), Card("mg_el_dia_senalado") }, With("energy_stone", "combat_amulet", "combat_amulet", "combat_amulet"));
             Play(state, "mg_meteoro_perezoso"); Play(state, "mg_cita_doble"); Assert.That(state.Dates.Count, Is.EqualTo(2)); Assert.That(state.ExhaustPile, Is.Empty, "it can double them again"); Play(state, "mg_el_dia_senalado");
-            state.EndTurn(); Assert.That(1000 - state.EnemyHp, Is.EqualTo(120), "the two of 20 that it brings"); state.EndTurn(); state.EndTurn(); Assert.That(1000 - state.EnemyHp, Is.EqualTo(120 + 240), "two are enough");
+            state.EndTurn(); Assert.That(1000 - state.EnemyHp, Is.EqualTo(120), "the two of 20 that it brings"); state.EndTurn(); state.EndTurn(); Assert.That(1000 - state.EnemyHp, Is.EqualTo(120 + 204), "two are enough");
             var day = Deck(HeroKind.Mage, new[] { Card("mg_meteoro_perezoso"), Card("mg_meteoro_perezoso"), Card("mg_meteoro_perezoso"), Card("mg_el_dia_senalado") }, With("combat_amulet", "combat_amulet", "combat_amulet"));
-            Play(day, "mg_el_dia_senalado"); for (var i = 0; i < 3; i++) Play(day, "mg_meteoro_perezoso"); for (var i = 0; i < 3; i++) day.EndTurn(); Assert.That(1000 - day.EnemyHp, Is.EqualTo(120 + 40 * 9)); Assert.That(Told(day, "marked_day"), Is.True);
+            Play(day, "mg_el_dia_senalado"); for (var i = 0; i < 3; i++) Play(day, "mg_meteoro_perezoso"); for (var i = 0; i < 3; i++) day.EndTurn(); Assert.That(1000 - day.EnemyHp, Is.EqualTo(120 + 34 * 9)); Assert.That(Told(day, "marked_day"), Is.True);
         }
         [Test] public void ALateCitaCompletesTheMarkedDay()
         {
@@ -140,7 +140,7 @@ namespace LastWish.Tests
         {
             var foes = new[] { Dummy("a", 1000, Hit(10)), Dummy("b", 1000, null, true) }; var state = Fight(HeroKind.Mage, new[] { Card("mg_era_glacial"), Water, Air }, With("snowman"), -1, foes);
             Play(state, "mg_era_glacial"); Assert.That(foes.All(f => f.Statuses[StatusKind.Frozen] == 1), Is.True, "everybody"); foes[1].Statuses.Remove(StatusKind.Frozen); Play(state, "el1"); Play(state, "el3"); foes[0].Statuses.Add(StatusKind.Fire, 5); foes[1].Statuses.Add(StatusKind.Frozen, 1);
-            state.EndTurn(); Assert.That(state.Hp, Is.EqualTo(state.Hero.MaxHp)); Assert.That(state.Hand.Count, Is.EqualTo(7), "Muñeco de Nieve"); state.EndTurn(); Assert.That(foes[0].Statuses[StatusKind.Frozen], Is.EqualTo(1)); Assert.That(Lost(foes[0]), Is.EqualTo(10), "the fire burns without waking it");
+            state.EndTurn(); Assert.That(state.Hp, Is.EqualTo(state.Hero.MaxHp)); Assert.That(state.Hand.Count, Is.EqualTo(6), "Muñeco de Nieve"); state.EndTurn(); Assert.That(foes[0].Statuses[StatusKind.Frozen], Is.EqualTo(1)); Assert.That(Lost(foes[0]), Is.EqualTo(10), "the fire burns without waking it");
             foes[1].Statuses.Add(StatusKind.Frozen, 1 - foes[1].Statuses[StatusKind.Frozen]); Assert.That(foes[1].Damage(10), Is.EqualTo(20)); foes[0].Damage(3); Assert.That(foes[0].Statuses[StatusKind.Frozen], Is.EqualTo(0));
         }
 
@@ -182,7 +182,7 @@ namespace LastWish.Tests
         // ------------------------------------------------------------ Números Rojos
         [Test] public void TheTabIsPaidTheNextTurn()
         {
-            var state = Fight(HeroKind.Mage, new[] { Card("mg_fiado"), Card("mg_intereses") }, With("tab_book")); var hand = state.Hand.Count; Play(state, "mg_fiado"); Assert.That(state.Mana, Is.EqualTo(6)); Assert.That(state.ManaOwed, Is.EqualTo(2)); Assert.That(state.Hand.Count, Is.EqualTo(hand + 1), "Libreta: two cards");
+            var state = Fight(HeroKind.Mage, new[] { Card("mg_fiado"), Card("mg_intereses") }, With("tab_book")); var hand = state.Hand.Count; Play(state, "mg_fiado"); Assert.That(state.Mana, Is.EqualTo(5)); Assert.That(state.ManaOwed, Is.EqualTo(2)); Assert.That(state.Hand.Count, Is.EqualTo(hand), "Libreta: one card");
             Play(state, "mg_intereses"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(8 + 12 + 8)); state.EndTurn(); Assert.That(state.Mana, Is.EqualTo(1)); Assert.That(state.ManaOwed, Is.EqualTo(0)); Assert.That(state.HeroStatuses[StatusKind.ManaDebt], Is.EqualTo(0));
         }
         [Test] public void RedNumbersLendFourAndKeepVoidAwake()
@@ -215,7 +215,7 @@ namespace LastWish.Tests
         }
         [Test] public void FirefliesTheRecordAndTheRobe()
         {
-            var jar = Fight(HeroKind.Mage, new[] { Card("mg_carta_al_futuro") }, With("firefly_jar")); Play(jar, "mg_carta_al_futuro"); jar.EndTurn(); Assert.That(jar.Hand.Count, Is.EqualTo(5)); jar.EndTurn(); Assert.That(jar.Hand.Count, Is.EqualTo(10), "three of the Cita and as many as fit for the three mana over");
+            var jar = Fight(HeroKind.Mage, new[] { Card("mg_carta_al_futuro") }, With("firefly_jar")); Play(jar, "mg_carta_al_futuro"); jar.EndTurn(); Assert.That(jar.Hand.Count, Is.EqualTo(5)); jar.EndTurn(); Assert.That(jar.Hand.Count, Is.EqualTo(9), "two of the Cita and two for the two mana over");
             var record = Fight(HeroKind.Mage, new[] { Filler("gold", 0, 1).WithChroma(ChromaKind.Diamond) }, With("scratched_record")); Play(record, "gold"); Assert.That(record.Block, Is.EqualTo(12), "two repeats");
             var robe = Fight(HeroKind.Mage, new[] { Filler("hit", 0, 1) }, With("student_robe"), -1, Dummy("a", 1000, Hit(6))); robe.EndTurn(); Assert.That(robe.Hp, Is.EqualTo(robe.Hero.MaxHp), "no attack: 6 of block");
             var bare = Fight(HeroKind.Mage, new[] { Filler("hit", 0, 1) }, With("student_robe"), -1, Dummy("a", 1000, Hit(6))); Play(bare, "hit"); bare.EndTurn(); Assert.That(bare.Hero.MaxHp - bare.Hp, Is.EqualTo(6));

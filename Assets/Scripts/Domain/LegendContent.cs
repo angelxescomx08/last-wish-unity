@@ -74,10 +74,10 @@ namespace LastWish.Domain
             Card(N, "m_memorizar", "Memorizar", 1, 2, Magic, Skill, "las {0} próximas cartas de tu pila de robo cuestan 0 el turno en que las robes", block: 8, c: Do(CommandKind.Memorize, 3)),
             Card(N, "m_haiku", "Haikú", 1, 4, Magic, Skill, "{0} de escudo, {1} de daño a todos y {2} de cura; con un mazo de 17 cartas o menos, dos veces",
                 c: new[] { A(Deed.Block, 5), A(Deed.Area, 7), A(Deed.Heal, 5), A(Deed.Block, 5, only: If.SmallDeck, value: SmallDeck), A(Deed.Area, 7, only: If.SmallDeck, value: SmallDeck), A(Deed.Heal, 5, only: If.SmallDeck, value: SmallDeck) }),
-            Card(N, "a_muerte_subita", "Muerte Súbita", 1, 3, Steel, Attack, "hace el triple si es la última carta de tu mano", 15, c: A(Deed.Force, 300, only: If.LastCard)),
+            Card(N, "a_muerte_subita", "Muerte Súbita", 1, 3, Steel, Attack, "hace el triple si es la última carta de tu mano", 13, c: A(Deed.Force, 300, only: If.LastCard)),
             Card(N, "a_tres_sables", "Tres Sables", 2, 3, Steel, Attack, "golpea otra vez por {0} y una tercera por {1}", 7, c: new[] { A(Deed.Blow, 7), A(Deed.Blow, 14) }),
             Card(N, Bounty, "Se Busca", 1, 3, Steel, Attack, "si mata, ganas {0} de oro y hace 4 más de daño para siempre", 10, c: Do(CommandKind.Bounty, 12)),
-            Card(N, "m_en_un_descanso", "En un Descanso", 0, 3, Magic, Skill, "guardas todo el maná que te queda: el próximo turno tienes {0} más por cada uno", c: Do(CommandKind.RestNow, 2)),
+            Card(N, "m_en_un_descanso", "En un Descanso", 0, 3, Magic, Skill, "guardas todo el maná que te queda: el próximo turno tienes {0} más por cada uno", c: Do(CommandKind.RestNow, 1)),
             Card(N, "m_buenas_noticias", "¡Buenas Noticias!", 1, 3, Magic, Skill, "{0} cartas al azar de cualquier clase entran en tu mano y este turno cuestan 0; una Herida va a tu descarte", c: Do(CommandKind.GoodNews, 2)),
             Card(N, "m_vender_un_monorrail", "Vender un Monorraíl", 1, 3, Magic, Skill, "ganas {0} de oro por cada enemigo vivo y todos reciben {1} de Débil", c: new[] { A(Deed.Gold, 8, Per.Enemies), A(Deed.Weak, 2) }),
             Card(N, "m_ojo_que_copia", "Ojo que Copia", 0, 3, Magic, Skill, "una copia falsa de la última carta que jugaste entra en tu mano y cuesta 0", c: Do(CommandKind.CopyPlayed)),
@@ -85,10 +85,10 @@ namespace LastWish.Domain
             Card(N, "m_una_sola_silaba", "Una Sola Sílaba", 0, 4, Magic, Skill, "robas cartas hasta sacar una que cueste maná", c: Do(CommandKind.DrawUntilCosts)),
             Card(N, "m_cien_poemas", "Cien Poemas", 1, 4, Magic, Skill, "+{0} Multi por cada 8 cartas de tu mazo", c: A(Deed.Multi, 1, Per.Deck, 8)),
             Card(N, Grain, "Grano en el Tablero", 0, 4, Steel, Attack, "cada vez que la juegas, su daño se duplica hasta que acabe el combate", 2, c: Do(CommandKind.GrowSelf, 200)),
-            Card(N, "a_perder_la_cabeza", "Perder la Cabeza", 1, 4, Steel, Attack, "hace cuatro veces su daño si no te quedan ni maná ni cartas en la mano", 12, c: A(Deed.Force, 400, only: If.NothingLeft)),
+            Card(N, "a_perder_la_cabeza", "Perder la Cabeza", 1, 4, Steel, Attack, "hace cuatro veces su daño si no te quedan ni maná ni cartas en la mano", 10, c: A(Deed.Force, 400, only: If.NothingLeft)),
             Card(N, "a_segunda_marcha", "Segunda Marcha", 0, 4, Steel, Skill, "pierdes {0} de vida; este turno tus Ataques se lanzan una vez más", c: new[] { A(Deed.LoseHp, 4), A(Deed.AttacksTwice, 1) }),
             Card(N, "m_orden_absoluta", "Orden Absoluta", 1, 4, Magic, Skill, "un enemigo te obedece: su próxima acción es golpear a los suyos con todo, o a sí mismo si está solo. Cada enemigo solo cae una vez", c: Do(CommandKind.Obey)),
-            Card(N, "m_contrato_de_estrellas", "Contrato de Estrellas", 0, 4, Magic, Power, "+{0} de maná y +{1} Multi ahora; desde el próximo turno, pierdes {2} de vida al empezar cada uno", c: new[] { A(Deed.Mana, 3), A(Deed.Multi, 3), V(1, 2) }),
+            Card(N, "m_contrato_de_estrellas", "Contrato de Estrellas", 0, 4, Magic, Power, "+{0} de maná y +{1} Multi ahora; desde el próximo turno, pierdes {2} de vida al empezar cada uno", c: new[] { A(Deed.Mana, 2), A(Deed.Multi, 3), V(1, 3) }),
             Card(N, "m_voluntad_del_rey", "Voluntad del Rey", 1, 4, Epic, Skill, "los enemigos normales con menos del doble de tu vida pierden su próxima acción; los que no lleguen a la mitad de la tuya, caen", c: Do(CommandKind.KingsWill)),
             Card(N, "m_fruta_maldita", "Fruta Maldita", 1, 4, Epic, Skill, "pone en juego un Poder al azar de cualquier clase; no puedes curarte este turno. Agotar", c: Do(CommandKind.RandomPower)),
             Card(N, "m_barajar_dos_mazos", "Barajar Dos Mazos", 1, 4, Magic, Skill, "una copia falsa de cada carta de tu pila de robo entra en ella. Agotar", c: Do(CommandKind.MirrorDeck)),
@@ -103,13 +103,13 @@ namespace LastWish.Domain
             Card(W, "wr_toque_de_corneta", "Toque de Corneta", 1, 1, Shield, Skill, "llega {0} Soldado", block: 6, c: A(Deed.Soldiers, 1)),
             Card(W, "wr_respirar_hondo", "Respirar Hondo", 1, 1, Shield, Skill, "{0} de Carga", block: 7, c: A(Deed.Charge, 8)),
             Card(W, "wr_empellon", "Empellón", 1, 1, Steel, Attack, "+{0} de daño por cada 4 de escudo que tengas", 7, c: A(Deed.More, 1, Per.Block, 4)),
-            Card(W, "wr_cabezazo", "Cabezazo", 0, 1, Steel, Attack, "pierdes {0} de vida", 8, c: A(Deed.LoseHp, 3)),
+            Card(W, "wr_cabezazo", "Cabezazo", 0, 1, Steel, Attack, "pierdes {0} de vida", 7, c: A(Deed.LoseHp, 3)),
             Card(W, "wr_golpe_de_rebote", "Golpe de Rebote", 1, 1, Steel, Attack, "", 6, 5),
             Card(W, "wr_embestida_a_caballo", "Embestida a Caballo", 1, 2, Steel, Attack, "+{0} de daño por cada 2 de Carga, sin gastarla", 8, c: A(Deed.More, 1, Per.Charge, 2)),
             Card(W, "wr_formacion_tortuga", "Formación Tortuga", 1, 2, Shield, Skill, "+{0} de escudo por cada Soldado", block: 7, c: A(Deed.MoreBlock, 2, Per.Soldiers)),
             Card(W, "wr_lanzar_el_arma", "Lanzar el Arma", 1, 2, Steel, Attack, "+{0} de daño por cada Arma que lleves equipada", 10, c: A(Deed.More, 8, Per.Weapons)),
             Card(W, "wr_abrir_la_cicatriz", "Abrir la Cicatriz", 0, 2, Magic, Skill, "+{0} de Fuerza; {1} Herida va a tu descarte", c: new[] { A(Deed.Strength, 2), A(Deed.Wounds, 1) }),
-            Card(W, "wr_segundo_plato", "Segundo Plato", 1, 2, Shield, Skill, "te curas {0} y tu vida máxima sube {1} para siempre", c: new[] { A(Deed.Heal, 6), A(Deed.MaxHp, 2) }),
+            Card(W, "wr_segundo_plato", "Segundo Plato", 1, 2, Shield, Skill, "te curas {0} y tu vida máxima sube {1} para siempre", c: new[] { A(Deed.Heal, 4), A(Deed.MaxHp, 2) }),
             Card(W, "wr_anda_la_osa", "¡Anda la Osa!", 1, 3, Steel, Attack, "aplica {0} de Vulnerable a todos", 7, c: A(Deed.Vulnerable, 2)),
             Card(W, "wr_piedra_sobre_piedra", "Piedra sobre Piedra", 1, 3, Shield, Skill, "cada vez que la juegas, su escudo se duplica hasta que acabe el combate", block: 6, c: Do(CommandKind.GrowSelf, 200)),
             Card(W, "wr_voluntarios", "Voluntarios", 2, 4, Shield, Power, "cada 2 Habilidades que juegas llega {0} Soldado", c: V(2, 1)),
@@ -129,10 +129,10 @@ namespace LastWish.Domain
 
             // El Mago
             Card(M, "mg_escudo_de_rocio", "Escudo de Rocío", 1, 1, Shield, Skill, "", block: 8, element: ElementKind.Water, stacks: 2),
-            Card(M, "mg_dardo_certero", "Dardo Certero", 1, 1, Steel, Attack, "", 8, draw: 1),
+            Card(M, "mg_dardo_certero", "Dardo Certero", 1, 1, Steel, Attack, "", 6, draw: 1),
             Card(M, "mg_manto_de_brasas", "Manto de Brasas", 1, 1, Shield, Skill, "", block: 6, element: ElementKind.Fire, stacks: 2, all: true),
             Card(M, "mg_soplo_helado", "Soplo Helado", 1, 1, Steel, Attack, "", 7, element: ElementKind.Water, stacks: 3),
-            Card(M, "mg_varita_de_feria", "Varita de Feria", 0, 1, Magic, Skill, "al azar: {0} de daño, {0} de escudo, 2 de maná o robas 2 cartas", c: Do(CommandKind.Fair, 10)),
+            Card(M, "mg_varita_de_feria", "Varita de Feria", 0, 1, Magic, Skill, "al azar: {0} de daño, {0} de escudo, 1 de maná o robas 1 carta", c: Do(CommandKind.Fair, 10)),
             Card(M, "mg_despertador", "Despertador", 0, 2, Magic, Skill, "Cita en 1 turno: +{0} de maná y robas {0}", c: Do(CommandKind.DateMana, 1)),
             Card(M, "mg_guerra_de_nieve", "Guerra de Nieve", 1, 3, Steel, Attack, "golpea dos veces más por {0}", 3, element: ElementKind.Water, stacks: 2, c: new[] { A(Deed.Blow, 3), A(Deed.Blow, 3) }),
             Card(M, "mg_aliento_de_dragon", "Aliento de Dragón", 2, 2, Steel, Attack, "{0} de daño a todos", element: ElementKind.Fire, stacks: 3, all: true, c: A(Deed.BlowAll, 9)),
@@ -142,7 +142,7 @@ namespace LastWish.Domain
             Card(M, "mg_esfera_en_espiral", "Esfera en Espiral", 1, 3, Steel, Attack, "", 9, element: ElementKind.Air, stacks: 3, more: Also(EffectCondition.Reaction, "+12 de daño", 12)),
             Card(M, Sequence, "Sucesión", 0, 3, Steel, Attack, "cada vez que la juegas, su próximo daño es la suma de los dos últimos", 2, c: Do(CommandKind.Fibonacci)),
             Card(M, "mg_segundero", "Segundero", 1, 3, Magic, Power, "cada Cita que se cumple te da {0} de maná y robas {1} carta", c: new[] { V(10, 1), V(11, 1) }),
-            Card(M, "mg_pedir_la_luna", "Pedir la Luna", 0, 3, Magic, Skill, "+{0} de maná; quedas a deber {1} para tu próximo turno", c: new[] { A(Deed.Mana, 6), A(Deed.Owe, 5) }),
+            Card(M, "mg_pedir_la_luna", "Pedir la Luna", 0, 3, Magic, Skill, "+{0} de maná; quedas a deber {1} para tu próximo turno", c: new[] { A(Deed.Mana, 4), A(Deed.Owe, 4) }),
             Card(M, "mg_flecha_de_estrellas", "Flecha de Estrellas", 1, 3, Steel, Attack, "+{0} de daño por cada Poder que tengas en juego", 12, c: A(Deed.More, 5, Per.Powers)),
             Card(M, "mg_masa_critica", "Masa Crítica", 2, 3, Steel, Attack, "+{0} de daño por cada 1 de elemento que tenga el enemigo", 12, c: A(Deed.More, 2, Per.Elements)),
             Card(M, "mg_mil_pajaros", "Mil Pájaros", 2, 4, Steel, Attack, "golpea {0} más por cada 1 de maná máximo que tengas", 6, element: ElementKind.Air, stacks: 2, c: A(Deed.Strikes, 6, Per.MaxMana)),
@@ -150,8 +150,8 @@ namespace LastWish.Domain
             Card(M, "mg_reloj_parado", "Reloj Parado", 1, 4, Magic, Skill, "todas tus Citas se cumplen ahora, y siguen puestas", block: 13, c: Do(CommandKind.DatesNow)),
             Card(M, "mg_pozo_sin_fondo", "Pozo sin Fondo", 1, 4, Magic, Power, "al terminar tu turno, {0} de daño a todos por cada maná que te sobre", c: V(13, 9)),
             Card(M, "mg_caja_paradoja", "Caja Paradoja", 1, 4, Epic, Skill, "tu mano y tu descarte se cambian el sitio", c: Do(CommandKind.SwapPiles)),
-            Card(M, "mg_mil_anos_de_siesta", "Mil Años de Siesta", 2, 4, Shield, Skill, "ningún golpe te alcanza hasta tu próximo turno, y ese turno tienes +{1} de maná y robas {2} más. Agotar", c: new[] { Do(CommandKind.Sleep, 1), A(Deed.NextMana, 2), A(Deed.NextDraw, 2) }),
-            Card(M, "mg_movimiento_perpetuo", "Movimiento Perpetuo", 1, 5, Epic, Power, "cada reacción que provocas te da {0} de maná y robas {1} cartas", c: new[] { V(14, 2), V(15, 2) }),
+            Card(M, "mg_mil_anos_de_siesta", "Mil Años de Siesta", 2, 4, Shield, Skill, "ningún golpe te alcanza hasta tu próximo turno, y ese turno tienes +{1} de maná y robas {2} más. Agotar", c: new[] { Do(CommandKind.Sleep, 1), A(Deed.NextMana, 1), A(Deed.NextDraw, 1) }),
+            Card(M, "mg_movimiento_perpetuo", "Movimiento Perpetuo", 1, 5, Epic, Power, "cada reacción que provocas te da {0} de maná y robas {1} carta", c: new[] { V(14, 1), V(15, 1) }),
             Card(M, "mg_potencia", "Potencia", 1, 5, Epic, Skill, "el maná que te queda se multiplica por sí mismo. Agotar", c: Do(CommandKind.ManaSquare)),
             Card(M, "mg_caos_total", "Caos Total", 2, 5, Epic, Skill, "las demás cartas de tu mano se convierten en otras al azar, que este turno cuestan 0", c: Do(CommandKind.ChaosHand)),
             Card(M, "mg_ley_del_ciclo", "Ley del Ciclo", 1, 5, Epic, Power, "al empezar cada turno, {0} de tus cartas agotadas vuelve a tu mano y ese turno cuesta 0", c: V(16, 1)),
@@ -197,13 +197,8 @@ namespace LastWish.Domain
 
         // ------------------------------------------------------------------ what an upgrade gives
         private static Big Third(Big n, int least) => n + Num.Max(least, n / 3);
-        /// <summary>A card of the lot that costs nothing and prints nothing gets a better number, when it has one to better, instead of a card.</summary>
-        internal static CardDefinition UpgradeOf(CardDefinition card)
-        {
-            if (card.IsFusion || card.Upgraded || card.Cost > 0 || card.Damage.Value > 0 || card.Block > 0 || card.Effects == null || !IsCard(card.Id)) return null;
-            var layers = card.Effects.Select((l, i) => CardUpgrades.Better(l, i == 0, 0)).ToArray(); if (!layers.Zip(card.Effects, (a, b) => a.Commands.Zip(b.Commands, (x, y) => x.Amount > y.Amount).Any(up => up)).Any(up => up)) return null;
-            return new CardDefinition(card.Id, card.Name + "+", card.Cost, 0, 0, card.Draw, card.ManaGain, true, card.Rarity, card.ClassId, card.Theme, effects: layers, kind: card.Kind).WithMarks(card);
-        }
+        /// <summary>What a command of the lot gives, now or as the promise of a Power (null: it is not one of them).</summary>
+        internal static Deed? GiftOf(CardCommand c) => c.Kind == CommandKind.Act ? LegendRule.Unfold(c.Times).deed : c.Kind == CommandKind.Vow && Vows.TryGetValue(c.Times, out var vow) ? vow.Deed : (Deed?)null;
         internal static CardCommand Better(CardCommand c)
         {
             if (c.Kind == CommandKind.Act) { var act = LegendRule.Unfold(c.Times); return new CardCommand(c.Kind, Raised(act.deed, c.Amount), c.Times); }

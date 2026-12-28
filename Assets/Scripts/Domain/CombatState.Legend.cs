@@ -269,7 +269,7 @@ namespace LastWish.Domain
                 case CommandKind.SendCard: SendCard(target, n); return true;
                 case CommandKind.Memorize: var top = Num.Min(draw.Count, n.Count(HandMaxSize)); for (var i = 0; i < top; i++) memorized.Add(draw[draw.Count - 1 - i]); if (top > 0) Tell("memorized", null, top); return true;
                 case CommandKind.Bounty: if (LastHit > 0 && !enemy.Alive) { bountyKills++; Tell("bounty", enemy, n); GainGold(n); } return true;
-                case CommandKind.RestNow: { var kept = Mana * Num.Max(2, n); Mana = 0; if (kept > 0) { nextMana += kept; ShowWaiting(); Tell("rest_now", null, kept); } return true; }
+                case CommandKind.RestNow: { var kept = Mana * Num.Max(1, n); Mana = 0; if (kept > 0) { nextMana += kept; ShowWaiting(); Tell("rest_now", null, kept); } return true; }
                 case CommandKind.GoodNews: GoodNews(n.Count(HandMaxSize)); return true;
                 case CommandKind.CopyPlayed: if (lastForgeable != null) ForgeCopy(lastForgeable, "forge_copy", true); return true;
                 case CommandKind.DrawUntilCosts: DrawUntilCosts(); return true;
@@ -456,8 +456,8 @@ namespace LastWish.Domain
         private void Fair(EnemyState enemy, Big n)
         {
             var prize = random.Next(4);
-            if (prize == 0) { if (enemy.Alive) enemy.Damage(n); } else if (prize == 1) GainEffectBlock(n); else if (prize == 2) GainManaOver(2); else pendingDraws = Few(pendingDraws + 2L);
-            Tell("fair", null, prize < 2 ? n : 2, new[] { "de daño", "de escudo", "de maná", "cartas" }[prize]);
+            if (prize == 0) { if (enemy.Alive) enemy.Damage(n); } else if (prize == 1) GainEffectBlock(n); else if (prize == 2) GainManaOver(1); else pendingDraws = Few(pendingDraws + 1L);
+            Tell("fair", null, prize < 2 ? n : 1, new[] { "de daño", "de escudo", "de maná", "carta" }[prize]);
         }
         private void SwapPiles()
         {

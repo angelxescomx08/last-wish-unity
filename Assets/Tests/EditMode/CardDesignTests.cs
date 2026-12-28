@@ -36,13 +36,13 @@ namespace LastWish.Tests
             Assert.That(RunContent.Cards.Where(c => !CardDesign.KindChanges.ContainsKey(c.Id) && !SynergyContent.IsCard(c.Id) && !UniqueContent.IsCard(c.Id) && !ComboContent.IsCard(c.Id) && !StrategyContent.IsCard(c.Id) && !BreakerContent.IsCard(c.Id) && !LegendContent.IsCard(c.Id)).All(c => NumericCards.All.Contains(c)), "other cards are the same objects");
         }
 
-        [Test] public void PoderOcultoDrawsFourOnceAndGoesToTheDiscard()
+        [Test] public void PoderOcultoDrawsTwoOnceAndGoesToTheDiscard()
         {
             var deck = new[] { Run("ep_poder_oculto").WithInnate() }.Concat(Enumerable.Range(0, 20).Select(i => new CardDefinition("filler" + i, "Relleno", 1, 1, 0))).ToArray();
             var state = Fight(deck);
             var hand = state.Hand.Count;
             Play(state, "ep_poder_oculto");
-            Assert.That(state.Hand.Count, Is.EqualTo(hand - 1 + 4));
+            Assert.That(state.Hand.Count, Is.EqualTo(hand - 1 + 2));
             Assert.That(state.ActivePowers, Is.Empty);
             Assert.That(state.DiscardPile.Select(c => c.Id), Does.Contain("ep_poder_oculto"));
         }

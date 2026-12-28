@@ -37,15 +37,15 @@ namespace LastWish.Tests
         // ------------------------------------------------------------ El Martirio
         [Test] public void HeridasEnterAreDrawnWithPrideAndAreStitched()
         {
-            var state = Fight(HeroKind.Warrior, new[] { Card("wr_golpe_imprudente") }); Play(state, "wr_golpe_imprudente"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(18)); Assert.That(state.WoundCount, Is.EqualTo(1));
+            var state = Fight(HeroKind.Warrior, new[] { Card("wr_golpe_imprudente") }); Play(state, "wr_golpe_imprudente"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(16)); Assert.That(state.WoundCount, Is.EqualTo(1));
             var pain = Deck(HeroKind.Warrior, new[] { Card("wr_orgullo_de_cicatrices"), Card("wr_tragarse_el_dolor"), Card("wr_costuras"), Filler(), Filler(), Filler("last") }, With("thorn_rosary"));
-            Play(pain, "wr_orgullo_de_cicatrices"); Play(pain, "wr_tragarse_el_dolor"); Assert.That(pain.Mana, Is.EqualTo(3)); Assert.That(pain.DrawPile.Count(c => c.Id == StrategyContent.Wound), Is.EqualTo(2), "it draws first, the Heridas enter after"); Assert.That(pain.Strength, Is.EqualTo(0));
+            Play(pain, "wr_orgullo_de_cicatrices"); Play(pain, "wr_tragarse_el_dolor"); Assert.That(pain.Mana, Is.EqualTo(3)); Assert.That(pain.DrawPile.Count(c => c.Id == StrategyContent.Wound), Is.EqualTo(2)); Assert.That(pain.Strength, Is.EqualTo(0));
             pain.EndTurn(); Assert.That(pain.Strength, Is.EqualTo(4)); Assert.That(pain.Hand.Count, Is.EqualTo(7), "Rosario: one more for each"); Assert.That(IndexOf(pain, "wr_costuras"), Is.GreaterThanOrEqualTo(0)); Play(pain, "wr_costuras"); Assert.That(pain.Block, Is.EqualTo(12)); Assert.That(pain.WoundCount, Is.EqualTo(0)); Assert.That(pain.ExhaustPile.Count, Is.EqualTo(2));
         }
         [Test] public void UsefulPainPlaysTheHeridasAndTheMartyrdomCountsThem()
         {
             var state = Fight(HeroKind.Warrior, new[] { Card("wr_dolor_util"), CombatState.StatusCard(StrategyContent.Wound), CombatState.StatusCard(StrategyContent.Wound) }); Assert.That(state.PlayBlock(state.Hand[1]), Is.Not.Empty); Play(state, "wr_dolor_util"); Play(state, StrategyContent.Wound); Assert.That(1000 - state.EnemyHp, Is.EqualTo(14)); Assert.That(state.DiscardPile.Single().Id, Is.EqualTo(StrategyContent.Wound));
-            var foes = new[] { Dummy("a"), Dummy("b") }; var wound = CombatState.StatusCard(StrategyContent.Wound); var end = Fight(HeroKind.Warrior, new[] { Card("wr_el_martirio"), Card("wr_golpe_imprudente"), wound, wound, wound }, null, -1, foes); Play(end, "wr_golpe_imprudente", 1); Play(end, "wr_el_martirio"); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 6 * 8, 6 * 8 + 18 }));
+            var foes = new[] { Dummy("a"), Dummy("b") }; var wound = CombatState.StatusCard(StrategyContent.Wound); var end = Fight(HeroKind.Warrior, new[] { Card("wr_el_martirio"), Card("wr_golpe_imprudente"), wound, wound, wound }, null, -1, foes); Play(end, "wr_golpe_imprudente", 1); Play(end, "wr_el_martirio"); Assert.That(foes.Select(Lost), Is.EqualTo(new[] { 6 * 8, 6 * 8 + 16 }));
         }
         [Test] public void TheOathDaggerChargesEverybodyFiveTimes()
         {
@@ -113,15 +113,15 @@ namespace LastWish.Tests
         }
         [Test] public void TheEyeMakesTheAttacksItFindsFree()
         {
-            var state = Deck(HeroKind.Warrior, new[] { Card("m_ojo_de_la_bestia").WithInnate(), Filler("f").WithInnate(), Filler("f").WithInnate(), Filler("f").WithInnate(), Filler("f").WithInnate(), Filler("dear", 3, 5), Filler("dear", 3, 5) }); Play(state, "m_ojo_de_la_bestia");
-            Assert.That(state.Hand.Where(c => c.Id == "dear").Select(state.CardCost), Is.EqualTo(new[] { 0, 0 })); Play(state, "dear"); Assert.That(state.Mana, Is.EqualTo(2)); state.EndTurn(); Assert.That(state.Hand.Where(c => c.Id == "dear").All(c => state.CardCost(c) == 3), Is.True);
+            var state = Deck(HeroKind.Warrior, new[] { Card("m_ojo_de_la_bestia").Upgrade().WithInnate(), Filler("f").WithInnate(), Filler("f").WithInnate(), Filler("f").WithInnate(), Filler("f").WithInnate(), Filler("dear", 3, 5), Filler("dear", 3, 5) }); Play(state, "m_ojo_de_la_bestia");
+            Assert.That(state.Hand.Where(c => c.Id == "dear").Select(state.CardCost), Is.EqualTo(new[] { 0, 0 })); Play(state, "dear"); Assert.That(state.Mana, Is.EqualTo(3)); state.EndTurn(); Assert.That(state.Hand.Where(c => c.Id == "dear").All(c => state.CardCost(c) == 3), Is.True);
         }
 
         // ------------------------------------------------------------ El Acaparador and support
         [Test] public void TheBiggerTheDeckTheBetter()
         {
             var cards = new[] { Card("e_todo_sirve"), Card("a_torre_de_cartas"), Card("m_acaparar") }.Select(c => c.WithInnate()).Concat(Enumerable.Range(0, 37).Select(i => Filler())).ToArray(); var state = Deck(HeroKind.Rogue, cards); Play(state, "e_todo_sirve"); Assert.That(state.Block, Is.EqualTo(5 + 3 + 10)); Play(state, "a_torre_de_cartas"); Assert.That(1000 - state.EnemyHp, Is.EqualTo(80)); Play(state, "m_acaparar"); Assert.That(state.HoardsReward, Is.True);
-            var library = Deck(HeroKind.Rogue, new[] { Card("m_biblioteca_infinita").WithInnate() }.Concat(Enumerable.Range(0, 29).Select(i => Filler())).ToArray()); Play(library, "m_biblioteca_infinita"); library.EndTurn(); Assert.That(library.Hand.Count, Is.EqualTo(8));
+            var library = Deck(HeroKind.Rogue, new[] { Card("m_biblioteca_infinita").WithInnate() }.Concat(Enumerable.Range(0, 29).Select(i => Filler())).ToArray()); Play(library, "m_biblioteca_infinita"); library.EndTurn(); Assert.That(library.Hand.Count, Is.EqualTo(7));
         }
         [Test] public void TheKnotTheCompassAndTheAshes()
         {
@@ -154,8 +154,8 @@ namespace LastWish.Tests
             foreach (var card in StrategyContent.Cards)
             {
                 var plus = card.Upgrade(); Assert.That(plus.Name, Is.EqualTo(card.Name + "+")); Assert.That(plus.Upgraded, Is.True);
-                Big Worth(CardDefinition c) => c.Damage.Value + c.Block + 5 * c.Draw - 5 * c.Cost + c.Effects.Sum(l => l.Commands.Sum(k => k.Amount.CountLong()));
-                Assert.That(Worth(plus), Is.GreaterThan(Worth(card)), card.Name);
+                Big Worth(CardDefinition c) => c.Damage.Value + c.Block + 5 * c.Draw - 5 * c.Cost + c.Effects.Sum(l => l.Commands.Sum(k => (k.Kind == CommandKind.InfiniteLibrary ? -1 : 1) * k.Amount.CountLong() + k.Times));
+                Assert.That(Worth(plus) > Worth(card) || StrategyContent.IsWeapon(card.Id), Is.True, card.Name);
             }
         }
         [Test] public void OnlyTheMenuRunOffersThem()

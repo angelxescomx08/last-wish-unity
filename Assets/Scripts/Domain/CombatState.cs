@@ -92,7 +92,7 @@ namespace LastWish.Domain
             Hand = hand.AsReadOnly(); Enemies = enemies.AsReadOnly(); Reactions = reactions.AsReadOnly();
             if (HasRelic("burnt_abacus")) Mana = manaMaximum = Saturate(RelicPower("burnt_abacus", UniqueContent.AbacusMana) + RelicPower("combat_amulet"));
             SwapForeignCards();
-            Shuffle(); CombatStartRelics(); OfferPowers(); OpenBreaker(); OpenStrategy(); DrawCards(handSize + RelicPower("silent_boots", 3) + RelicPower("spyglass")); GainManaOver(RelicPower("silent_boots", 2) + RelicPower("counted_sand")); OpeningHandRelics(); OpenHandStrategy(); OpenHandLegend(); AfterHandDrawn(); AfterHandBreaker(); SettleTurnStrategy();
+            Shuffle(); CombatStartRelics(); OfferPowers(); OpenBreaker(); OpenStrategy(); DrawCards(handSize + RelicPower("silent_boots", 2) + RelicPower("spyglass")); GainManaOver(RelicPower("silent_boots") + RelicPower("counted_sand")); OpeningHandRelics(); OpenHandStrategy(); OpenHandLegend(); AfterHandDrawn(); AfterHandBreaker(); SettleTurnStrategy();
             hpAtTurn.Add(Hp); AimAtLife();
         }
         public bool SelectEnemy(int index)

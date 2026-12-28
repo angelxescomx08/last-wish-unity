@@ -1778,6 +1778,24 @@ User: «haz eso de guardar la partida, creo que es importante». The original ne
   screen what has just happened, goes into its list `Passing`.
 * Telemetry: each sitting is sent as a run of its own; `kept_id` is the name they share and `sitting` its number.
 
+## Draw and mana are worked for (beyond the original, 2026-12-28)
+
+The user, after playing up to floor 2 with La Guerrera: «hay mucho motor de robo y mucho maná», «los números están muy inflados en general», «que las cartas que roben de base roben una, y que ya mejoradas pues sí te roben 2», «si te da 2 de maná, que tenga un
+efecto negativo en ti, fuerte», the Multi «solo para el primer golpe», and «te puedes curar demasiado». 189 cards and 19 relics changed. It replaces «no nerfees cosas».
+
+* **Bug fixed: mana won with the mana full** (`CombatState.GainMana`). The cards of the original stopped at the maximum, so with 3 of 3 they gave nothing (Pacto de Hierro, Grito de Guerra, Descarga, the Combo of Tajo Veloz…), while the newer ones went over it. Now all of them add
+  (`ComboContentTests.ManaIsWonWithTheManaFull`). `manaOverflow` is gone: it was the exception to that rule.
+* **Draw**: 1, and 2 once upgraded. Épicas and Legendarias that cost mana draw 2 and 3, and so do the two that cost 1 and only draw (2, then free). `CardUpgrades.Worked` says what an upgrade adds to the draw, the mana or the price of a card.
+* **Mana**: 1, and 2 once upgraded. Who gives 2 from the start asks for life (Deuda de Sangre, Contrato de Estrellas), a Herida for the whole run (Herencia Maldita) or a debt (Pedir la Luna).
+* **Upgrades** (`CardUpgrades.Improves`): better numbers **or** 1 less mana. They used to do both when the damage was in the rule (Golpe Total: 1 mana and 16 → 0 mana and 21), and every free skill drew one more card. `Slight` lists the 23 whose number is a small thing: they keep both.
+* **The Multi** (`SpendMulti`): the first Ataque takes all of it, however many blows it has. Raising it again pays for one more. Nota Sostenida still holds it. Counter, guide and glossary say so.
+* **La Guerrera heals less**: her cards about a third less (Transfusión, Golpe Vampírico and Sin Armadura half of what they did, Ejecución 10 instead of 20) and her relics (Sanguijuela 4, Venda de Campaña 3, Colmillo 2, Copa +2, Fuente de Hierro a sixth of the block…). The 5 % of Sangre Caliente stays: he asked for it.
+* **The heaviest numbers** come down 15-25 % (Gran Golpe 46 → 34, Gran Muralla 42 → 34, Hachazo Temerario 30 → 24, Furia 32 → 26…).
+* **Relics of draw and mana**: Botas Silenciosas 2 cards and 1 mana (3 and 2), Gafas Gruesas, Venda Empapada, Gema de Sangre, Garfio, Libreta de Fiado and Muñeco de Nieve 1 card (2), Reloj de Arena 2 (3), Bufanda Roja 2 and 1 (3 and 2), Rueda Perpetua 1 mana (2), Guantes de Crupier 2 (3), Arca Rebosante one for every 20 cards (15).
+* **Endless damage** is still there for each hero; the Mage needs Movimiento Perpetuo upgraded (`LegendContentTests`).
+* **Enemies**: a little softer from floor 2 on (docs/enemies.md, «Menos robo, menos maná y números más bajos»).
+* A run saved before takes the new numbers when it is loaded (`Rebalance.Current` = 4); a Hoja Sedienta keeps what its kills gave it.
+
 ## Power telemetry (beyond the original)
 
 Tracks the power of cards, relics and encounters from real runs and stores it in Supabase

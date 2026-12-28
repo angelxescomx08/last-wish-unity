@@ -122,7 +122,7 @@ namespace LastWish.Domain
                 case CommandKind.CrazyNumbers: CrazyNumbers(Or(n, 3).Count(100)); return true;
                 case CommandKind.WildMagic: wild++; return true;
                 case CommandKind.ManaOver: GainManaOver(n); return true;
-                case CommandKind.Credit: GainManaOver(n + StrategyContent.CreditGift * command.Times); Owe(n); return true;
+                case CommandKind.Credit: GainManaOver(n + StrategyContent.CreditGift * (command.Times - 1)); Owe(n); return true;
                 case CommandKind.Interest: case CommandKind.Twins: return true;   // StrategyDamage
                 case CommandKind.RedNumbers: creditLimit = Saturate(creditLimit + n); return true;
                 case CommandKind.Seize: var due = Saturate(n * owed); Tell("seize", null, due); owed = 0; HeroStatuses.Remove(StatusKind.ManaDebt); RawArea(due); return true;
@@ -131,7 +131,7 @@ namespace LastWish.Domain
                 case CommandKind.HoardBlock: GainEffectBlock(startingDeckSize / Num.Max(1, n)); return true;
                 case CommandKind.CardTower: HeroHit(target, Or(n, 2) * startingDeckSize); return true;
                 case CommandKind.HoardReward: hoarding = true; HeroStatuses.Set(StatusKind.Hoarding, 1); return true;
-                case CommandKind.InfiniteLibrary: if (n < 10) wideLibraries++; else libraries++; return true;
+                case CommandKind.InfiniteLibrary: if (n < StrategyContent.LibraryCards) wideLibraries++; else libraries++; return true;
                 default: return ExecuteArms(command, enemy, target) || ExecutePicks(command, enemy);
             }
         }
@@ -320,7 +320,7 @@ namespace LastWish.Domain
         private void NoteLostAction()
         {
             if (snowUsed || !HasRelic("snowman")) return;
-            snowUsed = true; pendingDraws = Few(pendingDraws + RelicPower("snowman", 2)); Tell("snowman", null, RelicPower("snowman", 2));
+            snowUsed = true; pendingDraws = Few(pendingDraws + RelicPower("snowman")); Tell("snowman", null, RelicPower("snowman"));
         }
 
         // ------------------------------------------------------------------ Magia Salvaje
@@ -532,7 +532,7 @@ namespace LastWish.Domain
                 if (HasRelic("burnt_abacus")) GainManaOver(RelicPower("burnt_abacus", UniqueContent.AbacusMana));
                 var mana = Mana; StartRelicEffects(); Mana = Num.Max(Mana, mana);
                 OfferPowers(); Funhouse(); OpeningHandRelics(); OpenHandStrategy(); OpenHandLegend();
-                DrawCards(RelicPower("silent_boots", 3) + RelicPower("spyglass")); GainManaOver(RelicPower("silent_boots", 2));
+                DrawCards(RelicPower("silent_boots", 2) + RelicPower("spyglass")); GainManaOver(RelicPower("silent_boots"));
             }
         }
 
@@ -554,7 +554,7 @@ namespace LastWish.Domain
             if (Turn >= StrategyContent.LanternTurn) AddBlock(RelicPower("vigil_lantern", StrategyContent.LanternBlock));
             foreach (var card in knotted) if (hand.Count < HandMaxSize) hand.Add(card); else discard.Add(card);
             knotted.Clear(); PiecesReturn();
-            if (libraries + wideLibraries > 0) pendingDraws = Few(pendingDraws + libraries * Num.Min(StrategyContent.LibraryMax, startingDeckSize / 10) + wideLibraries * Num.Min(StrategyContent.LibraryMax, startingDeckSize / 8));
+            if (libraries + wideLibraries > 0) pendingDraws = Few(pendingDraws + libraries * Num.Min(StrategyContent.LibraryMax, startingDeckSize / StrategyContent.LibraryCards) + wideLibraries * Num.Min(StrategyContent.LibraryMax, startingDeckSize / StrategyContent.BetterLibraryCards));
             NoteExhausts();
             if (Mana > ManaMaximum) pendingDraws = Few(pendingDraws + RelicPower("firefly_jar", (Mana - ManaMaximum).Count(HandMaxSize)));
         }

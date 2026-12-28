@@ -138,12 +138,16 @@ namespace LastWish.Domain
         {
             if (Upgraded) return this;
             if (upgradedMemo != null) return upgradedMemo;   // the card never changes, so neither does its upgrade
-            var unique = UniqueContent.UpgradeOf(this) ?? ComboContent.UpgradeOf(this) ?? StrategyContent.UpgradeOf(this) ?? BreakerContent.UpgradeOf(this) ?? LegendContent.UpgradeOf(this);   // the number is in its rule: its own upgrade
+            var unique = UniqueContent.UpgradeOf(this) ?? ComboContent.UpgradeOf(this) ?? StrategyContent.UpgradeOf(this) ?? BreakerContent.UpgradeOf(this);   // the number is in its rule: its own upgrade
             if (unique != null) return upgradedMemo = unique;
-            return upgradedMemo = parts != null ? CardFusion.Upgrade(this).Scaled(NumberScale) : new CardDefinition(Id, Name + "+", Damage.Value == 0 && Block == 0 && Cost > 0 ? Cost - 1 : Cost,
+            if (parts != null) return upgradedMemo = CardFusion.Upgrade(this).Scaled(NumberScale);
+            // better numbers or a lower cost, never both; and one card more only when there is nothing else to better
+            var bare = Damage.Value == 0 && Block == 0 && !CardUpgrades.Improves(this); var more = bare && Cost == 0 ? 1 : 0; var layers = UpgradedEffects(more);
+            var first = layers != null && layers.Length > 0 && layers[0].Condition == EffectCondition.Always ? layers[0] : null;
+            return upgradedMemo = new CardDefinition(Id, Name + "+", bare && Cost > 0 ? Cost - 1 : Cost,
                 Damage.Value > 0 ? Damage.Value + Num.Max(3, Damage.Value / 3) : Damage.Value,
                 Block > 0 ? (Block + Num.Max(3, Block / 3)) : 0,
-                Draw + (Damage.Value == 0 && Block == 0 && Cost == 0 ? 1 : 0), ManaGain, true, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, UpgradedEffects(), Kind, Chroma, PlayOnDraw, Innate) { Growth = Growth, Origin = Origin, NumberScale = NumberScale };
+                first?.Draw ?? Draw + more, first?.Mana ?? ManaGain, true, Rarity, ClassId, Theme, ComboBlock, EndureStrength, FireStacks, layers, Kind, Chroma, PlayOnDraw, Innate) { Growth = Growth, Origin = Origin, NumberScale = NumberScale };
         }
 
         public CardDefinition WithChroma(ChromaKind chroma) => Copy(chroma, Innate);
@@ -222,11 +226,11 @@ namespace LastWish.Domain
         }
         public static Big ScaleNumber(Big n, Big percent) => n <= 0 ? n : Num.Max(1, (n * percent + 50) / 100);
 
-        private EffectLayer[] UpgradedEffects()
+        private EffectLayer[] UpgradedEffects(int draw)
         {
             if (Effects == null) return null;
-            var result = Effects.ToArray(); var draw = Damage.Value == 0 && Block == 0 && Cost == 0 ? 1 : 0;
-            for (var i = 0; i < result.Length; i++) result[i] = CardUpgrades.Better(result[i], i == 0 && result[i].Condition == EffectCondition.Always, i == 0 ? draw : 0);
+            var result = Effects.ToArray();
+            for (var i = 0; i < result.Length; i++) result[i] = CardUpgrades.Earned(Id, CardUpgrades.Better(result[i], i == 0 && result[i].Condition == EffectCondition.Always, i == 0 ? draw : 0));
             return result;
         }
 

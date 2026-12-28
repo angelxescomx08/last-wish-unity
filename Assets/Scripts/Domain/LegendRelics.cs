@@ -64,7 +64,7 @@ namespace LastWish.Domain
             Relic(Chaos, "Caos", 4, "Te salen cartas y reliquias de todas las clases."),
             Relic(GoldenTicket, "Boleto Dorado", 5, "Las recompensas de los combates solo traen cartas Épicas y Legendarias."),
             Relic("hundred_poems", "Baraja de los Cien Poemas", 4, "Empiezas cada combate con 1 de Fuerza y 1 de Destreza por cada 10 cartas de tu mazo. Libro.", N, On(When.FightStart, Deed.Strength, 1, Per.Deck, 10), On(When.FightStart, Deed.Dexterity, 1, Per.Deck, 10)),
-            Relic("overflowing_ark", "Arca Rebosante", 3, "Al empezar cada turno robas 1 carta más por cada 15 de tu mazo.", N, On(When.TurnStart, Deed.Draw, 1, Per.Deck, 15)),
+            Relic("overflowing_ark", "Arca Rebosante", 3, "Al empezar cada turno robas 1 carta más por cada 20 de tu mazo.", N, On(When.TurnStart, Deed.Draw, 1, Per.Deck, 20)),
             Relic("black_belt", "Cinturón Negro", 4, "Con un mazo de 8 cartas o menos, empiezas cada turno con +2 Multi y 1 de maná más.", N, On(When.TurnStart, Deed.Multi, 2, only: If.SmallDeck, value: SmallestDeck), On(When.TurnStart, Deed.Mana, 1, only: If.SmallDeck, value: SmallestDeck)),
             Relic("bonsai", "Bonsái", 3, "Con un mazo de 15 cartas o menos, ganas 1 de Fuerza al empezar cada turno.", N, On(When.TurnStart, Deed.Strength, 1, only: If.SmallDeck, value: 15)),
 
@@ -139,7 +139,7 @@ namespace LastWish.Domain
             Relic("rubber_duck", "Patito de Hule", 1, "Al empezar cada combate ganas 8 de escudo y te curas 3.", N, On(When.FightStart, Deed.Block, 8), On(When.FightStart, Deed.Heal, 3)),
             Relic("tin_whistle", "Silbato de Hojalata", 1, "El primer enemigo que matas en cada combate te da 3 de Fuerza.", N, On(When.Kill, Deed.Strength, 3, fight: 1)),
             Relic("scoreboard", "Marcador", 2, "Si terminas un turno habiendo jugado 5 cartas o más, 2 de Fuerza.", N, On(When.TurnEnd, Deed.Strength, 2, only: If.Many, value: 5)),
-            Relic("thick_glasses", "Gafas Gruesas", 1, "Tu primer turno de cada combate robas 2 cartas más.", N, On(When.FightStart, Deed.Draw, 2)),
+            Relic("thick_glasses", "Gafas Gruesas", 1, "Tu primer turno de cada combate robas 1 carta más.", N, On(When.FightStart, Deed.Draw, 1)),
             Relic("golden_egg", "Huevo de Oro", 3, "Cada carta dorada que juegas te da 5 de oro y 1 de Suerte.", N, On(When.GoldenCard, Deed.Gold, 5), On(When.GoldenCard, Deed.Luck, 1)),
             Relic("steam_whistle", "Silbato de Vapor", 2, "Cada carta de 2 de maná o más que juegas te da 5 de escudo.", N, On(When.Dear, Deed.Block, 5)),
             Relic("bookworm_lamp", "Lámpara de Lectura", 2, "Cada Poder que juegas te hace robar 1 carta y te da 6 de escudo.", N, On(When.PowerCard, Deed.Draw, 1), On(When.PowerCard, Deed.Block, 6)),
@@ -149,7 +149,7 @@ namespace LastWish.Domain
             // La Guerrera
             Relic("rusty_weight", "Pesa Oxidada", 1, "Cada 5 Ataques que juegas en un combate, 1 de Fuerza.", W, On(When.Attack, Deed.Strength, 1, every: 5)),
             Relic("wooden_shield", "Escudo de Madera", 1, "Al empezar cada turno ganas 3 de escudo.", W, On(When.TurnStart, Deed.Block, 3)),
-            Relic("blood_drops", "Gotero de Sangre", 1, "Cada 2 veces que pierdes vida por tus cartas, te curas 4.", W, On(When.Pain, Deed.Heal, 4, every: 2)),
+            Relic("blood_drops", "Gotero de Sangre", 1, "Cada 2 veces que pierdes vida por tus cartas, te curas 3.", W, On(When.Pain, Deed.Heal, 3, every: 2)),
             Relic("recruit_boots", "Botas de Recluta", 1, "Cada enemigo que matas trae 1 Soldado, y empiezas cada combate con otro.", W, On(When.Kill, Deed.Soldiers, 1), On(When.FightStart, Deed.Soldiers, 1)),
             Relic("lead_ballast", "Lastre de Plomo", 2, "Al empezar cada turno, 5 de Carga.", W, On(When.TurnStart, Deed.Charge, 5)),
             Relic("black_whetstone", "Amoladera Negra", 2, "Cada Arma que equipas te da 3 de Fuerza.", W, On(When.Weapon, Deed.Strength, 3)),
@@ -168,7 +168,7 @@ namespace LastWish.Domain
             Relic("gladiator_net", "Red de Gladiador", 3, "Cada golpe que bloqueas entero te da 1 de Fuerza y 1 carta más al empezar tu turno, hasta 2 por turno.", W, On(When.Blocked, Deed.Strength, 1), On(When.Blocked, Deed.Draw, 1, most: 2)),
             Relic(HeavySword, "Mandoble Partido", 2, "Tus Ataques de 2 de maná o más hacen 8 de daño más.", W),
             Relic("victory_flag", "Bandera de la Victoria", 5, "Cada enemigo que matas duplica tu Fuerza (al menos +2).", W, On(When.Kill, Deed.StrengthTimes, 200)),
-            Relic("red_scarf", "Bufanda Roja", 3, "La primera vez en cada combate que te quedas con la mitad de la vida o menos en tu turno, robas 3 cartas y ganas 2 de maná.", W, On(When.Pain, Deed.Draw, 3, fight: 1, only: If.LowLife), On(When.Pain, Deed.Mana, 2, fight: 1, only: If.LowLife)),
+            Relic("red_scarf", "Bufanda Roja", 3, "La primera vez en cada combate que te quedas con la mitad de la vida o menos en tu turno, robas 2 cartas y ganas 1 de maná.", W, On(When.Pain, Deed.Draw, 2, fight: 1, only: If.LowLife), On(When.Pain, Deed.Mana, 1, fight: 1, only: If.LowLife)),
 
             // El Mago
             Relic("copper_wand", "Varita de Cobre", 1, "Al empezar cada combate, 3 de Fuego a todos los enemigos.", M, On(When.FightStart, Deed.Fire, 3)),

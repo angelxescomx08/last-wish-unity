@@ -14,14 +14,14 @@ namespace LastWish.Tests
         [Test] public void AnOlderCheckpointTakesTheNewNumbers()
         {
             var run = new RunState(HeroKind.Warrior, 5, EnemyRoster.Expanded);
-            foreach (var card in new[] { Old("wr_ultimo_asalto", 2, 20, 0), Old("e_torre", 2, 0, 21).WithChroma(ChromaKind.Golden), Old("wr_embate_firme", 2, 16, 0, true), Old("a_golpe_total", 1, 7, 0), Old("wr_hoja_sedienta", 1, 9, 0).WithGrowth(2) }) run.AddCard(card);
+            foreach (var card in new[] { Old("wr_ultimo_asalto", 2, 20, 0), Old("e_torre", 2, 0, 21).WithChroma(ChromaKind.Golden), Old("wr_embate_firme", 2, 16, 0, true), Old("a_golpe_ferreo", 1, 7, 0), Old("wr_hoja_sedienta", 1, 9, 0).WithGrowth(2) }) run.AddCard(card);
             var save = run.CreateSave(); Assert.That(save.balance, Is.GreaterThan(0)); CardDefinition Of(RunState r, string id) => r.Deck.Single(c => c.Id == id);
             var same = RunState.FromSave(save); Assert.That(Of(same, "wr_ultimo_asalto").Damage.Value, Is.EqualTo((Big)20), "saved under this balance: it is as it was");
             save.balance = 0; var old = RunState.FromSave(save);
             Assert.That(Of(old, "wr_ultimo_asalto").Damage.Value, Is.EqualTo(C("wr_ultimo_asalto").Damage.Value)); Assert.That(Of(old, "wr_ultimo_asalto").Effects[0].Text, Is.Not.EqualTo("como era"));
             Assert.That((Of(old, "e_torre").Block, Of(old, "e_torre").Chroma), Is.EqualTo((C("e_torre").Block, ChromaKind.Golden)));
             Assert.That((Of(old, "wr_embate_firme").Upgraded, Of(old, "wr_embate_firme").Damage.Value), Is.EqualTo((true, C("wr_embate_firme").Upgrade().Damage.Value)));
-            Assert.That(Of(old, "a_golpe_total").Damage.Value, Is.EqualTo((Big)7), "this one did not change"); Assert.That(Of(old, "wr_hoja_sedienta").Growth, Is.EqualTo(2));
+            Assert.That(Of(old, "a_golpe_ferreo").Damage.Value, Is.EqualTo((Big)7), "this one did not change"); Assert.That((Of(old, "wr_hoja_sedienta").Growth, Of(old, "wr_hoja_sedienta").Damage.Value), Is.EqualTo((2, C("wr_hoja_sedienta").Damage.Value + 8)), "what it killed stays in it");
             Assert.That(old.Deck.Count, Is.EqualTo(run.Deck.Count));
         }
 

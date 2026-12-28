@@ -67,11 +67,11 @@ namespace LastWish.Domain
             Card(M, "mg_sobrecarga", "Sobrecarga", 0, 4, Magic, Skill, "duplica el maná que te queda. Agotar", c: Do(CommandKind.DoubleMana, 2)),
             Card(M, "mg_rayo_de_mana", "Rayo de Maná", 1, 3, Steel, Attack, "8 de daño por cada maná que te quede", c: Do(CommandKind.ManaBolt, 8)),
             Card(M, "mg_reactor", "Reactor", 1, 5, Epic, Power, "al terminar tu turno, el maná que no gastaste se duplica y pasa al siguiente", c: Do(CommandKind.Reactor)),
-            Card(M, "mg_condensar", "Condensar", 0, 2, Magic, Skill, "quita todo un elemento a un enemigo: +1 de maná por cada 3 que tuviera", block: 5, c: Do(CommandKind.Condense, 3)),
+            Card(M, "mg_condensar", "Condensar", 0, 2, Magic, Skill, "quita todo un elemento a un enemigo: +1 de maná por cada 4 que tuviera", block: 5, c: Do(CommandKind.Condense, 4)),
             Card(M, "mg_invocar_hechizo", "Invocar Hechizo", 0, 3, Magic, Skill, "gasta todo tu maná: crea una carta de Mago al azar de tantas estrellas como maná gastes, que este turno cuesta 0; con 6 o más, sale dorada", c: Do(CommandKind.Invoke)),
             Card(M, "mg_multi_a_credito", "Multi a Crédito", 1, 4, Magic, Power, "empiezas cada turno con +1 Multi por cada 2 de maná que debas", c: Do(CommandKind.CreditMulti)),
             Card(N, "m_precio_inflado", "Precio Inflado", 0, 3, Magic, Skill, "elige una carta de tu mano: cuesta el doble y sus números se triplican este combate", c: Do(CommandKind.InflatePrice, 300)),
-            Card(N, "e_fundir_el_escudo", "Fundir el Escudo", 0, 3, Shield, Skill, "pierdes todo tu escudo: +1 de maná por cada 6", c: Do(CommandKind.MeltShield, 6)),
+            Card(N, "e_fundir_el_escudo", "Fundir el Escudo", 0, 3, Shield, Skill, "pierdes todo tu escudo: +1 de maná por cada 8", c: Do(CommandKind.MeltShield, 8)),
 
             // Cartas que se hacen mejores
             Card(N, Doll, "Matrioska", 1, 3, Shield, Skill, "pone en tu mano otra Matrioska con el doble de escudo, que se va si no la juegas; la séptima duplica todo tu escudo", block: 5, c: Do(CommandKind.Nest)),
@@ -103,9 +103,9 @@ namespace LastWish.Domain
             Layered(R, "r_bolsillo_ajeno", "Bolsillo Ajeno", 1, 1, Steel, Attack, false, Base("", 8), Combo("3 de oro por cada carta que hayas jugado este turno, contando esta", Do(CommandKind.PocketGold, 3))),
 
             // El Titán: her maximum life is the weapon
-            Card(W, "wr_comer_bien", "Comer Bien", 1, 1, Shield, Skill, "te curas 7; si ya tienes la vida llena, +1 de vida máxima para siempre", c: Do(CommandKind.EatWell, 7)),
+            Card(W, "wr_comer_bien", "Comer Bien", 1, 1, Shield, Skill, "te curas 5; si ya tienes la vida llena, +1 de vida máxima para siempre", c: Do(CommandKind.EatWell, 5)),
             Card(W, "wr_aplastar", "Aplastar", 2, 2, Steel, Attack, "hace de daño la cuarta parte de tu vida máxima", c: Do(CommandKind.Crush, 4)),
-            Card(W, "wr_banquete", "Banquete", 1, 3, Steel, Attack, "si mata, +4 de vida máxima para siempre; si era una élite o un jefe, +20", 14, c: Do(CommandKind.Feast, 4)),
+            Card(W, "wr_banquete", "Banquete", 1, 3, Steel, Attack, "si mata, +4 de vida máxima para siempre; si era una élite o un jefe, +20", 12, c: Do(CommandKind.Feast, 4)),
             Card(W, "wr_corazon_gigante", "Corazón Gigante", 2, 5, Epic, Power, "duplica tu vida y tu vida máxima hasta que acabe el combate", c: Do(CommandKind.GiantHeart)),
             Card(W, "wr_latido_del_titan", "Latido del Titán", 1, 4, Magic, Power, "ganas 1 de Fuerza por cada 25 de vida máxima; si tu vida máxima sube, la Fuerza también", c: Do(CommandKind.TitanBeat)),
 
@@ -151,10 +151,10 @@ namespace LastWish.Domain
             Card(M, "mg_ecuacion", "Ecuación", 0, 3, Magic, Skill, "", plus: true, c: Do(CommandKind.Equation, 3)),
             Card(M, "mg_rayo_de_mana", "Rayo de Maná", 1, 3, Steel, Attack, "", plus: true, c: Do(CommandKind.ManaBolt, 12)),
             Card(M, "mg_sobrecarga", "Sobrecarga", 0, 4, Magic, Skill, "", plus: true, c: Do(CommandKind.DoubleMana, 3)),
-            Card(M, "mg_condensar", "Condensar", 0, 2, Magic, Skill, "", block: 8, plus: true, c: Do(CommandKind.Condense, 2)),
+            Card(M, "mg_condensar", "Condensar", 0, 2, Magic, Skill, "", block: 8, plus: true, c: Do(CommandKind.Condense, 3)),
             Card(M, "mg_invocar_hechizo", "Invocar Hechizo", 0, 3, Magic, Skill, "", plus: true, c: Do(CommandKind.Invoke, 1)),
             Card(N, "m_precio_inflado", "Precio Inflado", 0, 3, Magic, Skill, "", plus: true, c: Do(CommandKind.InflatePrice, 400)),
-            Card(N, "e_fundir_el_escudo", "Fundir el Escudo", 0, 3, Shield, Skill, "", plus: true, c: Do(CommandKind.MeltShield, 4)),
+            Card(N, "e_fundir_el_escudo", "Fundir el Escudo", 0, 3, Shield, Skill, "", plus: true, c: Do(CommandKind.MeltShield, 6)),
             Layered(R, "r_tentar_a_la_suerte", "Tentar a la Suerte", 0, 1, Magic, Skill, true, Base("", c: Do(CommandKind.Luck, 15)), Combo("", Do(CommandKind.Luck, 15))),
             Card(R, "r_ruleta_del_verdugo", "Ruleta del Verdugo", 0, 4, Magic, Skill, "", plus: true, c: Do(CommandKind.Roulette, 4)),
             Card(R, "r_todo_o_nada", "Todo o Nada", 0, 4, Steel, Skill, "", plus: true, c: Do(CommandKind.AllOrNothing, 6)),
@@ -162,7 +162,7 @@ namespace LastWish.Domain
             Card(N, Victory, "Comprar la Victoria", 0, 5, Epic, Skill, "", plus: true, c: Do(CommandKind.BuyVictory, 350)),
             Card(N, Mercenary, "Mercenario", 1, 4, Steel, Power, "", plus: true, c: Do(CommandKind.Mercenary, 18)),
             Card(R, "r_mercado_negro", "Mercado Negro", 0, 3, Magic, Skill, "", plus: true, c: Do(CommandKind.BlackMarket, 25)),
-            Card(W, "wr_comer_bien", "Comer Bien", 1, 1, Shield, Skill, "", plus: true, c: Do(CommandKind.EatWell, 12)),
+            Card(W, "wr_comer_bien", "Comer Bien", 1, 1, Shield, Skill, "", plus: true, c: Do(CommandKind.EatWell, 8)),
             Card(W, "wr_aplastar", "Aplastar", 2, 2, Steel, Attack, "", plus: true, c: Do(CommandKind.Crush, 3)),
             Card(N, "a_vitrina", "Vitrina", 1, 2, Steel, Attack, "", plus: true, c: Do(CommandKind.Showcase, 6)),
             Card(W, "wr_todo_el_arsenal", "Todo el Arsenal", 2, 4, Steel, Attack, "", plus: true, c: Do(CommandKind.WholeArsenal, 22)),

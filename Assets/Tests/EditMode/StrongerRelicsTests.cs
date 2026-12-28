@@ -40,7 +40,7 @@ namespace LastWish.Tests
         {
             var heart = Bare(HeroKind.Warrior, "racing_heart"); Set(heart, "Strength", 10); heart.EndTurn(); Assert.That(heart.Strength, Is.EqualTo(15)); heart.EndTurn(); Assert.That(heart.Strength, Is.EqualTo(22));
             var weak = Bare(HeroKind.Warrior, "racing_heart"); weak.EndTurn(); Assert.That(weak.Strength, Is.EqualTo(1), "at least one");
-            var titan = Bare(HeroKind.Warrior, "titan_heart", 98); titan.EndTurn(); Assert.That((titan.Hp, titan.Block), Is.EqualTo(((Big)100, (Big)4)), "2 to heal and 2 left over, twice");
+            var titan = Bare(HeroKind.Warrior, "titan_heart", 98); titan.EndTurn(); Assert.That((titan.Hp, titan.Block), Is.EqualTo(((Big)100, (Big)2)), "2 to heal and 1 left over, twice");
             var pact = Bare(HeroKind.Warrior, "cursed_contract"); Assert.That(pact.ManaMaximum, Is.EqualTo(5)); Assert.That(pact.WoundCount, Is.EqualTo(1));
             var rust = Bare(HeroKind.Warrior, "panacea"); Plan(rust.Target, new EnemyIntent(IntentKind.Debuff, debuffs: new[] { new StatusAmount(StatusKind.Weak, 2) }, id: "rust")); rust.EndTurn(); Assert.That(rust.HeroStatuses[StatusKind.Weak], Is.EqualTo(0)); Assert.That(rust.Strength, Is.EqualTo(2));
             var d20 = Bare(HeroKind.Warrior, "d20"); Assert.That(d20.Hand.Count(c => c.Chroma == ChromaKind.Golden), Is.EqualTo(3));
@@ -69,7 +69,7 @@ namespace LastWish.Tests
             var breath = Bare(HeroKind.Warrior, "last_breath", 60, Dummy(intent: Hit(20))); breath.EndTurn(); Assert.That(breath.Hp, Is.EqualTo(40)); Assert.That(Bare(HeroKind.Warrior, "last_breath", 60).Block, Is.EqualTo(0));
             var spear = Fight(HeroKind.Rogue, new[] { Filler("hit", 0, 5) }, With("breach_spear")); spear.Target.GainBlock(50); Play(spear, "hit"); Assert.That((1000 - spear.EnemyHp, spear.Target.Block), Is.EqualTo(((Big)17, (Big)50)), "past the block, and 6 more");
             var candle = Deck(HeroKind.Warrior, Enumerable.Range(0, 12).Select(i => Filler("c" + i)).ToArray(), With("upside_candle")); candle.EndTurn(); Assert.That(candle.Hand.Count, Is.EqualTo(10), "the 5 she kept, the 5 of the turn and 1 more, up to the size of the hand");
-            var boots = Deck(HeroKind.Warrior, Enumerable.Range(0, 12).Select(i => Filler("c" + i)).ToArray(), With("silent_boots")); Assert.That((boots.Mana, boots.Hand.Count), Is.EqualTo(((Big)5, 8)));
+            var boots = Deck(HeroKind.Warrior, Enumerable.Range(0, 12).Select(i => Filler("c" + i)).ToArray(), With("silent_boots")); Assert.That((boots.Mana, boots.Hand.Count), Is.EqualTo(((Big)4, 7)));
             var ice = Fight(HeroKind.Mage, new[] { Filler("hit", 0, 5) }, With("frost_crystal")); ice.ApplyElement(0, ElementKind.Water, 1); ice.ApplyElement(0, ElementKind.Air, 1); var hp = ice.EnemyHp; Play(ice, "hit"); Assert.That((hp - ice.EnemyHp).Count() % 2, Is.EqualTo(0), "twice as much");
         }
     }

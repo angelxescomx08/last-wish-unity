@@ -32,7 +32,6 @@ namespace LastWish.Domain
         public const int MaxResolutionsPerTurnStart = 4096;
 
         private List<FusionStrike> strikes = new List<FusionStrike>();
-        private bool manaOverflow;
 
         /// <summary>The hits of fused powers in the last play or at the start of this turn.</summary>
         public IReadOnlyList<FusionStrike> FusionStrikes => strikes;
@@ -61,26 +60,19 @@ namespace LastWish.Domain
         }
 
         /// <summary>Start of the hero's turn, after the hand is drawn: every fused power's turn part acts (once per cast).
-        /// Mana it gains may go over the maximum this turn (the turn's mana is already full), like the Batería Arcana.</summary>
+        /// </summary>
         private void FusedTurnParts()
         {
             var budget = MaxResolutionsPerTurnStart; var any = false;
-            manaOverflow = true;
-            try
+            foreach (var power in powers.ToArray())
             {
-                foreach (var power in powers.ToArray())
-                {
-                    if (power.TurnPart == null) continue;
-                    for (var cast = 0; cast < power.CastCount && budget > 0 && !Finished; cast++) { budget--; any = true; ResolveTurnPart(power); }
-                }
+                if (power.TurnPart == null) continue;
+                for (var cast = 0; cast < power.CastCount && budget > 0 && !Finished; cast++) { budget--; any = true; ResolveTurnPart(power); }
             }
-            finally { manaOverflow = false; }
             if (!any) return;
             CheckRelicDeaths(); SpreadPoison();
             EnemyPatterns.ReactToDeaths(enemies); HandleEnemyDeaths(); EnsureTarget();
         }
-
-        private Big ManaCap => manaOverflow ? Big.Infinite : ManaMaximum;
 
         /// <summary>HP the hero lost to poison at the start of this turn.</summary>
         public Big TurnStartPoison { get; private set; }

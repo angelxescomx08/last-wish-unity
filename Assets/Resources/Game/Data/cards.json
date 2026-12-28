@@ -40,7 +40,7 @@
   "texts": [
    ""
   ],
-  "combo": "+5 de daño",
+  "combo": "+4 de daño",
   "singular": null,
   "void": null,
   "spoil": null,
@@ -100,7 +100,7 @@
   "class": "mage",
   "theme": "acero",
   "texts": [
-   "hace 24 de daño más cada vez que la juegas este combate"
+   "hace 18 de daño más cada vez que la juegas este combate"
   ],
   "combo": null,
   "singular": null,
@@ -312,7 +312,7 @@
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   "inflige 16 de daño a todos los enemigos"
+   "inflige 13 de daño a todos los enemigos"
   ],
   "combo": null,
   "singular": null,
@@ -588,7 +588,7 @@
   "class": "rogue",
   "theme": "acero",
   "texts": [
-   "inflige 14 de daño a todos los enemigos"
+   "inflige 12 de daño a todos los enemigos"
   ],
   "combo": null,
   "singular": "+8 de escudo, roba 1",
@@ -611,7 +611,7 @@
    "singular"
   ],
   "short": [
-   "14 de daño a todos"
+   "12 de daño a todos"
   ]
  },
  "r_punalada_trapera": {
@@ -1069,7 +1069,7 @@
   ],
   "combo": null,
   "singular": null,
-  "void": "16 de daño a todos",
+  "void": "13 de daño a todos",
   "spoil": null,
   "reaction": null,
   "fury": null,
@@ -1143,7 +1143,7 @@
   "class": "mage",
   "theme": "acero",
   "texts": [
-   "16 de daño a todos"
+   "13 de daño a todos"
   ],
   "combo": null,
   "singular": null,
@@ -1479,7 +1479,7 @@
   "spoil": null,
   "reaction": null,
   "fury": null,
-  "endure": "+6 de daño",
+  "endure": "+5 de daño",
   "badges": [],
   "chips": [],
   "needs_target": false,
@@ -1563,7 +1563,7 @@
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   "te curas la mitad del daño hecho"
+   "te curas la tercera parte del daño hecho"
   ],
   "combo": null,
   "singular": null,
@@ -1623,14 +1623,14 @@
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   "12 de daño a todos"
+   "10 de daño a todos"
   ],
   "combo": null,
   "singular": null,
   "void": null,
   "spoil": null,
   "reaction": null,
-  "fury": "cura 3 por golpe",
+  "fury": "cura 2 por golpe",
   "endure": null,
   "badges": [],
   "chips": [],
@@ -1717,7 +1717,7 @@
   "class": "warrior",
   "theme": "acero",
   "texts": [
-   "24 de daño a todos"
+   "18 de daño a todos"
   ],
   "combo": null,
   "singular": null,
@@ -2490,7 +2490,7 @@
    ""
   ],
   "combo": null,
-  "singular": "roba 2",
+  "singular": "roba 1",
   "void": null,
   "spoil": null,
   "reaction": null,
@@ -2757,7 +2757,7 @@
   "class": "warrior",
   "theme": "escudo",
   "texts": [
-   "te curas 7"
+   "te curas 4"
   ],
   "combo": null,
   "singular": null,
@@ -3219,7 +3219,7 @@
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "gana 1 de maná por cada enemigo vivo"
+   "gana 1 de maná por cada enemigo vivo, hasta 2"
   ],
   "combo": null,
   "singular": null,
@@ -3279,7 +3279,7 @@
   "class": "rogue",
   "theme": "magia",
   "texts": [
-   "roba un poder, un ataque y una habilidad"
+   "roba un ataque y una habilidad"
   ],
   "combo": null,
   "singular": null,
@@ -3615,7 +3615,7 @@
   "class": "rogue",
   "theme": "magia",
   "texts": [
-   "gana de 1 a 3 de maná al azar (la Suerte da tiradas extra)"
+   "gana de 0 a 2 de maná al azar (la Suerte da tiradas extra)"
   ],
   "combo": null,
   "singular": null,
@@ -3749,7 +3749,7 @@
   ],
   "combo": null,
   "singular": null,
-  "void": "roba 2",
+  "void": "roba 1",
   "spoil": null,
   "reaction": null,
   "fury": null,
@@ -3817,7 +3817,7 @@
   "singular": null,
   "void": null,
   "spoil": null,
-  "reaction": "roba 2",
+  "reaction": "roba 1",
   "fury": null,
   "endure": null,
   "badges": [
@@ -3911,7 +3911,7 @@
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "te curas 5"
+   "te curas 4"
   ],
   "combo": null,
   "singular": null,
@@ -3919,7 +3919,7 @@
   "spoil": null,
   "reaction": null,
   "fury": null,
-  "endure": "te curas 4 más",
+  "endure": "te curas 2 más",
   "badges": [],
   "chips": [],
   "needs_target": false,
@@ -4013,7 +4013,7 @@
   "spoil": null,
   "reaction": null,
   "fury": null,
-  "endure": "+1 de Fuerza",
+  "endure": "+2 de Fuerza",
   "badges": [],
   "chips": [],
   "needs_target": false,
@@ -4037,7 +4037,7 @@
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "pierdes 3 de vida"
+   "pierdes 4 de vida"
   ],
   "combo": null,
   "singular": null,
@@ -4067,7 +4067,7 @@
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "luego pierdes todo tu escudo y te curas esa cantidad"
+   "luego pierdes todo tu escudo y te curas la mitad"
   ],
   "combo": null,
   "singular": null,
@@ -4127,7 +4127,7 @@
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "te curas 4; cada vez que te curas, ganas 4 de escudo"
+   "te curas 3; cada vez que te curas, ganas 4 de escudo"
   ],
   "combo": null,
   "singular": null,
@@ -4153,11 +4153,11 @@
   "name": "Regeneración",
   "type": "POWER",
   "rarity": 3,
-  "cost": 2,
+  "cost": 1,
   "class": "warrior",
   "theme": "magia",
   "texts": [
-   "al inicio de tu turno te curas 3"
+   "al inicio de tu turno te curas 2"
   ],
   "combo": null,
   "singular": null,
@@ -4310,7 +4310,7 @@
   "theme": "epico",
   "texts": [
    "remata si queda por debajo del 25 % de vida",
-   "si muere, te curas 20"
+   "si muere, te curas 10"
   ],
   "combo": null,
   "singular": null,
@@ -4331,7 +4331,7 @@
   "power_turn": false,
   "keywords": [],
   "short": [
-   "remata por debajo del 25 % de vida; si muere, te curas 20"
+   "remata por debajo del 25 % de vida; si muere, te curas 10"
   ]
  },
  "ep_bastion": {
@@ -5019,7 +5019,7 @@
   "class": "warrior",
   "theme": "epico",
   "texts": [
-   "4 golpes de 8"
+   "4 golpes de 6"
   ],
   "combo": null,
   "singular": null,
@@ -5051,7 +5051,7 @@
   "class": "warrior",
   "theme": "epico",
   "texts": [
-   "pierdes 8 de vida; cura la mitad"
+   "pierdes 8 de vida; cura la tercera parte"
   ],
   "combo": null,
   "singular": null,
@@ -5081,7 +5081,7 @@
   "class": "warrior",
   "theme": "epico",
   "texts": [
-   "te curas el daño hecho"
+   "te curas la mitad del daño hecho"
   ],
   "combo": null,
   "singular": null,

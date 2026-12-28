@@ -296,7 +296,7 @@ namespace LastWish.Presentation
             foreach (var s in StrategyStatuses) Register(g, s, StrategyContent.StatusNames[s.Kind]);
             foreach (var s in BreakerStatuses) Register(g, s, BreakerContent.StatusNames[s.Kind]);
             foreach (var s in LegendStatuses) Register(g, s, LegendContent.StatusNames[s.Kind]);
-            g.AllTerms.Add(new Term { Name = "Multi", Rule = "Multiplica el daño de tus Ataques. Empieza cada turno en ×1. Cada Ataque gasta la mitad de lo que pase de ×1 (de ×3 pasa a ×2) y al terminar tu turno vuelve a ×1. Primero se suma y después se multiplica.", Icon = "multi", Color = g.Keyword, Pattern = WordPattern("Multi"), Lines = Array.Empty<string>() });
+            g.AllTerms.Add(new Term { Name = "Multi", Rule = "Multiplica el daño de tus Ataques. Empieza cada turno en ×1. Solo vale para el primer Ataque que juegues: lo gasta entero y vuelve a ×1, igual que al terminar tu turno. Primero se suma y después se multiplica.", Icon = "multi", Color = g.Keyword, Pattern = WordPattern("Multi"), Lines = Array.Empty<string>() });
             g.AllTerms.Add(new Term { Name = "Crítico", Rule = "Un Ataque que hace el doble de daño. Cada 100 de Suerte es un Crítico seguro, y lo que sobra es la probabilidad de uno más.", Icon = "crit", Color = g.Keyword,
                 Pattern = new Regex("(?<![\\wÁÉÍÓÚáéíóúñÑ])(Críticos?)(?![\\wáéíóúñ])", RegexOptions.CultureInvariant), Lines = Array.Empty<string>() });
             var stunned = EnemyCatalog.ExpansionTermNames[0]; var minion = EnemyCatalog.ExpansionTermNames[1];

@@ -46,8 +46,8 @@ namespace LastWish.Domain
         public const int SoldierDamage = 2, SoldierBlock = 5, SoldiersApart = 99;
         /// <summary>La Bestia: pieces that make the attacks hit again, pieces that wake her whole.</summary>
         public const int BeastWakes = 3, BeastWhole = 5;
-        public const int LibraryMax = 5, WildEffects = 3;
-        public const int CuckooTurns = 1, FistCharge = 20, PlannerBlock = 10, IceTip = 18, TabDraw = 2, StudentBlock = 12, LanternTurn = 4, LanternBlock = 7, MortarBlock = 10, AshCards = 2, MusicTurn = 3;
+        public const int LibraryMax = 3, LibraryCards = 15, BetterLibraryCards = 12, WildEffects = 3;
+        public const int CuckooTurns = 1, FistCharge = 20, PlannerBlock = 10, IceTip = 18, TabDraw = 1, StudentBlock = 12, LanternTurn = 4, LanternBlock = 7, MortarBlock = 10, AshCards = 2, MusicTurn = 3;
 
         // ------------------------------------------------------------------ cards
         private static CardCommand Do(CommandKind kind, int amount = 0, int times = 1) => new CardCommand(kind, amount, times);
@@ -71,9 +71,9 @@ namespace LastWish.Domain
             Card(M, "mg_tinta_de_eco", "Tinta de Eco", 0, 4, "epico", Skill, "escribe en tu Página en Blanco: repite todo lo que hay encima de esta línea", block: 6, c: Do(CommandKind.Ink, (int)PageLine.Echo)),
             Card(M, "mg_grimorio_viviente", "Grimorio Viviente", 2, 5, "epico", Power, "si no tienes Página, te da una; cada vez que juegas otra carta de 1 de maná o más, tu Página se lee sola y gratis", c: Do(CommandKind.LivingGrimoire)),
             // El Mago · Relojería: Citas, effects with a date
-            Card(M, "mg_carta_al_futuro", "Carta al Futuro", 1, 1, "magia", Skill, "Cita en 2 turnos: +3 de maná y roba 3", c: Do(CommandKind.DateMana, 3, 2)),
+            Card(M, "mg_carta_al_futuro", "Carta al Futuro", 1, 1, "magia", Skill, "Cita en 2 turnos: +2 de maná y roba 2", c: Do(CommandKind.DateMana, 2, 2)),
             Card(M, "mg_escudo_de_manana", "Escudo de Mañana", 1, 1, "escudo", Skill, "Cita en 1 turno y otra en 2: 14 de escudo cada una", c: new[] { Do(CommandKind.DateBlock, 14, 1), Do(CommandKind.DateBlock, 14, 2) }),
-            Card(M, "mg_meteoro_perezoso", "Meteoro Perezoso", 1, 2, "acero", Attack, "Cita en 3 turnos: 40 de daño a todos", c: Do(CommandKind.DateMeteor, 40, 3)),
+            Card(M, "mg_meteoro_perezoso", "Meteoro Perezoso", 1, 2, "acero", Attack, "Cita en 3 turnos: 34 de daño a todos", c: Do(CommandKind.DateMeteor, 34, 3)),
             Card(M, "mg_adelantar_el_reloj", "Adelantar el Reloj", 0, 2, "magia", Skill, "todas tus Citas se adelantan 1 turno", draw: 1, c: Do(CommandKind.AdvanceDates)),
             Card(M, "mg_cita_doble", "Cita Doble", 0, 4, "magia", Skill, "duplica todas tus Citas pendientes", c: Do(CommandKind.DoubleDates)),
             Card(M, "mg_el_dia_senalado", "El Día Señalado", 2, 5, "epico", Power, "dos Citas en 1 turno: 20 de daño a todos cada una; si 2 Citas o más caen el mismo turno, cada una ocurre 3 veces", c: new[] { Do(CommandKind.MarkedDay), Do(CommandKind.DateMeteor, 20, 1), Do(CommandKind.DateMeteor, 20, 1) }),
@@ -91,11 +91,11 @@ namespace LastWish.Domain
             Card(M, "mg_numeros_locos", "Números Locos", 0, 4, "magia", Skill, "los números de cada carta de tu mano suben al azar, hasta el triple, este combate", c: Do(CommandKind.CrazyNumbers)),
             Card(M, "mg_magia_salvaje", "Magia Salvaje", 1, 5, "epico", Power, "cada carta que juegas se convierte en otra mejorada al azar de tu clase, de una rareza más, que cuesta 1 menos este combate", c: Do(CommandKind.WildMagic)),
             // El Mago · Números Rojos: mana owed, paid when the next turn starts
-            Card(M, "mg_fiado", "Fiado", 0, 1, "magia", Skill, "+3 de maná; debes 2 de maná", c: Do(CommandKind.Credit, 2)),
+            Card(M, "mg_fiado", "Fiado", 0, 1, "magia", Skill, "+2 de maná; debes 2 de maná", c: Do(CommandKind.Credit, 2)),
             Card(M, "mg_intereses", "Intereses", 1, 2, "acero", Attack, "6 de daño más por cada maná que debas", 8, c: Do(CommandKind.Interest, 6)),
             Card(M, "mg_numeros_rojos", "Números Rojos", 1, 3, "magia", Power, "cada turno puedes gastar hasta 4 de maná que no tienes: lo quedas a deber. Mientras debas, Vacío siempre se activa", c: Do(CommandKind.RedNumbers, 4)),
             Card(M, "mg_embargo", "Embargo", 0, 4, "acero", Skill, "inflige a todos 30 de daño por cada maná que debas y dejas de deber. Agotar", c: Do(CommandKind.Seize, 30)),
-            Card(M, "mg_bancarrota", "Bancarrota", 0, 5, "epico", Power, "puedes deber todo el maná que quieras; si terminas un turno debiendo más de 12, mueres", draw: 3, c: Do(CommandKind.Bankruptcy)),
+            Card(M, "mg_bancarrota", "Bancarrota", 0, 5, "epico", Power, "puedes deber todo el maná que quieras; si terminas un turno debiendo más de 12, mueres", draw: 1, c: Do(CommandKind.Bankruptcy)),
 
             // La Guerrera · El Arsenal: a weapon stays equipped until another one takes its place
             Card(W, Spear, "Lanza Larga", 1, 1, "acero", Skill, "tus Ataques a un enemigo le hacen la mitad de su daño a otro", draw: 1, c: Do(CommandKind.Equip)),
@@ -105,8 +105,8 @@ namespace LastWish.Domain
             Card(W, "wr_cambiar_de_arma", "Cambiar de Arma", 0, 3, "acero", Skill, "equipa gratis un Arma de tu robo o descarte; la que sueltas sale volando: 22 de daño", c: Do(CommandKind.SwapWeapon, 22)),
             Card(W, "wr_maestra_de_armas", "Maestra de Armas", 1, 5, "epico", Power, "equipas 3 Armas al azar y llevas a la vez todas las que hayas equipado en este combate", c: Do(CommandKind.ArmsMistress, 3)),
             // La Guerrera · El Martirio: her Heridas are the fuel
-            Card(W, "wr_golpe_imprudente", "Golpe Imprudente", 1, 1, "acero", Attack, "mete 1 Herida en tu descarte", 14, c: Do(CommandKind.Wound, 1)),
-            Card(W, "wr_tragarse_el_dolor", "Tragarse el Dolor", 0, 2, "magia", Skill, "+1 de maná; mete 2 Heridas en tu pila de robo", draw: 1, c: new[] { Do(CommandKind.ManaOver, 1), Do(CommandKind.SwallowPain, 2) }),
+            Card(W, "wr_golpe_imprudente", "Golpe Imprudente", 1, 1, "acero", Attack, "mete 1 Herida en tu descarte", 12, c: Do(CommandKind.Wound, 1)),
+            Card(W, "wr_tragarse_el_dolor", "Tragarse el Dolor", 0, 2, "magia", Skill, "+1 de maná; mete 2 Heridas en tu pila de robo", c: new[] { Do(CommandKind.ManaOver, 1), Do(CommandKind.SwallowPain, 2) }),
             Card(W, "wr_costuras", "Costuras", 1, 2, "escudo", Skill, "agota las Heridas de tu mano: 6 de escudo y roba 1 por cada una", c: Do(CommandKind.StitchWounds, 6)),
             Card(W, "wr_orgullo_de_cicatrices", "Orgullo de Cicatrices", 1, 3, "magia", Power, "cada vez que robas una Herida, +2 de Fuerza", c: Do(CommandKind.ScarPride, 2)),
             Card(W, "wr_dolor_util", "Dolor Útil", 1, 4, "epico", Power, "tus Heridas se pueden jugar: cuestan 0 y hacen 14 de daño a un enemigo al azar. Mete 2 en tu pila de robo", c: new[] { Do(CommandKind.UsefulPain, 14), Do(CommandKind.SwallowPain, 2) }),
@@ -135,13 +135,13 @@ namespace LastWish.Domain
             Card(N, "a_garra_de_la_bestia", "Garra de la Bestia", 0, 1, "acero", Attack, "Pieza de la Bestia", 5),
             Card(N, "a_colmillo_de_la_bestia", "Colmillo de la Bestia", 1, 2, "acero", Attack, "te curas 2. Pieza de la Bestia", 7, c: Do(CommandKind.Heal, 2)),
             Card(N, "e_cola_de_la_bestia", "Cola de la Bestia", 1, 2, "escudo", Skill, "Pieza de la Bestia", block: 6, draw: 1),
-            Card(N, "m_ojo_de_la_bestia", "Ojo de la Bestia", 1, 3, "magia", Skill, "roba 2; los Ataques que robes así cuestan 0 este turno. Pieza de la Bestia", c: Do(CommandKind.EyeDraw, 2)),
-            Card(N, "e_corazon_de_la_bestia", "Corazón de la Bestia", 1, 4, "epico", Skill, "te curas 16. Pieza de la Bestia. Agotar", c: Do(CommandKind.Heal, 16)),
+            Card(N, "m_ojo_de_la_bestia", "Ojo de la Bestia", 0, 3, "magia", Skill, "roba 1; si es un Ataque, cuesta 0 este turno. Pieza de la Bestia", c: Do(CommandKind.EyeDraw, 1)),
+            Card(N, "e_corazon_de_la_bestia", "Corazón de la Bestia", 1, 4, "epico", Skill, "te curas 12. Pieza de la Bestia. Agotar", c: Do(CommandKind.Heal, 12)),
             // Neutral · El Acaparador: the bigger the deck, the better
             Card(N, "e_todo_sirve", "Todo Sirve", 1, 1, "escudo", Skill, "1 de escudo más por cada 4 cartas de tu mazo", block: 5, c: Do(CommandKind.HoardBlock, 4)),
             Card(N, "a_torre_de_cartas", "Torre de Cartas", 2, 3, "acero", Attack, "2 de daño por cada carta de tu mazo", c: Do(CommandKind.CardTower)),
             Card(N, "m_acaparar", "Acaparar", 0, 3, "magia", Skill, "si ganas este combate, te llevas todas las cartas de la recompensa. Agotar", draw: 1, c: Do(CommandKind.HoardReward)),
-            Card(N, "m_biblioteca_infinita", "Biblioteca Infinita", 1, 5, "epico", Power, "cada turno robas 1 carta más por cada 10 cartas de tu mazo (máximo 5)", c: Do(CommandKind.InfiniteLibrary, 10)),
+            Card(N, "m_biblioteca_infinita", "Biblioteca Infinita", 1, 5, "epico", Power, "cada turno robas 1 carta más por cada 15 cartas de tu mazo (máximo 3)", c: Do(CommandKind.InfiniteLibrary, 15)),
             // Neutral · support
             Card(N, "m_nudo_en_el_panuelo", "Nudo en el Pañuelo", 0, 1, "magia", Skill, "guarda una carta de tu mano: vuelve en tu siguiente turno y cuesta 1 menos", c: Do(CommandKind.Knot, 1)),
             Card(N, "m_brujula_vieja", "Brújula Vieja", 0, 2, "magia", Skill, "elige 1 de 4 cartas al azar de tu pila de robo: va a tu mano", c: Do(CommandKind.Compass, 4)),
@@ -151,13 +151,13 @@ namespace LastWish.Domain
         /// <summary>El Brujo's version of the cards whose number sits in their rule (the others get cheaper or draw one more).</summary>
         private static readonly Dictionary<string, CardDefinition> Plus = new[] {
             Card(M, "mg_escudo_de_manana", "Escudo de Mañana", 1, 1, "escudo", Skill, "", plus: true, c: new[] { Do(CommandKind.DateBlock, 19, 1), Do(CommandKind.DateBlock, 19, 2) }),
-            Card(M, "mg_meteoro_perezoso", "Meteoro Perezoso", 1, 2, "acero", Attack, "", plus: true, c: Do(CommandKind.DateMeteor, 54, 3)),
+            Card(M, "mg_meteoro_perezoso", "Meteoro Perezoso", 1, 2, "acero", Attack, "", plus: true, c: Do(CommandKind.DateMeteor, 46, 3)),
             Card(M, BrokenSpell, "Hechizo Roto", 1, 2, "magia", Skill, "", plus: true, c: Do(CommandKind.BrokenSpell, WildEffects + 1)),
             Card(M, "mg_embargo", "Embargo", 0, 4, "acero", Skill, "", plus: true, c: Do(CommandKind.Seize, 42)),
             Card(W, "wr_llamar_a_filas", "Llamar a Filas", 1, 1, "escudo", Skill, "", plus: true, c: Do(CommandKind.Soldiers, 3)),
             Card(W, "wr_el_martirio", "El Martirio", 1, 5, "acero", Attack, "", plus: true, c: new[] { Do(CommandKind.Wound, 2), Do(CommandKind.Martyrdom, 11) }),
             Card(W, "wr_a_la_carga", "¡A la Carga!", 1, 3, "acero", Attack, "", 9, plus: true, c: Do(CommandKind.SoldiersCharge, 10)),
-            Card(N, "e_corazon_de_la_bestia", "Corazón de la Bestia", 1, 4, "epico", Skill, "", plus: true, c: Do(CommandKind.Heal, 24)),
+            Card(N, "e_corazon_de_la_bestia", "Corazón de la Bestia", 1, 4, "epico", Skill, "", plus: true, c: Do(CommandKind.Heal, 18)),
             Card(N, "m_brujula_vieja", "Brújula Vieja", 0, 2, "magia", Skill, "", plus: true, c: Do(CommandKind.Compass, 6)),
         }.ToDictionary(c => c.Id);
 
@@ -175,10 +175,10 @@ namespace LastWish.Domain
             Relic("r_stained_planner", "Agenda Manchada", "Cada vez que se cumple una Cita, ganas 10 de escudo.", 2, "stained_planner", M),
             Relic("r_cuckoo_clock", "Reloj de Cuco", "Al empezar cada combate, una carta al azar de tu mano se juega gratis como Cita para tu próximo turno y robas otra.", 3, "cuckoo_clock", M),
             Relic("r_ice_tip", "Punta de Hielo", "Tus Ataques contra enemigos Congelados hacen 18 de daño más.", 1, "ice_tip", M),
-            Relic("r_snowman", "Muñeco de Nieve", "La primera vez cada turno que un enemigo pierde su acción por estar Congelado, robas 2 cartas.", 3, "snowman", M),
+            Relic("r_snowman", "Muñeco de Nieve", "La primera vez cada turno que un enemigo pierde su acción por estar Congelado, robas 1 carta.", 3, "snowman", M),
             Relic("r_crooked_wand", "Varita Torcida", "Las cartas que se transforman en combate cuestan 0 la primera vez que las juegas.", 3, "crooked_wand", M),
             Relic("r_funhouse_mirror", "Espejo de Feria", "Al empezar cada combate, los números de 2 cartas al azar de tu mazo se triplican hasta que acabe.", 5, "funhouse_mirror", M),
-            Relic("r_tab_book", "Libreta de Fiado", "La primera vez cada turno que quedas a deber maná, robas 2 cartas.", 2, "tab_book", M),
+            Relic("r_tab_book", "Libreta de Fiado", "La primera vez cada turno que quedas a deber maná, robas 1 carta.", 2, "tab_book", M),
             Relic("r_blood_quill", "Pluma de Sangre", "Al empezar tu turno, tu deuda de maná se paga con vida: 1 por cada maná.", 4, "blood_quill", M),
             Relic("r_copper_still", "Alambique de Cobre", "La segunda reacción que provocas cada turno ocurre 2 veces.", 3, "copper_still", M),
             Relic("r_firefly_jar", "Tarro de Luciérnagas", "Si empiezas tu turno con más maná que tu máximo, robas 1 carta por cada 1 de más.", 3, "firefly_jar", M),

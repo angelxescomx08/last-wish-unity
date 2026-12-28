@@ -5,8 +5,8 @@ using System.Linq;
 namespace LastWish.Domain
 {
     /// <summary>
-    /// The Multi of <see cref="BreakerContent"/>: what the damage of her Ataques is multiplied by. It begins every turn at ×1 and goes back to it when the turn ends, and every
-    /// Ataque spends half of what it passed ×1 by (user, 2026-12-26: "está rotísimo… que dure todo el turno"), so the first blow after raising it is the big one; it is
+    /// The Multi of <see cref="BreakerContent"/>: what the damage of her Ataques is multiplied by. It begins every turn at ×1 and goes back to it when the turn ends, and the
+    /// first Ataque takes all of it (user, 2026-12-28: «que sí esté como ahorita, pero que sea solo para el primer golpe»; for two days each one spent half): raising it again pays for one more. It is
     /// kept in hundredths (100 is ×1). First everything a blow adds is added (Strength, relics, Marcado…) and then it is multiplied, by the Multi and by the Críticos. What
     /// something else throws while an Ataque resolves (a relic, a power) does not carry it. <see cref="EnemyState.Force"/> is what the enemies apply.
     /// </summary>
@@ -161,14 +161,14 @@ namespace LastWish.Domain
 
         /// <summary>The Multi the last cast of the Ataque that resolves struck with (hundredths; 0: none did).</summary>
         private Big spending;
-        /// <summary>An Ataque has been played: it takes half of what the Multi it used passed ×1 by. What it raised itself stays whole; the Nota Sostenida spares it all.</summary>
+        /// <summary>An Ataque has been played: the Multi it used is gone. What it raised itself stays for the next one; the Nota Sostenida spares it all.</summary>
         private void SpendMulti(CardDefinition card)
         {
             var used = spending; spending = 0;
             if (MultiHeld || used <= BreakerContent.One || card == null || !card.IsAttack) return;
             multi = Spent(multi, used); EffectVersion++;
         }
-        private static Big Spent(Big now, Big used) { var over = used - BreakerContent.One; var left = now - (over - over / 2); return left < BreakerContent.LeastMulti ? BreakerContent.One : left; }
+        private static Big Spent(Big now, Big used) { var left = now - (used - BreakerContent.One); return left < BreakerContent.LeastMulti ? BreakerContent.One : left; }
 
         /// <summary>The factor of one Ataque: the sure Críticos and, with luck, one more.</summary>
         private Big RollCrit()

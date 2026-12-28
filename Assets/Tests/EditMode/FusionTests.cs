@@ -112,7 +112,7 @@ namespace LastWish.Tests
         [Test] public void AFusedPowerHitsARandomEnemyWhenPlayedAndAtEveryTurnStartAfterTheDraw()
         {
             var f = CardFusion.Fuse(Card("r_reflejos"), Card("ep_golpe_mortal"));
-            Assert.That(f.Kind, Is.EqualTo(CardKind.Power)); Assert.That(f.TurnPart.Effects.Sum(l => l.Damage.Count()), Is.EqualTo(40));
+            Assert.That(f.Kind, Is.EqualTo(CardKind.Power)); Assert.That(f.TurnPart.Effects.Sum(l => l.Damage.Count()), Is.EqualTo(32));
             var state = new CombatState(BigHero(HeroKind.Rogue), new[] { f }, 3, -1, new[] { Dummy("a"), Dummy("b") });
             var hp = state.Enemies.Sum(e => e.Hp.Count());
             state.PlayCard(0);

@@ -146,7 +146,7 @@
  "grappling_hook": {
   "id": "r_hook",
   "name": "Garfio",
-  "description": "La primera vez que activas un Despojo cada turno, robas 2 cartas.",
+  "description": "La primera vez que activas un Despojo cada turno, robas 1 carta.",
   "rarity": 2,
   "class": "rogue",
   "sprite": "Garfio"
@@ -242,7 +242,7 @@
  "silent_boots": {
   "id": "r_boots",
   "name": "Botas Silenciosas",
-  "description": "En el primer turno de cada combate robas 3 cartas extra y ganas 2 de maná.",
+  "description": "En el primer turno de cada combate robas 2 cartas extra y ganas 1 de maná.",
   "rarity": 3,
   "class": "neutral",
   "sprite": "Botas Silenciosas"
@@ -298,7 +298,7 @@
  "iron_fang": {
   "id": "r_iron_fang",
   "name": "Colmillo de Hierro",
-  "description": "Tu primer ataque de cada turno te cura 3.",
+  "description": "Tu primer ataque de cada turno te cura 2.",
   "rarity": 2,
   "class": "warrior",
   "sprite": "Colmillo de Hierro"
@@ -306,7 +306,7 @@
  "soaked_bandage": {
   "id": "r_bandage",
   "name": "Venda Empapada",
-  "description": "La primera vez que pierdes vida en tu turno, robas 2 cartas.",
+  "description": "La primera vez que pierdes vida en tu turno, robas 1 carta.",
   "rarity": 2,
   "class": "warrior",
   "sprite": "Venda Empapada"
@@ -314,7 +314,7 @@
  "blood_cup": {
   "id": "r_blood_cup",
   "name": "Copa de Sangre",
-  "description": "Todas tus curaciones en combate curan 4 más.",
+  "description": "Todas tus curaciones en combate curan 2 más.",
   "rarity": 3,
   "class": "warrior",
   "sprite": "Copa de Sangre"
@@ -330,7 +330,7 @@
  "titan_heart": {
   "id": "r_titan",
   "name": "Corazón de Titán",
-  "description": "Al empezar tu turno te curas 4. La curación que sobrepasa tu vida máxima te da el doble de escudo.",
+  "description": "Al empezar tu turno te curas 3. La curación que sobrepasa tu vida máxima te da el doble de escudo.",
   "rarity": 5,
   "class": "warrior",
   "sprite": "Corazón de Titán"
@@ -562,7 +562,7 @@
  "hourglass": {
   "id": "r_hourglass",
   "name": "Reloj de Arena",
-  "description": "Cada 3 turnos de combate, robas 3 cartas extra.",
+  "description": "Cada 3 turnos de combate, robas 2 cartas extra.",
   "rarity": 3,
   "class": "neutral",
   "sprite": "Reloj de Arena"
@@ -834,7 +834,7 @@
  "field_bandage": {
   "id": "r_field_bandage",
   "name": "Venda de Campaña",
-  "description": "Al final de tu turno, si perdiste vida este turno, te curas 5.",
+  "description": "Al final de tu turno, si perdiste vida este turno, te curas 3.",
   "rarity": 1,
   "class": "warrior",
   "sprite": "Venda de Campaña"
@@ -874,7 +874,7 @@
  "blood_gem": {
   "id": "r_blood_gem",
   "name": "Gema de Sangre",
-  "description": "La primera vez que te curas 5 o más en un turno, robas 2 cartas.",
+  "description": "La primera vez que te curas 5 o más en un turno, robas 1 carta.",
   "rarity": 2,
   "class": "warrior",
   "sprite": "Gema de Sangre"
