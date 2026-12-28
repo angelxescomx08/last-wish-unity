@@ -12,6 +12,15 @@ namespace LastWish.Presentation
         public int ShadowW = 150;
         public float AmbientRise = 1f;
         public bool AmbientHeavy, Blades;
+
+        /// <summary>The style a sheet brings with it (Tools/SpriteEnemies/export.py measures it): the colours of its light and of its body, and where they come from.</summary>
+        internal static EnemyFxStyle Read(System.Collections.Generic.Dictionary<string, object> fx)
+        {
+            Rgba[] Colors(string key) { var n = Json.Ints(fx.Get(key)); var c = new Rgba[n.Length / 3]; for (var i = 0; i < c.Length; i++) c[i] = new Rgba(n[3 * i], n[3 * i + 1], n[3 * i + 2]); return c; }
+            (float x, float y) At(string key) { var n = Json.Ints(fx.Get(key)); return (n[0], n[1]); }
+            var light = Colors("light"); var bits = Colors("bits"); var mid = light[light.Length / 2];
+            return new EnemyFxStyle { Wisp = light, Ecto = bits, Spark = light, Shreds = bits, Glow = new Rgba(mid.R * 7 / 10, mid.G * 7 / 10, mid.B * 7 / 10), Chest = At("chest"), Eyes = At("eyes"), Body = At("body"), Claw = At("claw"), ShadowW = Json.Int(fx.Get("shadow"), 110), AmbientRise = 0.6f, AmbientHeavy = Json.Int(fx.Get("heavy")) > 0 };
+        }
     }
 
     /// <summary>fx/enemy_animator.EnemyAnimator: plays an enemy sheet by time, with its own pooled particles.</summary>
@@ -266,7 +275,7 @@ namespace LastWish.Presentation
             idleTime = (float)MathX.PyMod(phase, Math.Max(1e-6, sheet.Seconds("idle")));
             wispClock = rng.UniformF(0f, 0.2f); fxTime = rng.UniformF(0f, 10f);
             Particles = new BurstParticles(particles, seed + 7);
-            Style = StyleFor(sheet.Id);
+            Style = sheet.Fx ?? StyleFor(sheet.Id);
             bladeAngle = rng.UniformF(0f, (float)Tau);
         }
 

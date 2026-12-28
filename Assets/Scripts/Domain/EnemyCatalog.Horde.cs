@@ -53,7 +53,7 @@ namespace LastWish.Domain
         /// <summary>Their elites, floor by floor: one for each of floors 1 to 4 and the three of the depths.</summary>
         private static readonly string[] HordeElites = new[] { "peste", "tortuga", "mamut", "locomotora", "recaudador", "gorgona", "obelisco" }.Concat(FairElites).ToArray();
         private static HashSet<string> hordeAis;
-        public static bool IsHorde(string ai) => ai != null && (hordeAis ??= new HashSet<string>(HordeDefinitions.Select(d => d.Ai))).Contains(ai);
+        public static bool IsHorde(string ai) => ai != null && (hordeAis ??= new HashSet<string>(HordeDefinitions.Concat(CrowdDefinitions).Select(d => d.Ai))).Contains(ai);
         /// <summary>Not one of the fifteen or so each floor was born with: the variety enemies and the horde.</summary>
         public static bool IsGuest(string ai) => IsVariety(ai) || IsHorde(ai);
 
@@ -196,8 +196,8 @@ namespace LastWish.Domain
         public static IReadOnlyList<BossEncounter> HordeBossEncounters => hordeBossEncounters ??= Array.AsReadOnly(
             HordeDefinitions.Where(d => d.Boss).Select(d => new BossEncounter { Key = d.Ai, Name = d.Name, Members = L(d.Ai) }).ToArray());
         /// <summary>The boss fights of the horde that belong to that floor (<see cref="DeepFloor"/>: the ones of the depths).</summary>
-        private static IEnumerable<string> HordeBosses(int floor) => HordeBossEncounters.Where(b => Profile(b.Key).MinFloor == floor).Select(b => b.Key);
-        private static IEnumerable<string> HordeElitesOf(int floor) => HordeElites.Where(a => Profile(a).MinFloor == floor);
+        private static IEnumerable<string> HordeBosses(int floor) => HordeBossEncounters.Concat(CrowdBossEncounters).Where(b => Profile(b.Key).MinFloor == floor).Select(b => b.Key);
+        private static IEnumerable<string> HordeElitesOf(int floor) => HordeElites.Concat(CrowdElites).Where(a => Profile(a).MinFloor == floor);
 
         /// <summary>Whether something that lives on floors <paramref name="min"/> to <paramref name="max"/> comes out on that one: the floors past the
         /// fourth take turns with what lives on floors 3 and 4, and besides have the enemies of the depths.</summary>
@@ -215,6 +215,7 @@ namespace LastWish.Domain
         /// <summary>How much of a starting status an enemy of that floor has: the amounts that are life, gold or damage grow like them.</summary>
         private static Big StartAmount(string ai, StatusAmount s, int floor)
         {
+            if (IsCrowd(ai)) return CrowdAmount(s.Kind, s.Amount, floor);
             switch (s.Kind)
             {
                 case StatusKind.Wick: return Grow(s.Amount, floor);
@@ -234,7 +235,7 @@ namespace LastWish.Domain
         /// <summary>Grains in the hourglass, blows to put the lantern out, and the most blows of Copiar el Paso, Estrujar and the like.</summary>
         public const int Sand = 14, Lantern = 2, MostHits = 6;
         /// <summary>Statuses that change while the hero plays: the screen shows each change beside its owner.</summary>
-        public static readonly IReadOnlyList<StatusKind> Ticking = Array.AsReadOnly(new[] { StatusKind.Crows, StatusKind.Faces, StatusKind.Lantern, StatusKind.Scales, StatusKind.Flight, StatusKind.Sand, StatusKind.Drift, StatusKind.Countdown, StatusKind.Boil, StatusKind.Reels, StatusKind.OnGuard, StatusKind.Beat });
+        public static readonly IReadOnlyList<StatusKind> Ticking = Array.AsReadOnly(new[] { StatusKind.Crows, StatusKind.Faces, StatusKind.Lantern, StatusKind.Scales, StatusKind.Flight, StatusKind.Sand, StatusKind.Drift, StatusKind.Countdown, StatusKind.Boil, StatusKind.Reels, StatusKind.OnGuard, StatusKind.Beat, StatusKind.Slumber });
 
         /// <summary>What a blow does before it finds the block: nothing under the floor, half through Escamas, in the air, shut or on guard, and twice into an open mouth.</summary>
         internal static Big Soften(EnemyState enemy, Big amount) =>

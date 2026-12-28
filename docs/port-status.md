@@ -1955,6 +1955,12 @@ Tracks the power of cards, relics and encounters from real runs and stores it in
 Screenshots in `docs/screenshots/` come from the offline renderer of the C# drawing
 code (the same commands Unity executes), not from the Unity editor.
 
+## The fire of each floor, and the first batch of the long list (2026-12-28)
+
+* **Campfire** (`RoomKind.Camp`, `RunState.Camp`, `Scenes/CampScene`): one per floor of the menu run; a rest gives back 30 % of her life, once; leaving without resting keeps it lit until the floor is over, also in a saved run. `CampTests`.
+* **Towards 400 enemies**, in batches: `Tools/SpriteEnemies/roster.json` holds the rules of 271; only those with a drawing of their own (`<id>.sprite`) go into `EnemyCatalog.Crowd.Generated.cs`. First batch: 12 normals of floors 1 and 2, 141 enemies in all.
+  Ten new statuses are ready in the rules (Manía, Gula, Envidia, Pellejo Duro, Mártir, Escurridizo, Sueño, Astillas, Fisgoneo, Grietas); some still wait for their first owner. `CrowdTests`, docs/enemies.md «La lista larga».
+
 ## Event expansion (2026-10-31)
 
 Unity-only feature: the four passive gold event texts are replaced by 50 selectable events. Pure C# definitions/sessions and RunState.Events own floor/rarity selection, six three-chapter chains, multi-stage encounters, nonlethal sacrifices, atomic costs, deterministic risks and per-run history. EventScene integrates decisions and results with the existing map; the scene manager no longer gives a second gold reward. The JSON design source generates C# data and the complete tracking list (docs/events.md), with all art marked pending. EditMode EventTests and PlayMode EventFlowTests cover domain rules and map/event interaction. Unity-only development was reconfirmed by the user on 2026-10-31.

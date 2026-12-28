@@ -790,6 +790,10 @@ oro que dieron.
 
 ![Sala del tesoro](docs/screenshots/treasure.png)
 
+**La hoguera** (28-12-2026, pedida por el usuario: «un lugar que sea como una hoguera para descansar […] para recuperar vida»): hay una en cada piso de la partida del menú. Descansar devuelve el 30 % de la
+vida y solo se puede una vez; quien se va sin descansar la encuentra encendida en el mapa hasta que acabe el piso. Reglas en `Domain/RunState.Camp.cs`, escena en `Scenes/CampScene.cs` (el fuego se dibuja por
+código y el héroe se sienta: `Heroes/<héroe>_rest.png`, de `Tools/PixelLab/pixellab_rest.py`), sonidos en `Tools/GenerateCampAudio.py`, pruebas en `CampTests`.
+
 Cartas (04-11-2026): al pasar el ratón por una carta de la mano crece sin cambiar de texto (misma letra, mismas líneas,
 mismo coste y daño; se dibuja al doble de resolución para que se vea nítida). La explicación de la carta es opaca, con el
 nombre y el marco del color de su rareza y fichas con la rareza («Legendaria»…), el tipo y el coste; la clase va a la

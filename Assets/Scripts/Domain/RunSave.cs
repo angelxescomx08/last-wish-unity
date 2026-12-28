@@ -46,6 +46,8 @@ namespace LastWish.Domain
         /// <summary><see cref="EnemyRoster"/> of the run (0 = Original in older checkpoints).</summary>
         public int roster;
         public int cardFusionFloor, relicFusionFloor, fusionsMade;
+        /// <summary>The floor whose fire she has seen and not used (0 in older checkpoints).</summary>
+        public int keptCampFloor;
         /// <summary>Mapa Rasgado, Jaula Vacía (0 and null in older checkpoints).</summary>
         public int skipFloor, cageFloor;
         public string cagedAi;
@@ -86,7 +88,7 @@ namespace LastWish.Domain
                 bigGold = Gold.Save(), bigHp = Hp.Save(), bigBonusHp = BonusMaxHp.Save(), bigInterest = InterestEarned.Save(), bigLastInterest = LastInterest.Save(),
                 bigStrength = CarriedStrength.Save(), bigSoldiers = CarriedSoldiers.Save(),
                 ownedRelics = ownedRelics.Select((r, i) => new SavedRelic { id = r.Definition.Id, chroma = (int)r.Chroma, uses = r.TimesTriggered, active = r.Active, group = groups[i] }).ToArray(),
-                cardFusionFloor = CardFusionFloor, relicFusionFloor = RelicFusionFloor, fusionsMade = FusionsMade,
+                cardFusionFloor = CardFusionFloor, relicFusionFloor = RelicFusionFloor, fusionsMade = FusionsMade, keptCampFloor = KeptCampFloor,
                 bigStomach = StomachBonus.Save(), bigRecord = RecordBlow.Save(), bigEcho = EchoDamage.Save(), victoriesBought = VictoriesBought, storyStrength = StoryStrength, storyDexterity = StoryDexterity, gifts = GiftCount, composted = Composted, restarts = Restarts, fightsWon = FightsWon, turnsPlayed = TurnsPlayed, won = Won, gilded = Gilded,
                 skipFloor = SkipFloor, cageFloor = CageFloor, cagedAi = CagedAi, carriedStrength = CarriedStrength.Count(), carriedSoldiers = CarriedSoldiers.Count(),
                 pendingChoices = choices.Select(c => new SavedChoice { kind = c.Kind, count = c.Count }).ToArray(),
@@ -142,7 +144,7 @@ namespace LastWish.Domain
             if (!string.IsNullOrEmpty(save.currentRoom) && run.Map.Find(save.currentRoom) == null) throw new ArgumentException("Unknown current room");
             run.CurrentRoomId = string.IsNullOrEmpty(save.currentRoom) ? null : save.currentRoom;
             run.RestoreFusions(save);
-            run.SkipFloor = Math.Max(0, save.skipFloor); run.CageFloor = Math.Max(0, save.cageFloor);
+            run.KeptCampFloor = Math.Max(0, save.keptCampFloor); run.SkipFloor = Math.Max(0, save.skipFloor); run.CageFloor = Math.Max(0, save.cageFloor);
             run.CarriedStrength = Saved(save.bigStrength, save.carriedStrength); run.CarriedSoldiers = Saved(save.bigSoldiers, save.carriedSoldiers);
             Big Kept(string text) => Big.TryParse(text, out var value) && value > 0 ? value : 0;
             run.StomachBonus = Kept(save.bigStomach); run.RecordBlow = Kept(save.bigRecord); run.EchoDamage = Kept(save.bigEcho); run.VictoriesBought = Math.Max(0, save.victoriesBought); run.StoryStrength = Math.Max(0, save.storyStrength); run.StoryDexterity = Math.Max(0, save.storyDexterity);

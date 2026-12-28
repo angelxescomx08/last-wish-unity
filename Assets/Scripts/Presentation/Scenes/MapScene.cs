@@ -18,7 +18,7 @@ namespace LastWish.Presentation
         {
             [RoomKind.Combat] = "Combate", [RoomKind.Elite] = "Élite", [RoomKind.Boss] = "Jefe", [RoomKind.Treasure] = "Tesoro",
             [RoomKind.Shop] = "Tienda", [RoomKind.Event] = "Evento", [RoomKind.Warlock] = "Brujo", [RoomKind.Gacha] = "Gachapón",
-            [RoomKind.Purge] = "Purga", [RoomKind.Fusion] = "Alquimista", [RoomKind.Packs] = "Sobres",
+            [RoomKind.Purge] = "Purga", [RoomKind.Fusion] = "Alquimista", [RoomKind.Packs] = "Sobres", [RoomKind.Camp] = "Hoguera",
         };
         public static readonly Dictionary<RoomKind, string> Descriptions = new Dictionary<RoomKind, string>
         {
@@ -33,10 +33,11 @@ namespace LastWish.Presentation
             [RoomKind.Gacha] = "Paga, gira la manivela y abre una cápsula con una reliquia: de cualquiera, o de un tema.",
             [RoomKind.Purge] = "Un altar donde quemar una carta de tu mazo.",
             [RoomKind.Fusion] = "La Alquimista fusiona dos cartas o dos reliquias en una a cambio de oro.",
+            [RoomKind.Camp] = "Un fuego donde descansar: recuperas el " + RunState.CampRest + " % de tu vida, una vez. Si no lo usas, te espera.",
         };
         /// <summary>The order of the legend (only the kinds on this floor are listed).</summary>
         public static readonly RoomKind[] LegendOrder =
-            { RoomKind.Combat, RoomKind.Elite, RoomKind.Event, RoomKind.Treasure, RoomKind.Shop, RoomKind.Packs, RoomKind.Warlock, RoomKind.Fusion, RoomKind.Gacha, RoomKind.Purge, RoomKind.Boss };
+            { RoomKind.Combat, RoomKind.Elite, RoomKind.Event, RoomKind.Treasure, RoomKind.Shop, RoomKind.Packs, RoomKind.Warlock, RoomKind.Fusion, RoomKind.Gacha, RoomKind.Purge, RoomKind.Camp, RoomKind.Boss };
 
         private static readonly Rgba Bg = new Rgba(8, 6, 14), BackLight = new Rgba(24, 14, 40), ReachLight = new Rgba(30, 150, 200),
             BossLight = new Rgba(120, 20, 20), TorchLight = new Rgba(200, 110, 40), MarkerLight = new Rgba(40, 140, 190),

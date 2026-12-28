@@ -146,7 +146,7 @@ namespace LastWish.Tests
         [Test] public void PruebasListsAddFloorFourAtTheEnd()
         {
             const EnemyRoster x = EnemyRoster.Expanded;
-            Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(123));
+            Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(123 + CrowdProbe.Fights));
             Assert.That(EnemyCatalog.EncounterLabel(54, x), Is.EqualTo("Grupo: Vanguardia Infernal (piso 3)"));
             Assert.That(EnemyCatalog.EncounterLabel(55, x), Is.EqualTo("Fundidor (piso 4)"));
             Assert.That(EnemyCatalog.EncounterLabel(60, x), Is.EqualTo("Salamandra de Lava (piso 4)"));

@@ -212,7 +212,7 @@ namespace LastWish.Domain
                 if (dead.Alive || !deathsHandled.Add(dead.Id)) continue;
                 var ev = new EnemyDeathEvent { EnemyId = dead.Id };
                 if (firstFallen == null && dead.PaysGold && !dead.Definition.Boss && !dead.Definition.Elite && !dead.Summoned) firstFallen = dead.Definition;   // Jaula Vacía
-                OnDeathFloor2(dead, ev, ownTurn); OnDeathFloor4(dead, ev); OnDeathVariety(dead, ev);
+                OnDeathFloor2(dead, ev, ownTurn); OnDeathFloor4(dead, ev); OnDeathVariety(dead, ev); OnDeathCrowd(dead, ev);
                 foreach (var card in dead.Stomach) { discard.Add(card); ev.ReturnedCards.Add(card.Name); }
                 dead.Stomach.Clear(); dead.Statuses.Remove(StatusKind.Swallowed);
                 if (dead.PaysGold)   // summoned minions do not feed Carroña (no farming)
@@ -224,7 +224,7 @@ namespace LastWish.Domain
                         var healed = feeder.Heal(Saturate(3 * carrion));
                         ev.Carrion.Add((feeder.Id, carrion, healed));
                     }
-                if (ev.ReturnedCards.Count > 0 || ev.Carrion.Count > 0 || ev.GrudgeDamage > 0 || EnemyCatalog.IsExpansion(dead.Definition.Ai)) deathEvents.Add(ev);
+                if (ev.ReturnedCards.Count > 0 || ev.Carrion.Count > 0 || ev.Mourners.Count > 0 || ev.GrudgeDamage > 0 || EnemyCatalog.IsExpansion(dead.Definition.Ai)) deathEvents.Add(ev);
                 if (DispelBound(dead)) i = -1;   // the vanished Ilusiones are handled from the start of the list
             }
         }

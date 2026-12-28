@@ -45,7 +45,7 @@ namespace LastWish.Domain
                 if (enemy.Definition.Ai == "kraken" && enemy.Stomach.Count > 0 && HordeRules.Shaken(enemy)) result.Released[enemy.Id] = LetGo(enemy);
                 if (s[StatusKind.Gel] > 0 && cardsPlayed == 1) KeepCard(enemy, card, result);
                 if (s[StatusKind.Tax] > 0) Charge(enemy, s[StatusKind.Tax], result);
-                AfterCardFair(enemy, card, result);
+                AfterCardFair(enemy, card, result); AfterCardCrowd(enemy, result);
             }
             if (ticksBefore == null) return;
             for (var i = 0; i < enemies.Count && i < ticksBefore.Length; i++)
@@ -108,7 +108,7 @@ namespace LastWish.Domain
         /// <summary>Before its move: what it carries turns into Strength, and the one nobody looked at remembers it.</summary>
         private void BeforeActHorde(EnemyState enemy, EnemyAction action)
         {
-            var hollow = enemy.Statuses[StatusKind.Hollow];
+            BeforeActCrowd(enemy, action); var hollow = enemy.Statuses[StatusKind.Hollow];
             if (hollow > 0)
             {
                 var kinds = 0; foreach (var kind in Cleansed) if (enemy.Statuses[kind] > 0) { kinds++; enemy.Statuses.Remove(kind); }
@@ -141,8 +141,8 @@ namespace LastWish.Domain
         /// <summary>Once its move is over: the lantern that nobody put out, the run that was stopped or not, the count.</summary>
         private bool AfterActHorde(EnemyState enemy, EnemyAction action)
         {
-            var any = enemy.Alive && AfterActFair(enemy); if (!enemy.Alive || action.Stunned) return any;
-            var s = enemy.Statuses; var ai = enemy.Definition.Ai;
+            var any = enemy.Alive && AfterActFair(enemy) | AfterActCrowd(enemy); if (!enemy.Alive || action.Stunned) return any;
+            var s = enemy.Statuses; var ai = enemy.Definition.Rule;
             if (ai == "rape")
             {
                 if (s[StatusKind.Lantern] > 0 && !BlocksDebuff(StatusKind.Exhaustion, 1, enemy)) { HeroStatuses.Add(StatusKind.Exhaustion, 1); action.Dazzled = true; any = true; }

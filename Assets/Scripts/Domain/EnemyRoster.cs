@@ -185,6 +185,8 @@ namespace LastWish.Domain
         /// <summary>Stolen gold that came back when the thief fell.</summary>
         public Big GoldReturned { get; internal set; }
         public List<string> ReturnedCards { get; } = new List<string>();
+        /// <summary>Mártir: who fights harder for the one that fell.</summary>
+        public List<(string id, Big strength)> Mourners { get; } = new List<(string, Big)>();
         public List<(string feederId, Big strength, Big healed)> Carrion { get; } = new List<(string, Big, Big)>();
     }
 }

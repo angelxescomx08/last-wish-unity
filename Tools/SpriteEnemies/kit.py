@@ -8,7 +8,7 @@ in the editor is what the game shows.
 import math
 import numpy as np
 
-W, H, GROUND, CX = 160, 112, 104, 106
+W, H, GROUND, CX, ZOOM = 160, 112, 104, 106, 1.
 tau = math.tau
 INK, RIM = (7, 5, 12), (122, 104, 216)
 Y, X = np.mgrid[0:H, 0:W].astype(float)
@@ -18,11 +18,13 @@ CHECK = (X.astype(int) + Y.astype(int)) % 2 == 0
 LX, LY, LZ = -.48, -.66, .58                                  # the lamp of every sprite: up, to the left, a little in front
 
 
-def canvas(w=160, h=112, cx=106, ground=104):
-    """The sheet of paper: elites and bosses need a bigger one. A module that wants it calls this before `from kit import *`."""
-    global W, H, CX, GROUND, X, Y, BAYER, CHECK
-    W, H, CX, GROUND = w, h, cx, ground; Y, X = np.mgrid[0:H, 0:W].astype(float); X += .5; Y += .5
+def canvas(w=160, h=112, cx=106, ground=104, zoom=1.):
+    """The sheet of paper: elites and bosses need a bigger one. A module that wants it calls this before `from kit import *`.
+    zoom: how many pixels each unit of the drawing takes, from the feet out (the crowd: one body, many sizes)."""
+    global W, H, CX, GROUND, ZOOM, X, Y, BAYER, CHECK
+    W, H, CX, GROUND, ZOOM = w, h, cx, ground, zoom; Y, X = np.mgrid[0:H, 0:W].astype(float); X += .5; Y += .5
     BAYER = (np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]])[np.ix_(np.arange(H) % 4, np.arange(W) % 4)] + .5) / 16; CHECK = (X.astype(int) + Y.astype(int)) % 2 == 0
+    if zoom != 1: X = cx + (X - cx) / zoom; Y = ground + (Y - ground) / zoom
 
 
 SMALL, BIG = (224, 134, 134, 118), (288, 164, 176, 146)          # normals; elites and bosses. pack.py trims what is left over
@@ -70,24 +72,36 @@ def ball(cx, cy, rx, ry=None, rot=0.):
     return m, np.clip(.30 + .62 * (nx * LX + ny * LY + nz * LZ), 0, 1), nx, ny
 
 
+def box(x0, y0, x1, y1):
+    """The piece of the paper that something can touch, as slices: the rest is not looked at."""
+    if ZOOM != 1: x0, x1, y0, y1 = CX + (x0 - CX) * ZOOM, CX + (x1 - CX) * ZOOM, GROUND + (y0 - GROUND) * ZOOM, GROUND + (y1 - GROUND) * ZOOM
+    x0, x1, y0, y1 = (min(9999, max(-9999, v)) for v in (x0, x1, y0, y1))
+    return slice(max(0, int(y0) - 1), min(H, int(y1) + 2)), slice(max(0, int(x0) - 1), min(W, int(x1) + 2))
+
+
 def tube(pts, wid, n=48):
     """A limb along its own curve: (inside, light, place 0..1, distance)."""
-    t = np.linspace(0, 1, n); c = curve(pts, t); w = np.interp(t, np.linspace(0, 1, len(wid)), wid)
-    best = np.full((H, W), 9e9); nx = np.zeros((H, W)); ny = np.zeros((H, W)); at = np.zeros((H, W))
+    t = np.linspace(0, 1, n); c = curve(pts, t); w = np.maximum(np.interp(t, np.linspace(0, 1, len(wid)), wid), .1)
+    best = np.full((H, W), 9e9); v = np.zeros((H, W)); at = np.zeros((H, W)); q = box((c[:, 0] - w).min(), (c[:, 1] - w).min(), (c[:, 0] + w).max(), (c[:, 1] + w).max()); x, y = X[q], Y[q]
+    if not x.size: return best < 1, v, at, best
+    B = np.full(x.shape, 9e9); I = np.zeros(x.shape, int)
     for i in range(n):
-        dx, dy = X - c[i, 0], Y - c[i, 1]; d = np.hypot(dx, dy) / max(w[i], .1); k = d < best
-        best[k] = d[k]; nx[k] = (dx / max(w[i], .1))[k]; ny[k] = (dy / max(w[i], .1))[k]; at[k] = t[i]
-    nz = np.sqrt(np.clip(1 - best ** 2, 0, 1))
-    return best < 1, np.clip(.30 + .62 * (nx * LX + ny * LY + nz * LZ), 0, 1), at, best
+        d = ((x - c[i, 0]) ** 2 + (y - c[i, 1]) ** 2) / w[i] ** 2; k = d < B; B[k] = d[k]; I[k] = i
+    B = np.sqrt(B); nx, ny = (x - c[I, 0]) / w[I], (y - c[I, 1]) / w[I]; nz = np.sqrt(np.clip(1 - B ** 2, 0, 1))
+    best[q] = B; v[q] = np.clip(.30 + .62 * (nx * LX + ny * LY + nz * LZ), 0, 1); at[q] = t[I]
+    return best < 1, v, at, best
 
 
 def poly(pts):
-    m = np.zeros((H, W), bool); n = len(pts)
+    m = np.zeros((H, W), bool); n = len(pts); q = box(min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)); x, y = X[q], Y[q]
+    if not x.size: return m
+    z = np.zeros(x.shape, bool); x, col = x[:1], y[:, :1]
     for i in range(n):
         (x0, y0), (x1, y1) = pts[i], pts[(i + 1) % n]
         if y0 == y1: continue
-        m ^= ((Y > min(y0, y1)) & (Y <= max(y0, y1))) & (X < (Y - y0) * (x1 - x0) / (y1 - y0) + x0)
-    return m
+        r = ((col > min(y0, y1)) & (col <= max(y0, y1)))[:, 0]
+        if r.any(): z[r] ^= x < (col[r] - y0) * (x1 - x0) / (y1 - y0) + x0
+    m[q] = z; return m
 
 
 def grow(m):
@@ -107,14 +121,20 @@ def ring(pts, n=7):
 
 def relief(m, R=8.):
     """Light 0..1 on any silhouette, as if it were swollen from its edge inwards (R: how far the round of the edge goes)."""
-    e = m.copy(); d = np.zeros((H, W)); R = max(1, int(round(R)))
+    out = np.zeros((H, W)); ys, xs = np.where(m.any(1))[0], np.where(m.any(0))[0]
+    if not len(ys): return out
+    p = slice(max(0, ys[0] - 4), min(H, ys[-1] + 5)), slice(max(0, xs[0] - 4), min(W, xs[-1] + 5)); e = m[p].copy(); d = np.zeros(e.shape); R = max(1, int(round(R * ZOOM))); edge = (p[0].start == 0, p[0].stop == H, p[1].start == 0, p[1].stop == W)
     for k in range(R):
         d += e; q = e.copy(); q[1:] &= e[:-1]; q[:-1] &= e[1:]; q[:, 1:] &= e[:, :-1]; q[:, :-1] &= e[:, 1:]
         if k % 2: z = q.copy(); q[1:, 1:] &= z[:-1, :-1]; q[:-1, :-1] &= z[1:, 1:]; q[1:, :-1] &= z[:-1, 1:]; q[:-1, 1:] &= z[1:, :-1]
-        q[0] = q[-1] = False; q[:, 0] = q[:, -1] = False; e = q
+        if edge[0]: q[0] = False
+        if edge[1]: q[-1] = False
+        if edge[2]: q[:, 0] = False
+        if edge[3]: q[:, -1] = False
+        e = q
     z = np.sqrt(np.clip(1 - (1 - d / R) ** 2, 0, 1)) * R
     for _ in range(2): z = (z * 2 + np.roll(z, 1, 0) + np.roll(z, -1, 0) + np.roll(z, 1, 1) + np.roll(z, -1, 1)) / 6
-    gy, gx = np.gradient(z); n = np.sqrt(gx * gx + gy * gy + 1); return np.clip(.30 + .62 * (-gx * LX - gy * LY + LZ) / n, 0, 1)
+    gy, gx = np.gradient(z); n = np.sqrt(gx * gx + gy * gy + 1); out[p] = np.clip(.30 + .62 * (-gx * LX - gy * LY + LZ) / n, 0, 1); return out
 
 
 def mix(a, b, k):
@@ -136,6 +156,19 @@ def steps(base, *ds):
         if isinstance(d, dict): continue
         a = next(out[j] for j in range(i - 1, -1, -1) if isinstance(out[j], dict)); j = next((j for j in range(i + 1, len(out)) if isinstance(out[j], dict)), None); out[i] = (a, out[j] if j is not None else dict(base), d)
     return [mix(d[0], d[1], d[2]) if isinstance(d, tuple) else d for d in out]
+
+
+def bend(x=0., y=0., lean=0., sq=1., wide=1., tall=70., dip=.10):
+    """Where a point of the drawing falls when the WHOLE creature leans, crouches or stretches: it curves from the feet up, in one go."""
+    def at(q):
+        h = -q[1] / tall; c = lean * math.copysign(abs(h) ** 1.5, h); return (CX + x + q[0] * wide + c, min(GROUND + .8, GROUND - y + q[1] * sq + dip * abs(lean) * h * h)) + tuple(q[2:])
+    return at
+
+
+def about(o, r=0., d=(0, 0), k=1.):
+    """Points of the drawing turned around one of them (a head that tilts, a hand that opens): still in the drawing's own coordinates."""
+    c, s = math.cos(r), math.sin(r)
+    return lambda q: (o[0] + d[0] + ((q[0] - o[0]) * c - (q[1] - o[1]) * s) * k, o[1] + d[1] + ((q[0] - o[0]) * s + (q[1] - o[1]) * c) * k) + tuple(q[2:])
 
 
 def sway(i, n=24): t = i / n; return (t,) + tuple(math.sin(tau * (t - k)) for k in (0, .14, .28, .42))

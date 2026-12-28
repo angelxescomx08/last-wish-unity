@@ -12,7 +12,7 @@ namespace LastWish.Domain
         private void AfterCardFair(EnemyState enemy, CardDefinition card, PlayResult result)
         {
             var s = enemy.Statuses;
-            switch (enemy.Definition.Ai)
+            switch (enemy.Definition.Rule)
             {
                 case "tragaperras":
                     if (enemy.Intent.Id == "stunned") break; var needs = FairRules.Prize + enemy.Charges; s.Set(StatusKind.Reels, Num.Max(1, needs - kindRun));
@@ -37,7 +37,7 @@ namespace LastWish.Domain
         private bool AfterActFair(EnemyState enemy)
         {
             var s = enemy.Statuses;
-            switch (enemy.Definition.Ai)
+            switch (enemy.Definition.Rule)
             {
                 case "esfinge": enemy.Puzzled = null; var last = s[StatusKind.Riddle].Count(9); var next = FairRules.RiddleLeast + random.Next(FairRules.Riddles - 1); if (next >= last) next++; s.Set(StatusKind.Riddle, next); return true;
                 case "caja": if (s[StatusKind.Secret] > 0) return false; s.Set(StatusKind.Secret, 1); return true;

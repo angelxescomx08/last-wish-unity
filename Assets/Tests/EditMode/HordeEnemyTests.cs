@@ -307,8 +307,8 @@ namespace LastWish.Tests
 
         [Test] public void PruebasListsThemAfterTheVarietyOnes()
         {
-            const EnemyRoster x = EnemyRoster.Expanded; Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(123));
-            Assert.That(new[] { 83, 98, 99, 106, 107, 118, 123, 124 }.Select(i => EnemyCatalog.EncounterLabel(i, x)), Is.EqualTo(new[] { "Espantapájaros", "Estrella Caída (piso 5 o más)", "Planta Carnívora", "Eco de Tinta (piso 5 o más)", "Grupo: Maizal Maldito", "Grupo: Fin del Mundo (piso 5 o más)", "Grupo: Tinta y Sangre (piso 5 o más)", "Al azar" }));
+            const EnemyRoster x = EnemyRoster.Expanded; Assert.That(EnemyCatalog.EncounterTotal(x), Is.EqualTo(123 + CrowdProbe.Fights));
+            Assert.That(new[] { 83, 98, 99, 106, 107, 118, 123, 124 + CrowdProbe.Fights }.Select(i => EnemyCatalog.EncounterLabel(i, x)), Is.EqualTo(new[] { "Espantapájaros", "Estrella Caída (piso 5 o más)", "Planta Carnívora", "Eco de Tinta (piso 5 o más)", "Grupo: Maizal Maldito", "Grupo: Fin del Mundo (piso 5 o más)", "Grupo: Tinta y Sangre (piso 5 o más)", "Al azar" }));
             Assert.That((EnemyCatalog.EliteLabel(18, x), EnemyCatalog.EliteLabel(24, x)), Is.EqualTo(("Doctor de la Peste", "Obelisco del Vacío (piso 5 o más)"))); Assert.That((EnemyCatalog.BossLabel(16, x), EnemyCatalog.BossLabel(22, x)), Is.EqualTo(("El Roble Devorador", "El Dios Olvidado (piso 5 o más)")));
             Assert.That(EnemyCatalog.CreateEncounter(118, 5, "r", x).Select(e => e.Definition.Ai), Is.EqualTo(new[] { "estrella", "enjambre" }));
         }

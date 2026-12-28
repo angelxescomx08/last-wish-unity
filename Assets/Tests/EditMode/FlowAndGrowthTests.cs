@@ -112,7 +112,7 @@ namespace LastWish.Tests
         [Test] public void TheMapIsLookedAtFromAnyRoomAsManyTimesAsSheWants()
         {
             var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded); var g = Game(); var m = new SceneManager(g, new MainMenuScene(g, false, false)); m.StartRun(run); run.EnterRoom(run.Map.AvailableNodes().First().Id); var room = run.CurrentRoomId;
-            foreach (var place in new Func<Scene>[] { () => new ShopScene(g, run), () => new ShopScene(g, run, ShopKind.Packs), () => new WarlockScene(g, run), () => new FusionScene(g, run), () => new GachaScene(g, run), () => new PurgeScene(g, run), () => new EventScene(g, run, room) })
+            foreach (var place in new Func<Scene>[] { () => new ShopScene(g, run), () => new ShopScene(g, run, ShopKind.Packs), () => new WarlockScene(g, run), () => new FusionScene(g, run), () => new GachaScene(g, run), () => new PurgeScene(g, run), () => new CampScene(g, run), () => new EventScene(g, run, room) })
             {
                 var scene = place(); var name = scene.GetType().Name; m.Push(scene); Run(m, 40); var gold = run.Gold;
                 for (var time = 0; time < 3; time++)

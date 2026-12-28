@@ -114,7 +114,7 @@ namespace LastWish.Domain
             TryGamble(index); uniqueEvents.Clear(); handChanges.Clear(); freePlays = 0; critsNow = 0; ClearBlows(BlowPhase.Play);
             var snapshot = ExpansionSnapshot(); var poured = Brim(index); var forged = IsForged(hand[index]);
             var card = hand[index]; var target = SelectedEnemy; var endure = Block > 0;
-            var mask = ActiveConditions(card); resolvingCard = card; resolvingMask = mask; var paidCost = CardCost(card); reactions.Clear(); gilded.Clear(); strikes.Clear();
+            var mask = ActiveConditions(card); resolvingCard = card; resolvingMask = mask; var paidCost = CardCost(card); costPlayed = paidCost; reactions.Clear(); gilded.Clear(); strikes.Clear();
             spentMana = UniqueContent.SpendsAllMana(card) ? Saturate(Mana + RelicPower("crystal_funnel", ComboContent.FunnelMana)) : 0; var placeDamage = PositionDamage(card, index);
             var credit = CreditCost(card); var blood = BloodCost(card); var forced = UnmetCondition(card) != "";
             var spent = Num.Min(Mana, paidCost); Mana -= spent; NoteManaSpent(spent); nextDiscount = 0; hand.RemoveAt(index);

@@ -35,7 +35,7 @@ namespace LastWish.Presentation
             "card_lift", "card_play", "card_draw", "card_burn", "card_ash", "attack_warrior", "attack_rogue", "attack_mage", "poison", "self_wound",
             "guard_hit", "guard_break", "enemy_guard", "buff", "debuff", "reaction", "upgrade_cast", "upgrade", "fusion_swirl", "fusion",
             "gacha_coin_toss", "gacha_coin_slot", "gacha_churn", "gacha_crank", "gacha_zap", "gacha_tease", "gacha_thunk", "gacha_pop",
-            "gacha_bounce", "gacha_hop", "gacha_wobble", "gacha_open", "gacha_tier", "gacha_golden", "gacha_keep", "gacha_stash", "gacha_dust" };
+            "gacha_bounce", "gacha_hop", "gacha_wobble", "gacha_open", "gacha_tier", "gacha_golden", "gacha_keep", "gacha_stash", "gacha_dust", "camp_fire", "camp_rest" };
         private const int MaxVoices = 3, RepeatGap = 80;
         /// <summary>The gachapón show layers a churn, ratchet ticks and stingers, so its cues may use more voices.</summary>
         public const int GachaVoices = 6;
@@ -181,6 +181,9 @@ namespace LastWish.Presentation
         public void PlayReward() => Play("reward");
         public void PlayError() => Play("error");
         public void PlayTravel() => Play("travel");
+        /// <summary>The fire where she rests (Tools/GenerateCampAudio.py): it crackles while she looks at it, and what is heard when she sleeps.</summary>
+        public void PlayCampFire() => Play("camp_fire");
+        public void PlayCampRest() => Play(Has("camp_rest") ? "camp_rest" : "reward");
 
         // Gachapón, in the order of the show (Tools/PixelLab/pixellab_sfx.py builds every clip).
         /// <summary>The coin leaves the purse spinning (paying for a pull).</summary>

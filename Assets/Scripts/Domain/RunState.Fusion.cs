@@ -186,12 +186,12 @@ namespace LastWish.Domain
         }
 
         // ------------------------------------------------------------ the room on the map
-        /// <summary>The floor map; the menu run turns two combat rooms in the middle rows into La Alquimista's room and the house of packs, each chosen by
-        /// its own seeded generator so every other room of the floor stays as it was.</summary>
+        /// <summary>The floor map; the menu run turns two combat rooms in the middle rows into La Alquimista's room and the house of packs, and adds the fire
+        /// (<see cref="RoomKind.Camp"/>) beside the way, each chosen by its own seeded generator so every other room of the floor stays as it was.</summary>
         private RunMap GenerateMap()
         {
             var map = RunMap.Generate(Seed + Restarts * 6700417L, Floor);
-            if (Roster == EnemyRoster.Expanded) { PlaceRoom(map, RoomKind.Fusion, "fusion:", RoomKind.Shop, RoomKind.Warlock); PlaceRoom(map, RoomKind.Packs, "packs:", RoomKind.Shop, RoomKind.Gacha); }
+            if (Roster == EnemyRoster.Expanded) { PlaceRoom(map, RoomKind.Fusion, "fusion:", RoomKind.Shop, RoomKind.Warlock); PlaceRoom(map, RoomKind.Packs, "packs:", RoomKind.Shop, RoomKind.Gacha); map.AddNook(RoomKind.Camp, new PyRandom("camp:" + Seed + ":" + Floor)); }
             return map;
         }
 

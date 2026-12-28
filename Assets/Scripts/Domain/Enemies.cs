@@ -25,7 +25,9 @@ namespace LastWish.Domain
         // LegendContent cards and relics: states of the hero, then the order an enemy has to obey
         Form, SecondGear, Asleep, Libero, SavedMana, SavedMulti, SavedCards, Obeying,
         // the travelling fair (EnemyCatalog.Fair): enemy buffs
-        Shut, Gaping, Reels, Husk, OnGuard, Secret, Beat, Riddle }
+        Shut, Gaping, Reels, Husk, OnGuard, Secret, Beat, Riddle,
+        // the crowd (EnemyCatalog.Crowd): enemy buffs
+        Quirk, Gluttony, Envy, Thick, Martyr, Slippery, Slumber, Splinters, Prying, Cracked }
     public enum ElementKind { Fire, Water, Earth, Air }
     public enum IntentKind { Unknown, Attack, Block, Buff, Debuff, Summon, Stun }
 
@@ -127,6 +129,11 @@ namespace LastWish.Domain
         public int BaseHp { get; }
         public bool Boss { get; }
         public bool Elite { get; }
+        /// <summary>The older enemy whose special rule it follows (the crowd).</summary>
+        public string Like { get; internal set; }
+        public string Rule => Like ?? Ai;
+        private CrowdMember crowd; private bool asked;
+        internal CrowdMember Crowd { get { if (!asked) { crowd = EnemyCatalog.CrowdOf(Ai); asked = true; } return crowd; } }
         public EnemyDefinition(string ai, string name, string assetId, int hp, bool boss = false, bool elite = false)
         { Ai = ai; Name = name; AssetId = assetId; BaseHp = hp; Boss = boss; Elite = elite; }
     }
@@ -197,6 +204,8 @@ namespace LastWish.Domain
         public EnemyIntent SeenIntent => HidesIntent ? EnemyPatterns.Hidden : Intent;
         /// <summary>Blows that found it Bajo Tierra during the card.</summary>
         internal int UnderHits;
+        /// <summary>Astillas: times its block was broken during the card. Sueño: a blow has just woken it.</summary>
+        internal int SplinterHits; internal bool Woken;
         /// <summary>It falls by its own rules (it explodes, splits, is sacrificed, vanishes or leaves): Vidrio Templado does not hold it.</summary>
         internal void Fall() { Statuses.Remove(StatusKind.Tempered); LoseHp(Hp); }
         // ---- UniqueContent state
@@ -265,7 +274,7 @@ namespace LastWish.Domain
             copy.ParriedHits = ParriedHits; copy.DamagingHits = DamagingHits;
             copy.Stage = Stage; copy.MinionsLost = MinionsLost; copy.ReflectPending = ReflectPending; copy.HeadsCut = HeadsCut; copy.Bound = Bound;
             copy.RageStrength = RageStrength; copy.RageGained = RageGained; copy.HpAtTurnStart = HpAtTurnStart;
-            copy.Fled = Fled; copy.Grounded = Grounded; copy.Pushed = Pushed; copy.Puzzled = Puzzled; copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
+            copy.Fled = Fled; copy.Grounded = Grounded; copy.SplinterHits = SplinterHits; copy.Woken = Woken; copy.Pushed = Pushed; copy.Puzzled = Puzzled; copy.RebirthPending = RebirthPending; copy.Rebirths = Rebirths; copy.WeaponWorn = WeaponWorn;
             copy.Sheltered = Sheltered; copy.Overkill = Overkill; copy.IceAge = IceAge; copy.Brittle = Brittle; copy.Struck = Struck; copy.Fresh = Fresh; copy.Heaviest = Heaviest; copy.Glacier = Glacier; copy.Obeyed = Obeyed; copy.IceHeld = IceHeld;
             copy.Stomach = new List<CardDefinition>(Stomach);
             return copy;
@@ -304,16 +313,17 @@ namespace LastWish.Domain
             if (Sheltered) return 0;
             if (Statuses[StatusKind.Buried] > 0) { UnderHits++; return 0; }
             if (Statuses[StatusKind.Parry] > 0) { Statuses.Set(StatusKind.Parry, Statuses[StatusKind.Parry] - 1); ParriedHits++; return 0; }
+            if (Statuses[StatusKind.Slippery] > 0) { Statuses.Remove(StatusKind.Slippery); Struck = true; ParriedHits++; return 0; }   // Escurridizo: the first blow of the turn
             Note(WeakPoint.Vulnerable, extra); amount = Touch(amount, true, Force); if (AtLeast > 0 && Force > 0) { amount = Num.Max(amount, AtLeast); AtLeast = 0; } Heaviest = Num.Max(Heaviest, amount); var frozen = Statuses[StatusKind.Frozen] > 0;
             var iced = IceAge && Statuses[StatusKind.Frozen] > 0 && !Definition.Boss && !Definition.Elite;   // Era Glacial: a blow wakes a normal enemy
             if (Statuses[StatusKind.Ward] > 0) { amount -= Statuses[StatusKind.Ward]; if (amount <= 0) return 0; }   // Amparo
-            amount = HordeRules.Soften(this, amount);   // Escamas, Vuelo
+            amount = CrowdRules.Hide(this, amount); amount = HordeRules.Soften(this, amount);   // Escamas, Vuelo
             var shared = LinkedTo != null && !sharing ? amount / 2 : 0;
             var absorbed = Open ? 0 : Num.Min(amount, Block); Block -= absorbed; amount = HordeRules.OneLife(this, amount - absorbed);
             var over = amount - Hp;
             var lost = LoseHp(Num.Min(amount, Hp));
             if (!Alive) Overkill = over; if (Glacier && frozen) IceHeld += absorbed + lost;
-            if (absorbed > 0 || lost > 0) { DamagingHits++; Struck = true; if (iced) Statuses.Remove(StatusKind.Frozen); Floor4Rules.AfterTouch(this); HordeRules.AfterTouch(this, absorbed); }
+            if (absorbed > 0 || lost > 0) { DamagingHits++; Struck = true; if (iced) Statuses.Remove(StatusKind.Frozen); Floor4Rules.AfterTouch(this); HordeRules.AfterTouch(this, absorbed); CrowdRules.AfterTouch(this, absorbed); }
             if (lost > 0) { Floor2Rules.AfterHit(this, lost); Floor3Rules.AfterHit(this); }
             if (shared > 0) { LinkedTo.sharing = true; LinkedTo.Damage(shared); LinkedTo.sharing = false; }
             return lost;

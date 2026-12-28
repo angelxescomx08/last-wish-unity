@@ -328,8 +328,8 @@ namespace LastWish.Presentation
                 }
             }
             else if (it.Kind == IntentKind.Block) lines.Add("[[defend]]Ganará " + it.Value + " de escudo.");
-            else if (it.Kind == IntentKind.Buff && (it.Buffs == null || it.Buffs.Length == 0) && !it.Extras.Flee && it.Extras.Forbid <= 0 && it.Extras.SetSelf.Length == 0 && !it.Extras.CopyBlock && it.Extras.HealPerPoison <= 0) lines.Add("[[buff]]Va a fortalecerse.");
-            else if (it.Kind == IntentKind.Debuff && (it.Debuffs == null || it.Debuffs.Length == 0) && it.Extras.Swallow <= 0) lines.Add("[[debuff]]Va a debilitarte.");
+            else if (it.Kind == IntentKind.Buff && (it.Buffs == null || it.Buffs.Length == 0) && !it.Extras.Flee && it.Extras.Forbid <= 0 && it.Extras.SetSelf.Length == 0 && !it.Extras.CopyBlock && it.Extras.HealPerPoison <= 0 && it.Extras.HealSelf <= 0 && !it.Extras.Cleanse && (it.AllyBuffs == null || it.AllyBuffs.Length == 0)) lines.Add("[[buff]]Va a fortalecerse.");
+            else if (it.Kind == IntentKind.Debuff && (it.Debuffs == null || it.Debuffs.Length == 0) && it.Extras.Swallow <= 0 && it.Extras.SiphonBlockPercent <= 0 && it.Extras.StealStrength <= 0 && (it.Cards == null || it.Cards.Length == 0)) lines.Add("[[debuff]]Va a debilitarte.");
             else if (it.Kind == IntentKind.Unknown) lines.Add("[[unknown]]No se sabe qué hará.");
             else if (it.Kind == IntentKind.Stun) lines.Add("[[unplayable]]Está Aturdido: pierde su turno.");
             ExpansionIntentLines(game, enemy, player, lines);

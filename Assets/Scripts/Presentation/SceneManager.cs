@@ -86,7 +86,7 @@ namespace LastWish.Presentation
         }
         /// <summary>What the button that closes the map says: where it goes back to.</summary>
         private static string BackTo(Scene scene) => scene is CombatScene ? "Volver al combate" : scene is ShopScene shop ? shop.Kind == ShopKind.Cards ? "Volver a la tienda" : "Volver a los sobres" : scene is FusionScene ? "Volver con la Alquimista"
-            : scene is WarlockScene ? "Volver con el Brujo" : scene is GachaScene ? "Volver al gachapón" : scene is EventScene ? "Volver al suceso" : scene is TreasureScene ? "Volver al tesoro" : scene is VictoryRewardScene ? "Volver a la recompensa" : "Volver a la sala";
+            : scene is WarlockScene ? "Volver con el Brujo" : scene is GachaScene ? "Volver al gachapón" : scene is EventScene ? "Volver al suceso" : scene is CampScene ? "Volver a la hoguera" : scene is TreasureScene ? "Volver al tesoro" : scene is VictoryRewardScene ? "Volver a la recompensa" : "Volver a la sala";
 
         // ------------------------------------------------------------------ the guide
         /// <summary>The whole guide, open on a page.</summary>
@@ -102,7 +102,7 @@ namespace LastWish.Presentation
         /// <summary>The page that has to do with the screen she is on.</summary>
         private string PageHere => RoomPage(Top) ?? (Top is CombatScene ? GuidePages.Fight : null);
         private static string RoomPage(Scene scene) => scene is MapScene ? GuidePages.Route : scene is FusionScene ? GuidePages.Fusion : scene is TreasureScene ? GuidePages.Treasure : scene is WarlockScene ? GuidePages.Upgrade : scene is ShopScene shop && shop.Kind == ShopKind.Cards ? GuidePages.Shop : scene is ShopScene || scene is PackOpeningScene ? GuidePages.Packs
-            : scene is EventScene ? GuidePages.Event : scene is GachaScene ? GuidePages.Gacha : scene is PurgeScene ? GuidePages.Purge : scene is CombatRewardScene || scene is BossRewardScene ? GuidePages.Spoils : null;
+            : scene is EventScene ? GuidePages.Event : scene is GachaScene ? GuidePages.Gacha : scene is PurgeScene ? GuidePages.Purge : scene is CampScene ? GuidePages.Camp : scene is CombatRewardScene || scene is BossRewardScene ? GuidePages.Spoils : null;
 
         /// <summary>The first time something comes out, its page opens by itself: how to fight in the first fight, La Alquimista the first time she is visited, the Página en
         /// Blanco when the first one (or the first Tinta) is in the deck, and the elements when two can meet.</summary>
@@ -319,6 +319,7 @@ namespace LastWish.Presentation
                 case FusionScene s: if (s.HelpAsked) { s.HelpAsked = false; OpenGuide(GuidePages.Fusion); } if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case GachaScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case PurgeScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
+                case CampScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case DeckChoiceScene s: if (s.Cleared) { s.Cleared = false; Pop(); } break;
                 case SettingsScene s: if (s.Cleared) { s.Cleared = false; game.Prefs.Save(game.Storage); Pop(); } break;
                 case DevSettingsScene s: TDev(s); break;
@@ -460,6 +461,7 @@ namespace LastWish.Presentation
                 case RoomKind.Fusion: Push(new FusionScene(game, run)); break;
                 case RoomKind.Gacha: Push(new GachaScene(game, run)); break;
                 case RoomKind.Purge: Push(new PurgeScene(game, run)); break;
+                case RoomKind.Camp: Push(new CampScene(game, run)); break;
             }
         }
 

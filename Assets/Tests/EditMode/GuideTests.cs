@@ -89,7 +89,7 @@ namespace LastWish.Tests
             Assert.That((m.Guide?.Current.Id, m.Guide?.Count), Is.EqualTo((Guide.Route, 1)), "the map, and nothing else with it"); Press(m, Key.Return); Frames(m, g, 120); Assert.That(m.Guide, Is.Null, "one page and to play");
             var offers = RunContent.Relics.Take(3).Select(r => new RelicOffer(r)).ToList();
             var rooms = new (string page, Func<Scene> scene)[] { (Guide.Treasure, () => new TreasureScene(g, run, offers)), (Guide.Upgrade, () => new WarlockScene(g, run)), (Guide.Shop, () => new ShopScene(g, run)),
-                (Guide.Gacha, () => new GachaScene(g, run)), (Guide.Purge, () => new PurgeScene(g, run)), (Guide.Fusion, () => new FusionScene(g, run)) };
+                (Guide.Gacha, () => new GachaScene(g, run)), (Guide.Purge, () => new PurgeScene(g, run)), (Guide.Camp, () => new CampScene(g, run)), (Guide.Fusion, () => new FusionScene(g, run)) };
             foreach (var (page, make) in rooms)
             {
                 m.Push(make()); Frames(m, g, 3); Assert.That((m.Guide?.Current.Id, m.Guide?.Count, m.Guide?.Book), Is.EqualTo((page, 1, (bool?)false)), page);

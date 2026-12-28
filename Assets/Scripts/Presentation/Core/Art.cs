@@ -204,6 +204,15 @@ namespace LastWish.Presentation
         public Tex HaloTexture { get; }
         public float HaloGain { get; }
         public bool HasHalo => HaloTexture != null;
+        /// <summary>The light travels at half its size (it is a blur): how many times smaller its cells are.</summary>
+        public int HaloShrink { get; } = 1;
+        /// <summary>Whose sound each clip makes, when it is not its own (VOICE in its file of Tools/SpriteEnemies).</summary>
+        public Dictionary<string, string> Sounds { get; } = new Dictionary<string, string>();
+        /// <summary>Colours and places of its sparks, when they come with the sheet and not in <see cref="EnemyAnimator.Styles"/>.</summary>
+        public EnemyFxStyle Fx { get; }
+        private readonly int columns;
+        /// <summary>Animations that do not begin a row of their own (the sheets of the crowd have no empty cells): their first cell.</summary>
+        private readonly Dictionary<string, int> first = new Dictionary<string, int>();
         public Dictionary<string, object> Meta { get; }
 
         public EnemySheet(string id, string json, Func<string, Tex> load)
@@ -216,6 +225,9 @@ namespace LastWish.Presentation
                 var a = Json.Obj(pair.Value);
                 Animations[pair.Key] = new SpriteAnimation(Json.Int(a.Get("row")), Json.Nums(a.Get("durations_ms")).Select(ms => (float)(ms / 1000.0)).ToArray(), (bool)a.Get("loop"));
             }
+            columns = Math.Max(1, Json.Int(Meta.Get("columns"), 24)); foreach (var pair in Json.Obj(Meta.Get("animations"))) { var a = Json.Obj(pair.Value); if (a.Get("first") != null) first[pair.Key] = Json.Int(a.Get("first")); }
+            var fx = Json.Obj(Meta.Get("fx")); if (fx != null) Fx = EnemyFxStyle.Read(fx);
+            var sounds = Json.Obj(Meta.Get("sounds")); if (sounds != null) foreach (var pair in sounds) Sounds[pair.Key] = Json.Str(pair.Value);
             var anchor = Json.Ints(Meta.Get("anchor"));
             Anchor = anchor != null ? (anchor[0] * Scale, anchor[1] * Scale) : (CellW / 2 * Scale, CellH * Scale);
             var events = Json.Obj(Meta.Get("events"));
@@ -244,9 +256,10 @@ namespace LastWish.Presentation
             if (Json.Str(halo?.Get("sheet")) != null)
             {
                 HaloTexture = load("Enemies/" + System.IO.Path.GetFileNameWithoutExtension(Json.Str(halo.Get("sheet"))));
-                HaloGain = (float)Json.Num(halo.Get("gain"), 0.55);
+                HaloGain = (float)Json.Num(halo.Get("gain"), 0.55); HaloShrink = Math.Max(1, Json.Int(halo.Get("shrink"), 1));
             }
         }
+        private (int x, int y) Cell(string name, int frame) { if (!first.TryGetValue(name, out var f)) return (frame, Animations[name].Row); f += frame; return (f % columns, f / columns); }
 
         public float Seconds(string animation) => Animations.TryGetValue(animation, out var a) ? a.Total : 0f;
         public Sprite Frame(string animation, float elapsed)
@@ -254,7 +267,7 @@ namespace LastWish.Presentation
             var name = Animations.ContainsKey(animation) ? animation : "idle";
             var anim = Animations[name];
             var frame = anim.FrameAt(elapsed);
-            return new Sprite(Texture, frame * CellW, anim.Row * CellH, CellW, CellH);
+            var (x, y) = Cell(name, frame); return new Sprite(Texture, x * CellW, y * CellH, CellW, CellH);
         }
         /// <summary>The halo cell of <paramref name="animation"/> at <paramref name="elapsed"/> (default when the sheet has none).</summary>
         public Sprite Halo(string animation, float elapsed)
@@ -262,7 +275,7 @@ namespace LastWish.Presentation
             if (HaloTexture == null) return default;
             var name = Animations.ContainsKey(animation) ? animation : "idle";
             var anim = Animations[name];
-            return new Sprite(HaloTexture, anim.FrameAt(elapsed) * CellW, anim.Row * CellH, CellW, CellH);
+            var (x, y) = Cell(name, anim.FrameAt(elapsed)); int w = CellW / HaloShrink, h = CellH / HaloShrink; return new Sprite(HaloTexture, x * w, y * h, w, h);
         }
         public Sprite Portrait()
         {
@@ -318,6 +331,7 @@ namespace LastWish.Presentation
             foreach (var d in LastWish.Domain.EnemyCatalog.Floor4Definitions) EnemySheetIds[d.Name] = d.AssetId;
             foreach (var d in LastWish.Domain.EnemyCatalog.VarietyDefinitions) EnemySheetIds[d.Name] = d.AssetId;   // Tools/SpriteEnemies
             foreach (var d in LastWish.Domain.EnemyCatalog.HordeDefinitions) EnemySheetIds[d.Name] = d.AssetId;
+            foreach (var d in LastWish.Domain.EnemyCatalog.CrowdDefinitions) EnemySheetIds[d.Name] = d.AssetId;
         }
         public static readonly Dictionary<string, string> HeroIds = new Dictionary<string, string> {
             { "La Guerrera", "warrior" }, { "El Guerrero", "warrior" }, { "El Mago", "mage" }, { "La Pícara", "rogue" }, { "El Pícaro", "rogue" },

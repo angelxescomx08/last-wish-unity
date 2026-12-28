@@ -6,8 +6,8 @@ using System.Numerics;
 
 namespace LastWish.Domain
 {
-    /// <summary>Fusion: La Alquimista's room; Packs: the house of packs (the menu run places one of each per floor, RunState.Fusion).</summary>
-    public enum RoomKind { Combat, Treasure, Shop, Event, Boss, Warlock, Gacha, Purge, Elite, Fusion, Packs }
+    /// <summary>Fusion: La Alquimista's room; Packs: the house of packs; Camp: the fire where she rests (the menu run places one of each per floor, RunState.Fusion).</summary>
+    public enum RoomKind { Combat, Treasure, Shop, Event, Boss, Warlock, Gacha, Purge, Elite, Fusion, Packs, Camp }
 
     public sealed class MapRoom
     {
@@ -34,7 +34,7 @@ namespace LastWish.Domain
         private static readonly BigInteger Prime1 = BigInteger.Parse("6364136223846793005");
         private static readonly BigInteger Prime2 = BigInteger.Parse("1442695040888963407");
         private static readonly BigInteger Mask64 = (BigInteger.One << 64) - 1;
-        private readonly Dictionary<string, MapRoom> lookup;
+        private readonly Dictionary<string, MapRoom> lookup; private readonly List<MapRoom> rooms;
         /// <summary>Rooms in the original dict order (CPython set order of the grid).</summary>
         public ReadOnlyCollection<MapRoom> Nodes { get; }
         public string BossId { get; }
@@ -43,12 +43,15 @@ namespace LastWish.Domain
         public int Columns { get; }
         private RunMap(List<MapRoom> nodes, int floor, int rows, int columns, string bossId)
         {
-            Nodes = nodes.AsReadOnly();
+            rooms = nodes; Nodes = nodes.AsReadOnly();
             lookup = nodes.ToDictionary(n => n.Id); Floor = floor; Rows = rows; Columns = columns; BossId = bossId;
         }
         public static string NodeId(int floor, int row, int column) => "f" + floor + "_r" + row + "_c" + column;
         public MapRoom Find(string id) => id != null && lookup.TryGetValue(id, out var node) ? node : null;
         public IEnumerable<MapRoom> AvailableNodes() => Nodes.Where(n => n.Available && !n.Visited);
+
+        /// <summary>A room she has been in and can go back to (the fire she has not used).</summary>
+        internal void Reopen(string id) { var node = Find(id); if (node != null) { node.Visited = false; node.Available = true; } }
 
         /// <summary>GameMap.mark_visited: visit a room and unlock every connection not visited yet.</summary>
         public void MarkVisited(string id)
@@ -171,6 +174,23 @@ namespace LastWish.Domain
             }
             if (elite != null) elite.Kind = RoomKind.Elite;
             return map;
+        }
+
+        /// <summary>
+        /// One room more, off the way: beside a room of the upper half of the floor (lower only if there is no place there), joined to it alone, so that every other room and every fight
+        /// of the floor stays as it was. Null if the floor has no empty place beside any room.
+        /// </summary>
+        internal MapRoom AddNook(RoomKind kind, PyRandom rng)
+        {
+            var places = new List<(int row, int column, MapRoom beside)>();
+            for (var row = Rows - 2; row >= 1; row--)
+            {
+                if (row < Rows / 2 && places.Count > 0) break;
+                foreach (var room in rooms.Where(n => n.Row == row).OrderBy(n => n.Column)) foreach (var side in new[] { -1, 1 }) { var column = room.Column + side; if (column >= 0 && column < Columns && Find(NodeId(Floor, row, column)) == null) places.Add((row, column, room)); }
+            }
+            if (places.Count == 0) return null;
+            var at = places[(int)(rng.Random() * places.Count) % places.Count]; var nook = new MapRoom(Floor, at.row, at.column) { Kind = kind };
+            nook.Connect(at.beside.Id); at.beside.Connect(nook.Id); rooms.Add(nook); lookup[nook.Id] = nook; return nook;
         }
 
         /// <summary>The floor as a checkpoint kept it, room by room: a later version of the game may draw the same floor another way.</summary>

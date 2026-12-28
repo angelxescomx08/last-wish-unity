@@ -14,6 +14,29 @@ ALL = ['candle', 'hand', 'jellyfish', 'voodoo', 'snowman', 'grimoire', 'glassgol
        'mannequin', 'abyssswarm', 'gelcube', 'fallenstar', 'taxdemon', 'gorgon', 'obelisk', 'reaper', 'moon', 'oldgod',
        'flytrap', 'slotmachine', 'chestcrab', 'cardjack', 'ettin', 'jackbox', 'guillotine', 'sphinx', 'heart', 'inkdouble']
 
+ROSTER = {e['id']: e for e in json.load(open(os.path.join(HERE, 'roster.json'), encoding='utf-8'))['enemies']}       # who is still to come, with their rules; one enters the game when it has its own <id>.py and its .sprite
+ALL += [n for n in ROSTER if os.path.exists(os.path.join(HERE, n + '.py'))]
+
+
+def moves(e):
+    """Which clip each move plays: a blow, a big blow (elites and bosses) or magic."""
+    clip = lambda code, big=False: 'cast' if not any(w[0] == 'a' and w[1:].isdigit() for w in code.split()) else 'heavy' if e['size'] != 'n' and (big or int(next(w for w in code.split() if w[0] == 'a' and w[1:].isdigit())[1:]) >= 15 and ' x' not in ' ' + code) else 'attack'
+    out = {f"{e['id']}_{chr(97 + j)}": clip(m.split('|')[2]) for j, m in enumerate(e['moves'])}
+    if e.get('final'): out[e['id'] + '_final'] = clip(e['final'].split('|')[2], True)
+    if 'Slumber:' in e['start']: out[e['id'] + '_sleep'] = 'cast'
+    if 'Flight:' in e['start']: out[e['id'] + '_fly'] = 'cast' if e['size'] == 'n' else 'attack'
+    return out
+
+
+def spec(name, m):
+    """What enemies.json says of a new one: its moves, whose voice it borrows and the colours of its light and of its splinters."""
+    e = ROSTER.get(name)
+    if not e: return {}
+    flat = lambda r: [int(v) for c in r for v in c[:3]]; d = dict(moves=moves(e), sounds=dict(attack=m.VOICE + '_attack', death=m.VOICE + '_death'), light=flat(list(m.LIGHT)[::-1][:4]), bits=flat([m.BITS[-1], m.BITS[len(m.BITS) // 2 + 1], m.BITS[len(m.BITS) // 2], m.BITS[1]]))
+    if e['size'] != 'n': d['boss'] = True; d['sounds']['heavy'] = m.HEAVY_VOICE
+    if e['size'] == 'e': d['elite'] = True
+    return d
+
 
 def run(*a, script=None):
     p = subprocess.run([CLI, *a], input=script, text=True, capture_output=True)
@@ -37,7 +60,7 @@ def trim(name, F, m):
     path = os.path.join(HERE, 'enemies.json'); lock = path + '.lock'
     import fcntl
     with open(lock, 'w') as l:
-        fcntl.flock(l, fcntl.LOCK_EX); specs = json.load(open(path, encoding='utf-8')); old = specs.get(name, {}); specs[name] = {**old, 'anchor': [int(m.CANVAS[2] - x0), int(m.CANVAS[3] - y0)], 'clips': {c: len(f) for c, f in F.items()}, 'strikes': m.STRIKES, 'moves': old.get('moves', {})}
+        fcntl.flock(l, fcntl.LOCK_EX); specs = json.load(open(path, encoding='utf-8')); old = specs.get(name, {}); specs[name] = {**old, 'anchor': [int(m.CANVAS[2] - x0), int(m.CANVAS[3] - y0)], 'clips': {c: len(f) for c, f in F.items()}, 'strikes': m.STRIKES, 'moves': old.get('moves', {}), **spec(name, m)}
         open(path, 'w', encoding='utf-8', newline='\n').write('{\n' + ',\n'.join(f' {json.dumps(n)}: {json.dumps(specs[n], ensure_ascii=False)}' for n in ALL if n in specs) + '\n}\n')
     os.path.exists(lock) and os.remove(lock)
     return out

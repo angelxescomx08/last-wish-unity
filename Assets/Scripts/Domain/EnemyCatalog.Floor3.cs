@@ -154,10 +154,10 @@ namespace LastWish.Domain
         /// <summary>The floor each expansion boss fight belongs to (1-4).</summary>
         public static int BossFightFloor(string key) =>
             BossEncounters.Any(b => b.Key == key) ? 1 : Floor2BossEncounters.Any(b => b.Key == key) ? 2 : Floor3BossEncounters.Any(b => b.Key == key) ? 3
-            : Floor4BossEncounters.Any(b => b.Key == key) ? 4 : HordeBossEncounters.Any(b => b.Key == key) ? Profile(key).MinFloor : 0;
+            : Floor4BossEncounters.Any(b => b.Key == key) ? 4 : HordeBossEncounters.Any(b => b.Key == key) || CrowdBossEncounters.Any(b => b.Key == key) ? Profile(key).MinFloor : 0;
 
         /// <summary>The floor an expansion elite belongs to (0 for the original elites).</summary>
-        public static int EliteFloor(string ai) => NewElites.Contains(ai) ? 1 : Floor2Elites.Contains(ai) ? 2 : Floor3Elites.Contains(ai) ? 3 : Floor4Elites.Contains(ai) ? 4 : HordeElites.Contains(ai) ? Profile(ai).MinFloor : 0;
+        public static int EliteFloor(string ai) => NewElites.Contains(ai) ? 1 : Floor2Elites.Contains(ai) ? 2 : Floor3Elites.Contains(ai) ? 3 : Floor4Elites.Contains(ai) ? 4 : HordeElites.Contains(ai) || CrowdElites.Contains(ai) ? Profile(ai).MinFloor : 0;
 
         /// <summary>Trio roll of floors 3 and 4: the third enemy comes from the original regulars and the floor's normals (not a member).</summary>
         private static List<string> TrioPool(int floor, IEnumerable<string> members)

@@ -197,7 +197,7 @@ namespace LastWish.Domain
         {
             var node = Map.Find(id);
             if (node == null || IsDead || choices.Count > 0 || node.Visited || !node.Available) return null;
-            Map.MarkVisited(id); CurrentRoomId = id; EnterRoomRelics(node.Kind);
+            Map.MarkVisited(id); CurrentRoomId = id; spentCamp = null; if (node.Kind != RoomKind.Camp || KeptCampFloor != Floor) EnterRoomRelics(node.Kind);   // going back to the fire is not entering another room
             return node;
         }
 

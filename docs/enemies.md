@@ -1,7 +1,7 @@
 # Bestiario
 
 Todos los enemigos del juego: los 19 originales del juego Python, los 17 nuevos del piso 1, los 15 nuevos del piso 2, los 15 nuevos del piso 3, los 15 nuevos del piso 4, los 8 de «más variedad»
-(25-12-2026), que se reparten por los cuatro pisos, y los 30 de «la horda» (25-12-2026), con los primeros propios del piso 5 en adelante, y los 10 de «la feria» (28-12-2026): 129 en total.
+(25-12-2026), que se reparten por los cuatro pisos, y los 30 de «la horda» (25-12-2026), con los primeros propios del piso 5 en adelante, los 10 de «la feria» (28-12-2026) y los de «la lista larga», que entran por tandas (12 de momento): 141 en total.
 Abreviaturas de los patrones: **A x** = ataque de x, **A x×n** = n golpes de x, **B x** = gana x de escudo.
 Los números son los de diseño: en cada piso la vida y los golpes se multiplican como dice «Cuánto crecen por piso».
 Los estados no escalan.
@@ -881,6 +881,40 @@ otras parejas duras (`HpFactor` 0,66 / 0,52 / 0,7 / 0,54 / 0,75). Las élites, 4
 el momento (`CombatState.AskRiddle`) y la devuelve si juegas una carta de más.
 
 Dibujo: `Tools/SpriteEnemies/<id>.py` con las poses comunes de `fair.py` (el cuerpo se inclina, se estira y cae; cada uno añade su boca, su cuchilla o su muelle cuadro a cuadro); sonidos en `sounds.py`.
+
+## La lista larga: hacia los 400, por tandas (desde el 28-12-2026)
+
+Pedido del usuario: «hay que llegar yo creo que a unos 400». Las reglas, los nombres y los textos de los 271 que faltan están escritos en `Tools/SpriteEnemies/roster.json`, pero **un enemigo solo entra en el juego
+cuando tiene su propio dibujo** (`<id>.py` y `<id>.sprite`): `Tools/GenerateCrowd.py` deja fuera a los demás y `--left` dice quiénes faltan. Datos en `EnemyCatalog.Crowd.Generated.cs`, movimientos en
+`EnemyPatterns.Crowd.cs`, reglas en `CombatState.Crowd.cs`, pruebas en `CrowdTests` (las de las reglas que aún no tiene nadie se saltan solas).
+
+**Intento rechazado (28-12-2026).** Los 271 se dibujaron primero con una biblioteca de cuerpos, cabezas, sombreros y armas. El usuario: «son como rompecabezas raros», «desentonan mucho con los que había». No
+repetirlo: cada uno es una figura entera, con su silueta, en su archivo, y se mira al lado de los que ya había. Con tres así, su respuesta fue «sí se ven mejor».
+
+Cómo se añade uno: escribir `<id>.py` (`CANVAS`, `PALETTE`, `figure(**pose)`, las tablas de poses y al final `CLIPS`, `STRIKES`, `VOICE`, `LIGHT`, `BITS`) → `python pack.py <id>` → `python export.py <id>` →
+`python Tools/GenerateCrowd.py`. `kit.bend` inclina, agacha o estira la figura entera de una vez y `kit.about` gira puntos de un dibujo alrededor de otro. Su hoja va sin celdas vacías, en colores indexados y con el
+halo a mitad de tamaño (unos 100 KB por enemigo); usan prestada la voz de otro (`VOICE`).
+
+### Tanda 1: 12 normales
+
+| Enemigo | Pisos | Vida | Regla | Movimientos |
+| --- | --- | --- | --- | --- |
+| Sacristán Avaro (`sacristan`) | 1-2 | 50 | **Envidia** 3: gana 3 de escudo con cada carta que cueste 2 o más. | Cajazo · Moneda al Ojo · Contar el Cepillo |
+| Caracol Fortaleza (`caracol`) | 2 | 60 | **Envidia** 5. | Arrastrarse Encima · Baba Defensiva · Otro Piso |
+| Órgano Desafinado (`organo_viejo`) | 1-2 | 60 | **Vigilia** 4: desde tu cuarta carta del turno, cada una le da Fuerza. | Acorde Roto · Nota Grave · Llenar los Fuelles |
+| Don Calabaza (`don_calabaza`) | 1 | 45 | Sin regla: enseña a cubrirse. | Truco · Trato · Alumbrarse |
+| Ajo Vil (`ajo_vil`) | 1 | 34 | **Escurridizo**: el primer golpe de cada turno no le hace nada. | Aliento de Ajo · Eructo Guardado · Pelarse |
+| Seta Púgil (`seta_boxeadora`) | 1 | 48 | **Hervor**: cada golpe que recibe calienta su Gancho. | Gancho · Uno, Dos · Saltar a la Comba |
+| Lombriz Enterradora (`gusano_tumba`) | 1-2 | 46 | **Gula** 4: se cura 4 con cada carta que cueste 0. | Bocado Húmedo · Baba Rancia · Enterrar la Cabeza |
+| Lápida Parlante (`lapida_parlante`) | 1 | 53 | **Pellejo Duro** 2: cada golpe le hace 2 menos. | Caer Encima · Epitafio · Echar Raíces |
+| Candelabro Andante (`candelero`) | 1-2 | 44 | **Enjambre** 3: un golpe por cada llama que le quede. | Tres Quemaduras · Soplo Caliente · Cera Dura |
+| Escarabajo de Oro (`escarabajo_sepulcro`) | 1-2 | 47 | **Caparazón**: empieza con 14 de escudo y lo conserva. | Bolazo Dorado · Ida y Vuelta · Cerrar el Caparazón |
+| Gárgola Joven (`gargola_joven`) | 1-2 | 50 | **Envidia** 4. | Zarpa de Cornisa · Desprenderse · Hacer de Estatua |
+| La Dama del Pasillo (`dama_blanca`) | 1-2 | 44 | **Despecho** 3: si no la golpeas en tu turno, gana Fuerza. | Mano Helada · Sollozo · Alejarse |
+
+Medido con los bots del 28-12-2026 (600 partidas del novato y 120 del medio, con la hoguera puesta): solos quitan al novato entre el 3 y el 9 % de la vida (la media de su piso es 4,5 %). La partida no cambia: el
+novato llega de media al piso 3,1 (igual que antes) y el medio alcanza el 5 en el 68 % (antes 62 %, dentro del ruido). El Ajo Vil se alargaba demasiado con quien pega poco: bajó de 40 a 34 de vida y Pelarse de 8 a 5
+de escudo; también bajaron Nota Grave (12 a 11) y Desprenderse (6×2 a 5×2).
 
 ## Enemigos originales
 

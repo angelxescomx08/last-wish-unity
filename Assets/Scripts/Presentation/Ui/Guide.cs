@@ -27,7 +27,7 @@ namespace LastWish.Presentation
     public static class Guide
     {
         public const string Fight = "combate", Cards = "cartas", Words = "palabras", Enemies = "enemigos", Elements = "elementos", Fusion = "fusion", Page = "pagina", Multi = "multi_2",
-            Route = "mapa", Spoils = "recompensa", Treasure = "tesoro", Upgrade = "mejorar", Shop = "tienda_3", Packs = "sobres", Event = "evento", Gacha = "gachapon_2", Purge = "purga";
+            Route = "mapa", Spoils = "recompensa", Treasure = "tesoro", Upgrade = "mejorar", Shop = "tienda_3", Packs = "sobres", Event = "evento", Gacha = "gachapon_2", Purge = "purga", Camp = "hoguera";
         private static readonly Rgba Gold = new Rgba(246, 204, 92), Pink = new Rgba(255, 150, 206), Violet = new Rgba(199, 170, 255), Sky = new Rgba(150, 214, 255), Coral = new Rgba(255, 150, 120), Green = new Rgba(150, 226, 150), Teal = new Rgba(110, 226, 206);
 
         public static readonly IReadOnlyList<Lesson> Lessons = new[] {
@@ -72,7 +72,7 @@ namespace LastWish.Presentation
                 Points = new[] {
                     ("combo", "Puedes entrar en cualquier sala iluminada, y volver más tarde a por las que dejaste. Cada sala que visitas ilumina las que están unidas a ella."),
                     ("lethal", "Son 5 pisos. Vencer al jefe te lleva al siguiente, y las salas que no visitaste se pierden. Después puedes seguir en modo infinito."),
-                    ("heal", "Llegas a cada combate con la vida que te quede. Al pasar de piso recuperas el " + RunState.FloorRest + " %. Las élites son más duras, pero dan una reliquia."),
+                    ("heal", "Llegas a cada combate con la vida que te quede. Al pasar de piso recuperas el " + RunState.FloorRest + " %, y en la hoguera, otro " + RunState.CampRest + " %. Las élites son más duras, pero dan una reliquia."),
                     ("unknown", "La lista «Salas» dice qué es cada icono. La partida se guarda sola al volver al mapa: puedes salir y seguir otro día."),
                 } },
             new Lesson { Id = Spoils, Room = true, Title = "La recompensa", Icon = "draw", Ink = Gold, Lead = "Al ganar un combate cobras oro y eliges una carta. Se queda en tu mazo toda la partida.",
@@ -133,6 +133,12 @@ namespace LastWish.Presentation
                     ("attack_1", "Suele convenir empezar por los ataques y los escudos básicos con los que empezaste."),
                     ("coin", "Solo una carta por altar, y cada carta que quemas encarece la siguiente."),
                 } },
+            new Lesson { Id = Camp, Room = true, Title = "La hoguera", Icon = "heal", Ink = Coral, Lead = "Descansa junto al fuego y recupera el " + RunState.CampRest + " % de tu vida. Hay una en cada piso.",
+                Points = new[] {
+                    ("heal", "Solo da para un descanso, y lo que pase de tu vida máxima se pierde. Úsala cuando te falte bastante."),
+                    ("combo", "¿Todavía no te hace falta? Elige «Más tarde»: el fuego te espera en el mapa hasta que venzas al jefe."),
+                    ("lethal", "Buen momento para descansar: antes de una élite o del jefe del piso."),
+                } },
         };
         public static Lesson Of(string id) => Lessons.First(l => l.Id == id);
 
@@ -168,10 +174,10 @@ namespace LastWish.Presentation
     /// </summary>
     public sealed class GuideOverlay : IOverlay
     {
-        private const int PageW = 820, PageH = 596, ListW = 262, PictureH = 226;
+        private const int PageW = 820, PageH = 612, PageY = 54, ListW = 262, PictureH = 226;
         private static readonly Rgba Cream = Colors.Cream, Dim = new Rgba(186, 176, 170), Body = new Rgba(232, 224, 208);
         private readonly GameContext game; private readonly IReadOnlyList<Lesson> pages; private readonly HeroKind hero; private readonly IReadOnlyList<CardDefinition> deck;
-        private int at; private float t, shown; private (float x, float y) mouse = (-1, -1); private bool pressed;
+        private EventProp campfire; private int at; private float t, shown; private (float x, float y) mouse = (-1, -1); private bool pressed;
         public bool Book { get; }
         public bool Dismissed { get; private set; }
         public Lesson Current => pages[at];
@@ -184,13 +190,13 @@ namespace LastWish.Presentation
         }
 
         // ------------------------------------------------------------------ geometry
-        public RectF Panel => Book ? new RectF(640 - (PageW + ListW) / 2, 62, PageW + ListW, PageH) : new RectF(640 - PageW / 2, 62, PageW, PageH);
+        public RectF Panel => Book ? new RectF(640 - (PageW + ListW) / 2, PageY, PageW + ListW, PageH) : new RectF(640 - PageW / 2, PageY, PageW, PageH);
         private RectF PageRect => new RectF(Panel.Right - PageW, Panel.Y, PageW, PageH);
         public RectF NextButton { get { var p = PageRect; return new RectF(p.CenterX - 130, p.Bottom - 66, 260, 44); } }
         /// <summary>The two lists of the book: the fight and the rooms.</summary>
-        public RectF Tab(bool rooms) => new RectF(Panel.X + 22 + (rooms ? (ListW - 20) / 2 : 0), Panel.Y + 64, (ListW - 32) / 2, 42);
+        public RectF Tab(bool rooms) => new RectF(Panel.X + 22 + (rooms ? (ListW - 20) / 2 : 0), Panel.Y + 52, (ListW - 32) / 2, 42);
         /// <summary>The button of a page in the list of its own kind.</summary>
-        public RectF ListRow(int i) => new RectF(Panel.X + 22, Panel.Y + 118 + pages.Take(i).Count(p => p.Room == pages[i].Room) * 46, ListW - 26, 44);
+        public RectF ListRow(int i) => new RectF(Panel.X + 22, Panel.Y + 101 + pages.Take(i).Count(p => p.Room == pages[i].Room) * 45, ListW - 26, 44);
         public bool Listed(int i) => Book && pages[i].Room == Current.Room;
 
         // ------------------------------------------------------------------ input
@@ -242,7 +248,7 @@ namespace LastWish.Presentation
 
         private void DrawList(Canvas canvas)
         {
-            var art = game.Art; PixelUi.InkText(canvas, art, "Cómo se juega", 18, Anchor.Center, Panel.X + 10 + ListW / 2f, Panel.Y + 42, Cream, true, true);
+            var art = game.Art; PixelUi.InkText(canvas, art, "Cómo se juega", 18, Anchor.Center, Panel.X + 10 + ListW / 2f, Panel.Y + 33, Cream, true, true);
             foreach (var rooms in new[] { false, true }) { var tab = Tab(rooms); var open = Current.Room == rooms; PixelUi.Button(canvas, art, tab, rooms ? "Salas" : "Combate", open ? "gold" : "bronze", open ? ButtonState.Hover : PixelUi.StateOf(tab, mouse, pressed), null, null, shown, 0f, 14); }
             for (var i = 0; i < pages.Count; i++)
             {
@@ -360,6 +366,14 @@ namespace LastWish.Presentation
                     var weak = RunContent.StarterDeck(hero).First(c => c.IsAttack); Card(canvas, weak, cx - 210, cy); Arrow(canvas, cx - 90, cy, lesson.Ink);
                     Glows.Draw(canvas, game.Art, cx + 24, cy, 100, Glows.Scaled(new Rgba(150, 60, 20), 0.8 + 0.2 * Math.Sin(t * 5))); Big(canvas, "pyre", cx + 24, cy, 6); Arrow(canvas, cx + 130, cy, lesson.Ink);
                     Big(canvas, "deck", cx + 250, cy - 20, 5); Label(canvas, "Mazo más pequeño", cx + 250, cy + 42, lesson.Ink); PixelUi.InkText(canvas, game.Art, "lo bueno sale antes", 13, Anchor.Center, cx + 250, cy + 64, Body);
+                    break;
+                }
+                case Guide.Camp:
+                {
+                    var id = hero == HeroKind.Mage ? "mage" : hero == HeroKind.Rogue ? "rogue" : "warrior"; var ground = cy + 62; var (row, column) = CampScene.SeatAt(id, 60 + t);
+                    Glows.Draw(canvas, game.Art, cx - 60, ground - 40, 130, Glows.Scaled(new Rgba(150, 76, 24), 0.8 + 0.12 * Math.Sin(t * 7)));
+                    canvas.Blit(new Sprite(game.Art.Texture("Heroes/" + id + "_rest"), column * 96, row * 96, 96, 96), cx - 270, ground - 188, 2); (campfire ??= new EventProp(game.Art, "fire")).Draw(canvas, cx - 50, ground, t, -1);
+                    Arrow(canvas, cx + 80, cy, lesson.Ink); Big(canvas, "heal", cx + 220, cy - 20, 5); Label(canvas, "+" + RunState.CampRest + " % de vida", cx + 220, cy + 42, lesson.Ink); PixelUi.InkText(canvas, game.Art, "una vez por piso", 13, Anchor.Center, cx + 220, cy + 64, Body);
                     break;
                 }
                 case Guide.Elements:

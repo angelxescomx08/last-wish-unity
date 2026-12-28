@@ -50,6 +50,33 @@ def build(name, spec):
     return {f'{name}_sheet.png': png(sheet), f'{name}_halo.png': png(light), f'{name}_sheet.json': (json.dumps(d, indent=1, ensure_ascii=False) + '\n').encode('utf-8')}
 
 
+
+def indexed(sheet):
+    """The sheet in a palette of its own: the same picture, a third lighter."""
+    flat = sheet.reshape(-1, 4); solid = flat[:, 3] > 0; col, inv = np.unique(flat[solid][:, :3], axis=0, return_inverse=True); o = io.BytesIO(); ix = np.zeros(len(flat), np.uint8); ix[solid] = inv.reshape(-1) + 1
+    im = Image.fromarray(ix.reshape(sheet.shape[:2]), 'P'); im.putpalette([0, 0, 0] + col.reshape(-1).tolist()); im.save(o, 'PNG', transparency=0, compress_level=9); return o.getvalue()
+
+
+def compact(name, spec):
+    """The ones of roster.json, hundreds of them: every clip one after the other, ten cells to a row and none empty; the halo at half the size (it is a blur); and where their light comes from, measured on the drawing."""
+    F = read(os.path.join(HERE, name + '.sprite')); h, w = F[0][0].shape[:2]; clips = spec['clips']; ten = 10; rows = -(-len(F) // ten); anchor = spec['anchor']
+    if sum(clips.values()) != len(F): raise SystemExit(f'{name}: {len(F)} frames, the clips add up to {sum(clips.values())}')
+    sheet = np.zeros((h * rows, w * ten, 4), np.uint8); light = np.zeros((h // 2 * rows, w // 2 * ten, 3), np.uint8); k = 0; anim = {}
+    for clip, n in clips.items():
+        anim[clip] = dict(first=k, frames=n, durations_ms=[round((i + 1) * 1000 / 12) - round(i * 1000 / 12) for i in range(n)], loop=clip in ('idle', 'under'))
+        for i in range(n):
+            a, b = F[k]; y, x = divmod(k, ten); k += 1; cell = a.copy(); on = b[..., 3] > 0; cell[on] = b[on]; sheet[y * h:(y + 1) * h, x * w:(x + 1) * w] = cell
+            g = halo(b)[..., :3].astype(np.uint16); light[y * h // 2:(y + 1) * h // 2, x * w // 2:(x + 1) * w // 2] = ((g[::2, ::2] + g[1::2, ::2] + g[::2, 1::2] + g[1::2, 1::2] + 2) // 4).astype(np.uint8)
+    on = [(a[..., 3] > 0) | (b[..., 3] > 0) for a, b in F]; solid = lambda r: np.where(r >= 5)[0]; ys, xs = solid(on[0].sum(1)), solid(on[0].sum(0)); fy, fx = np.where(on[0]); top = int(ys.min()); tall = anchor[1] - top; P = lambda x, y: [int(round((x - anchor[0]) * SCALE)), int(round((y - anchor[1]) * SCALE))]
+    e = F[0][1][..., 3] > 0; e[int(top + tall * .62):] = False; ey, ex = np.where(e); eyes = P(ex.mean(), ey.mean()) if len(ex) > 3 else P(fx[fy < top + tall * .3].mean(), top + tall * .2); g = F[anim['attack']['first'] + 4][0][..., 3] > 0; gy, gx = np.where(g); claw = P(gx.min() + 4, gy[gx < gx.min() + 8].mean()); low = fx[fy > fy.max() - tall * .18]
+    d = dict(cell_w=w, cell_h=h, columns=ten, anchor=anchor, scale=SCALE, sheet=f'{name}_sheet.png', halo=dict(sheet=f'{name}_halo.png', gain=HALO_GAIN, shrink=2), animations=anim, events={c: dict(strikes=s) for c, s in spec['strikes'].items()}, moves=spec['moves'], sounds=spec['sounds'])
+    d.update({q: spec[q] for q in ('terminal', 'boss', 'elite') if q in spec})
+    d.update(top_native=max(0, min(int(np.where(m.sum(1) >= 5)[0].min()) for m in on[:clips['idle']])), idle_bbox_native=[int(xs.min()), top, int(xs.max()) + 1, int(ys.max()) + 1],
+             fx=dict(light=spec['light'], bits=spec['bits'], chest=P(fx.mean() - (fx.max() - fx.min()) * .05, top + tall * .48), eyes=eyes, body=P(fx.mean(), top + tall * .55), claw=claw, shadow=int(max(54, min(220, (low.max() - low.min()) * SCALE * 1.05))), heavy=int('boss' in spec)), generator=f'Tools/SpriteEnemies/export.py ({name}.sprite)')
+    o = io.BytesIO(); Image.fromarray(light).save(o, 'PNG', compress_level=9)
+    return {f'{name}_sheet.png': indexed(sheet), f'{name}_halo.png': o.getvalue(), f'{name}_sheet.json': (json.dumps(d, ensure_ascii=False, separators=(',', ':')) + '\n').encode()}
+
+
 def meta(path, like):
     """A .meta like the one of an older enemy, with a guid of its own."""
     if os.path.exists(path + '.meta'): return
@@ -59,10 +86,10 @@ def meta(path, like):
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith('--')]; specs = json.load(open(os.path.join(HERE, 'enemies.json'), encoding='utf-8')); bad = 0
     for name in args or specs:
-        for file, data in build(name, specs[name]).items():
+        for file, data in (compact if 'light' in specs[name] else build)(name, specs[name]).items():
             path = os.path.join(OUT, file)
             if '--check' in sys.argv:
-                same = os.path.exists(path) and (np.array_equal(np.asarray(Image.open(path)), np.asarray(Image.open(io.BytesIO(data)))) if file.endswith('png') else open(path, 'rb').read() == data); bad += not same; print('ok ' if same else 'DIFFERENT ', file); continue
+                same = os.path.exists(path) and (np.array_equal(np.asarray(Image.open(path).convert('RGBA')), np.asarray(Image.open(io.BytesIO(data)).convert('RGBA'))) if file.endswith('png') else open(path, 'rb').read() == data); bad += not same; print('ok ' if same else 'DIFFERENT ', file); continue
             open(path, 'wb').write(data); meta(path, os.path.join(OUT, 'salamander_sheet.' + file.rsplit('.', 1)[1]))
         print(name)
     sys.exit(1 if bad else 0)

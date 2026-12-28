@@ -101,7 +101,7 @@ namespace LastWish.Domain
         }
 
         /// <summary>Tecla de Reinicio: the floor begins again, with another map and other rooms.</summary>
-        private void BeginFloorAgain() { Restarts++; Map = GenerateMap(); CurrentRoomId = null; FreeGachaFloor = 0; CardFusionFloor = RelicFusionFloor = 0; }
+        private void BeginFloorAgain() { Restarts++; Map = GenerateMap(); CurrentRoomId = null; FreeGachaFloor = 0; CardFusionFloor = RelicFusionFloor = KeptCampFloor = 0; }
         /// <summary>What tells the lots of a floor that begins again from the ones it had.</summary>
         private System.Numerics.BigInteger RestartSalt => Restarts == 0 ? 0 : (System.Numerics.BigInteger)Restarts * 6700417;
 

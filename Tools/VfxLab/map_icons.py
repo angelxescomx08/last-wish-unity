@@ -313,6 +313,29 @@ def packs():
     return ic.finish()
 
 
+def camp():
+    """The fire where she rests: two crossed logs, a low flame with a heart in it, two sparks."""
+    ic = Icon()
+    for (x0, y0, x1, y1) in ((1.6, 11.6, 14.0, 14.8), (14.4, 11.6, 2.0, 14.8)):
+        ic.zone(ic.seg(x0, y0, x1, y1, 1.15), WOOD, light=0.75 - 0.02 * ic.x)
+    for (x, y) in ((1, 11), (14, 11)):
+        ic.put(ic.pixel(x, y), WOOD[3])
+    flame = ic.ell(8, 8.4, 4.6, 3.8) | ic.poly([(3.5, 8.6), (4.2, 3.8), (6.0, 5.8), (8.4, -0.4), (10.0, 5.2), (11.6, 3.0), (12.6, 8.6)])
+    flame &= ic.y < 12.0
+    ic.zone(flame, FIRE[1:4], light=np.clip((ic.y - 1.5) / 8.0, 0, 1), amp=0.35)
+    ic.emit(flame, (1.0, 0.5, 0.2), 0.45)
+    heart = np.zeros_like(flame)
+    for j, row in enumerate(('.X.X.', 'XXXXX', 'XXXXX', '.XXX.', '..X..')):
+        for i, c in enumerate(row):
+            if c == 'X':
+                heart |= ic.pixel(6 + i, 6 + j)
+    ic.put(heart, hexc('#d81f48')); ic.put(ic.pixel(7, 7), hexc('#ff9db0'))
+    ic.glow[heart] = 0; ic.emit(heart, (0.9, 0.12, 0.25), 0.5)
+    for (x, y) in ((3, 2), (13, 1)):
+        ic.put(ic.pixel(x, y), FIRE[3]); ic.emit(ic.pixel(x, y), (1.0, 0.7, 0.3), 0.9)
+    return ic.finish()
+
+
 def marker():
     ic = Icon(11, 13)
     gem = ic.poly([(5.5, 0.4), (10.4, 5.2), (5.5, 12.6), (0.6, 5.2)])
@@ -325,10 +348,10 @@ def marker():
 
 
 ICONS = {'Combat': combat, 'Elite': elite, 'Boss': boss, 'Treasure': treasure, 'Shop': shop, 'Event': event,
-         'Warlock': warlock, 'Gacha': gacha, 'Purge': purge, 'Fusion': fusion, 'Marker': marker, 'Packs': packs}
+         'Warlock': warlock, 'Gacha': gacha, 'Purge': purge, 'Fusion': fusion, 'Marker': marker, 'Packs': packs, 'Camp': camp}
 GLOW = {'Combat': [140, 170, 230], 'Elite': [230, 60, 50], 'Boss': [235, 50, 40], 'Treasure': [235, 190, 90],
         'Shop': [230, 190, 90], 'Event': [170, 100, 255], 'Warlock': [110, 230, 90], 'Gacha': [80, 210, 255],
-        'Purge': [255, 140, 50], 'Fusion': [255, 120, 196], 'Marker': [80, 210, 255], 'Packs': [96, 220, 210]}
+        'Purge': [255, 140, 50], 'Fusion': [255, 120, 196], 'Marker': [80, 210, 255], 'Packs': [96, 220, 210], 'Camp': [255, 110, 90]}
 
 
 def build():

@@ -60,12 +60,13 @@ namespace LastWish.Tests
         [Test] public void EveryEnemyHasItsOwnStrikeAndDeathSounds()
         {
             var sheets = Directory.GetFiles(Path.Combine(Clips.Root, "Enemies"), "*_sheet.json");
-            Assert.That(sheets.Length, Is.EqualTo(129));
+            Assert.That(sheets.Length, Is.EqualTo(LastWish.Domain.EnemyCatalog.AllDefinitions.Count()));
             foreach (var path in sheets)
             {
                 var id = Path.GetFileName(path).Replace("_sheet.json", "");
                 var sheet = new EnemySheet(id, File.ReadAllText(path), key => new Tex(1, key, 1, 1));
-                var sounds = sheet.Strikes.Keys.Select(a => (name: id + "_" + a, variants: 2)).Append((name: id + "_death", variants: 1));
+                string Voice(string a) => sheet.Sounds.TryGetValue(a, out var lent) ? lent : id + "_" + a;   // the crowd borrows its sounds (VOICE in its file of Tools/SpriteEnemies)
+                var sounds = sheet.Strikes.Keys.Select(a => (name: Voice(a), variants: 2)).Append((name: Voice("death"), variants: 1));
                 foreach (var (name, variants) in sounds)
                     for (var v = 0; v < variants; v++)
                     {

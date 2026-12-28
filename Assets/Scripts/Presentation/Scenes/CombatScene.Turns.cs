@@ -458,6 +458,8 @@ namespace LastWish.Presentation
             for (var i = 0; i < EnemyCount && i < enemyRects.Count; i++) if (E(i).Id == id) return enemyRects[i];
             return null;
         }
+        /// <summary>It dodges the first blow of each turn (Escurridizo): what it did was not to parry.</summary>
+        private bool Slips(string id) { foreach (var e in state.Enemies) if (e.Id == id) foreach (var s in EnemyCatalog.Profile(e.Definition.Ai)?.StartStatuses ?? Array.Empty<StatusAmount>()) if (s.Kind == StatusKind.Slippery) return true; return false; }
         private string NameOfEnemy(string id) { foreach (var e in state.Enemies) if (e.Id == id) return e.Definition.Name; return ""; }
 
         /// <summary>Floating label, history title and icon of each kind of non-attack hit on the hero.</summary>
@@ -469,6 +471,7 @@ namespace LastWish.Presentation
                 case "reflect": return ("¡Reflejo!", "Reflejo de ", "void");
                 case "bleed": return ("Sangrado", "Sangrado", "fury");
                 case "beat": return ("¡Late!", "Latido de ", "heal");
+                case "splinters": return ("¡Astillas!", "Astillas de ", "damage");
                 case "tax": return ("Impuestos sin pagar", "Impuestos de ", "debt");
                 default: return ("¡Réplica!", "Réplica de ", "damage");
             }
@@ -509,7 +512,7 @@ namespace LastWish.Presentation
             foreach (var pair in result.Parried)
             {
                 var rect = RectOfEnemy(pair.Key);
-                if (rect.HasValue) fx.AddText(rect.Value.CenterX, rect.Value.Y + 14, pair.Value > 1 ? "¡Desvío x" + pair.Value + "!" : "¡Desvío!", ParryText, 1.2f, delay);
+                if (rect.HasValue) fx.AddText(rect.Value.CenterX, rect.Value.Y + 14, Slips(pair.Key) ? "¡Lo esquiva!" : pair.Value > 1 ? "¡Desvío x" + pair.Value + "!" : "¡Desvío!", ParryText, 1.2f, delay);
             }
             foreach (var id in result.VigilGains)
             {
@@ -596,6 +599,16 @@ namespace LastWish.Presentation
                 EnemyRow(pair.Key, "+" + pair.Value + " de vida (Savia)", HealText, delay + 0.2f, "clover");
                 log.Effect(state.Turn, "clover", NameOfEnemy(pair.Key) + " se cura " + pair.Value, new[] { "Savia: has jugado una Habilidad." }, null);
             }
+            foreach (var pair in result.Fed)
+            {
+                EnemyRow(pair.Key, "+" + pair.Value + " de vida (Gula)", HealText, delay + 0.2f, "heal");
+                log.Effect(state.Turn, "heal", NameOfEnemy(pair.Key) + " se cura " + pair.Value, new[] { "Gula: has jugado una carta sin pagar maná." }, null);
+            }
+            foreach (var pair in result.Envied)
+            {
+                EnemyRow(pair.Key, "+" + pair.Value + " escudo (Envidia)", ClockText, delay + 0.2f, "block");
+                log.Effect(state.Turn, "block", NameOfEnemy(pair.Key) + " gana " + pair.Value + " de escudo", new[] { "Envidia: has jugado una carta cara." }, null);
+            }
             foreach (var id in result.Turned)
             {
                 var rect = RectOfEnemy(id);
@@ -643,6 +656,8 @@ namespace LastWish.Presentation
             if (action.Dazzled) HeroRow("¡Deslumbrado!", DebuffText, at + 0.2f, "dawn");
             if (id == null) return;
             if (action.SpiteStrength > 0) EnemyRow(id, "¡Despecho!", StrengthText, at, "fury");
+            if (action.QuirkStrength > 0) EnemyRow(id, "¡Número par!", StrengthText, at, "rule");
+            if (action.PryBlock > 0) EnemyRow(id, "+" + action.PryBlock + " escudo (Fisgoneo)", ClockText, at, "cards");
             if (action.RiddleStrength > 0) EnemyRow(id, "¡Sin respuesta!", StrengthText, at, "unknown");
             if (action.Eaten > 0) EnemyRow(id, "Se come " + action.Eaten + (action.Eaten == 1 ? " estado" : " estados"), StrengthText, at, "void");
             if (action.InertiaLost) EnemyRow(id, "¡Lo has frenado!", ParryText, at + 0.2f, "combo");
@@ -685,6 +700,11 @@ namespace LastWish.Presentation
                 {
                     fx.AddText(DiscardX + 30, DiscardY - 20, "+" + ev.ReturnedCards.Count + (ev.ReturnedCards.Count == 1 ? " carta" : " cartas"), HealText, 1.2f, delay);
                     log.Effect(state.Turn, "cards", "Recuperas " + string.Join(", ", ev.ReturnedCards), new[] { "Vuelven a tu descarte desde el buche de " + NameOfEnemy(ev.EnemyId) + "." }, null);
+                }
+                foreach (var (friend, strength) in ev.Mourners)
+                {
+                    EnemyRow(friend, "+" + strength + " Fuerza (Mártir)", StrengthText, delay, "banner");
+                    log.Effect(state.Turn, "banner", NameOfEnemy(friend) + " gana " + strength + " de Fuerza", new[] { "Mártir: pelea por " + NameOfEnemy(ev.EnemyId) + "." }, null);
                 }
                 foreach (var (feeder, strength, healed) in ev.Carrion)
                 {

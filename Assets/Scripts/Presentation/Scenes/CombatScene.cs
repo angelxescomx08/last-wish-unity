@@ -554,8 +554,8 @@ namespace LastWish.Presentation
             foreach (var animation in sheet.Strikes.Keys) yield return StrikeSound(sheet, animation);
             yield return DeathSound(sheet);
         }
-        private static string StrikeSound(EnemySheet sheet, string animation) => SoundPlayer.EnemyPrefix + sheet.Id + "_" + animation;
-        private static string DeathSound(EnemySheet sheet) => SoundPlayer.EnemyPrefix + sheet.Id + "_death";
+        private static string StrikeSound(EnemySheet sheet, string animation) => SoundPlayer.EnemyPrefix + (sheet.Sounds.TryGetValue(animation, out var lent) ? lent : sheet.Id + "_" + animation);
+        private static string DeathSound(EnemySheet sheet) => StrikeSound(sheet, "death");
 
         private void Finish(PlayRequest? request)
         {

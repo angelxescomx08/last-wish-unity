@@ -140,9 +140,9 @@ namespace LastWish.Domain
         });
 
         /// <summary>Every expansion group (floors 1 to 4 in order).</summary>
-        public static IEnumerable<EncounterGroup> AllGroups => Groups.Concat(Floor2Groups).Concat(Floor3Groups).Concat(Floor4Groups).Concat(VarietyGroups).Concat(HordeGroups);
+        public static IEnumerable<EncounterGroup> AllGroups => Groups.Concat(Floor2Groups).Concat(Floor3Groups).Concat(Floor4Groups).Concat(VarietyGroups).Concat(HordeGroups).Concat(CrowdGroups);
         /// <summary>Every expansion boss fight (floors 1 to 4 in order).</summary>
-        public static IEnumerable<BossEncounter> AllBossEncounters => BossEncounters.Concat(Floor2BossEncounters).Concat(Floor3BossEncounters).Concat(Floor4BossEncounters).Concat(HordeBossEncounters);
+        public static IEnumerable<BossEncounter> AllBossEncounters => BossEncounters.Concat(Floor2BossEncounters).Concat(Floor3BossEncounters).Concat(Floor4BossEncounters).Concat(HordeBossEncounters).Concat(CrowdBossEncounters);
 
         private static readonly string[] Floor2SoloOrder = { "centinela", "fanatico", "sombra", "sanguijuela", "trol", "ilusionista" };
         private static readonly string[] Floor2Elites = { "paladin", "condesa", "sacerdote" };

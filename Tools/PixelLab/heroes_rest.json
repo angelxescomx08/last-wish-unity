@@ -1,0 +1,41 @@
+{
+ "note": "By the fire (CampScene): each hero sits down and breathes. animate_image, 12 frames, 2 generations each. 'sit' starts in frame 0 of the hero's sheet; 'frames' says how many of its takes are used (the faces of the Mage and the Rogue are best in the tenth); 'rest' starts and ends (last_frame_url) in the last of them.",
+ "heroes": {
+  "warrior": {
+   "sit": {
+    "job": "57e8eb73-903f-4b4a-9601-c5d5e15d92d3",
+    "frames": 13,
+    "prompt": "Side view, facing right. The armored woman knight sits down to rest: she lowers the sword and lays it on the ground beside her, bends her knees and sits down on the ground with her knees up in front of her, shield leaning against her side, forearms resting on her knees, helmet on, looking calmly to the right. She ends seated on the ground and holds still. Same size, same colors, same armor, red plume and dark outline in every frame, no glow, no flash, no fire. Only one sword and one shield. She sits on the same ground line where her feet were, no camera movement."
+   },
+   "rest": {
+    "job": "95c50e06-8fb4-4e3e-a5eb-f80771be03cd",
+    "frames": 12,
+    "prompt": "Idle loop, seated and resting. The armored woman knight stays seated on the ground in exactly the same place, looking to the right; she breathes calmly: chest, shoulders and helmet rise and fall about one pixel, the red plume sways gently. The legs, the shield and the sword on the ground do not move. Same face, same colors and dark outline in every frame, no glow, no flash, no fire. One calm breathing cycle that ends exactly in the starting pose, no camera movement."
+   }
+  },
+  "mage": {
+   "sit": {
+    "job": "cd7e254f-3fbf-4e41-87e4-e3b16fc4236a",
+    "frames": 10,
+    "prompt": "Side view, facing right. The young wizard sits down to rest: he bends his knees and sits down cross-legged on the ground, his robe spreading around him, the wooden staff resting upright against his shoulder with its cyan crystal on top, his hands on his knees, looking calmly to the right. He ends seated on the ground and holds still. Same size, same face, same colors, purple hat, robe and dark outline in every frame, no flash, no fire. Only one staff. He sits on the same ground line where his feet were, no camera movement."
+   },
+   "rest": {
+    "job": "37dc3eed-f686-44f7-96c4-1e72781790ba",
+    "frames": 12,
+    "prompt": "Idle loop, seated and resting. The young wizard stays seated on the ground in exactly the same place, looking to the right; he breathes calmly: chest and shoulders rise and fall about one pixel, the tip of the purple hat bobs a little, the cyan crystal on the staff glows softly without flames or sparks. The legs, the cape on the ground and the staff do not move. Same face, same colors and dark outline in every frame, no flash, no fire. Only one staff. One calm breathing cycle that ends exactly in the starting pose, no camera movement."
+   }
+  },
+  "rogue": {
+   "sit": {
+    "job": "9751acf6-db7c-4f7e-81b5-adc75da56656",
+    "frames": 10,
+    "prompt": "Side view, facing right. The hooded rogue sits down to rest: she sheathes both daggers at her belt, bends her knees and sits down on the ground with one knee up and an arm resting on it, purple hood on, scarf hanging down, looking calmly to the right. She ends seated on the ground and holds still. Same size, same face, same colors, purple hood, dark clothes and dark outline in every frame, no glow, no flash, no fire. She sits on the same ground line where her feet were, no camera movement."
+   },
+   "rest": {
+    "job": "dfdd9d8a-2a5c-48a0-a306-36ec2e9eebe3",
+    "frames": 12,
+    "prompt": "Idle loop, seated and resting. The hooded rogue stays seated on the ground in exactly the same place, looking to the right; she breathes calmly: chest, shoulders and purple hood rise and fall about one pixel, the end of the scarf sways gently. The legs, the hands and the daggers on the ground do not move. Same face with the same eyes and mouth, same colors and dark outline in every frame, no glow, no flash, no fire. One calm breathing cycle that ends exactly in the starting pose, no camera movement."
+   }
+  }
+ }
+}

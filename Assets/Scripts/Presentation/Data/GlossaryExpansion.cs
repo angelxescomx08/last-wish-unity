@@ -168,6 +168,30 @@ namespace LastWish.Presentation
                 Rule = "Si terminas tu turno habiendo jugado exactamente ese número de cartas, queda Aturdida. Si no, gana 2 de Fuerza y pregunta otra cosa." },
         };
 
+        /// <summary>What only the crowd has (Domain EnemyCatalog.Crowd).</summary>
+        private static readonly StatusEntry[] CrowdStatuses = {
+            new StatusEntry { Kind = StatusKind.Quirk, Icon = "rule", Short = "+{n} de Fuerza si juegas un número par de cartas",
+                Rule = "Si terminas tu turno habiendo jugado un número par de cartas (ninguna también cuenta), gana tanta Fuerza como acumulaciones." },
+            new StatusEntry { Kind = StatusKind.Gluttony, Icon = "heal", Short = "se cura {n} con cada carta sin coste",
+                Rule = "Cada carta que juegues sin pagar maná lo cura tanto como acumulaciones." },
+            new StatusEntry { Kind = StatusKind.Envy, Icon = "block", Short = "+{n} de escudo por carta de 2 de maná o más",
+                Rule = "Cada carta que te cueste 2 de maná o más le da tanto escudo como acumulaciones." },
+            new StatusEntry { Kind = StatusKind.Thick, Icon = "tower", Short = "los golpes de {n} o menos le hacen 1",
+                Rule = "Los golpes que hacen tanto daño como acumulaciones o menos solo le hacen 1. Uno fuerte vale más que muchos flojos." },
+            new StatusEntry { Kind = StatusKind.Martyr, Icon = "banner", Short = "al morir da {n} de Fuerza a los demás",
+                Rule = "Cuando muere, los enemigos que queden a su lado ganan tanta Fuerza como acumulaciones." },
+            new StatusEntry { Kind = StatusKind.Slippery, Icon = "air", Short = "esquiva tu próximo golpe",
+                Rule = "El primer golpe de cada turno no le hace nada. Empieza por uno pequeño." },
+            new StatusEntry { Kind = StatusKind.Slumber, Icon = "asleep", Short = "duerme {n} turnos más, o hasta que lo golpees",
+                Rule = "Está dormido: no hace nada, pero cada turno se cura un poco y gana Fuerza. Un golpe lo despierta en el acto." },
+            new StatusEntry { Kind = StatusKind.Splinters, Icon = "damage", Short = "te hace {n} si le rompes el escudo",
+                Rule = "Si un golpe le quita todo el escudo, te hace tanto daño como acumulaciones (tu escudo lo para)." },
+            new StatusEntry { Kind = StatusKind.Prying, Icon = "cards", Short = "+{n} de escudo por carta que te guardes",
+                Rule = "Al empezar su turno gana tanto escudo como acumulaciones por cada carta que te quede en la mano." },
+            new StatusEntry { Kind = StatusKind.Cracked, Icon = "vulnerable", Short = "cada golpe le hace {n} más",
+                Rule = "Está lleno de grietas: cada golpe tuyo le hace tanto daño de más como acumulaciones." },
+        };
+
         /// <summary>What the cards of Domain UniqueContent leave on an enemy (Duelo, Runa, Cometa, Encadenado: shown as marks) and
         /// on the hero.</summary>
         private static readonly StatusEntry[] UniqueStatuses = {
@@ -308,6 +332,7 @@ namespace LastWish.Presentation
                 if (s.Debuff) g.AllTerms.Add(term);
             }
             foreach (var s in HordeStatuses) Register(g, s, EnemyCatalog.HordeStatusNames[s.Kind]);
+            foreach (var s in CrowdStatuses) Register(g, s, EnemyCatalog.CrowdStatusNames[s.Kind]);
             foreach (var s in UniqueStatuses) Register(g, s, UniqueContent.StatusNames[s.Kind]);
             foreach (var s in ComboStatuses) Register(g, s, ComboContent.StatusNames[s.Kind]);
             foreach (var s in StrategyStatuses) Register(g, s, StrategyContent.StatusNames[s.Kind]);
