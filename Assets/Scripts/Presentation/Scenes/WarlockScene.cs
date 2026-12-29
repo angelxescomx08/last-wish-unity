@@ -20,7 +20,7 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ layout
         public static readonly IRect Counter = new IRect(24, 16, 196, 36), Tariffs = new IRect(20, 140, 268, 166);
         public static readonly IRect DeckPanel = new IRect(312, 100, 952, 552), Viewport = new IRect(336, 162, 888, 480), Track = new IRect(1238, 162, 10, 480);
-        public static readonly IRect ToggleRect = new IRect(1028, 116, 212, 34), ExitButton = new IRect(1102, 664, 150, 36);
+        public static readonly IRect ToggleRect = new IRect(1028, 116, 212, 34), ExitButton = new IRect(1102, 662, 150, 46);
         public static readonly IRect ConfirmPanel = new IRect(356, 112, 864, 532);
         public const int TileW = 148, TileH = 240, Columns = 6, ButtonH = 36, CardTop = 4;
         /// <summary>Where El Brujo stands (his feet) and his cauldron, left of the deck.</summary>
@@ -614,7 +614,7 @@ namespace LastWish.Presentation
             }
             var st = phase != Phase.Browse ? ButtonState.Off : exitHovered ? (mouseDown ? ButtonState.Press : ButtonState.Hover) : ButtonState.Idle;
             if (exitHovered && phase == Phase.Browse) PixelUi.Frame2(canvas, ((RectF)ExitButton).Move(0, -1), new Rgba(220, 200, 160));
-            PixelUi.Button(canvas, Art, ExitButton, "Salir", "bronze", st, null, null, time, 0f, 16);
+            PixelUi.Button(canvas, Art, ExitButton, "Salir", "bronze", st, null, null, time, 0f, 24);
         }
 
         private void DrawConfirm(Canvas canvas)

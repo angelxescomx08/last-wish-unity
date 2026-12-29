@@ -28,7 +28,10 @@ namespace LastWish.Presentation
         protected override void DrawItem(Canvas canvas, CardDefinition item, IRect rect, int index)
         {
             var ok = run.CanPurge;
-            Game.Fonts.Get(15).DrawCentered(canvas, "Eliminar · " + run.PurgePrice, rect.CenterX, rect.Y + 24, ok ? Gold : Bad);
+            var price = run.PurgePrice.ToString(); var coin = Game.Art.Icon("coin"); var w = PixelUi.InkTextWidth(Game.Art, price, 14) + coin.W + 24; var tag = new RectF((float)Math.Floor(rect.CenterX - w / 2f), rect.Y + 10, w, 26);
+            PixelUi.PixelBox(canvas, tag, ok ? new Rgba(56, 30, 16, 240) : new Rgba(40, 16, 20, 240), ok ? new Rgba(178, 116, 48) : new Rgba(130, 46, 44), ok ? new Rgba(98, 56, 28) : new Rgba(74, 28, 30));
+            if (coin.Valid) canvas.BlitRect(coin, new RectF(tag.X + 8, tag.CenterY - coin.H / 2f, coin.W, coin.H), Rgba.White);
+            PixelUi.InkText(canvas, Game.Art, price, 14, Anchor.MidRight, tag.Right - 7, tag.CenterY - 1, ok ? Gold : Bad);
             CardWidget.Draw(canvas, Game, item, rect.X + 20, rect.Y + 44, CardBonus.ForRun(run).For(item));
             if (!ok) canvas.Fill(new RectF(rect.X + 20, rect.Y + 44, CardWidget.CardW, CardWidget.CardH), new Rgba(0, 0, 0, 130));
         }
@@ -47,8 +50,8 @@ namespace LastWish.Presentation
     public sealed class PurgeScene : Scene
     {
         private static readonly Rgba Accent = new Rgba(240, 130, 50), Gold = new Rgba(235, 195, 70), Bad = new Rgba(220, 90, 80);
-        private static readonly IRect PanelRect = new IRect(390, 100, 500, 520);
-        private const int BtnW = 200, BtnH = 44; private const float BurnScale = 1.35f, AfterBurn = 0.14f, Grow = 0.1f;
+        private static readonly IRect PanelRect = new IRect(390, 118, 500, 484);
+        private const int BtnW = 216, BtnH = 50; private (float x, float y) mouse = (-1, -1); private const float BurnScale = 1.35f, AfterBurn = 0.14f, Grow = 0.1f;
         private const int BurnCx = 640, BurnCy = 330;
         private readonly RunState run; private readonly PurgeGrid grid;
         private int? selected; private IRect? confirmRect, cancelRect; private string message = "";
@@ -94,6 +97,7 @@ namespace LastWish.Presentation
         public override void HandleEvent(in InputEvent e)
         {
             if (Cleared) return;
+            if (e.Type == EventType.MouseMove || e.Type == EventType.MouseDown) mouse = e.Pos;
             if (burn != null) { if (e.Type == EventType.MouseDown || e.Type == EventType.KeyDown) SkipBurn(); return; }
             if (selected.HasValue)
             {
@@ -132,7 +136,7 @@ namespace LastWish.Presentation
         public override void Draw(Canvas canvas)
         {
             grid.Draw(canvas);
-            if (message.Length > 0) Txt.DrawAt(canvas, Fonts.Get(15), message, Anchor.MidRight, 1100, 104, Bad);
+            if (message.Length > 0) PixelUi.InkText(canvas, Art, message, 15, Anchor.MidRight, 1200, 104, Bad);
             if (selected.HasValue) DrawConfirm(canvas, run.Deck[selected.Value]);
             if (burn != null) DrawBurn(canvas);
             particles.Draw(canvas, Art);
@@ -141,30 +145,27 @@ namespace LastWish.Presentation
         private void DrawConfirm(Canvas canvas, CardDefinition card)
         {
             canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(0, 0, 0, 170));
-            canvas.Rect(PanelRect, Colors.BgPanel, 0, 12); canvas.Rect(PanelRect, Accent, 2, 12);
+            PixelUi.Panel(canvas, Art, PanelRect); Glows.Draw(canvas, Art, PanelRect.CenterX, PanelRect.Y + 66 + CardWidget.CardH / 2f, 210, new Rgba(92, 38, 10));
             var cx = PanelRect.CenterX;
-            Fonts.Get(24).DrawMidTop(canvas, "Eliminar carta", cx, PanelRect.Y + 18, Accent);
-            var top = PanelRect.Y + 66;
+            PixelUi.InkText(canvas, Art, "Eliminar carta", 26, Anchor.MidTop, cx, PanelRect.Y + 22, new Rgba(255, 164, 86), true, true);
+            var top = PanelRect.Y + 72;
             CardWidget.Draw(canvas, Game, card, cx - CardWidget.CardW / 2, top, CardBonus.ForRun(run).For(card));
-            var y = top + CardWidget.CardH + 20;
-            Fonts.Get(16).DrawMidTop(canvas, "Sale de tu mazo para siempre.", cx, y, Colors.TextPrimary);
-            var price = run.PurgePrice;
-            Fonts.Get(15).DrawMidTop(canvas, "Precio: " + price + " de oro  ·  Tienes: " + run.Gold, cx, y + 28, Gold);
-            Fonts.Get(13).DrawMidTop(canvas, run.EndlessPurge ? "Con tu Incinerador puedes seguir" : "Solo una carta por altar", cx, y + 52, Colors.TextSecondary);
-            var by = PanelRect.Bottom - BtnH - 22;
-            var ok = new IRect(cx - BtnW - 12, by, BtnW, BtnH); var no = new IRect(cx + 12, by, BtnW, BtnH);
-            confirmRect = ok; cancelRect = no; Touchables.Clear(); Touchables.Button(canvas, ok); Touchables.Button(canvas, no);
-            canvas.Rect(ok, new Rgba(120, 50, 20), 0, 6); canvas.Rect(ok, Accent, 2, 6);
-            canvas.Rect(no, Colors.BgDark, 0, 6); canvas.Rect(no, Colors.PanelBorder, 1, 6);
-            Fonts.Get(16).DrawCentered(canvas, "Eliminar (" + price + ")", ok.CenterX, ok.CenterY, Colors.TextPrimary);
-            Fonts.Get(16).DrawCentered(canvas, "Cancelar", no.CenterX, no.CenterY, Colors.TextSecondary);
+            var y = top + CardWidget.CardH + 22; var price = run.PurgePrice;
+            PixelUi.InkText(canvas, Art, "Sale de tu mazo para siempre", 16, Anchor.MidTop, cx, y, Colors.Cream, false, true);
+            PixelUi.InkText(canvas, Art, "Cuesta " + price + " de oro  ·  Tienes " + run.Gold, 14, Anchor.MidTop, cx, y + 30, Gold);
+            PixelUi.InkText(canvas, Art, run.EndlessPurge ? "Con tu Incinerador puedes seguir" : "Solo una carta por altar", 13, Anchor.MidTop, cx, y + 56, new Rgba(196, 184, 164));
+            var by = PanelRect.Bottom - BtnH - 26;
+            var ok = new IRect(cx - BtnW - 10, by, BtnW, BtnH); var no = new IRect(cx + 10, by, BtnW, BtnH);
+            confirmRect = ok; cancelRect = no; Touchables.Clear();
+            PixelUi.Button(canvas, Art, ok, "Eliminar", "gold", PixelUi.StateOf(ok, mouse, false), "fire", "Enter", Game.Time, 0f, 24);
+            PixelUi.Button(canvas, Art, no, "Cancelar", "bronze", PixelUi.StateOf(no, mouse, false), null, "Esc", Game.Time, 0f, 24);
         }
 
         private void DrawBurn(Canvas canvas)
         {
             var dark = Math.Min(1f, Math.Max(0f, (CardBurn.Seconds + AfterBurn - burnT) / 0.2f)); canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(0, 0, 0, (int)(170 * dark)));
             if (!CardBurn.Over(burnT)) burn.Draw(canvas, Art, BurnRect, burnT);
-            Fonts.Get(22).DrawMidTop(canvas, burntName + " arde", 640, (int)(BurnCy + CardWidget.CardH * BurnScale / 2 + 24), Accent);
+            PixelUi.InkText(canvas, Art, burntName + " arde", 26, Anchor.MidTop, 640, (int)(BurnCy + CardWidget.CardH * BurnScale / 2 + 24), new Rgba(255, 164, 86), true, true);
         }
     }
 
@@ -173,19 +174,29 @@ namespace LastWish.Presentation
         private static readonly Rgba Gold = new Rgba(235, 195, 70);
         private readonly DeckChoiceScene scene;
         public int? Clicked;
-        public override string CloseLabel => "Confirmar";
+        private bool Must => DeckChoice.Must(scene.Kind);
+        public override string CloseLabel => scene.Selected.Count == 0 && !Must ? "Ninguna" : "Confirmar";
+        protected override string CloseKey => "Enter";
+        protected override string CloseStyle => scene.Selected.Count == 0 && !Must ? "bronze" : "gold";
+        protected override bool CloseReady => !Must || scene.Selected.Count >= scene.Limit;
         public override bool CloseOnOutsideClick => false;
         public override string HintText => (DeckChoice.Must(scene.Kind) ? "Elige " : "Elige hasta ") + scene.Limit + " carta" + (scene.Limit != 1 ? "s" : "") + " para " + Verb(scene.Kind)
             + Device.Say("  ·  Clic para marcar o desmarcar  ·  Rueda / ↑ ↓", "  ·  Toca una para verla y otra vez para marcarla  ·  Desliza para ver más");
         private static string Verb(string kind) => kind == "remove" || kind == "burn" ? "eliminar" : kind == "innate" ? "marcar" : kind == "upgrade" ? "mejorar" : kind == "copy" ? "copiar" : kind == "gild" ? "dorar" : "elegir";
         private static string Title(string kind) => kind == "remove" ? "Tijeras del Sastre" : kind == "innate" ? "Cartas Marcadas" : kind == "burn" ? "Deja atrás una carta" : kind == "upgrade" ? "Mejora una carta" : kind == "copy" ? "Copia una carta" : kind == "gild" ? "Dora una carta" : "Elige cartas";
         private static string After(string kind) => kind == "upgrade" ? "Quedará mejorada para siempre" : kind == "copy" ? "Tendrás otra igual en tu mazo" : kind == "gild" ? "Será dorada para siempre" : "Empezarás cada combate con ellas en la mano";
-        public override string FooterText => scene.Kind == "remove" || scene.Kind == "burn"
-            ? "Elegidas: " + scene.Selected.Count + "/" + scene.Limit + "  ·  Salen de tu mazo para siempre  ·  " + Device.Say("Pulsa", "Toca") + " Confirmar"
-            : "Elegidas: " + scene.Selected.Count + "/" + scene.Limit + "  ·  " + After(scene.Kind) + "  ·  " + Device.Say("Pulsa", "Toca") + " Confirmar";
+        public override string FooterText => scene.Kind == "remove" || scene.Kind == "burn" ? "Salen de tu mazo para siempre" : After(scene.Kind);
 
         public ChoiceGrid(GameContext game, DeckChoiceScene scene, RunState run)
-            : base(game, Title(scene.Kind), run.Deck, CardBonus.ForRun(run)) { this.scene = scene; }
+            : base(game, Title(scene.Kind), run.Deck, CardBonus.ForRun(run)) { this.scene = scene; Viewport = new IRect(78, 118, 1100, 508); Track = new IRect(1188, 118, 14, 508); CloseRect = new IRect(530, 632, 220, 48); Recount(); }
+
+        /// <summary>How many she has, on one side of the button (one gem for each she may choose), and what becomes of them on the other.</summary>
+        protected override void DrawFooter(Canvas canvas)
+        {
+            var art = Game.Art; var n = scene.Selected.Count; float y = CloseRect.CenterY, x = CloseRect.X - 20; PixelUi.InkText(canvas, art, "Elegidas " + n + " de " + scene.Limit, 15, Anchor.MidRight, x, y - (scene.Limit <= 8 ? 9 : 1), n > 0 ? Gold : Colors.Cream, false, true);
+            if (scene.Limit <= 8) for (var k = 0; k < scene.Limit; k++) RelicCards.Gem(canvas, x - 8 - k * 14, y + 13, scene.Limit - 1 - k < n ? Gold : new Rgba(62, 54, 70));
+            PixelUi.InkText(canvas, art, FooterText, 13, Anchor.MidLeft, CloseRect.Right + 20, y - 1, new Rgba(196, 184, 164));
+        }
 
         public override void HandleEvent(in InputEvent e)
         {
@@ -198,10 +209,10 @@ namespace LastWish.Presentation
         protected override void DrawItem(Canvas canvas, CardDefinition item, IRect rect, int index)
         {
             var chosen = scene.Selected.Contains(index);
-            Game.Fonts.Get(15).DrawCentered(canvas, chosen ? "✓ Elegida" : " ", rect.CenterX, rect.Y + 24, Gold);
+            if (chosen) { RelicCards.Chevron(canvas, rect.CenterX, rect.Y + 36 + (float)Math.Round(Math.Sin(Game.Time * 4) * 1.2) * 2); }
             var can = RunState.CanChoose(scene.Kind, item); CardWidget.Draw(canvas, Game, chosen && scene.Kind == "upgrade" ? item.Upgrade() : item, rect.X + 20, rect.Y + 44, Bonus.For(item));   // the one she has chosen to improve shows how it will be
             if (!can) canvas.Rect(new RectF(rect.X + 20, rect.Y + 44, CardWidget.CardW, CardWidget.CardH), new Rgba(8, 6, 14, 170), 0, 10);
-            if (chosen) canvas.Rect(new RectF(rect.X + 16, rect.Y + 40, CardWidget.CardW + 8, CardWidget.CardH + 8), Gold, 3, 10);
+            if (chosen) PixelUi.Frame2(canvas, new RectF(rect.X + 18, rect.Y + 42, CardWidget.CardW + 4, CardWidget.CardH + 4), Glows.Scaled(new Rgba(255, 222, 140), 0.85 + 0.2 * Math.Sin(Game.Time * 4)));
         }
     }
 

@@ -111,7 +111,7 @@ namespace LastWish.Presentation
     public sealed class HeroSheetOverlay : IOverlay
     {
         public static readonly IRect PanelRect = new IRect(100, 46, 1080, 630);
-        private static readonly IRect Close = new IRect(PanelRect.Right - 58, PanelRect.Y + 14, 40, 36), Portrait = new IRect(PanelRect.X + 34, PanelRect.Y + 70, 300, 268);
+        private static readonly IRect Close = new IRect(PanelRect.X + 84, PanelRect.Bottom - 78, 200, 48), Portrait = new IRect(PanelRect.X + 34, PanelRect.Y + 70, 300, 268);
         private const int RowX = 100 + 372, RowY = 46 + 72, RowH = 63, BarX = RowX + 300, BarW = 340, BarH = 14;
         private const float OpenTime = 0.25f, FillTime = 0.55f, FillStagger = 0.08f;
         public static readonly Dictionary<string, Rgba> StatColor = new Dictionary<string, Rgba>
@@ -185,17 +185,12 @@ namespace LastWish.Presentation
             var art = game.Art;
             PixelUi.Panel(canvas, art, PanelRect);
             PixelUi.Ribbon(canvas, art, PanelRect.CenterX, PanelRect.Y + 8, "HÉROE", 17);
-            PixelUi.Button(canvas, art, Close, "X", state: Close.Contains(mouse.x, mouse.y) ? ButtonState.Hover : ButtonState.Idle, t: T, size: 18);
+            PixelUi.Button(canvas, art, Close, "Cerrar", "bronze", PixelUi.StateOf(Close, mouse, false), null, "Esc", T, 0f, 24);
             DrawPortrait(canvas);
             Txt.Outlined(canvas, F.Get(16), "ATRIBUTOS", RowX, PanelRect.Y + 40, Gold);
             Txt.OutlinedAt(canvas, F.Get(12), "verde = bonus de reliquias, cartas o Pruebas", Anchor.TopRight, BarX + BarW, PanelRect.Y + 44, Dim);
             for (var i = 0; i < Sheet.Stats.Count; i++) DrawRow(canvas, i, Sheet.Stats[i]);
             DrawTiles(canvas);
-            if (Device.Touch) { Txt.OutlinedAt(canvas, F.Get(12), "Toca fuera para cerrar", Anchor.Center, PanelRect.CenterX, PanelRect.Bottom - 16, Dim); return; }
-            var x = PanelRect.CenterX - 50;
-            PixelUi.Keycap(canvas, art, x, PanelRect.Bottom - 16, "Esc");
-            PixelUi.Keycap(canvas, art, x + 30, PanelRect.Bottom - 16, "C");
-            Txt.OutlinedAt(canvas, F.Get(12), "cerrar", Anchor.MidLeft, x + 46, PanelRect.Bottom - 16, Dim);
         }
 
         private Sprite PortraitBack(int level)
@@ -320,7 +315,7 @@ namespace LastWish.Presentation
         private void DrawTiles(Canvas canvas)
         {
             var s = Sheet;
-            var tiles = new List<(string icon, string label, string value)> { ("coin", "Oro", s.Gold.ToString()), ("tower", "Piso", s.Floor.ToString()), ("deck", "Mazo", s.DeckSize + " cartas"), ("bag", "Reliquias", s.RelicCount.ToString()) };
+            var tiles = new List<(string icon, string label, string value)> { ("coin", "Oro", s.Gold.ToString()), ("tower", "Piso", s.Floor.ToString()), ("deck", "Mazo", s.DeckSize.ToString()), ("bag", "Reliquias", s.RelicCount.ToString()) };
             if (s.Turn.HasValue) tiles.Add(("hourglass", "Turno", s.Turn.Value.ToString()));
             int x0 = RowX - 8, y0 = RowY + 7 * RowH + 4;
             var w = (BarX + BarW - x0 - 8 * (tiles.Count - 1)) / tiles.Count;
@@ -331,8 +326,8 @@ namespace LastWish.Presentation
                 PixelUi.Panel(canvas, game.Art, rect);
                 var icon = game.Art.Icon(iconName);
                 if (icon.Valid) canvas.BlitRect(icon, Txt.Place(icon.W * 2, icon.H * 2, Anchor.MidLeft, rect.X + 12, rect.CenterY), Rgba.White);
-                Txt.Outlined(canvas, F.Get(12), label, rect.X + 46, rect.Y + 11, Dim);
-                Txt.Outlined(canvas, F.Get(18), value, rect.X + 46, rect.Y + 24, Rgba.White);
+                Txt.Outlined(canvas, F.Get(12), label, rect.X + 46, rect.Y + 7, Dim);
+                Txt.Outlined(canvas, F.Get(18), value, rect.X + 46, rect.Y + 25, Rgba.White);
                 if (label == "Mazo" && s.DeckSize > 0)
                 {
                     var bar = new IRect(rect.X + 46, rect.Bottom - 13, rect.W - 58, 5);

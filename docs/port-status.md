@@ -1961,6 +1961,16 @@ code (the same commands Unity executes), not from the Unity editor.
 * **400 enemies** (user, 2026-12-28: «hay que llegar yo creo que a unos 400»): the 271 of `Tools/SpriteEnemies/roster.json`, each one drawn whole in its own file (`<id>.py`, `<id>.sprite`), go into `EnemyCatalog.Crowd.Generated.cs` with `Tools/GenerateCrowd.py`: 205 normals, 38 elites, 28 bosses and 34 groups.
   Ten new statuses (Manía, Gula, Envidia, Pellejo Duro, Mártir, Escurridizo, Sueño, Astillas, Fisgoneo, Grietas). `look.py` shows and checks a drawing, frames are remembered on disk (`kit.rendered`) and several enemies can be packed at once. Somebody so tall that its head reaches its own name has a dark plate behind it (`EntityWidget.DrawEnemy`, `covered`). `CrowdTests`, docs/enemies.md «La lista larga».
 
+## The windows and the relics in their case (2026-12-28)
+
+User: «hay unos botones de cerrar sobre todo y de confirmar en algunos lados, y cuando ves las reliquias, que no se ven bien; y también el tema de mostrar las reliquias que se ve un poquito más bonito».
+
+* `CollectionViewer<T>` (deck, piles, choices, altar) is drawn with the kit: panel, `PixelUi.Heading`, `PixelUi.ScrollBar` and one button of the kit (`CloseLabel`, `CloseStyle`, `CloseReady`, `CloseButton`).
+* **Relics** (`Ui/RelicViewer`): a glass case with oak shelves (`ShopStall.PlankSprite`), each relic lit in the colour of its rarity; beside it the sheet of the chosen one (`SheetOf`), its text up to 1.5× on a phone. Touching a relic in a fight opens the case on it.
+* **Choices** (`DeckChoiceScene`): "Confirmar" is large, golden and in the middle of the foot; off until she has chosen what she has to; "Ninguna" when she may choose none. The altar shows its price with a coin and asks with two large buttons.
+* **Phone**: `PixelUi.LabelSize` writes the word of a button of 40 px or more twice as big when it fits. "Salir" and "Volver" are 42–46 px tall everywhere.
+* `WindowTests`.
+
 ## Event expansion (2026-10-31)
 
 Unity-only feature: the four passive gold event texts are replaced by 50 selectable events. Pure C# definitions/sessions and RunState.Events own floor/rarity selection, six three-chapter chains, multi-stage encounters, nonlethal sacrifices, atomic costs, deterministic risks and per-run history. EventScene integrates decisions and results with the existing map; the scene manager no longer gives a second gold reward. The JSON design source generates C# data and the complete tracking list (docs/events.md), with all art marked pending. EditMode EventTests and PlayMode EventFlowTests cover domain rules and map/event interaction. Unity-only development was reconfirmed by the user on 2026-10-31.

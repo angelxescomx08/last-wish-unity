@@ -17,7 +17,7 @@ namespace LastWish.Presentation
         private sealed class Flight { public CardDefinition Card; public RelicOffer Relic; public RectF From; public float T; }
 
         private const float FlightT = 0.26f; private const int CardRowH = 27, RelicRowH = 40;
-        private static readonly RectF Area = new RectF(20, 66, 912, 618), BackRect = new RectF(20, 14, 132, 38), ListPanel = new RectF(944, 58, 316, 506), ListRect = new RectF(954, 116, 296, 438);
+        private static readonly RectF Area = new RectF(20, 66, 912, 618), BackRect = new RectF(20, 10, 140, 44), ListPanel = new RectF(944, 58, 316, 506), ListRect = new RectF(954, 116, 296, 438);
         private static readonly RectF NormalRect = new RectF(944, 572, 154, 38), EmptyRect = new RectF(1106, 572, 154, 38), PlayRect = new RectF(944, 618, 316, 52), NoRelicsRect = new RectF(944, 572, 316, 38);
         private static readonly RectF CardsTab = new RectF(590, 14, 166, 38), RelicsTab = new RectF(766, 14, 166, 38);
         private static readonly Rgba Good = new Rgba(150, 230, 130);
@@ -189,7 +189,7 @@ namespace LastWish.Presentation
         public override void Draw(Canvas canvas)
         {
             MenuRoom.Draw(canvas, Art, backdrop, "Mazo inicial", 372);
-            PixelUi.Button(canvas, Art, BackRect, "Volver", "bronze", PixelUi.StateOf(BackRect, mouse, false), null, "Esc", time, 0f, 16);
+            PixelUi.Button(canvas, Art, BackRect, "Volver", "bronze", PixelUi.StateOf(BackRect, mouse, false), null, "Esc", time, 0f, 24);
             var view = View; view.Draw(canvas);
             foreach (var (r, label, n, on) in new[] { (CardsTab, "Cartas ", Deck.Count, !OnRelics), (RelicsTab, "Reliquias ", Relics.Count, OnRelics) })
                 PixelUi.Button(canvas, Art, r, label + n, on ? "gold" : "bronze", on ? ButtonState.Idle : PixelUi.StateOf(r, mouse, false), null, null, 1f, 0f, 16);

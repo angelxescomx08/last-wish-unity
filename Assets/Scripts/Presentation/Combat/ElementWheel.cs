@@ -50,7 +50,7 @@ namespace LastWish.Presentation
 
         private readonly GameContext game;
         private (float x, float y) mouse; private bool down; private float t;
-        private readonly IRect closeRect = new IRect(PanelRect.Right - 150, PanelRect.Bottom - 50, 130, 36);
+        private readonly IRect closeRect = new IRect(PanelRect.Right - 176, PanelRect.Bottom - 62, 156, 46);
         public bool Dismissed { get; private set; }
         public ElementWheelOverlay(GameContext game) { this.game = game; }
 
@@ -126,7 +126,7 @@ namespace LastWish.Presentation
                 ElementPreview.DrawRow(canvas, art, row, x0, yy + 10, 14);
                 yy += 26;
             }
-            PixelUi.Button(canvas, art, closeRect, "Cerrar", "bronze", PixelUi.StateOf(closeRect, mouse, down), null, "R", game.Time, 0, 14);
+            PixelUi.Button(canvas, art, closeRect, "Cerrar", "bronze", PixelUi.StateOf(closeRect, mouse, down), null, "R", game.Time, 0, 24);
         }
     }
 }

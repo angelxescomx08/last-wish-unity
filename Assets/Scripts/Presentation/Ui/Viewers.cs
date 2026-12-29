@@ -21,17 +21,23 @@ namespace LastWish.Presentation
     {
         protected virtual int TileWidth => 180;
         protected virtual int TileHeight => 254;
-        public virtual string CloseLabel => "Cerrar ×";
-        public virtual string FooterText => Device.Say("ESC o clic fuera para cerrar", "Toca fuera para cerrar");
+        /// <summary>The button of the window (empty: it has none), in the kit of the game like every other button.</summary>
+        public virtual string CloseLabel => "Cerrar";
+        protected virtual string CloseKey => "Esc";
+        protected virtual string CloseStyle => "bronze";
+        protected virtual bool CloseReady => true;
+        public virtual string FooterText => "";
         public virtual string HintText => Device.Say("Pasa el cursor para ver detalles  ·  Rueda / ↑ ↓ / Re Pág / Av Pág", "Toca una para ver los detalles  ·  Desliza para ver más");
         public virtual bool CloseOnOutsideClick => true;
 
         protected readonly GameContext Game;
         protected readonly string Title, Noun;
         protected readonly List<T> Items;
-        protected IRect Panel = new IRect(50, 30, 1180, 660), Viewport = new IRect(78, 124, 1100, 520), CloseRect = new IRect(1108, 48, 96, 34), Track = new IRect(1190, 124, 12, 520);
+        protected IRect Panel = new IRect(50, 30, 1180, 660), Viewport = new IRect(78, 124, 1100, 520), CloseRect = new IRect(1052, 46, 150, 46), Track = new IRect(1188, 124, 14, 520);
+        /// <summary>Where its button is.</summary>
+        public IRect CloseButton => CloseRect;
         protected int ScrollY;
-        private int? dragOffset;
+        private int? dragOffset; private bool pressing;
         protected (float x, float y) MousePos = (-1, -1);
         protected readonly Dictionary<int, IRect> ItemRects = new Dictionary<int, IRect>();
         private int columns, contentHeight, maxScroll;
@@ -87,6 +93,7 @@ namespace LastWish.Presentation
                     if (e.Button == 4 || e.Button == 5) ScrollTo(ScrollY + (e.Button == 4 ? -60 : 60));
                     else if (e.Button == 1)
                     {
+                        pressing = CloseRect.Contains(e.X, e.Y);
                         if (CloseRect.Contains(e.X, e.Y) || CloseOnOutsideClick && !Panel.Contains(e.X, e.Y)) Dismissed = true;
                         else if (maxScroll > 0 && Track.Contains(e.X, e.Y))
                         {
@@ -97,7 +104,7 @@ namespace LastWish.Presentation
                         else OnClick(e);
                     }
                     break;
-                case EventType.MouseUp: if (e.Button == 1) dragOffset = null; break;
+                case EventType.MouseUp: if (e.Button == 1) { dragOffset = null; pressing = false; } break;
                 case EventType.MouseMove:
                     MousePos = e.Pos;
                     if (dragOffset.HasValue)
@@ -120,14 +127,12 @@ namespace LastWish.Presentation
 
         public virtual void Draw(Canvas canvas)
         {
-            var f = Game.Fonts; Touchables.Clear(); if (CloseLabel.Length > 0) Touchables.Button(canvas, CloseRect);
-            canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(0, 0, 0, 190));
-            canvas.Rect(Panel, Colors.BgPanel, 0, 12);
-            canvas.Rect(Panel, Colors.BorderBright, 1, 12);
-            f.Get(24).Draw(canvas, Title + "  ·  " + Items.Count + " " + Noun, 78, 48, Colors.TextAccent);
-            f.Get(13).Draw(canvas, HintText, 78, 90, Colors.TextSecondary);
-            canvas.Rect(CloseRect, Colors.BgDark, 0, 6);
-            f.Get(15).DrawCentered(canvas, CloseLabel, CloseRect.CenterX, CloseRect.CenterY, Colors.TextPrimary);
+            var art = Game.Art; Touchables.Clear();
+            canvas.Fill(new RectF(0, 0, Canvas.Width, Canvas.Height), new Rgba(4, 3, 8, 200));
+            PixelUi.Panel(canvas, art, Panel);
+            PixelUi.Heading(canvas, art, 78, 45, Title, CountText, HintText);
+            if (CloseLabel.Length > 0) PixelUi.Button(canvas, art, CloseRect, CloseLabel, CloseStyle, PixelUi.StateOf(CloseRect, MousePos, pressing, CloseReady), null, CloseKey, Game.Time, 0f, 24);
+            DrawBehind(canvas);
             ItemRects.Clear();
             canvas.PushClip(Viewport);
             var gap = (Viewport.W - columns * TileWidth) / Math.Max(columns - 1, 1);
@@ -138,20 +143,23 @@ namespace LastWish.Presentation
                 ItemRects[i] = rect;
                 DrawItem(canvas, Items[i], rect, i);
             }
-            if (Items.Count == 0) f.Get(22).DrawCentered(canvas, "No hay objetos en esta colección", Viewport.CenterX, Viewport.CenterY, Colors.TextSecondary);
+            if (Items.Count == 0) PixelUi.InkText(canvas, art, EmptyText, 20, Anchor.Center, Viewport.CenterX, Viewport.CenterY, new Rgba(196, 184, 164), false, true);
             canvas.PopClip();
-            if (maxScroll > 0)
-            {
-                canvas.Rect(Track, Colors.BgDark, 0, 6);
-                canvas.Rect(Thumb, Colors.TextSecondary, 0, 6); Touchables.Grip(canvas, Thumb);
-            }
-            f.Get(12).DrawCentered(canvas, FooterText, 640, 668, Colors.TextSecondary);
+            if (maxScroll > 0) { var thumb = Thumb; PixelUi.ScrollBar(canvas, Track, thumb, dragOffset.HasValue || thumb.Contains(MousePos.x, MousePos.y)); Touchables.Grip(canvas, thumb); }
+            DrawFooter(canvas);
             DrawExtra(canvas);
-            if (Viewport.Contains(MousePos.x, MousePos.y) && !dragOffset.HasValue)
+            if (Tips && Viewport.Contains(MousePos.x, MousePos.y) && !dragOffset.HasValue)
                 foreach (var pair in ItemRects)
                     if (pair.Value.Contains(MousePos.x, MousePos.y)) { Tooltip.Draw(canvas, Game, TooltipOf(Items[pair.Key]), MousePos); break; }
         }
 
+        protected virtual string CountText => Items.Count + " " + Noun;
+        protected virtual string EmptyText => "Aquí no hay nada todavía";
+        /// <summary>Whether what the pointer is on is explained beside it.</summary>
+        protected virtual bool Tips => true;
+        /// <summary>What is behind the things of the window.</summary>
+        protected virtual void DrawBehind(Canvas canvas) { }
+        protected virtual void DrawFooter(Canvas canvas) => PixelUi.InkText(canvas, Game.Art, FooterText, 13, Anchor.Center, 640, 666, new Rgba(196, 184, 164));
         protected virtual void DrawExtra(Canvas canvas) { }
         protected abstract void DrawItem(Canvas canvas, T item, IRect rect, int index);
         protected abstract TooltipContent TooltipOf(T item);
@@ -164,92 +172,5 @@ namespace LastWish.Presentation
         public PileViewer(GameContext game, string title, IEnumerable<CardDefinition> cards, CardBonus bonus = default, string noun = "cartas") : base(game, title, cards, noun) { Bonus = bonus; }
         protected override void DrawItem(Canvas canvas, CardDefinition item, IRect rect, int index) => CardWidget.Draw(canvas, Game, item, rect.X + 20, rect.Y + 44, Bonus.For(item));
         protected override TooltipContent TooltipOf(CardDefinition item) { var s = Bonus.For(item); return Tooltip.Card(Game, item, s.BonusDamage, s.BonusBlock); }
-    }
-
-    /// <summary>ui/relic_viewer.py: every owned relic, its effect and state.</summary>
-    public sealed class RelicViewer : CollectionViewer<RelicSlot>
-    {
-        protected override int TileWidth => 530;
-        protected override int TileHeight => 154;
-        public RelicViewer(GameContext game, IEnumerable<OwnedRelic> relics) : this(game, System.Linq.Enumerable.Select(relics, r => new RelicSlot(new[] { r }))) { }
-        /// <summary>The run's relic list (<see cref="RunState.RelicSlots"/>): fused relics share one tile.</summary>
-        public RelicViewer(GameContext game, IEnumerable<RelicSlot> slots) : base(game, "Tus reliquias", slots, "reliquias") { }
-
-        public static void DrawRelicIcon(Canvas canvas, Art art, string name, int size, float cx, float cy, float alpha = 1f, ChromaKind chroma = ChromaKind.None)
-        {
-            var s = art.Relic(name, chroma); if (!s.Valid) return;
-            canvas.BlitRect(s, RectF.CenteredInt(cx, cy, size, size), Rgba.White.WithAlpha((int)(255 * alpha)));
-        }
-
-        protected override void DrawItem(Canvas canvas, RelicSlot slot, IRect rect, int index)
-        {
-            if (slot.Fused) { DrawFused(canvas, slot, rect); return; }
-            var item = slot.Main;
-            var f = Game.Fonts; var def = item.Definition;
-            var box = rect.Inflate(-8, -12);
-            canvas.Rect(box, Colors.BgDark, 0, 8);
-            canvas.Rect(box, Colors.RelicBorder, 1, 8);
-            DrawRelicIcon(canvas, Game.Art, def.Name, 64, box.X + 48, box.CenterY, 1f, item.Chroma);
-            f.Get(18).Draw(canvas, ChromaFx.Title(def.Name, item.Chroma), box.X + 96, box.Y + 12, Colors.TextAccent);
-            var font = f.Get(14);
-            var lines = CardWrap(def.Description, font, box.W - 115);
-            var room = Math.Max(1, (box.Bottom - 28 - (box.Y + 43)) / 19);
-            if (lines.Count > room) { lines = lines.GetRange(0, room); lines[lines.Count - 1] = TextFit.Fit(font, lines[lines.Count - 1] + "…", box.W - 115); }
-            for (var i = 0; i < lines.Count; i++) font.Draw(canvas, lines[i], box.X + 96, box.Y + 43 + i * 19, Colors.TextPrimary);
-            var status = LegendContent.IsTrait(def.Tag) ? "La llevas desde el principio" : item.Active ? "Activa" : "Agotada";
-            if (item.Chroma != ChromaKind.None) status += "  ·  " + ChromaFx.Style(item.Chroma).ShortNote;
-            f.Get(12).Draw(canvas, status, box.X + 96, box.Bottom - 24, Colors.TextSecondary);
-            if (item.Chroma != ChromaKind.None) ChromaFx.DrawBox(canvas, Game.Art, box, item.Chroma, Game.Time, 8);
-        }
-        /// <summary>Fused relics: their icons side by side over a pink seam, the fused name and every part's effect.</summary>
-        private void DrawFused(Canvas canvas, RelicSlot slot, IRect rect)
-        {
-            var f = Game.Fonts;
-            var box = rect.Inflate(-8, -12);
-            canvas.Rect(box, Colors.BgDark, 0, 8);
-            canvas.Rect(box, CardWidget.FusionSeamEdge, 1, 8);
-            var n = Math.Min(3, slot.Parts.Count);
-            for (var k = 0; k < n; k++)
-            {
-                var size = n == 1 ? 64 : 40;
-                DrawRelicIcon(canvas, Game.Art, slot.Parts[k].Definition.Name, size, box.X + 28 + k * 22, box.CenterY - 14 + k * 14, 1f, slot.Parts[k].Chroma);
-            }
-            f.Get(18).Draw(canvas, TextFit.Fit(f.Get(18), ChromaFx.Title(slot.Name, slot.Chroma), box.W - 115), box.X + 96, box.Y + 12, Colors.TextAccent);
-            var font = f.Get(14);
-            var text = string.Join(" ", System.Linq.Enumerable.Select(slot.Parts, p => p.Definition.Description));
-            var lines = CardWrap(text, font, box.W - 115);
-            var room = Math.Max(1, (box.Bottom - 28 - (box.Y + 43)) / 19);
-            if (lines.Count > room) { lines = lines.GetRange(0, room); lines[lines.Count - 1] = TextFit.Fit(font, lines[lines.Count - 1] + "…", box.W - 115); }
-            for (var i = 0; i < lines.Count; i++) font.Draw(canvas, lines[i], box.X + 96, box.Y + 43 + i * 19, Colors.TextPrimary);
-            var status = "Fusionadas (" + slot.Parts.Count + ")" + (slot.Chroma != ChromaKind.None ? "  ·  " + ChromaFx.Style(slot.Chroma).ShortNote : "");
-            f.Get(12).Draw(canvas, status, box.X + 96, box.Bottom - 24, Colors.TextSecondary);
-            if (slot.Chroma != ChromaKind.None) ChromaFx.DrawBox(canvas, Game.Art, box, slot.Chroma, Game.Time, 8);
-        }
-        protected override TooltipContent TooltipOf(RelicSlot item) => Tooltip.Relic(Game, item);
-
-        /// <summary>card_widget._wrap: word wrap that truncates only a single over-long word.</summary>
-        public static List<string> CardWrap(string text, FontFace font, int maxW)
-        {
-            var lines = new List<string>(); var current = "";
-            foreach (var word in (text ?? "").Split(new[] { ' ', '\n', '\t' }, StringSplitOptions.RemoveEmptyEntries))
-            {
-                var candidate = (current + " " + word).Trim();
-                if (font.Width(candidate) <= maxW) current = candidate;
-                else
-                {
-                    if (current.Length > 0) lines.Add(current);
-                    current = font.Width(word) <= maxW ? word : FitWord(word, font, maxW);
-                }
-            }
-            if (current.Length > 0) lines.Add(current);
-            if (lines.Count == 0) lines.Add("");
-            return lines;
-        }
-        private static string FitWord(string text, FontFace font, int maxW)
-        {
-            if (font.Width(text) <= maxW) return text;
-            while (text.Length > 1 && font.Width(text + "…") > maxW) text = text.Substring(0, text.Length - 1);
-            return text + "…";
-        }
     }
 }

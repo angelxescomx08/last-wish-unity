@@ -43,7 +43,7 @@ namespace LastWish.Presentation
     /// </summary>
     public sealed class CollectionScene : Scene
     {
-        private static readonly RectF BackRect = new RectF(20, 14, 132, 38), CardsTab = new RectF(934, 14, 158, 38), RelicsTab = new RectF(1102, 14, 158, 38);
+        private static readonly RectF BackRect = new RectF(20, 10, 140, 44), CardsTab = new RectF(934, 10, 158, 44), RelicsTab = new RectF(1102, 10, 158, 44);
         private static readonly RectF Area = new RectF(20, 66, 1240, 618), PreviousRect = new RectF(20, 330, 44, 60), NextRect = new RectF(1216, 330, 44, 60);
         private readonly DungeonBackdrop backdrop;
         private readonly CatalogView cards; private CatalogView relics;   // the relics, when they are looked at
@@ -102,7 +102,7 @@ namespace LastWish.Presentation
         public override void Draw(Canvas canvas)
         {
             MenuRoom.Draw(canvas, Art, backdrop, "Colección", 640);
-            PixelUi.Button(canvas, Art, BackRect, "Volver", "bronze", PixelUi.StateOf(BackRect, mouse, false), null, "Esc", time, 0f, 16);
+            PixelUi.Button(canvas, Art, BackRect, "Volver", "bronze", PixelUi.StateOf(BackRect, mouse, false), null, "Esc", time, 0f, 24);
             DrawTab(canvas, CardsTab, "Cartas", cards.All.Count, !showRelics); DrawTab(canvas, RelicsTab, "Reliquias", Catalog.Relics(Game).Count, showRelics);
             View.Draw(canvas);
             if (open >= 0 && open < View.Shown.Count) { DrawOpen(canvas, View.Shown[open]); return; }

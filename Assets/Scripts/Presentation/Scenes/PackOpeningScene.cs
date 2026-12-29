@@ -613,21 +613,16 @@ namespace LastWish.Presentation
                     : picks == 1 ? Device.Say("Elige una carta: con doble clic va a tu mazo", "Elige una carta: tócala para ver lo que hace, con doble toque va a tu mazo")
                     : many + Device.Say(", con doble clic", ", con doble toque");
                 Fonts.Get(13).DrawCentered(canvas, text, cx, 82, selected >= 0 ? Colors.TextAccent : Colors.TextPrimary);
-                var f = Fonts.Get(14); var label = chosen.Count > 0 ? "Terminar" : "Omitir";
+                var f = Fonts.Get(Device.Touch ? 24 : 16); var label = chosen.Count > 0 ? "Terminar" : "Omitir";
                 // on a phone the buttons go to the foot of the screen, large: what is between them and the cards is for the explanation
-                int padX = Device.Touch ? 36 : 10, padY = Device.Touch ? 12 : 6;
-                int w = f.Width(label), h = f.Height, sx = cx - w / 2, sy = (Device.Touch ? FootY : CardY + CardWidget.CardH + 52) - h / 2;
-                var sr = new RectF(sx - padX, sy - padY, w + 2 * padX, h + 2 * padY); skipRect = sr;
-                Touchables.Button(canvas, sr); canvas.Rect(sr, Colors.BgPanel, 0, 5); canvas.Rect(sr, Colors.PanelBorder, 1, 5);
-                f.Draw(canvas, label, sx, sy, Colors.TextSecondary);
+                int h = Device.Touch ? 48 : 34, w = Math.Max(Device.Touch ? 190 : 150, f.Width(label) + 60), sy = Device.Touch ? FootY - 4 : CardY + CardWidget.CardH + 54; const string again = "Volver a tirar"; var aw = f.Width(again) + (Device.Touch ? 84 : 76);
+                var sr = new RectF(cx - w / 2 - (Device.Touch && CanReroll ? aw / 2 + 12 : 0), sy - h / 2, w, h); skipRect = sr;
+                PixelUi.Button(canvas, Art, sr, label, chosen.Count > 0 ? "gold" : "bronze", PixelUi.StateOf(sr, mouse, false), null, null, time, 0f, 16);
                 rerollRect = null;
                 if (CanReroll)
                 {
-                    const string rl = "Volver a tirar (Dado Cargado)";
-                    int rw = f.Width(rl), rx = Device.Touch ? (int)sr.Right + 24 + padX : cx - rw / 2, ry = (Device.Touch ? FootY : CardY + CardWidget.CardH + 94) - h / 2;
-                    var rr = new RectF(rx - padX, ry - padY, rw + 2 * padX, h + 2 * padY); rerollRect = rr;
-                    Touchables.Button(canvas, rr); canvas.Rect(rr, Colors.BgPanel, 0, 5); canvas.Rect(rr, Colors.TextAccent, 1, 5);
-                    f.Draw(canvas, rl, rx, ry, Colors.TextAccent);
+                    var rr = Device.Touch ? new RectF(sr.Right + 24, sr.Y, aw, h) : new RectF(cx - aw / 2, sy + 24, aw, h); rerollRect = rr;
+                    PixelUi.Button(canvas, Art, rr, again, "gold", PixelUi.StateOf(rr, mouse, false), "dice", null, time, 0f, 16);
                 }
                 if (hovered.HasValue && hovered.Value < cards.Count)
                 {

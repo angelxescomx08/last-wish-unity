@@ -49,7 +49,7 @@ namespace LastWish.Presentation
         public const int SlotW = 184, Gap = 12, RowX = 272, CardRowY = 146, CardRowH = 236, PackRowY = 406, PackRowH = 220, ButtonH = 32, PerShelf = 5;
         public const int StallX = 256, StallW = 1000, AwningY = 98;
         public const float FlyT = 0.55f, PackRiseT = 0.5f, DealT = 0.42f;
-        public static readonly IRect ExitButton = new IRect(1102, 674, 150, 36), RerollButton = new IRect(388, 674, 236, 36), DeckCounter = new IRect(24, 16, 196, 36);
+        public static readonly IRect ExitButton = new IRect(1102, 672, 150, 44), RerollButton = new IRect(388, 672, 236, 44), DeckCounter = new IRect(24, 16, 196, 36);
         /// <summary>Where El Mercader stands: his feet, left of the stall, over the luck badge.</summary>
         public const int MerchantX = 150, MerchantGround = 636, BubbleMaxW = 200, BubbleLine = 20;
         public static IRect CardRect(int i) => new IRect(RowX + i % PerShelf * (SlotW + Gap), i < PerShelf ? CardRowY : PackRowY, SlotW, CardRowH);
@@ -308,7 +308,7 @@ namespace LastWish.Presentation
             LuckBadge.Draw(canvas, Game, Anchor.BottomLeft, 16, 714, LuckReport.For(run));
             DrawReroll(canvas);
             if (exitHovered && !Busy) PixelUi.Frame2(canvas, ((RectF)ExitButton).Move(0, -1), new Rgba(220, 200, 160));
-            PixelUi.Button(canvas, Art, ExitButton, "Salir", "bronze", Busy ? ButtonState.Off : exitHovered ? ButtonState.Hover : ButtonState.Idle, null, null, time, 0f, 16);
+            PixelUi.Button(canvas, Art, ExitButton, "Salir", "bronze", Busy ? ButtonState.Off : exitHovered ? ButtonState.Hover : ButtonState.Idle, null, null, time, 0f, 24);
             if (feedbackTime > 0)
             {
                 canvas.PushAlpha(Math.Min(1f, feedbackTime / 0.3f));
@@ -506,7 +506,9 @@ namespace LastWish.Presentation
         private static readonly Rgba[] Teal = { new Rgba(8, 40, 46), new Rgba(16, 74, 80), new Rgba(28, 110, 112), new Rgba(48, 150, 144), new Rgba(96, 194, 178) };
         /// <summary>Crimson over the traveller's stall, teal over the house of packs.</summary>
         public static Sprite AwningSprite(Art art, bool packs = false) => new Sprite(packs ? art.Procedural("shop_awning_packs", AwningW, AwningH, () => Awning(Teal)) : art.Procedural("shop_awning", AwningW, AwningH, () => Awning()));
-        public static Sprite PlankSprite(Art art) => new Sprite(art.Procedural("shop_plank", PlankW, PlankH, Plank));
+        public static Sprite PlankSprite(Art art) => PlankSprite(art, PlankW);
+        /// <summary>The same shelf in another width (native pixels).</summary>
+        public static Sprite PlankSprite(Art art, int width) => new Sprite(art.Procedural(width == PlankW ? "shop_plank" : "plank_" + width, width, PlankH, () => Plank(width)));
 
         private static bool InCloth(int x, int y)
         {
@@ -553,10 +555,10 @@ namespace LastWish.Presentation
             return px;
         }
 
-        private static bool Bracket(int x, int y)
+        private static bool Bracket(int x, int y, int wide)
         {
             if (y < 10) return false;
-            foreach (var bx in new[] { 22, PlankW - 30 })
+            foreach (var bx in new[] { 22, wide - 30 })
             {
                 var lx = x - bx; if (lx < 0 || lx >= 8) continue;
                 return lx < 8 - (y - 10) * 2;
@@ -565,15 +567,15 @@ namespace LastWish.Presentation
         }
 
         /// <summary>A shelf: lit top face, grained front, nails, iron brackets under it.</summary>
-        public static Rgba[] Plank()
+        public static Rgba[] Plank(int wide = PlankW)
         {
-            var px = new Rgba[PlankW * PlankH];
+            var px = new Rgba[wide * PlankH];
             for (var y = 0; y < PlankH; y++)
-                for (var x = 0; x < PlankW; x++)
+                for (var x = 0; x < wide; x++)
                 {
-                    var i = y * PlankW + x;
-                    if (y >= 10) { if (Bracket(x, y)) px[i] = Bracket(x, y - 1) && Bracket(x - 1, y) && Bracket(x + 1, y) ? Iron[(x + y) % 3 == 0 ? 2 : 1] : Ink; continue; }
-                    if (y == 0 || y == 9 || x == 0 || x == PlankW - 1) { px[i] = Ink; continue; }
+                    var i = y * wide + x;
+                    if (y >= 10) { if (Bracket(x, y, wide)) px[i] = Bracket(x, y - 1, wide) && Bracket(x - 1, y, wide) && Bracket(x + 1, y, wide) ? Iron[(x + y) % 3 == 0 ? 2 : 1] : Ink; continue; }
+                    if (y == 0 || y == 9 || x == 0 || x == wide - 1) { px[i] = Ink; continue; }
                     if (y == 1) { px[i] = Wood[5]; continue; }
                     if (y <= 3) { px[i] = Wood[4]; continue; }
                     if (y == 4) { px[i] = Wood[1]; continue; }

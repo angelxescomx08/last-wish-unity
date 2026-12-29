@@ -22,7 +22,7 @@ namespace LastWish.Presentation
         // ------------------------------------------------------------------ layout
         public static readonly IRect Counter = new IRect(24, 16, 236, 36), Info = new IRect(20, 132, 268, 178);
         public static readonly IRect DeckPanel = new IRect(312, 100, 952, 552), Viewport = new IRect(336, 172, 888, 468), Track = new IRect(1238, 172, 10, 468);
-        public static readonly IRect TabCards = new IRect(336, 114, 176, 36), TabRelics = new IRect(522, 114, 196, 36), ExitButton = new IRect(1102, 664, 150, 36), HelpButton = new IRect(20, 318, 268, 36);
+        public static readonly IRect TabCards = new IRect(336, 114, 176, 36), TabRelics = new IRect(522, 114, 196, 36), ExitButton = new IRect(1102, 662, 150, 46), HelpButton = new IRect(20, 318, 268, 36);
         public static readonly IRect ConfirmPanel = new IRect(356, 112, 864, 532);
         public const int TileW = 148, TileH = 236, Columns = 6, RelicW = 290, RelicH = 112, RelicColumns = 3, RelicGapX = 9, RelicGapY = 8;
         public const int NpcX = 140, NpcGround = 642, BubbleMaxW = 210, PropX = 246;
@@ -662,7 +662,7 @@ namespace LastWish.Presentation
             }
             var st = phase != Phase.Browse ? ButtonState.Off : exitHovered ? (mouseDown ? ButtonState.Press : ButtonState.Hover) : ButtonState.Idle;
             if (exitHovered && phase == Phase.Browse) PixelUi.Frame2(canvas, ((RectF)ExitButton).Move(0, -1), new Rgba(220, 200, 160));
-            PixelUi.Button(canvas, Art, ExitButton, "Salir", "bronze", st, null, null, time, 0f, 16);
+            PixelUi.Button(canvas, Art, ExitButton, "Salir", "bronze", st, null, null, time, 0f, 24);
         }
 
         private void DrawConfirm(Canvas canvas)

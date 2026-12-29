@@ -14,7 +14,7 @@ namespace LastWish.Presentation
         private const int MachineX = 272, MachineY = 132, FloorY = 548, PanelX = 960, BtnW = 292, BtnH = 98, BtnGap = 8, BtnTop = 112;
         private const float StageX = 742f, StageY = 292f;
         private static IRect Slot(int i) => new IRect(PanelX, BtnTop + i * (BtnH + BtnGap), BtnW, BtnH);
-        private static readonly IRect Exit = new IRect(1102, 658, 150, 36);
+        private static readonly IRect Exit = new IRect(1102, 658, 150, 46);
         /// <summary>The relic counter in the top bar, left of the pause buttons: where kept relics fly.</summary>
         private static readonly IRect RelicPlate = new IRect(24, 16, 196, 36);
         private IRect btnKeep = new IRect(0, 0, 196, 48), btnDecline = new IRect(0, 0, 172, 36);
@@ -956,7 +956,7 @@ namespace LastWish.Presentation
             DrawOdds(canvas); if (!busy && hoveredKey != null && hoveredKey.StartsWith("road", StringComparison.Ordinal)) DrawRoad(canvas, roads[hoveredKey[4] - '0']);
             var hov = hoveredKey == "exit" && !busy;
             if (hov) Halo2(canvas, ((RectF)Exit).Move(0, -1), new Rgba(220, 200, 160));
-            PixelUi.Button(canvas, Art, Exit, "Salir", "bronze", busy ? ButtonState.Off : hov ? ButtonState.Hover : ButtonState.Idle, null, null, time, 0f, 16);
+            PixelUi.Button(canvas, Art, Exit, "Salir", "bronze", busy ? ButtonState.Off : hov ? ButtonState.Hover : ButtonState.Idle, null, null, time, 0f, 24);
             if (feedbackT > 0)
             {
                 var a = Math.Min(1f, feedbackT / 0.3f);

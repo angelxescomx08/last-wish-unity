@@ -181,6 +181,26 @@ namespace LastWish.Presentation
             canvas.Fill(new RectF(r.X + 2, r.Bottom - 4, 2, 2), color); canvas.Fill(new RectF(r.Right - 4, r.Bottom - 4, 2, 2), color);
         }
 
+        /// <summary>The name of a window in bold gold, how many things are in it on a little plate beside it and, under it, what can be done there.</summary>
+        public static void Heading(Canvas canvas, Art art, float x, float y, string title, string count, string hint)
+        {
+            var r = InkText(canvas, art, title, 26, Anchor.TopLeft, x, y, new Rgba(255, 216, 120), true, true);
+            if (!string.IsNullOrEmpty(count))
+            {
+                var w = InkTextWidth(art, count, 14) + 20; var box = new RectF((float)Math.Floor(r.Right / 2) * 2 + 14, y + 7, w, 26);
+                PixelBox(canvas, box, new Rgba(52, 34, 22, 240), new Rgba(168, 124, 58), new Rgba(92, 62, 34)); InkText(canvas, art, count, 14, Anchor.Center, box.CenterX, box.CenterY - 1, new Rgba(255, 232, 186));
+            }
+            if (!string.IsNullOrEmpty(hint)) InkText(canvas, art, hint, 13, Anchor.TopLeft, x + 2, y + 41, new Rgba(196, 184, 164));
+        }
+
+        /// <summary>A scroll bar cut in the iron, with a bronze grip.</summary>
+        public static void ScrollBar(Canvas canvas, RectF track, RectF thumb, bool hot)
+        {
+            PixelBox(canvas, track, new Rgba(12, 9, 16), new Rgba(44, 38, 52));
+            PixelBox(canvas, thumb, hot ? new Rgba(214, 156, 74) : new Rgba(166, 112, 52), new Rgba(48, 28, 16), hot ? new Rgba(255, 220, 140) : new Rgba(226, 172, 92));
+            for (var k = -1; k <= 1; k++) canvas.Fill(new RectF(thumb.X + 4, (float)Math.Floor(thumb.CenterY / 2) * 2 + k * 6, thumb.W - 8, 2), new Rgba(84, 50, 24));
+        }
+
         public static void Panel(Canvas canvas, Art art, RectF rect, int alpha = 255)
         {
             if (!art.HasKitPiece("panel"))
@@ -255,6 +275,12 @@ namespace LastWish.Presentation
             canvas.PopClip();
         }
 
+        /// <summary>The letter of a button. On a phone the word of one tall enough is written twice as big when it fits: "Cerrar", "Salir", "Confirmar" were a small
+        /// word lost in a large plate.</summary>
+        public static int LabelSize(Art art, RectF rect, string label, float beside, int size) =>
+            Device.Touch && size >= 14 && size < BigLabel && rect.H >= 40 && Txt.OutlinedSize(art.Fonts.Get(BigLabel), label).w + beside <= rect.W - 28 ? BigLabel : size;
+        private const int BigLabel = 24;
+
         /// <summary>draw_button: bronze/gold kit button with icon, outlined label and key cap.</summary>
         public static RectF Button(Canvas canvas, Art art, RectF rect, string label, string style = "bronze", ButtonState state = ButtonState.Idle,
             string icon = null, string key = null, float t = 0f, float glow = 0f, int size = 15)
@@ -278,10 +304,10 @@ namespace LastWish.Presentation
                     Sheen(canvas, shown, phase / (state == ButtonState.Hover ? 1f : 0.4f), state == ButtonState.Hover ? 70 : 45);
             }
             var ink = state == ButtonState.Off ? new Rgba(176, 172, 168) : Colors.Cream;
-            var font = art.Fonts.Get(size);
             var hasText = !string.IsNullOrEmpty(label);
-            var textW = hasText ? Txt.OutlinedSize(font, label).w : 0;
             var iconS = icon != null ? art.Icon(icon) : default;
+            var font = art.Fonts.Get(hasText ? LabelSize(art, rect, label, iconS.Valid ? iconS.W * 2 + 4 : 0, size) : size);
+            var textW = hasText ? Txt.OutlinedSize(font, label).w : 0;
             var keyW = KeycapWidth(art, key);
             var contentW = (iconS.Valid ? iconS.W * 2 + 4 : 0) + textW + keyW;
             var x = shown.CenterX - contentW / 2;

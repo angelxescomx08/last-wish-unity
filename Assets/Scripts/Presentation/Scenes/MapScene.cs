@@ -71,6 +71,7 @@ namespace LastWish.Presentation
         public MapRoom SelectedNode { get; set; }
         public override (Anchor anchor, float x, float y)? GoldHudPos => (Anchor.TopRight, 1048, 11);
         public override bool HasOverlay => overlay != null;
+        public override bool ShowGoldHud => overlay == null;   // a window covers the bar, and the gold in it
         /// <summary>The plan of the floor on screen (null before the first frame or without a map).</summary>
         public MapPlan Plan { get; private set; }
         /// <summary>Screen position of the plan's top-left art pixel.</summary>

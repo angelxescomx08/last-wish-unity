@@ -8,7 +8,7 @@ namespace LastWish.Presentation
     /// </summary>
     public sealed class MapPeek : IOverlay
     {
-        public static readonly RectF BackRect = new RectF(232, 16, 232, 36);
+        public static readonly RectF BackRect = new RectF(232, 13, 268, 42);
         private readonly GameContext game; private (float x, float y) mouse = (-1, -1); private bool pressed; private float t; private readonly string back;
         public MapScene Map { get; }
         public bool Dismissed { get; private set; }

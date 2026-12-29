@@ -470,9 +470,8 @@ namespace LastWish.Presentation
         private void HandleClick((float x, float y) pos)
         {
             if (ElementsRelevant() && ElementsButtonRect.Contains(pos.x, pos.y)) { OpenElementWheel(); return; }
-            var onRelic = relicCollectionRect.Contains(pos.x, pos.y);
-            foreach (var r in relicRects) onRelic |= r.Contains(pos.x, pos.y);
-            if (onRelic) { overlay = new RelicViewer(Game, slots); Sound.PlayConfirm(); return; }
+            var onRelic = relicRects.FindIndex(r => r.Contains(pos.x, pos.y));   // the case opens on the one she touched
+            if (onRelic >= 0 || relicCollectionRect.Contains(pos.x, pos.y)) { overlay = new RelicViewer(Game, slots, onRelic); Sound.PlayConfirm(); return; }
             if (handCollectionRect.Contains(pos.x, pos.y)) { overlay = new PileViewer(Game, "Tu mano", state.Hand, CombatBonus()); Sound.PlayCard(); return; }
             if (drawPileRect.HasValue && drawPileRect.Value.Contains(pos.x, pos.y)) { overlay = new PileViewer(Game, "Pila de Robo", state.DrawPile, CombatBonus()); Sound.PlayCard(); return; }
             if (discPileRect.HasValue && discPileRect.Value.Contains(pos.x, pos.y)) { overlay = new PileViewer(Game, "Pila de Descarte", state.DiscardPile, CombatBonus()); Sound.PlayCard(); return; }

@@ -8,7 +8,7 @@ namespace LastWish.Presentation
     public sealed class InspectOverlay : IOverlay
     {
         public static readonly IRect PanelRect = new IRect(240, 60, 800, 600);
-        private const int Pad = 22, HeaderH = 92, FooterH = 52, DragPx = 6, StepPx = 48;
+        private const int Pad = 22, HeaderH = 92, FooterH = 72, DragPx = 6, StepPx = 48;
         private static readonly Regex IconRx = new Regex(@"^\[\[(\w+)\]\]\s*", RegexOptions.Compiled);
 
         /// <summary>One laid-out piece of the body: a rule line (icon + rich rows) or a panel header.</summary>
@@ -27,7 +27,7 @@ namespace LastWish.Presentation
         private readonly List<Item> body = new List<Item>();
         private readonly int bodyH;
         private float offset, target;
-        private readonly IRect closeRect = new IRect(PanelRect.Right - 150, PanelRect.Bottom - 46, 130, 36);
+        private readonly IRect closeRect = new IRect(PanelRect.Right - 176, PanelRect.Bottom - 58, 156, 46);
         private readonly Sprite? portrait;
         private (float x, float y) mouse;
         private bool down, dragging;
@@ -175,7 +175,7 @@ namespace LastWish.Presentation
                 }
                 Txt.Outlined(canvas, fonts.Get(8), Device.Say("Rueda / arrastrar / ↑↓ para desplazar", "Desliza para ver más"), PanelRect.X + Pad, PanelRect.Bottom - 34, g.Dim);
             }
-            PixelUi.Button(canvas, art, closeRect, "Cerrar", "bronze", PixelUi.StateOf(closeRect, mouse, down), null, "Esc", game.Time, 0, 14);
+            PixelUi.Button(canvas, art, closeRect, "Cerrar", "bronze", PixelUi.StateOf(closeRect, mouse, down), null, "Esc", game.Time, 0, 24);
         }
 
         private static void DrawItem(Canvas canvas, Art art, FontRegistry fonts, Glossary g, Item it, int x, int y, int width)

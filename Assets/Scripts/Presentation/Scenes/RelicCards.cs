@@ -43,6 +43,35 @@ namespace LastWish.Presentation
 
         private static int TagWidth(Art art, string text, int gem) => PixelUi.InkTextWidth(art, text, 13) + 16 + (gem > 0 ? 12 : 0);
 
+        /// <summary>What a relic is, in one row of plates: rarity, chroma, class and family. Long ones get shorter and the class goes first if they do not fit.</summary>
+        public static List<(string text, Rgba color, int gem)> Tags(Art art, RelicOffer offer, int inner)
+        {
+            var def = offer.Definition; var rarity = Math.Max(1, Math.Min(5, def.Rarity));
+            var tags = new List<(string text, Rgba color, int gem)> { (RunContent.RarityLabel(rarity), CardWidget.RarityColor(rarity), rarity) };
+            if (offer.Chroma != ChromaKind.None) tags.Add((ChromaTag(offer.Chroma), ChromaFx.Style(offer.Chroma).Main, 0));
+            if (!string.IsNullOrEmpty(def.ClassId) && def.ClassId != "neutral") tags.Add(("Solo " + RunContent.ClassLabel(def.ClassId), new Rgba(150, 200, 255), 0));
+            var family = LegendContent.FamiliesOf(def.Tag).FirstOrDefault(); if (family != null) tags.Add((family.Name, NewFormOverlay.LightOf(family.Id), 0));   // three of a family transform her
+            int RowW() => TagsWidth(art, tags);
+            if (RowW() > inner && offer.Chroma != ChromaKind.None) tags[1] = (ChromaFx.Style(offer.Chroma).Name, tags[1].color, 0);
+            if (RowW() > inner && family != null) { tags.RemoveAt(tags.Count - 1); if (RowW() + TagWidth(art, family.Name, 0) + 6 <= inner) tags.Add((family.Name, NewFormOverlay.LightOf(family.Id), 0)); }
+            if (RowW() > inner && tags.Count > 2) tags[2] = (RunContent.ClassLabel(def.ClassId), tags[2].color, 0);
+            if (RowW() > inner && tags.Count > 2) tags.RemoveAt(2);
+            return tags;
+        }
+        public static int TagsWidth(Art art, IReadOnlyList<(string text, Rgba color, int gem)> tags) => tags.Sum(tg => TagWidth(art, tg.text, tg.gem)) + 6 * Math.Max(0, tags.Count - 1);
+        /// <summary>That row, centred.</summary>
+        public static void DrawTags(Canvas canvas, Art art, IReadOnlyList<(string text, Rgba color, int gem)> tags, float cx, float y)
+        {
+            var x = (float)Math.Floor((cx - TagsWidth(art, tags) / 2f) / 2) * 2;
+            foreach (var (text, color, gem) in tags) { var w = TagWidth(art, text, gem); Tag(canvas, art, text, color, gem, new RectF(x, y, w, TagH)); x += w + 6; }
+        }
+        private static void Tag(Canvas canvas, Art art, string text, Rgba color, int gem, RectF tr)
+        {
+            PixelUi.PixelBox(canvas, tr, Glows.Scaled(color, 0.2).WithAlpha(235), Glows.Scaled(color, 0.82), Glows.Scaled(color, 0.34).WithAlpha(235));
+            var tx = tr.X + 8; if (gem > 0) { Gem(canvas, tx + 3, tr.CenterY, color); tx += 12; }
+            PixelUi.InkText(canvas, art, text, 13, Anchor.MidLeft, tx, tr.CenterY - 1, Glows.Scaled(color, 1.32));
+        }
+
         /// <summary>Card height for <paramref name="lines"/> lines of rule text (at least <see cref="MinLines"/>).</summary>
         public static int Height(int lines) => TextY + Math.Max(MinLines, lines) * Line + 8;
 
@@ -67,17 +96,7 @@ namespace LastWish.Presentation
                 v.NameSize = nameSize; v.NameBold = nameBold;
                 var nf = v.NameBold ? fonts.Bold(v.NameSize) : fonts.Get(v.NameSize);
                 v.Name = Txt.Place(PixelUi.InkTextWidth(art, def.Name, v.NameSize, v.NameBold), nf.Height + 2 * nf.Scale, Anchor.Center, r.CenterX, r.Y + NameCy);
-                // tags: rarity, chroma, class — centred in one row; long variants shrink, the class tag goes first if needed
-                var rarity = Math.Max(1, Math.Min(5, def.Rarity));
-                var tags = new List<(string text, Rgba color, int gem)> { (RunContent.RarityLabel(rarity), CardWidget.RarityColor(rarity), rarity) };
-                if (offer.Chroma != ChromaKind.None) tags.Add((ChromaTag(offer.Chroma), ChromaFx.Style(offer.Chroma).Main, 0));
-                if (!string.IsNullOrEmpty(def.ClassId) && def.ClassId != "neutral") tags.Add(("Solo " + RunContent.ClassLabel(def.ClassId), new Rgba(150, 200, 255), 0));
-                var family = LegendContent.FamiliesOf(def.Tag).FirstOrDefault(); if (family != null) tags.Add((family.Name, NewFormOverlay.LightOf(family.Id), 0));   // three of a family transform her
-                int RowW() => tags.Sum(tg => TagWidth(art, tg.text, tg.gem)) + 6 * Math.Max(0, tags.Count - 1);
-                if (RowW() > inner && offer.Chroma != ChromaKind.None) tags[1] = (ChromaFx.Style(offer.Chroma).Name, tags[1].color, 0);
-                if (RowW() > inner && family != null) { tags.RemoveAt(tags.Count - 1); if (RowW() + TagWidth(art, family.Name, 0) + 6 <= inner) tags.Add((family.Name, NewFormOverlay.LightOf(family.Id), 0)); }
-                if (RowW() > inner && tags.Count > 2) tags[2] = (RunContent.ClassLabel(def.ClassId), tags[2].color, 0);
-                if (RowW() > inner && tags.Count > 2) tags.RemoveAt(2);
+                var tags = Tags(art, offer, inner); int RowW() => TagsWidth(art, tags);
                 var tx = (float)Math.Floor((r.CenterX - RowW() / 2f) / 2) * 2;
                 foreach (var (text, color, gem) in tags) { var tw = TagWidth(art, text, gem); v.Tags.Add((text, color, gem, new RectF(tx, r.Y + TagsY, tw, TagH))); tx += tw + 6; }
                 // rule text, colour-coded, centred
@@ -141,14 +160,7 @@ namespace LastWish.Presentation
             // name and tags
             var nameColor = chroma != ChromaKind.None ? new Rgba(255, 226, 140) : Cream;
             PixelUi.InkText(canvas, art, v.Title, v.NameSize, Anchor.Center, M(v.Name).CenterX, M(v.Name).CenterY - 1, nameColor, false, v.NameBold);
-            foreach (var (text, color, gem, rect) in v.Tags)
-            {
-                var tr = M(rect);
-                PixelUi.PixelBox(canvas, tr, Glows.Scaled(color, 0.2).WithAlpha(235), Glows.Scaled(color, 0.82), Glows.Scaled(color, 0.34).WithAlpha(235));
-                var tx = tr.X + 8;
-                if (gem > 0) { Gem(canvas, tx + 3, tr.CenterY, color); tx += 12; }
-                PixelUi.InkText(canvas, art, text, 13, Anchor.MidLeft, tx, tr.CenterY - 1, Glows.Scaled(color, 1.32));
-            }
+            foreach (var (text, color, gem, rect) in v.Tags) Tag(canvas, art, text, color, gem, M(rect));
             // rule text, colour-coded and centred
             DitherRule(canvas, r.X + Inset, r.Y + RuleY, r.W - 2 * Inset, new Rgba(110, 88, 60));
             var y = M(v.Text).Y; var cx = r.CenterX;
