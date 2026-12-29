@@ -65,6 +65,7 @@ namespace LastWish.Editor
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation;      // lying down, on either side
             PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true;
             PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToPortraitUpsideDown = false;
+            PlayerSettings.Android.autoRotationBehavior = AndroidAutoRotationBehavior.Sensor;   // it turns over with the phone even when the phone has its rotation locked (user, 2026-12-28)
             EditorUserBuildSettings.buildAppBundle = false; EditorUserBuildSettings.exportAsGoogleAndroidProject = false;
             try { Icons(android); } catch (Exception error) { Debug.LogWarning("Icono: " + error.Message); }
             AssetDatabase.SaveAssets();
