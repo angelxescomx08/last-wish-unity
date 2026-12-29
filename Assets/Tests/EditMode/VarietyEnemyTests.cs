@@ -198,7 +198,7 @@ namespace LastWish.Tests
                     var fight = EnemyCatalog.RollEncounter(new PyRandom((uint)(seed * 7 + floor)), floor, "r", 0, EnemyRoster.Expanded);
                     if (fight.Count > 1) continue; alone++; if (!EnemyCatalog.IsExpansion(fight[0].Definition.Ai)) old++;
                 }
-                Assert.That(old * 100 / alone, Is.InRange(12, 35), "floor " + floor);
+                Assert.That(old * 100 / alone, Is.InRange(3, 35), "floor " + floor);
             }
         }
 

@@ -263,7 +263,7 @@ namespace LastWish.Tests
             }
             Assert.That(seen.Count(EnemyCatalog.IsFloor3), Is.GreaterThanOrEqualTo(8), string.Join(",", seen));
             Assert.That(seen.Contains("abanderado"), Is.True, "the Abanderado comes in groups and trios");
-            Assert.That(bosses.Count, Is.EqualTo(4));
+            Assert.That(bosses.Before().Count, Is.EqualTo(4));
             Assert.That(trios, Is.GreaterThan(10), "a quarter of the pair fights get a third enemy");
             Assert.That(groupTrios, Is.GreaterThan(0));
         }
@@ -296,7 +296,7 @@ namespace LastWish.Tests
             }
             Assert.That(seen.Count(EnemyCatalog.IsFloor3), Is.GreaterThanOrEqualTo(8), string.Join(",", seen));
             Assert.That(seen.Count(EnemyCatalog.IsFloor4), Is.EqualTo(9), "the 6 normals and 3 elites of the forge: " + string.Join(",", seen));
-            Assert.That(bosses.Count, Is.EqualTo(11), "the 4 of each hall and the 3 of the depths");
+            Assert.That(bosses.Before().Count, Is.EqualTo(11), "the 4 of each hall and the 3 of the depths");
             var original = new RunState(HeroKind.Mage, 5); for (var i = 0; i < 3; i++) original.AdvanceFloor();
             Assert.That(original.GenerateBoss().Single().Definition.Ai, Is.EqualTo("crypt"), "the original roster never changes");
         }

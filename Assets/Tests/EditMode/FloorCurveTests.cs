@@ -73,7 +73,7 @@ namespace LastWish.Tests
         [Test] public void ThePlainFightsAndTheBossesAreToughenedApart()
         {
             var run = new RunState(HeroKind.Mage, 11, EnemyRoster.Expanded);
-            Assert.That(run.GenerateEnemies("r").All(e => e.Edge > 1), Is.True); Assert.That(run.GenerateElite("r").All(e => e.Edge == 1), Is.True); Assert.That(run.GenerateBoss().All(e => e.Edge != 1), Is.True, "evened out with the other bosses of the floor");
+            Assert.That(run.GenerateEnemies("r").All(e => e.Edge > 1), Is.True); Assert.That(run.GenerateElite("r").All(e => e.Edge == 1), Is.True); Assert.That(run.GenerateBoss().All(e => e.MaxHp != EnemyCatalog.Create(e.Definition.Ai, 1, e.Id).MaxHp), Is.True, "with the life of a boss of its floor");
             Assert.That(new RunState(HeroKind.Mage, 11, EnemyRoster.Original).GenerateEnemies("r").All(e => e.Edge == 1), Is.True, "the original game is left as it was");
             // what is announced is what lands, in the fight and in its previews
             var foe = run.GenerateEnemies("r")[0]; foe.Intent = new EnemyIntent(IntentKind.Attack, 20); var state = new CombatState(run.Hero, RunContent.StarterDeck(HeroKind.Mage), 3, -1, new List<EnemyState> { foe });

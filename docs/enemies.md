@@ -1,7 +1,7 @@
 # Bestiario
 
 Todos los enemigos del juego: los 19 originales del juego Python, los 17 nuevos del piso 1, los 15 nuevos del piso 2, los 15 nuevos del piso 3, los 15 nuevos del piso 4, los 8 de «más variedad»
-(25-12-2026), que se reparten por los cuatro pisos, y los 30 de «la horda» (25-12-2026), con los primeros propios del piso 5 en adelante, los 10 de «la feria» (28-12-2026) y los de «la lista larga», que entran por tandas (12 de momento): 141 en total.
+(25-12-2026), que se reparten por los cuatro pisos, y los 30 de «la horda» (25-12-2026), con los primeros propios del piso 5 en adelante, los 10 de «la feria» (28-12-2026) y los 271 de «la lista larga» (28-12-2026): **400 en total**.
 Abreviaturas de los patrones: **A x** = ataque de x, **A x×n** = n golpes de x, **B x** = gana x de escudo.
 Los números son los de diseño: en cada piso la vida y los golpes se multiplican como dice «Cuánto crecen por piso».
 Los estados no escalan.
@@ -882,37 +882,345 @@ el momento (`CombatState.AskRiddle`) y la devuelve si juegas una carta de más.
 
 Dibujo: `Tools/SpriteEnemies/<id>.py` con las poses comunes de `fair.py` (el cuerpo se inclina, se estira y cae; cada uno añade su boca, su cuchilla o su muelle cuadro a cuadro); sonidos en `sounds.py`.
 
-## La lista larga: hacia los 400, por tandas (desde el 28-12-2026)
+## La lista larga: los 400 (28-12-2026)
 
-Pedido del usuario: «hay que llegar yo creo que a unos 400». Las reglas, los nombres y los textos de los 271 que faltan están escritos en `Tools/SpriteEnemies/roster.json`, pero **un enemigo solo entra en el juego
-cuando tiene su propio dibujo** (`<id>.py` y `<id>.sprite`): `Tools/GenerateCrowd.py` deja fuera a los demás y `--left` dice quiénes faltan. Datos en `EnemyCatalog.Crowd.Generated.cs`, movimientos en
-`EnemyPatterns.Crowd.cs`, reglas en `CombatState.Crowd.cs`, pruebas en `CrowdTests` (las de las reglas que aún no tiene nadie se saltan solas).
+Pedido del usuario: «hay que llegar yo creo que a unos 400». Las reglas, los nombres y los textos de los 271 que faltaban están escritos en `Tools/SpriteEnemies/roster.json`, pero **un enemigo solo entra en el juego
+cuando tiene su propio dibujo** (`<id>.py` y `<id>.sprite`): `Tools/GenerateCrowd.py` deja fuera a los demás y `--left` dice quiénes faltan (hoy, ninguno). Datos en `EnemyCatalog.Crowd.Generated.cs`, movimientos en
+`EnemyPatterns.Crowd.cs`, reglas en `CombatState.Crowd.cs`, pruebas en `CrowdTests`.
 
 **Intento rechazado (28-12-2026).** Los 271 se dibujaron primero con una biblioteca de cuerpos, cabezas, sombreros y armas. El usuario: «son como rompecabezas raros», «desentonan mucho con los que había». No
 repetirlo: cada uno es una figura entera, con su silueta, en su archivo, y se mira al lado de los que ya había. Con tres así, su respuesta fue «sí se ven mejor».
 
-Cómo se añade uno: escribir `<id>.py` (`CANVAS`, `PALETTE`, `figure(**pose)`, las tablas de poses y al final `CLIPS`, `STRIKES`, `VOICE`, `LIGHT`, `BITS`) → `python pack.py <id>` → `python export.py <id>` →
+Cómo se añade uno (la guía entera, en `Tools/SpriteEnemies/GUIDE.md`): escribir `<id>.py` (`CANVAS`, `PALETTE`, `figure(**pose)`, las tablas de poses y al final `CLIPS`, `STRIKES`, `VOICE`, `LIGHT`, `BITS`) → `python look.py check <id>` → `python pack.py <id>` → `python export.py <id>` →
 `python Tools/GenerateCrowd.py`. `kit.bend` inclina, agacha o estira la figura entera de una vez y `kit.about` gira puntos de un dibujo alrededor de otro. Su hoja va sin celdas vacías, en colores indexados y con el
-halo a mitad de tamaño (unos 100 KB por enemigo); usan prestada la voz de otro (`VOICE`).
+halo a mitad de tamaño (unos 250 KB por enemigo); como mucho 4096 px de ancho, lo que aguanta un celular; usan prestada la voz de otro (`VOICE`).
 
-### Tanda 1: 12 normales
+### Los 271, por piso
+
+Tanda 1 (12 normales): aprobada con «sí se ven mejor». Tanda 2 (los otros 259, élites y jefes incluidos): dibujada el 28-12-2026 tras «continúa con todos los enemigos que faltan» y «hazlo en paralelo».
+La vida y los golpes de cada movimiento están en `Tools/SpriteEnemies/roster.json`; con `"big"` se dice qué movimientos cuenta el dibujo del golpe grande (si no, los de un solo golpe de 15 o más).
+
+#### Normales del piso 1 (45)
 
 | Enemigo | Pisos | Vida | Regla | Movimientos |
 | --- | --- | --- | --- | --- |
-| Sacristán Avaro (`sacristan`) | 1-2 | 50 | **Envidia** 3: gana 3 de escudo con cada carta que cueste 2 o más. | Cajazo · Moneda al Ojo · Contar el Cepillo |
-| Caracol Fortaleza (`caracol`) | 2 | 60 | **Envidia** 5. | Arrastrarse Encima · Baba Defensiva · Otro Piso |
-| Órgano Desafinado (`organo_viejo`) | 1-2 | 60 | **Vigilia** 4: desde tu cuarta carta del turno, cada una le da Fuerza. | Acorde Roto · Nota Grave · Llenar los Fuelles |
-| Don Calabaza (`don_calabaza`) | 1 | 45 | Sin regla: enseña a cubrirse. | Truco · Trato · Alumbrarse |
+| Don Calabaza (`don_calabaza`) | 1 | 45 | — | Truco · Trato · Alumbrarse |
 | Ajo Vil (`ajo_vil`) | 1 | 34 | **Escurridizo**: el primer golpe de cada turno no le hace nada. | Aliento de Ajo · Eructo Guardado · Pelarse |
-| Seta Púgil (`seta_boxeadora`) | 1 | 48 | **Hervor**: cada golpe que recibe calienta su Gancho. | Gancho · Uno, Dos · Saltar a la Comba |
-| Lombriz Enterradora (`gusano_tumba`) | 1-2 | 46 | **Gula** 4: se cura 4 con cada carta que cueste 0. | Bocado Húmedo · Baba Rancia · Enterrar la Cabeza |
-| Lápida Parlante (`lapida_parlante`) | 1 | 53 | **Pellejo Duro** 2: cada golpe le hace 2 menos. | Caer Encima · Epitafio · Echar Raíces |
-| Candelabro Andante (`candelero`) | 1-2 | 44 | **Enjambre** 3: un golpe por cada llama que le quede. | Tres Quemaduras · Soplo Caliente · Cera Dura |
-| Escarabajo de Oro (`escarabajo_sepulcro`) | 1-2 | 47 | **Caparazón**: empieza con 14 de escudo y lo conserva. | Bolazo Dorado · Ida y Vuelta · Cerrar el Caparazón |
-| Gárgola Joven (`gargola_joven`) | 1-2 | 50 | **Envidia** 4. | Zarpa de Cornisa · Desprenderse · Hacer de Estatua |
-| La Dama del Pasillo (`dama_blanca`) | 1-2 | 44 | **Despecho** 3: si no la golpeas en tu turno, gana Fuerza. | Mano Helada · Sollozo · Alejarse |
+| Mendigo de los Huesos (`mendigo_huesos`) | 1 | 50 | **Reflejo**: te devuelve parte de los 2 primeros golpes grandes que reciba. | Muletazo · Agarrar del Tobillo · Hacerse el Muerto |
+| Seta Púgil (`seta_boxeadora`) | 1 | 48 | **Hervor**: gana 1 por cada golpe que lo toque. | Gancho · Uno, Dos · Saltar a la Comba |
+| Gato Panteonero (`gato_panteon`) | 1 | 39 | **Escurridizo**: el primer golpe de cada turno no le hace nada. | Zarpazo Vago · Enredarse en los Pies · Lavarse la Cara |
+| Lápida Parlante (`lapida_parlante`) | 1 | 53 | **Pellejo Duro**: los golpes de 2 o menos solo le hacen 1. | Caer Encima · Epitafio · Echar Raíces |
+| Brujo en Pantuflas (`brujo_pantuflas`) | 1 | 43 | **Sueño**: duerme 2 turnos. Cada uno le da 1 de Fuerza. Si lo golpeas, se despierta en el acto. | Rayo de Mal Humor · Maldición Corta · Bostezar |
+| Jardinero Podado (`jardinero`) | 1 | 50 | **Savia**: cada Habilidad que juegues lo cura 4. | Tijeras Grandes · Abono · Regarse |
+| Cebolla Triste (`cebolla`) | 1 | 43 | **Vidas**: un solo golpe le quita como mucho 1/5 de su vida. | Hacerte Llorar · Capa Volante · Ponerse Otra Capa |
+| Sabandija Coronada (`sabandija_reina`) | 1 | 41 | **Mártir**: al morir, los que queden a su lado ganan 3 de Fuerza. | Cetro Desatascador · Orden de Avance · Chillido Agudo |
+| Armario de Sacristía (`armario`) | 1 | 57 | **Cerrada**: los golpes le hacen la mitad hasta que se abre. Abierta, le hacen el doble. | Abrir las Puertas · Portazo de Roble |
+| Monaguillo Apagado (`monaguillo`) | 1-2 | 44 | **Manía**: si terminas tu turno con un número par de cartas jugadas (ninguna también cuenta), gana 2 de Fuerza. | Cirio en la Cara · Goteo · Rezar Deprisa |
+| Campanero Sordo (`campanero`) | 1-2 | 52 | **Pellejo Duro**: los golpes de 3 o menos solo le hacen 1. | Badajazo · Repique · Tocar a Muerto |
+| Lombriz Enterradora (`gusano_tumba`) | 1-2 | 46 | **Gula**: cada carta que juegues sin pagar maná lo cura 4. | Bocado Húmedo · Baba Rancia · Enterrar la Cabeza |
+| Gárgola Joven (`gargola_joven`) | 1-2 | 50 | **Envidia**: cada carta de 2 de maná o más que juegues le da 4 de escudo. | Zarpa de Cornisa · Desprenderse · Hacer de Estatua |
+| La Dama del Pasillo (`dama_blanca`) | 1-2 | 44 | **Despecho**: si en tu turno no lo golpeas, gana 3 de Fuerza. | Mano Helada · Sollozo · Alejarse |
+| Sacristán Avaro (`sacristan`) | 1-2 | 50 | **Envidia**: cada carta de 2 de maná o más que juegues le da 3 de escudo. | Cajazo · Moneda al Ojo · Contar el Cepillo |
+| Esqueleto Laudista (`esqueleto_musico`) | 1-2 | 42 | **Imitación**: uno de sus ataques golpea una vez por cada Ataque que juegues ese turno (como mucho 6). | Seguir el Ritmo · Nota Falsa · Afinar |
+| Topo Enterrador (`enterrador_topo`) | 1-2 | 48 | — | Palada · Meterse Abajo · Salir por Sorpresa |
+| Novia Velada (`novia_velada`) | 1-2 | 46 | **Rito**: gana 1 de Fuerza al terminar cada uno de sus turnos. | Ramo Marchito · Sí Quiero · Bajar el Velo |
+| Rata Boticaria (`rata_boticaria`) | 1-2 | 40 | — | Pinchazo · Jarabe · Tomarse la Medicina |
+| Candelabro Andante (`candelero`) | 1-2 | 44 | **Bandada**: son 3. Cuanta menos vida le quede, menos golpes da su ataque de grupo. | Tres Quemaduras · Soplo Caliente · Cera Dura |
+| Cuervo Notario (`cuervo_notario`) | 1-2 | 38 | **Costra**: si repites una carta en el mismo turno, gana 4 de escudo. | Picotazo Legal · Plumas de Firmar · Letra Pequeña |
+| Seta Madre (`seta_madre`) | 1-2 | 54 | **Pinchos**: cada carta tuya que le haga daño te hace 2. | Sombrerazo · Nube de Esporas · Humedad |
+| Perro del Cementerio (`perro_cementerio`) | 1-2 | 42 | **Ansia de Sangre**: si pierdes vida, gana 1 de Fuerza. | Dentellada de Guardia · Sacudirte · Aullar a la Tapia |
+| Cabra Negra (`cabra_negra`) | 1-2 | 48 | — | Topetazo · Mirada Cuadrada · Rumiar |
+| Jabalí del Panteón (`jabali_panteon`) | 1-2 | 56 | **Cólera**: cada golpe que lo hiera le da 1 de Fuerza hasta que actúe. | Colmillo de Costado · Carga Ciega · Revolcarse |
+| Araña de Campanario (`arana_iglesia`) | 1-2 | 44 | **Fisgoneo**: al empezar su turno gana 3 de escudo por cada carta que te hayas guardado en la mano. | Punto de Cruz · Red Pegajosa · Subirse al Techo |
+| Escarabajo de Oro (`escarabajo_sepulcro`) | 1-2 | 47 | **Blindaje**: conserva hasta 14 de escudo de un turno a otro. | Bolazo Dorado · Ida y Vuelta · Cerrar el Caparazón |
+| Polilla de Ropero (`polilla_ropero`) | 1-2 | 36 | **Vuelo**: los golpes le hacen la mitad. Con 3 golpes cae Aturdido, y después vuelve a subir. | Polvo de Alas · Comerse tu Capa · Volver a la Lámpara |
+| Ataúd con Prisa (`ataud_andante`) | 1-2 | 55 | — | Tapa Abierta · Portazo · Cerrar por Dentro |
+| Confesionario Hambriento (`confesionario`) | 1-2 | 58 | — | Penitencia · Escuchar · Correr la Cortina |
+| Órgano Desafinado (`organo_viejo`) | 1-2 | 60 | **Vigilancia**: a partir de tu 4.ª carta de cada turno, cada una más le da 1 de Fuerza. | Acorde Roto · Nota Grave · Llenar los Fuelles |
+| Ojo de Cerradura (`ojo_cerradura`) | 1-2 | 42 | **Fisgoneo**: al empezar su turno gana 4 de escudo por cada carta que te hayas guardado en la mano. | Clavar la Mirada · Pestañeo · No Parpadear |
+| Fuego Fatuo (`fuego_fatuo`) | 1-2 | 38 | **Pabilo**: cada turno se quema un poco y gana 2 de Fuerza. | Lengua Azul · Extraviarte · Parpadear |
+| Araña de Cristal (`arana_cristal`) | 1-2 | 47 | — | Lágrimas de Cristal · Dejarse Caer · Encender las Velas |
+| Duende Saqueador (`duende_tumbas`) | 1-2 | 40 | **Astillas**: si un golpe le quita todo el escudo, te hace 5 de daño (tu escudo lo para). | Pico Ajeno · Puñado de Anillos · Esconder el Botín |
+| Zarza Rencorosa (`zarza`) | 1-2 | 45 | **Pinchos**: cada carta tuya que le haga daño te hace 2. **Rencor**: al morir te hace 6 de daño (tu escudo lo para). | Enredar · Latigazo Verde · Echar Brotes |
+| Charco con Dientes (`charco_vivo`) | 1-2 | 44 | **Gula**: cada carta que juegues sin pagar maná lo cura 3. | Salpicar los Dientes · Tirarte Dentro · Evaporarse un Poco |
+| Cocinero de la Cripta (`esqueleto_cocinero`) | 1-2 | 52 | — | Cucharonazo · Plato del Día · Probar la Sopa |
+| Sor Carcoma (`monja_carcoma`) | 1-2 | 48 | **Manía**: si terminas tu turno con un número par de cartas jugadas (ninguna también cuenta), gana 2 de Fuerza. | Regla en los Nudillos · Mirada Severa · Pasar las Cuentas |
+| Murciélago Diácono (`murcielago_diacono`) | 1-2 | 37 | **Vuelo**: los golpes le hacen la mitad. Con 3 golpes cae Aturdido, y después vuelve a subir. | Beso en el Cuello · Vuelo Rasante · Colgarse |
+| Soldado Olvidado (`soldado_olvidado`) | 1-2 | 53 | **Caparazón**: no pierde el escudo. Si un golpe se lo quita todo, queda Aturdido. | Lanza Mellada · Cerrar Filas · Empujón de Escudo |
+| Bibliotecario Ciego (`tenebrario`) | 1-2 | 46 | **Veto a los Ataques**: cada Ataque que juegues le da 1 de Fuerza para su próxima acción. | Tomo Pesado · Cita Textual · Cerrar el Libro |
+| Payaso de Velatorio (`payaso_velatorio`) | 1-2 | 45 | **Sorpresa**: esconde lo que va a hacer hasta que le aciertas un golpe. | Tarta de Barro · Globo Relleno · Llorar de Risa |
 
-Medido con los bots del 28-12-2026 (600 partidas del novato y 120 del medio, con la hoguera puesta): solos quitan al novato entre el 3 y el 9 % de la vida (la media de su piso es 4,5 %). La partida no cambia: el
+#### Normales del piso 2 (41)
+
+| Enemigo | Pisos | Vida | Regla | Movimientos |
+| --- | --- | --- | --- | --- |
+| Rana Cantora (`rana_cantora`) | 2 | 48 | **Latido**: baja 1 con cada carta que juegues. Al llegar a 0 te golpea (tu escudo lo para) y vuelve a empezar. | Do de Pecho · Dos Gallos · Hinchar el Buche |
+| Cocodrilo de Alcantarilla (`cocodrilo`) | 2 | 58 | **Escamas**: mientras le quede alguna de las 4, los golpes le hacen la mitad. Cada golpe rompe una. | Giro Mortal · Cerrar la Boca · Flotar como un Tronco |
+| Sirena Jubilada (`sirena_vieja`) | 2 | 50 | **Savia**: cada Habilidad que juegues lo cura 4. | Peine de Coral · La de Siempre · Arreglarse el Pelo |
+| Ermitaño en una Olla (`cangrejo_ermitano`) | 2 | 47 | **Caparazón**: no pierde el escudo. Si un golpe se lo quita todo, queda Aturdido. | Pellizco · Tapadera · Volcar el Caldo |
+| Pez Globo (`pez_globo`) | 2 | 42 | **Pinchos**: cada carta tuya que le haga daño te hace 3. | Púas al Aire · Rebotar · Hincharse Más |
+| Portero de la Cloaca (`caiman_portero`) | 2 | 57 | **Veto a las Habilidades**: cada Habilidad que juegues le da 1 de Fuerza para su próxima acción. | Reservado el Derecho · Empujón · Cruzarse de Brazos |
+| Náufrago Impaciente (`naufrago`) | 2 | 49 | **Vigilancia**: a partir de tu 4.ª carta de cada turno, cada una más le da 1 de Fuerza. | Cocazo · Remo Roto · Hacer Señales |
+| Estrella de Mar Matona (`estrella_mar`) | 2 | 46 | **Cicatrización**: se cura 3 al terminar cada uno de sus turnos. | Cinco Bofetadas · Ventosa a Ventosa · Crecer un Brazo |
+| Hombre de Musgo (`hombre_musgo`) | 2 | 58 | **Sueño**: duerme 2 turnos. Cada uno le da 1 de Fuerza. Si lo golpeas, se despierta en el acto. **Cicatrización**: se cura 3 al terminar cada uno de sus turnos. | Abrazo Verde · Lodo en los Ojos · Acurrucarse |
+| Gusano de Tubería (`gusano_cieno`) | 2 | 44 | — | Mordisco de Grifo · Irse por el Desagüe · Reventón |
+| Tortuga Tabernera (`tortuga_tabernera`) | 2 | 55 | **Inercia**: se suma a sus golpes. Crece si te hace daño; si le paras el ataque entero, la pierde. | Bandejazo · Ronda para Todos · Meterse en el Caparazón |
+| Mosquito Barón (`mosquito`) | 2 | 38 | **Vuelo**: los golpes le hacen la mitad. Con 3 golpes cae Aturdido, y después vuelve a subir. | Trompa Fina · Tres Picaduras · Zumbar en tu Oído |
+| Ladrón del Aljibe (`ladron_aljibe`) | 2 | 40 | **Fisgoneo**: al empezar su turno gana 4 de escudo por cada carta que te hayas guardado en la mano. | Navaja en la Bota · Tirón · Silbar |
+| Caracol Fortaleza (`caracol`) | 2 | 60 | **Envidia**: cada carta de 2 de maná o más que juegues le da 5 de escudo. | Arrastrarse Encima · Baba Defensiva · Otro Piso |
+| Barril de Ron (`barril`) | 2 | 48 | — | Rodar Sin Querer · Escupir el Tapón · Tambalearse · Hipo |
+| Burbuja Rencorosa (`burbuja`) | 2 | 36 | **Rencor**: al morir te hace 9 de daño (tu escudo lo para). | Rebote Blando · Salpicar Jabón · Hincharse de Rabia |
+| Sapo con Corona (`sapo_rey`) | 2 | 55 | — | Tributo Real · Salto Protocolario · Hincharse de Orgullo |
+| Nenúfar Carnívoro (`nenufar`) | 2 | 44 | **Gula**: cada carta que juegues sin pagar maná lo cura 4. | Pétalo Dentado · Raíz al Tobillo · Abrirse al Sol |
+| Fregona Poseída (`fregona`) | 2 | 41 | **Escurridizo**: el primer golpe de cada turno no le hace nada. | Fregar el Suelo Contigo · Resbalón · Escurrirse |
+| Nutria Bandolera (`nutria`) | 2 | 42 | **Ansia de Sangre**: si pierdes vida, gana 1 de Fuerza. | Piedra en la Frente · Cuatro Mordisquitos · Flotar Panza Arriba |
+| Esponja Rencorosa (`esponja`) | 2 | 49 | **Hambruna**: al actuar se quita todos sus perjuicios y elementos, y gana 1 de Fuerza por cada uno distinto. **Vidrio Templado**: pierde como mucho el 45 % de su vida en un turno. | Escurrirse Sobre Ti · Frotar · Empaparse |
+| Párroco Ahogado (`cura_ahogado`) | 2 | 50 | — | Hisopo · Inmersión Completa · Bendecir el Charco |
+| Pirata Ahogado (`pirata_ahogado`) | 2-3 | 54 | **Impuestos**: cada carta que juegues te cuesta 3 de oro; si no te llega, lo pagas con vida. Si lo matas, lo recuperas. | Sablazo Salado · Garfio · Beber del Mar |
+| Anguila Eléctrica (`anguila`) | 2-3 | 45 | — | Descarga Mojada · Latigazo Eléctrico · Cargarse |
+| Buzo de Bronce (`buzo`) | 2-3 | 56 | **Blindaje**: conserva hasta 14 de escudo de un turno a otro. | Puño de Plomo · Manguera · Cerrar la Escotilla |
+| Pulpo Escriba (`pulpo_escriba`) | 2-3 | 46 | — | Ocho Tachones · Tintero · Nube de Notas |
+| Tiburón de Aljibe (`tiburon`) | 2-3 | 55 | **Siega**: si te queda un 35 % de tu vida o menos, su golpe más temido hace el triple. | Tres Filas de Dientes · Aleta por Delante · Dar Vueltas |
+| Medusa Farolera (`medusa_farol`) | 2-3 | 44 | **Linterna**: si no le aciertas 2 golpes antes de que actúe, el turno siguiente tienes 1 de maná menos. | Tentáculo Suelto · Roce Múltiple · Brillar Bajito |
+| Mejillón Gigante (`mejillon`) | 2-3 | 52 | **Cerrada**: los golpes le hacen la mitad hasta que se abre. Abierta, le hacen el doble. | Asomarse · Morder y Cerrar |
+| Bruja de los Juncos (`bruja_pantano`) | 2-3 | 45 | **Hambruna**: al actuar se quita todos sus perjuicios y elementos, y gana 2 de Fuerza por cada uno distinto. | Caldero al Aire · Escobazo · Probar un Sorbo |
+| Monje de la Marea (`monje_marea`) | 2-3 | 47 | **Manía**: si terminas tu turno con un número par de cartas jugadas (ninguna también cuenta), gana 2 de Fuerza. | Palma de Agua · Marea Viva · Respirar Hondo |
+| Alabardero de Coral (`soldado_coral`) | 2-3 | 53 | **Pellejo Duro**: los golpes de 4 o menos solo le hacen 1. | Alabarda · Astillas de Arrecife · Crecer una Capa |
+| Garza Mortuoria (`garza`) | 2-3 | 40 | — | Pico de Lanza · Dos Pasos · Posarse |
+| Libélula de Vidrio (`libelula`) | 2-3 | 39 | **Grietas**: cada golpe le hace 3 más. | Ala Cortante · Pasada Doble · Refractarse |
+| Cofre Hundido (`cofre_hundido`) | 2-3 | 50 | **Astillas**: si un golpe le quita todo el escudo, te hace 6 de daño (tu escudo lo para). | Mordisco de Bisagra · Escupir Monedas · Echar el Cerrojo |
+| Ancla sin Barco (`ancla`) | 2-3 | 57 | **Rito**: gana 1 de Fuerza al terminar cada uno de sus turnos. | Caer a Plomo · Cadena al Cuello · Clavarse |
+| Mascarón de Proa (`mascaron`) | 2-3 | 52 | — | Romper Olas · Astillas de Quilla · Barniz Nuevo |
+| Sanguijuela Titulada (`sanguijuela_doctora`) | 2-3 | 43 | — | Extracción · Segunda Opinión · Consulta Llena |
+| Coro de Percebes (`coral_cantante`) | 2-3 | 46 | **Bandada**: son 4. Cuanta menos vida le quede, menos golpes da su ataque de grupo. | Coro Entero · Solista · Cerrar Filas de Conchas |
+| Caballito de Guerra (`hipocampo`) | 2-3 | 47 | **Cólera**: cada golpe que lo hiera le da 1 de Fuerza hasta que actúe. | Morro de Trompeta · Coletazo Enroscado · Erguirse |
+| Contrabandista de Niebla (`contrabandista`) | 2-3 | 48 | **Sorpresa**: esconde lo que va a hacer hasta que le aciertas un golpe. | Trabuco · Caja de Niebla · Declarar en Aduana |
+
+#### Normales del piso 3 (40)
+
+| Enemigo | Pisos | Vida | Regla | Movimientos |
+| --- | --- | --- | --- | --- |
+| Ballestero de Hielo (`ballestero`) | 3 | 48 | — | Virote a Placer · Tres al Aire · Parapetarse |
+| Piquero de Escarcha (`piquero`) | 3 | 53 | **Pellejo Duro**: los golpes de 5 o menos solo le hacen 1. | Picazo · Pisar Fuerte · Hombro con Hombro |
+| Tamborilero Congelado (`tamborilero`) | 3 | 45 | **Manía**: si terminas tu turno con un número par de cartas jugadas (ninguna también cuenta), gana 2 de Fuerza. | Redoble · Baquetazo · Tocar a Rebato |
+| Chambelán de Hielo (`chambelan`) | 3 | 47 | **Fisgoneo**: al empezar su turno gana 5 de escudo por cada carta que te hayas guardado en la mano. | Vara de Protocolo · No Está en la Agenda · Cerrar Puertas |
+| Lobo de la Tormenta (`lobo_blanco`) | 3 | 47 | **Ansia de Sangre**: si pierdes vida, gana 2 de Fuerza. | A la Garganta · Rasgar · Aullarle a la Ventisca |
+| Oso Mal Despertado (`oso`) | 3 | 62 | **Sueño**: duerme 3 turnos. Cada uno le da 1 de Fuerza. Si lo golpeas, se despierta en el acto. | Zarpa de Oso · Abrazo de Oso · Rascarse la Espalda |
+| Pingüino Sargento (`pinguino`) | 3 | 46 | **Vigilancia**: a partir de tu 4.ª carta de cada turno, cada una más le da 1 de Fuerza. | Bofetada de Aleta · Sable de Hielo · Deslizarse de Panza |
+| Reno sin Trineo (`reno`) | 3 | 50 | **Inercia**: se suma a sus golpes. Crece si te hace daño; si le paras el ataque entero, la pierde. | Cornamenta · Coz de Escarcha · Resoplar |
+| Muñeco de Jengibre (`muneco_jengibre`) | 3 | 43 | **Vidas**: un solo golpe le quita como mucho 1/6 de su vida. | Bastón de Caramelo · Glaseado en los Ojos · Volver al Horno |
+| Cascanueces (`cascanueces`) | 3 | 51 | **Cerrada**: los golpes le hacen la mitad hasta que se abre. Abierta, le hacen el doble. | Abrir la Mandíbula · Cascar |
+| Soldadito de Plomo (`soldado_plomo`) | 3 | 49 | **Blindaje**: conserva hasta 16 de escudo de un turno a otro. | Bayoneta · Descarga Cerrada · Ponerse Firme |
+| Trineo Rabioso (`trineo`) | 3 | 48 | **Inercia**: se suma a sus golpes. Crece si te hace daño; si le paras el ataque entero, la pierde. | Atropello · Virar · Subir la Cuesta |
+| Canalón de Nieve (`gargola_nieve`) | 3 | 50 | — | Escupir Carámbanos · Descolgarse · Helarse el Lomo |
+| Estalactita Impaciente (`estalactita`) | 3 | 43 | **Cuenta Atrás**: baja 1 cada vez que actúa. Si en un turno le quitas un 15 % de su vida o más, sube 1. | Gota Helada · Crujir · Caerse por Fin |
+| Armadura de Gala (`fantasma_armadura`) | 3 | 56 | **Astillas**: si un golpe le quita todo el escudo, te hace 7 de daño (tu escudo lo para). | Mandoble de Desfile · Guantelete · Bajar la Visera |
+| Cetrera de la Torre (`cetrero`) | 3 | 47 | — | Soltar al Halcón · Guante de Cuero · Silbar Corto |
+| Arpa Encantada (`arpa`) | 3 | 45 | **Savia**: cada Habilidad que juegues lo cura 5. | Cuerda Rota · Arpegio · Nana |
+| Cocinera Real (`cocinera_real`) | 3 | 54 | — | Cuchillo Jamonero · Olla Hirviendo · Probar el Postre |
+| Escultura Inacabada (`escultura_hielo`) | 3 | 50 | **Vidrio Templado**: pierde como mucho el 40 % de su vida en un turno. | Cincelazo · Esquirla a Esquirla · Pulirse |
+| Yeti Tímido (`yeti`) | 3 | 60 | **Despecho**: si en tu turno no lo golpeas, gana 3 de Fuerza. | Manotazo Peludo · Bola de Pelo · Esconderse Detrás de un Copo |
+| Despensa Congelada (`nevera`) | 3 | 58 | — | Portazo Helado · Guardar las Sobras · Bajar la Temperatura |
+| Cometa de Papel (`cometa_papel`) | 3 | 37 | **Vuelo**: los golpes le hacen la mitad. Con 4 golpes cae Aturdido, y después vuelve a subir. | Picado de Papel · Rizo · Subir con el Viento |
+| Copista Congelado (`copista`) | 3 | 44 | **Imitación**: uno de sus ataques golpea una vez por cada Ataque que juegues ese turno (como mucho 6). | Copia Fiel · Tintero Helado · Pasar Página |
+| Gaitero de las Almenas (`gaitero`) | 3 | 49 | **Rito**: gana 1 de Fuerza al terminar cada uno de sus turnos. | Nota Sostenida · Chillido de Gaita · Hinchar el Fuelle de la Gaita |
+| Portaestandarte Roto (`portaestandarte`) | 3 | 47 | **Mártir**: al morir, los que queden a su lado ganan 4 de Fuerza. | Asta al Pecho · Ondear · Pisotear la Nieve |
+| Minero de Cristal (`minero_hielo`) | 3 | 52 | **Hervor**: gana 1 por cada golpe que lo toque. | Pico al Rojo · Barrenar · Encender el Candil |
+| Patinadora Fantasma (`patinadora`) | 3 | 40 | **Escurridizo**: el primer golpe de cada turno no le hace nada. | Cuchilla de Patín · Pirueta · Deslizarse |
+| Zorro de Nueve Pelajes (`chacal_nieve`) | 3 | 43 | **Escamas**: mientras le quede alguna de las 4, los golpes le hacen la mitad. Cada golpe rompe una. | Mordisco de Refilón · Colas de Hielo · Mudar |
+| Reloj de Cuco (`reloj_cuco`) | 3 | 45 | **Cuenta Atrás**: baja 1 cada vez que actúa. Si en un turno le quitas un 15 % de su vida o más, sube 1. | Tic · Tac · ¡Cucú! |
+| Dama de la Corte (`dama_corte`) | 3-4 | 44 | **Gula**: cada carta que juegues sin pagar maná lo cura 4. | Abanicazo · Comentario Hiriente · Reverencia |
+| Caja de Música (`caja_musica`) | 3-4 | 46 | **Costra**: si repites una carta en el mismo turno, gana 5 de escudo. | Pirueta Afilada · Nota Repetida · Darse Cuerda |
+| Santo de Vidriera (`vidriera`) | 3-4 | 44 | **Grietas**: cada golpe le hace 4 más. | Filo de Colores · Lluvia de Cristales · Dejar Pasar la Luz |
+| Espadachín Zurdo (`espadachin_zurdo`) | 3-4 | 48 | **Escurridizo**: el primer golpe de cada turno no le hace nada. | Estocada Zurda · Molinete · Provocar |
+| Verdugo Novato (`verdugo_hielo`) | 3-4 | 55 | **Siega**: si te queda un 35 % de tu vida o menos, su golpe más temido hace el triple. | Hachazo de Prácticas · Tropezar con el Hacha · Tomar Aire |
+| Bufón Real (`bufon_real`) | 3-4 | 43 | **Sorpresa**: esconde lo que va a hacer hasta que le aciertas un golpe. | Malabares con Cuchillos · Zancadilla · Chiste Malo · Cabriola |
+| Espejo Vanidoso (`espejo_mano`) | 3-4 | 41 | **Reflejo**: te devuelve parte de los 2 primeros golpes grandes que reciba. | Reflejo Afilado · Doble Imagen · Empañarse |
+| Contable del Rey (`contable`) | 3-4 | 46 | **Impuestos**: cada carta que juegues te cuesta 4 de oro; si no te llega, lo pagas con vida. Si lo matas, lo recuperas. | Ábaco · Embargo Preventivo · Repasar la Suma |
+| Chimenea sin Leña (`chimenea`) | 3-4 | 53 | **Piel Ardiente**: cada carta que le haga daño te deja 1 Ascuas. | Pala de Ceniza · Escupir Brasas · Echar Humo |
+| Titiritera (`titiritera`) | 3-4 | 46 | — | Tirar del Hilo · Muñeco al Ataque · Liarte |
+| Manto Vacío (`manto`) | 3-4 | 42 | **Gelatina**: se queda la primera carta que juegues cada turno. Las recuperas al matarlo. | Abrochar · Mangas Largas · Subir el Cuello |
+
+#### Normales del piso 4 (39)
+
+| Enemigo | Pisos | Vida | Regla | Movimientos |
+| --- | --- | --- | --- | --- |
+| Fogonero Sin Turno (`fogonero`) | 4 | 56 | **Rito**: gana 2 de Fuerza al terminar cada uno de sus turnos. | Paletada de Carbón · Pala de Plano · Limpiarse el Sudor |
+| Yunque Rencoroso (`yunque_rencor`) | 4 | 60 | **Pellejo Duro**: los golpes de 6 o menos solo le hacen 1. | Caerse Encima · Resonar · Aguantar |
+| Tenazas Vivas (`tenazas`) | 4 | 48 | — | Apretar · Arrancar de Cuajo · Al Rojo |
+| Sabueso de Ceniza (`sabueso_ceniza`) | 4 | 50 | **Fisgoneo**: al empezar su turno gana 5 de escudo por cada carta que te hayas guardado en la mano. | Bocado de Brasa · Dentelladas · Escarbar |
+| Tritón Ígneo (`triton`) | 4 | 47 | **Vidrio Templado**: pierde como mucho el 70 % de su vida en un turno. | Lengua Ardiente · Coletazo · Tomar el Fuego |
+| Brasa Enfadada (`brasa_viva`) | 4 | 40 | **Hervor**: gana 1 por cada golpe que lo toque. | Estallido Corto · Chispazo · Avivarse |
+| Autómata Oxidado (`automata_oxidado`) | 4 | 54 | **Cuenta Atrás**: baja 1 cada vez que actúa. Si en un turno le quitas un 15 % de su vida o más, sube 1. | Paso Uno · Paso Dos · Paso Tres · Paso Cuatro |
+| Mosquetera de Vapor (`mosquetero_vapor`) | 4 | 48 | — | Tiro a Quemarropa · Ráfaga · Soltar Vapor |
+| Murciélago de Hollín (`murcielago_brasa`) | 4 | 39 | **Vuelo**: los golpes le hacen la mitad. Con 4 golpes cae Aturdido, y después vuelve a subir. | Morder y Volar · Polvo Negro · Aleteo de Hollín |
+| Gremlin Mecánico (`gremlin_llave`) | 4 | 43 | **Escurridizo**: el primer golpe de cada turno no le hace nada. | Llave Inglesa · Aflojar Tornillos · Improvisar un Parche |
+| Herrera de Medianoche (`herrera`) | 4 | 54 | **Savia**: cada Habilidad que juegues lo cura 6. | Martillazo de Forja · Chispas al Aire · Templar |
+| Calderita (`caldera`) | 4 | 52 | **Cólera**: cada golpe que lo hiera le da 1 de Fuerza hasta que actúe. **Piel Ardiente**: cada carta que le haga daño te deja 1 Ascuas. | Válvula Suelta · Escaldar · Silbar como Tetera |
+| Condenado Reincidente (`condenado`) | 4 | 50 | **Vidas**: un solo golpe le quita como mucho 1/5 de su vida. | Grilletes · Lamentarse a Gritos · Acostumbrarse |
+| Usurero de Azufre (`banquero`) | 4 | 53 | **Envidia**: cada carta de 2 de maná o más que juegues le da 6 de escudo. | Reclamar la Deuda · Cobro en Especie · Contar Monedas |
+| Escorpión de Hierro (`escorpion_hierro`) | 4 | 52 | — | Aguijón · Pinzas · Cerrar las Placas |
+| Molinillo de Huesos (`molinillo`) | 4 | 47 | — | Cuatro Aspas · Coger Velocidad · Moler |
+| Afilador Ambulante (`verdugo_cuchillas`) | 4 | 49 | **Ansia de Sangre**: si pierdes vida, gana 2 de Fuerza. | Pasada Fina · Doble Filo · Rueda de Afilar |
+| Cirio Pascual (`vela_magna`) | 4 | 45 | **Pabilo**: cada turno se quema un poco y gana 2 de Fuerza. | Cera Hirviendo · Llamarada · Gotear |
+| Cancerbero Cachorro (`cancerbero_cachorro`) | 4 | 51 | — | Tres Mordiscos · Pelearse entre Ellos · Jadear a Coro |
+| Excavadora con Hambre (`pala_mecanica`) | 4 | 59 | — | Cucharón · Tragar Escombros · Motor al Ralentí |
+| Alquimista de Alquitrán (`nigromante_grasa`) | 4 | 47 | **Hambruna**: al actuar se quita todos sus perjuicios y elementos, y gana 2 de Fuerza por cada uno distinto. | Frasco de Alquitrán · Bastonazo Pegajoso · Oler los Vapores |
+| Jabalí de Remaches (`jabali_hierro`) | 4 | 57 | **Inercia**: se suma a sus golpes. Crece si te hace daño; si le paras el ataque entero, la pierde. | Embestida Remachada · Colmillos de Acero · Rascar el Suelo |
+| Soldador Ciego (`soldador`) | 4 | 50 | **Linterna**: si no le aciertas 2 golpes antes de que actúe, el turno siguiente tienes 1 de maná menos. | Soplete · Cordón de Soldadura · Bajar la Careta |
+| Serpiente de Cadena (`cadena`) | 4 | 49 | **Astillas**: si un golpe le quita todo el escudo, te hace 6 de daño (tu escudo lo para). | Latigazo de Eslabones · Enroscarse a tu Cuello · Hacerse un Ovillo |
+| Carcelera de Abajo (`carcelero_abajo`) | 4 | 57 | **Veto a los Ataques**: cada Ataque que juegues le da 1 de Fuerza para su próxima acción. | Manojo de Llaves · Cerrar la Celda · Hacer la Ronda |
+| Charco de Lava (`lava`) | 4 | 55 | **Costra**: si repites una carta en el mismo turno, gana 7 de escudo. | Ola Ardiente · Burbuja · Hacer Costra |
+| Buitre de Chatarra (`cuervo_hollin`) | 4 | 43 | **Siega**: si te queda un 35 % de tu vida o menos, su golpe más temido hace el triple. **Vuelo**: los golpes le hacen la mitad. Con 2 golpes cae Aturdido, y después vuelve a subir. | Pico de Lata · Garras Oxidadas · Dar Vueltas Arriba |
+| Tragafuegos (`tragafuegos`) | 4 | 48 | **Gula**: cada carta que juegues sin pagar maná lo cura 5. | Escupir Fuego · Antorchas Voladoras · Beber Queroseno |
+| Mirilla del Horno (`ojo_horno`) | 4 | 45 | — | Cocer por Fuera · Cocer por Dentro · Cerrar la Puertecita · Darte la Vuelta |
+| Carnero de Bronce (`estatua_bronce`) | 4 | 54 | **Reflejo**: te devuelve parte de los 1 primeros golpes grandes que reciba. | Cornada de Bronce · Bufido de Vapor · Plantarse |
+| Diablillo de Oficina (`diablillo_oficina`) | 4-5 | 46 | **Impuestos**: cada carta que juegues te cuesta 4 de oro; si no te llega, lo pagas con vida. Si lo matas, lo recuperas. | Sellar · Formulario en Triplicado · Vuelva Usted Mañana |
+| Metrónomo Tirano (`metronomo`) | 4-5 | 46 | **Manía**: si terminas tu turno con un número par de cartas jugadas (ninguna también cuenta), gana 3 de Fuerza. | Golpe de Compás · Allegro · Andante |
+| Cartero Infernal (`demonio_postal`) | 4-5 | 45 | — | Paquete Urgente · Carta Certificada · Doblar la Ruta |
+| Genio Quemado (`lampara`) | 4-5 | 44 | **Vigilancia**: a partir de tu 4.ª carta de cada turno, cada una más le da 1 de Fuerza. | Primer Deseo · Segundo Deseo · Tercer Deseo |
+| Mago de los Fogones (`hornilla`) | 4-5 | 44 | — | Bola de Fuego · Otra Bola de Fuego · Buscar en el Grimorio |
+| Trío de Diablos (`coro_demonios`) | 4-5 | 46 | **Bandada**: son 3. Cuanta menos vida le quede, menos golpes da su ataque de grupo. | A Tres Voces · Agudo Final · Dar la Nota |
+| Fénix Cansado (`fenix_viejo`) | 4-5 | 41 | **Vidas**: un solo golpe le quita como mucho 1/4 de su vida. **Cicatrización**: se cura 3 al terminar cada uno de sus turnos. | Pluma Encendida · Picado Perezoso · Bostezar Humo |
+| Payaso Detonador (`payaso_tnt`) | 4-5 | 42 | **Cuenta Atrás**: baja 1 cada vez que actúa. Si en un turno le quitas un 15 % de su vida o más, sube 1. **Rencor**: al morir te hace 8 de daño (tu escudo lo para). | Petardo · Confeti con Clavos · ¡Tachán! |
+| Sombra sin Aprendiz (`sombra_forja`) | 4-5 | 46 | **Imitación**: uno de sus ataques golpea una vez por cada Ataque que juegues ese turno (como mucho 6). | Repetir la Lección · Martillito · Tomar Apuntes |
+
+#### Normales del piso 5 en adelante (40)
+
+| Enemigo | Pisos | Vida | Regla | Movimientos |
+| --- | --- | --- | --- | --- |
+| Astronauta sin Nave (`astronauta`) | 5 | 56 | **Blindaje**: conserva hasta 16 de escudo de un turno a otro. | Puñetazo en Gravedad Cero · Plantar la Bandera · Presurizar el Traje |
+| Estrella Fugaz (`estrella_fugaz`) | 5 | 41 | **Cuenta Atrás**: baja 1 cada vez que actúa. Si en un turno le quitas un 15 % de su vida o más, sube 1. | Destello · Estela · Impacto |
+| Agujero Negro de Bolsillo (`agujero`) | 5 | 50 | **Gelatina**: se queda la primera carta que juegues cada turno. Las recuperas al matarlo. | Horizonte de Sucesos · Marea · Crecer un Poco |
+| Astróloga Agorera (`astrologo`) | 5 | 47 | **Manía**: si terminas tu turno con un número par de cartas jugadas (ninguna también cuenta), gana 3 de Fuerza. | Mercurio Retrógrado · Conjunción · Leer el Horóscopo |
+| Nebulosa (`medusa_nebulosa`) | 5 | 45 | **Cicatrización**: se cura 5 al terminar cada uno de sus turnos. | Nacer Estrellas · Polvo Cósmico · Extenderse |
+| Funcionario del Vacío (`burocrata`) | 5 | 52 | **Veto a las Habilidades**: cada Habilidad que juegues le da 1 de Fuerza para su próxima acción. | Sello de Denegado · Cola Infinita · Pausa para el Café |
+| Almohada Enemiga (`almohada`) | 5 | 49 | **Sueño**: duerme 2 turnos. Cada uno le da 1 de Fuerza. Si lo golpeas, se despierta en el acto. | Almohadazo · Nana Interminable · Mullirse |
+| Oveja Número Mil (`oveja_contada`) | 5 | 44 | **Vidas**: un solo golpe le quita como mucho 1/6 de su vida. | Saltar la Valla · Topetazo Lanudo · Balar en Sueños |
+| Monstruo del Armario (`monstruo_armario`) | 5 | 57 | **Cerrada**: los golpes le hacen la mitad hasta que se abre. Abierta, le hacen el doble. | Abrir la Puerta · Cerrar de Golpe |
+| Calcetín Perdido (`calcetin`) | 5 | 40 | **Escurridizo**: el primer golpe de cada turno no le hace nada. | Talonazo · Olor de Años · Volverse del Revés |
+| Cubo Imposible (`sudoku`) | 5 | 54 | — | Cara Roja · Cara Azul · Cara Verde · Cara Amarilla |
+| Escalera Infinita (`escalera`) | 5 | 53 | **Savia**: cada Habilidad que juegues lo cura 6. | Peldaño que Falta · Caer Rodando · Un Tramo Más |
+| Reina de Naipes (`reina_corazones`) | 5 | 48 | **Gula**: cada carta que juegues sin pagar maná lo cura 5. **Siega**: si te queda un 35 % de tu vida o menos, su golpe más temido hace el triple. | Cortar Cabezas · Barajar · Formar la Guardia |
+| Conejo con Prisa (`conejo_reloj`) | 5 | 42 | **Rito**: gana 2 de Fuerza al terminar cada uno de sus turnos. | Patada Trasera · Tictac · Mirar el Reloj |
+| Signo de Interrogación (`pregunta`) | 5 | 45 | **Sorpresa**: esconde lo que va a hacer hasta que le aciertas un golpe. | ¿Un Golpe? · ¿Un Escudo? · ¿Tres Golpes? · ¿Y Esto? |
+| Atrapasueños Roto (`espantasuenos`) | 5 | 43 | — | Pesadilla Suelta · Hilos Tirantes · Tejer |
+| Sonámbulo (`sonambulo`) | 5 | 51 | **Sueño**: duerme 3 turnos. Cada uno le da 1 de Fuerza. Si lo golpeas, se despierta en el acto. **Cicatrización**: se cura 2 al terminar cada uno de sus turnos. | Manotazo Dormido · Hablar en Sueños · Roncar |
+| Cosa del Desván (`huesped`) | 5 | 50 | **Envidia**: cada carta de 2 de maná o más que juegues le da 7 de escudo. | Demasiados Brazos · Un Brazo Más · Plegarse |
+| Profesor de Nada (`profesor`) | 5 | 46 | **Imitación**: uno de sus ataques golpea una vez por cada Ataque que juegues ese turno (como mucho 6). | Examen Sorpresa · Tizazo · Pasar Lista |
+| Pez en Traje (`pecera`) | 5 | 48 | **Astillas**: si un golpe le quita todo el escudo, te hace 8 de daño (tu escudo lo para). | Maletinazo · Salpicar · Cambiar el Agua |
+| Dominó Fatal (`domino`) | 5 | 47 | — | Seis Doble · Efecto en Cadena · Barajar las Fichas · Blanca Doble |
+| Camaleón Cuántico (`camaleon`) | 5 | 43 | **Escurridizo**: el primer golpe de cada turno no le hace nada. **Vidrio Templado**: pierde como mucho el 60 % de su vida en un turno. | Lengua en Dos Sitios · Aparecer Detrás · Dudar |
+| Titán de Bolsillo (`titan_miniatura`) | 5 | 55 | **Pellejo Duro**: los golpes de 7 o menos solo le hacen 1. | Lanzarte el Cielo · Pisotón Diminuto · Cargar con Todo |
+| Marioneta sin Hilos (`marioneta_libre`) | 5 | 46 | — | Tijeretazo · Baile Descoyuntado · Colgarse de Nada |
+| Señor Televisor (`hombre_tv`) | 5 | 49 | **Vigilancia**: a partir de tu 4.ª carta de cada turno, cada una más le da 1 de Fuerza. | Descarga Estática · Anuncios · Subir el Volumen · Cambiar de Canal |
+| Vaca Devuelta (`vaca_abducida`) | 5 | 58 | **Cólera**: cada golpe que lo hiera le da 2 de Fuerza hasta que actúe. | Cornada Interestelar · Leche Verde · Mirarte Fijo |
+| Sastre de Pieles (`sastre`) | 5 | 47 | **Ansia de Sangre**: si pierdes vida, gana 2 de Fuerza. | Tijeras de Sastre · Pespunte · Probarte el Traje |
+| El Que Repite (`repetidor`) | 5 | 42 | **Costra**: si repites una carta en el mismo turno, gana 6 de escudo. | Grito · Grito, Grito · Grito, Grito, Grito · Silencio |
+| Jardinero del Fin (`jardinero_huesos`) | 5 | 53 | — | Sembrar · Podar · Regar |
+| Cerebro en Frasco (`cerebro`) | 5 | 44 | **Fisgoneo**: al empezar su turno gana 6 de escudo por cada carta que te hayas guardado en la mano. | Migraña · Impulso Eléctrico · Reflexionar |
+| Medialuna Gruñona (`luna_gorro`) | 5 | 50 | **Reflejo**: te devuelve parte de los 1 primeros golpes grandes que reciba. | Marea Alta · Lunático · Eclipse |
+| Taza de Té Furiosa (`taza`) | 5 | 41 | **Piel Ardiente**: cada carta que le haga daño te deja 2 Ascuas. | Sorbo Ardiente · Cucharillazo · Poner el Platito |
+| Mano del Abismo (`abismo_mano`) | 5 | 56 | — | Chasquido · Agarrar · Hundirse · Puñetazo desde Abajo |
+| Gaviota Cósmica (`gaviota_cosmica`) | 5 | 40 | **Vuelo**: los golpes le hacen la mitad. Con 4 golpes cae Aturdido, y después vuelve a subir. | Robo al Vuelo · Picotazo Estelar · Graznar |
+| Resorte Nervioso (`muelle`) | 5 | 43 | **Pinchos**: cada carta tuya que le haga daño te hace 4. | Boing · Boing, Boing, Boing · Encogerse |
+| Óptico Ambulante (`coleccionista_ojos`) | 5 | 48 | — | Gota en el Ojo · Lupa al Sol · Bastón Blanco · Pestañear |
+| Pendiente de Ayer (`nota_adhesiva`) | 5 | 39 | **Despecho**: si en tu turno no lo golpeas, gana 4 de Fuerza. | Recordatorio · Fecha Límite · Pegarse |
+| Sombra de Otro (`vaho`) | 5 | 45 | **Caparazón**: no pierde el escudo. Si un golpe se lo quita todo, queda Aturdido. | Pisarte la Sombra · Alargarse · Oscurecer |
+| Domador de Cometas (`cometa`) | 5 | 51 | **Mártir**: al morir, los que queden a su lado ganan 4 de Fuerza. | Latigazo Celeste · Lluvia de Rocas · Dar Cuerda a los Suyos |
+| Pulga Dimensional (`pulga_dimensional`) | 5 | 38 | **Escurridizo**: el primer golpe de cada turno no le hace nada. **Cólera**: cada golpe que lo hiera le da 1 de Fuerza hasta que actúe. | Picar en Otro Plano · Saltos · Desaparecer un Rato |
+
+#### Élites (38)
+
+| Enemigo | Pisos | Vida | Regla | Movimientos |
+| --- | --- | --- | --- | --- |
+| Mayordomo de la Cripta (`mayordomo`) | 1 | 86 | **Fisgoneo**: al empezar su turno gana 5 de escudo por cada carta que te hayas guardado en la mano. | Bandeja de Plata · Servir el Consomé · Retirar los Platos · Carraspear |
+| Viuda de Negro (`viuda`) | 1 | 84 | **Ansia de Sangre**: si pierdes vida, gana 1 de Fuerza. | Beso de Viuda · Ocho Agujas · Tejer el Luto · Banquete de Bodas |
+| Jinete sin Cabeza (`jinete`) | 1 | 90 | **Inercia**: se suma a sus golpes. Crece si te hace daño; si le paras el ataque entero, la pierde. | Carga a Ciegas · Sable de Noche · Lanzarte la Calabaza · Encabritarse |
+| Panteón Andante (`panteon`) | 1 | 96 | **Pellejo Duro**: los golpes de 4 o menos solo le hacen 1. | Puerta de Mármol · Visita de los Abuelos · Losa Encima · Cerrar con Llave |
+| Abadesa Marchita (`abadesa`) | 1 | 82 | **Impuestos**: cada carta que juegues te cuesta 3 de oro; si no te llega, lo pagas con vida. Si lo matas, lo recuperas. | Regla en los Nudillos · Penitencia · Rosario de Hierro · Rezar por Ti |
+| Rey de los Cuervos (`espantajo_rey`) | 1 | 85 | **Vuelo**: los golpes le hacen la mitad. Con 3 golpes cae Aturdido, y después vuelve a subir. | Picotazo Real · Bandada · Plumas en los Ojos · Graznar una Orden |
+| Carnicero de la Capilla (`carnicero`) | 1 | 94 | **Siega**: si te queda un 35 % de tu vida o menos, su golpe más temido hace el triple. | Hachuela · Gancho · Picar Fino · Limpiarse las Manos |
+| Gran Calabaza (`calabaza_mayor`) | 1 | 88 | **Cicatrización**: se cura 4 al terminar cada uno de sus turnos. | Bocado de Calabaza · Escupir Pepitas · Raíces por el Suelo · Echar Brotes |
+| Capitán del Naufragio (`capitan`) | 2 | 92 | **Impuestos**: cada carta que juegues te cuesta 3 de oro; si no te llega, lo pagas con vida. Si lo matas, lo recuperas. | Sable de Abordaje · Cañonazo de Popa · Garfio y Sable · Ron para Todos |
+| Bogavante Acorazado (`langosta`) | 2 | 95 | **Caparazón**: no pierde el escudo. Si un golpe se lo quita todo, queda Aturdido. | Pinza Mayor · Pinza Menor · Endurecer la Concha · Coletazo de Espuma |
+| Diva del Abismo (`sirena_abismo`) | 2 | 86 | **Savia**: cada Habilidad que juegues lo cura 6. | Agudo Imposible · Tridente · Bis · Saludar al Público |
+| Tromba de Agua (`elemental_agua`) | 2 | 90 | **Pellejo Duro**: los golpes de 5 o menos solo le hacen 1. **Cicatrización**: se cura 3 al terminar cada uno de sus turnos. | Ola · Remolino de Fondo · Tragar Agua · Subir el Nivel |
+| Serpiente de Aljibe (`serpiente_mar`) | 2 | 88 | **Rito**: gana 1 de Fuerza al terminar cada uno de sus turnos. | Constrictora · Colmillo Hondo · Latigazo de Cola · Sumergirse a Medias |
+| Ogro de las Compuertas (`ogro_cloaca`) | 2 | 98 | **Cólera**: cada golpe que lo hiera le da 1 de Fuerza hasta que actúe. | Abrir la Compuerta · Manivelazo · Dos Vueltas de Rueda · Cerrar la Compuerta |
+| Barca Fantasma (`barca`) | 2 | 90 | **Sorpresa**: esconde lo que va a hacer hasta que le aciertas un golpe. | Abordaje · Red de Pesca · Farol en la Niebla · Remos sin Manos |
+| Medusa Coronada (`medusa_reina`) | 2 | 84 | **Pinchos**: cada carta tuya que le haga daño te hace 3. | Tentáculo Real · Cascada de Hilos · Abrazo Transparente · Flotar con Dignidad |
+| General de Invierno (`general`) | 3 | 95 | **Blindaje**: conserva hasta 18 de escudo de un turno a otro. | Espadón de Gala · Descarga de la Guardia · Sin Cuartel · Cavar Posiciones |
+| Reina de los Carámbanos (`bruja_nieve`) | 3 | 86 | — | Beso de Escarcha · Lluvia de Carámbanos · Cetro Helado · Palacio de Hielo |
+| Dientes de Sable (`tigre`) | 3 | 90 | **Ansia de Sangre**: si pierdes vida, gana 2 de Fuerza. | Colmillo Largo · Zarpazo a Zarpazo · Salto · Agazaparse |
+| Gigante de Granizo (`gigante_hielo`) | 3 | 100 | **Astillas**: si un golpe le quita todo el escudo, te hace 8 de daño (tu escudo lo para). | Puño de Granizo · Granizada · Aliento Blanco · Rehacerse |
+| Maestro de Capilla (`organista`) | 3 | 87 | **Manía**: si terminas tu turno con un número par de cartas jugadas (ninguna también cuenta), gana 3 de Fuerza. | Acorde Mayor · Escala Cromática · Silencio de Negra · Afinar los Tubos |
+| Amazona de la Ventisca (`caballera`) | 3 | 92 | — | Lanza en Ristre · Pasada Doble · Coces de Nieve · Reagruparse |
+| Gárgola Obispo (`gargola_mayor`) | 3 | 93 | **Reflejo**: te devuelve parte de los 1 primeros golpes grandes que reciba. | Báculo de Piedra · Alas de Sillar · Excomunión · Volverse Estatua |
+| Gran Titiritero (`titiritero_mayor`) | 3-4 | 85 | — | Hilo de Seda · Función Doble · Atar de Manos · Saludo Final |
+| Matrona del Crisol (`fundidora`) | 4 | 95 | **Piel Ardiente**: cada carta que le haga daño te deja 2 Ascuas. | Cucharón de Hierro Fundido · Moldear a Golpes · Vaciar el Crisol · Enfriar en Agua |
+| Dragón Adolescente (`dragon_joven`) | 4 | 98 | **Cólera**: cada golpe que lo hiera le da 1 de Fuerza hasta que actúe. | Llamarada Malhumorada · Coletazo y Portazo · Morder por Morder · Encerrarse en sus Alas |
+| Maquinista Maldito (`maquinista`) | 4 | 92 | **Inercia**: se suma a sus golpes. Crece si te hace daño; si le paras el ataque entero, la pierde. | Descarrilar · Biela al Rojo · Silbato de Vapor · Echar el Freno |
+| Juez de los Condenados (`juez`) | 4 | 90 | **Veto a los Ataques**: cada Ataque que juegues le da 1 de Fuerza para su próxima acción. | Mazo de la Ley · Agravantes · Artículos Uno, Dos y Tres · Receso |
+| Titán de Engranajes (`titan_engranaje`) | 4 | 102 | **Costra**: si repites una carta en el mismo turno, gana 9 de escudo. | Pistón Derecho · Pistón Izquierdo · Triturar · Engrasarse |
+| Madre de las Brasas (`salamandra_madre`) | 4 | 94 | **Hervor**: gana 1 por cada golpe que lo toque. | Fogonazo · Coletazo de Lava · Zarpas de Tizón · Incubar |
+| Cobradora de Almas (`succubo`) | 4-5 | 86 | **Gula**: cada carta que juegues sin pagar maná lo cura 6. | Látigo de Seda · Contrato Leonino · Cobrar por Adelantado · Reírse Bajito |
+| Custodio de la Última Puerta (`custodio`) | 5 | 96 | **Blindaje**: conserva hasta 20 de escudo de un turno a otro. | Llave Maestra · Portazo Final · Tres Cerrojos · Atrancar |
+| Devorasueños (`devorasuenos`) | 5 | 90 | **Sueño**: duerme 2 turnos. Cada uno le da 1 de Fuerza. Si lo golpeas, se despierta en el acto. **Rito**: gana 1 de Fuerza al terminar cada uno de sus turnos. | Morder la Almohada · Pesadilla · Ojos en la Oscuridad · Bostezo Enorme |
+| Arquitecto Imposible (`arquitecto`) | 5 | 88 | **Vigilancia**: a partir de tu 4.ª carta de cada turno, cada una más le da 1 de Fuerza. | Compás · Mover Tabiques · Reforma Integral · Reforzar los Muros |
+| Orfeón de Máscaras (`orfeon`) | 5 | 87 | — | Máscara de Ira · Máscara de Pena · Máscara de Risa · Máscara de Miedo |
+| Leviatán de Bañera (`leviatan_bolsillo`) | 5 | 97 | **Escamas**: mientras le quede alguna de las 6, los golpes le hacen la mitad. Cada golpe rompe una. | Tragar el Océano · Aletazo · Chorro a Presión · Sumergirse en Nada |
+| Crononauta Perdido (`crononauta`) | 5 | 89 | **Cuenta Atrás**: baja 1 cada vez que actúa. Si en un turno le quitas un 15 % de su vida o más, sube 1. **Escurridizo**: el primer golpe de cada turno no le hace nada. | Golpe de Ayer · Golpe de Mañana · Ajustar la Hora · Ahora |
+| Bestia del Tapiz (`bestia_tapiz`) | 5 | 93 | **Vidas**: un solo golpe le quita como mucho 1/9 de su vida. | Garras Bordadas · Hilachas · Coser la Herida · Remendarse Sola |
+
+#### Jefes (28)
+
+| Enemigo | Pisos | Vida | Regla | Movimientos |
+| --- | --- | --- | --- | --- |
+| El Obispo Enterrado (`obispo`) | 1 | 142 | **Vigilancia**: a partir de tu 4.ª carta de cada turno, cada una más le da 1 de Fuerza. | Báculo · Letanía · Absolución · Homilía Eterna · Misa Negra · Extremaunción |
+| El Osario (`coloso_huesos`) | 1 | 152 | **Cicatrización**: se cura 4 al terminar cada uno de sus turnos. | Puñado de Cráneos · Avalancha de Costillas · Encajar una Pieza · Fémur Prestado · Recomponerse · Alud |
+| La Madre de los Cuervos (`cuervo_madre`) | 1 | 134 | **Vuelo**: los golpes le hacen la mitad. Con 4 golpes cae Aturdido, y después vuelve a subir. **Siega**: si te queda un 35 % de tu vida o menos, su golpe más temido hace el triple. | Garras en Picado · Nube de Picos · Sacar los Ojos · Extender las Alas · Luto · Festín de Carroña |
+| El Jardín Prohibido (`jardin`) | 1 | 146 | **Pinchos**: cada carta tuya que le haga daño te hace 3. | Rosa Maestra · Mil Espinas · Polen Dorado · Abono · Floración · Hora de Cierre |
+| El Almirante Ahogado (`almirante`) | 2 | 156 | **Impuestos**: cada carta que juegues te cuesta 3 de oro; si no te llega, lo pagas con vida. Si lo matas, lo recuperas. | Andanada · Sable del Almirante · Salva de Bienvenida · Izar la Mayor · Zafarrancho · Fuego a Discreción |
+| La Ballena Pálida (`ballena`) | 2 | 172 | **Pellejo Duro**: los golpes de 5 o menos solo le hacen 1. | Coletazo Blanco · Tragar · Chorro · Panzada · Canto Profundo · Remolino Blanco |
+| La Reina de la Ciénaga (`reina_cienaga`) | 2 | 138 | **Hambruna**: al actuar se quita todos sus perjuicios y elementos, y gana 2 de Fuerza por cada uno distinto. | Cetro de Juncos · Enjambre de Mosquitos · Beso de Sapo · Hundir los Pies · Crecida · Tragarte el Fango |
+| El Guardián de la Esclusa (`guardian_esclusa`) | 2 | 164 | **Blindaje**: conserva hasta 20 de escudo de un turno a otro. | Compuerta · Presión · Cadenas de Ancla · Cerrar del Todo · Doble Vuelta de Llave · Riada |
+| La Tormenta de Abajo (`anguila_madre`) | 2 | 150 | — | Relámpago · Trueno · Descargas · Acumular Carga · Ojo de la Tormenta · Cielo Abierto |
+| Lo que Vive en el Pozo (`gemelos_pozo`) | 2 | 154 | **Fisgoneo**: al empezar su turno gana 6 de escudo por cada carta que te hayas guardado en la mano. | Brazo Largo · Muchos Brazos · Tirar de Ti · Hacerse Eco · Salir un Poco Más · Asomarse Entero |
+| La Emperatriz del Invierno (`reina_nieves`) | 3 | 152 | — | Cetro de Enero · Tormenta de Cristal · Mirada Bajo Cero · Palacio Interior · Noche Polar · Corazón Helado |
+| El Mariscal Sin Ejército (`mariscal`) | 3 | 154 | **Cólera**: cada golpe que lo hiera le da 1 de Fuerza hasta que actúe. | Carga · Fuego Cruzado · Bandera en Alto · Sin Prisioneros · Última Orden · A Muerte |
+| El Abuelo de la Montaña (`yeti_rey`) | 3 | 174 | **Sueño**: duerme 2 turnos. Cada uno le da 1 de Fuerza. Si lo golpeas, se despierta en el acto. | Puño de Alud · Rodar Rocas · Rugido · Sacudirse la Nieve · Despertar del Todo · Derrumbar la Cueva |
+| La Dramaturga (`dramaturga`) | 3 | 146 | **Imitación**: uno de sus ataques golpea una vez por cada Ataque que juegues ese turno (como mucho 6). **Siega**: si te queda un 35 % de tu vida o menos, su golpe más temido hace el triple. | Primer Acto · Giro Inesperado · Monólogo · Mutis por el Foro · Segundo Acto · Tragedia |
+| La Dama Negra (`ajedrez`) | 3 | 155 | — | Diagonal · Gambito · Peones · Enroque · Jaque · Jaque Mate |
+| El Gran Circo de Invierno (`oso_circo`) | 3 | 158 | **Sorpresa**: esconde lo que va a hacer hasta que le aciertas un golpe. | Zarpa del Oso · Bicicleta Diminuta · Mazas al Aire · Redoble de Tambor · El Más Difícil Todavía · Triple Mortal |
+| El Emperador de Brasas (`emperador_fuego`) | 4 | 166 | **Piel Ardiente**: cada carta que le haga daño te deja 2 Ascuas. | Espada Encendida · Tres Soles · Decreto Ardiente · Ejecución · Arder de Verdad · Mundo en Llamas |
+| La Máquina que Piensa (`maquina`) | 4 | 178 | **Cuenta Atrás**: baja 1 cada vez que actúa. Si en un turno le quitas un 15 % de su vida o más, sube 1. | Calcular · Ejecutar · Compilar · Borrar Datos · Aprender de Ti · Optimizar · Conclusión |
+| El Dragón del Tesoro (`dragon_oro`) | 4 | 176 | **Envidia**: cada carta de 2 de maná o más que juegues le da 8 de escudo. | Aliento de Oro · Zarpa entre Monedas · Contarte los Huesos · Echarse Encima del Oro · Falta una Moneda · Furia Avara |
+| El Consejo de Abajo (`consejo`) | 4 | 160 | **Bandada**: son 3. Cuanta menos vida le quede, menos golpes da su ataque de grupo. | Votación · Moción de Censura · Mano Alzada · Aplazar la Sesión · Estado de Excepción · Unanimidad |
+| La Que Forjó el Mundo (`forjador_mundos`) | 4 | 170 | **Rito**: gana 1 de Fuerza al terminar cada uno de sus turnos. | Martillo del Primer Día · Chispas de Estrella · Volver a Fundir · Corregir un Error · Segundo Intento · Borrar y Empezar |
+| Cerbero (`cerbero`) | 4 | 172 | **Ansia de Sangre**: si pierdes vida, gana 2 de Fuerza. | Tres Dentelladas · Morder y Sacudir · Ladrido Triple · Enterrar el Hueso · Soltar la Correa · Tirar Cada Una por su Lado |
+| El Sol Negro (`sol_negro`) | 5 | 158 | **Reflejo**: te devuelve parte de los 1 primeros golpes grandes que reciba. | Llamarada Fría · Rayos · Eclipse Total · Colapso · Supernova · Ceniza de Estrella |
+| La Que Corta los Hilos (`tejedor_destino`) | 5 | 158 | **Siega**: si te queda un 35 % de tu vida o menos, su golpe más temido hace el triple. | Medir · Hilar Fino · Enredar tu Destino · Tijeras · Cambiar de Ovillo · Corte Limpio |
+| El Último Lector (`bibliotecario`) | 5 | 154 | **Fisgoneo**: al empezar su turno gana 8 de escudo por cada carta que te hayas guardado en la mano. | Tapa Dura · Fe de Erratas · Pasar Páginas · Leer en Voz Baja · Capítulo Final · Fin |
+| El Durmiente (`durmiente`) | 5 | 158 | **Sueño**: duerme 3 turnos. Cada uno le da 1 de Fuerza. Si lo golpeas, se despierta en el acto. | Dar una Vuelta en la Cama · Monstruos de Debajo · Hablar Dormido · Taparse la Cabeza · Pesadilla de las Malas · Medio Despertar |
+| El Rey del Revés (`rey_reves`) | 5 | 164 | **Escurridizo**: el primer golpe de cada turno no le hace nada. | Primero el Final · Cinco Golpes, el Quinto Primero · Ley al Revés · Coronarse los Pies · Poner Todo Derecho · Volver a Empezar |
+| Lo del Fondo (`fondo`) | 5 | 176 | **Cicatrización**: se cura 6 al terminar cada uno de sus turnos. | Mandíbula de Roca · Cavar · Temblor · Respirar · Abrir los Demás Ojos · Más Abajo |
+
+### Medido con los bots (28-12-2026)
+
+Un duelo nuevo del laboratorio (`foes`): en cada pelea de una partida del jugador medio se prueban además, con ese mismo mazo, varios enemigos del piso. Más de 50.000 peleas. Vida que quitan de media:
+
+| Piso | Normales (antes / nuevos) | Élites | Jefes |
+| --- | --- | --- | --- |
+| 1 | 2,0 % / 2,6 % | 4,8 / 6,2 | 11,2 / 12,7 |
+| 2 | 1,7 / 2,1 | 4,6 / 6,9 | 7,8 / 13,5 |
+| 3 | 1,3 / 1,8 | 2,4 / 4,3 | 14,2 / 14,9 |
+| 4 | 1,2 / 2,5 | 1,4 / 4,8 | 11,7 / 15,3 |
+| 5 | 1,6 / 1,9 | 0,4 / 4,2 | 10,1 / 19,8 |
+
+Son los números de antes del ajuste. Después bajaron 24 que se salían (el que más, el Sol Negro: Reflejo de 3 a 1; también el Mariscal, el Almirante, el Capitán, la Reina de la Ciénaga y el Camaleón) y subieron tres jefes flojos (la Dramaturga, la Reina de las Nieves y la Madre Cuervo). **Reflejo** en un piso hondo mata: con golpes de miles, la mitad de vuelta es una partida; no pasar de 1 desde el piso 3.
+
+La primera tanda, medida aparte: medido con los bots del 28-12-2026 (600 partidas del novato y 120 del medio, con la hoguera puesta): solos quitan al novato entre el 3 y el 9 % de la vida (la media de su piso es 4,5 %). La partida no cambia: el
 novato llega de media al piso 3,1 (igual que antes) y el medio alcanza el 5 en el 68 % (antes 62 %, dentro del ruido). El Ajo Vil se alargaba demasiado con quien pega poco: bajó de 40 a 34 de vida y Pelarse de 8 a 5
 de escudo; también bajaron Nota Grave (12 a 11) y Desprenderse (6×2 a 5×2).
 

@@ -270,16 +270,16 @@ namespace LastWish.Tests
             for (var floor = 1; floor <= 8; floor++)
             {
                 var met = new HashSet<string>(); var groups = new HashSet<string>(); var elites = new HashSet<string>(); var bosses = new HashSet<string>();
-                for (var seed = 1; seed <= 900; seed++)
+                for (var seed = 1; seed <= 4000; seed++)
                 {
                     foreach (var e in EnemyCatalog.RollEncounter(new PyRandom((uint)(seed * 31 + floor)), floor, "r", 0, EnemyRoster.Expanded)) { met.Add(e.Definition.Ai); groups.Add(e.PairName ?? ""); Assert.That(EnemyCatalog.HomeFloor(e.Definition.Ai), Is.LessThanOrEqualTo(floor)); }
                     elites.Add(EnemyCatalog.RollElite(new PyRandom((uint)seed), floor, "r", 0, EnemyRoster.Expanded)[0].Definition.Ai);
                 }
-                for (var seed = 1; seed <= 90; seed++) { var run = new RunState(HeroKind.Warrior, seed, EnemyRoster.Expanded); for (var f = 1; f < floor; f++) run.AdvanceFloor(); bosses.Add(run.FloorBossKey()); }
+                for (var seed = 1; seed <= 240; seed++) { var run = new RunState(HeroKind.Warrior, seed, EnemyRoster.Expanded); for (var f = 1; f < floor; f++) run.AdvanceFloor(); bosses.Add(run.FloorBossKey()); }
                 var hall = EnemyCatalog.RosterFloor(floor); bool Here(string ai) { var p = EnemyCatalog.Profile(ai); return p.MinFloor <= hall && hall <= p.MaxFloor || p.MinFloor == 5 && floor >= 5; }
                 foreach (var ai in normals) if (Here(ai)) Assert.That(met, Does.Contain(ai), "floor " + floor); else if (floor < 5 && EnemyCatalog.Profile(ai).MinFloor == 5) Assert.That(met, Does.Not.Contain(ai), "floor " + floor);
                 foreach (var g in EnemyCatalog.HordeGroups) Assert.That(groups.Contains(g.Name), Is.EqualTo(g.MinFloor <= hall && hall <= g.MaxFloor || g.MinFloor == 5 && floor >= 5), g.Key + " floor " + floor);
-                Assert.That(elites.Where(EnemyCatalog.IsHorde).Count(), Is.EqualTo((floor < 5 ? 0 : 3) + (hall == 2 || hall == 3 ? 2 : 1)), "floor " + floor); Assert.That(bosses.Where(EnemyCatalog.IsHorde).Count(), Is.EqualTo(floor < 5 ? 1 : 4), "floor " + floor);
+                Assert.That(elites.Before().Count(EnemyCatalog.IsHorde), Is.EqualTo((floor < 5 ? 0 : 3) + (hall == 2 || hall == 3 ? 2 : 1)), "floor " + floor); Assert.That(bosses.Before().Count(EnemyCatalog.IsHorde), Is.EqualTo(floor < 5 ? 1 : 4), "floor " + floor);
             }
         }
 

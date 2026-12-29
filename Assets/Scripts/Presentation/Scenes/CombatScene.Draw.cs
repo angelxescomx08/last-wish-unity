@@ -98,6 +98,9 @@ namespace LastWish.Presentation
             return new IRect(place.X - place.W / 2, top, place.W, place.Y - 6 - top);
         }
 
+        /// <summary>Whether its drawing goes higher than the place of its name.</summary>
+        private static bool Covers(EnemyAnimator anim, EnemyFormation.Place place, int name) => AnchorOf(place, place.Large && anim.Sheet.IsBoss).y - (anim.Sheet.Anchor.y - anim.Sheet.Top) < name - 4;
+
         /// <summary>A small enemy, from where its name goes down to its feet.</summary>
         private static IRect SmallRect(EnemyFormation.Place place) => new IRect(place.X, EnemyFormation.SmallY, EntityWidget.EnemyW, place.Y + EntityWidget.EnemyH - EnemyFormation.SmallY);
 
@@ -162,13 +165,13 @@ namespace LastWish.Presentation
                 {
                     rect = BossRect(anim, place);
                     anim.Draw(canvas, Art, (place.X, place.Y));
-                    if (aliveShown) rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, rect.X, rect.Y, false, false, null, false, (rect.W, rect.H), hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses, plan.intent, plan.alpha, plan.acting, LagOf(enemy.Id), loss);
+                    if (aliveShown) rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, rect.X, rect.Y, false, false, null, false, (rect.W, rect.H), hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses, plan.intent, plan.alpha, plan.acting, LagOf(enemy.Id), loss, Covers(anim, place, rect.Y));
                 }
                 else if (anim != null)
                 {
                     rect = place.Large ? new IRect(ex, ey, EntityWidget.EnemyW, EntityWidget.EnemyH) : SmallRect(place);
                     anim.Draw(canvas, Art, (rect.CenterX, rect.Bottom + 6));
-                    if (aliveShown) rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, rect.X, rect.Y, false, false, null, false, (rect.W, rect.H), hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses, plan.intent, plan.alpha, plan.acting, LagOf(enemy.Id), loss);
+                    if (aliveShown) rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, rect.X, rect.Y, false, false, null, false, (rect.W, rect.H), hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses, plan.intent, plan.alpha, plan.acting, LagOf(enemy.Id), loss, Covers(anim, place, rect.Y));
                 }
                 else rect = EntityWidget.DrawEnemy(canvas, Art, g, enemy, ex, ey, false, false, null, true, null, hit, attacking, t, boxes, shown, EntityWidget.EnemyHudDrop, statuses, plan.intent, plan.alpha, plan.acting, LagOf(enemy.Id), loss);
                 if (dim) canvas.PopTint();

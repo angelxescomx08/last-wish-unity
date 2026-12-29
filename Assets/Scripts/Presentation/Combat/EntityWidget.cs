@@ -270,7 +270,7 @@ namespace LastWish.Presentation
 
         public static IRect DrawEnemy(Canvas canvas, Art art, Glossary g, EnemyState enemy, int x, int y, bool targeted = false, bool highlighted = false,
             Sprite? sprite = null, bool framed = true, (int w, int h)? size = null, Big? intentDamage = null, bool lethal = false, float t = 0f, EntityHitboxes hitboxes = null,
-            (Big hp, Big block)? shown = null, int hudDrop = 0, StatusSet statuses = null, EnemyIntent intent = null, float intentAlpha = 1f, bool acting = false, double lag = 0, Big loss = default)
+            (Big hp, Big block)? shown = null, int hudDrop = 0, StatusSet statuses = null, EnemyIntent intent = null, float intentAlpha = 1f, bool acting = false, double lag = 0, Big loss = default, bool covered = false)
         {
             statuses = statuses ?? enemy.Statuses;   // a golden replay draws the statuses cast by cast
             var (w, h) = size ?? (EnemyW, EnemyH);
@@ -284,6 +284,7 @@ namespace LastWish.Presentation
                 Txt.DrawAt(canvas, art.Fonts.Get(13), "DERROTADO", Anchor.Center, rect.CenterX, rect.CenterY, new Rgba(100, 80, 80));
                 return rect;
             }
+            if (covered) { var wide = art.Fonts.Get(12).Width(enemy.Definition.Name) + 14; canvas.Rect(new IRect(rect.CenterX - wide / 2, y - 18, wide, 17), new Rgba(10, 7, 18, 205), 0, 4); }   // so tall that its head is behind its own name
             var nameRect = Outlined(canvas, art.Fonts.Get(12), enemy.Definition.Name, Anchor.MidBottom, rect.CenterX, y - 2, Colors.TextAccent);
             // what it is going to do; bigger while it does it, nothing once it has
             IRect? intentRect = null;

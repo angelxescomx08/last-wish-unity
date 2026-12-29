@@ -1,0 +1,103 @@
+"""Ladrón del Aljibe: a hood with ten fingers. He lives at the bottom of the cistern, and so does everything you miss."""
+import kit; CANVAS = (310, 160, 186, 138); kit.canvas(*CANVAS)
+from kit import *
+OIL = ramp('27131f', '66341c', 'a4641e', 'd8982a', 'f4ca5a', 'fff0ae'); SKIN = ramp('13203a', '2c4a6c', '5686a2', '92bcc6', 'd2ebe0'); PANTS = ramp('0d0e20', '232548', '3d4272', '686ea6'); BOOT = ramp('1a0b14', '4a1c26', '863638', 'ba644a', 'e6a276'); STEEL = ramp('26304a', '7088a0', 'bcd0d8', 'ffffff'); PEARL = ramp('4c4464', 'a89cb8', 'efe6ee'); WATER = ramp('10305c', '2468a6', '58b6de', 'c4f2ff'); RUBY = ramp('4e0a28', 'b81e48', 'ff5c6e', 'ffd6cc'); DARK = ramp('07060f', '171026'); EYE = ramp('4a4408', 'b4b41c', 'f6f06c', 'ffffec')
+PALETTE = OIL + SKIN + PANTS + BOOT + STEEL + PEARL + WATER + RUBY + DARK
+#  head: how the hood moves and turns; tip: where its point hangs; e, h, ha, sp, cu: elbow, wrist, turn, spread and curl of the hand in front (1) and of the one that asks (2); k, a, fa: knee, ankle and turn of each boot; blade: how much knife there is in the boot
+BASE = dict(x=0., y=0., lean=0., sq=1., wide=1., head=(0., 0., 0.), tip=(0., 0.), eyes=1., look=(-1., 0.), grin=.5, whistle=0., e=(9., -27.), h=(-16., -30.), ha=2.75, sp=.35, cu=.55, e2=(-32., -31.), h2=(-45., -41.), ha2=3.35, sp2=.7, cu2=.15, w=0., loot=1, k=(-7., -31.), a=(3., -8.), fa=0., k2=(-19., -27.), a2=(-14., -8.), fa2=0., hip=(13., -20.), blade=0., hem=0., melt=0., drip=-1., fear=0., bag=1., bits=())
+def figure(**kw):
+    p = dict(BASE); p.update(kw); f = Fig(); at = bend(p['x'], p['y'], p['lean'], p['sq'], p['wide'], tall=74); P = lambda *L: [at(q) for q in L]; hm = p['hem']; ML = p['melt']
+    # the water he brings with him
+    wd = 27 + 26 * ML; f.flat((((X - CX - p['x'] * .6 - 2) / wd) ** 2 + ((Y - GROUND + 1.2) / (2.2 + 1.6 * ML)) ** 2 < 1) & (Y < GROUND + 2), WATER[1]); f.flat((((X - CX - p['x'] * .6 + 6) / (wd * .55)) ** 2 + ((Y - GROUND + 1.6) / (1.1 + 1.0 * ML)) ** 2 < 1), WATER[2]); f.stroke([(CX + p['x'] * .6 - wd * .6, GROUND - 2.2), (CX + p['x'] * .6 - wd * .1, GROUND - 2.8)], WATER[3], .5)
+    def hand(q, a, sp, cu, lo, near):                              # five fingers too long for one hand
+        K = lambda *L: [(q[0] + u * math.cos(a) - v * math.sin(a), q[1] + u * math.sin(a) + v * math.cos(a)) for u, v in L]; r = SKIN
+        f.limb(K((1, 2.6), (4, 7 + 2 * sp), (9 - 3 * cu, 10 + 3 * sp), (13 - 5 * cu, 9 + 4 * sp - 3 * cu)), (1.9, 1.7, 1.3, .7), r, lo, n=20, line=r[0])
+        for k, L_ in enumerate((13, 16.5, 17, 14)): z = (k - 1.4) * (.16 + .30 * sp); wv = .16 * math.sin(tau * (p['w'] + k * .17)); b = -4 + k * 2.5; c = cu + wv; f.limb(K((4, b), (4 + L_ * .42 * math.cos(z), b + L_ * .42 * math.sin(z)), (4 + L_ * (.78 - .22 * c), b + L_ * .8 * math.sin(z) + 3.4 * c), (4 + L_ * (1.06 - .72 * c), b + L_ * math.sin(z) + 9. * c)), (2., 1.7, 1.35, .7), r, lo + .06 - .03 * k, n=24, line=r[0]); t = K((4 + L_ * .42 * math.cos(z), b + L_ * .42 * math.sin(z)))[0]; f.flat(np.hypot(X - t[0], Y - t[1]) < .8, r[4 if near else 3])
+        f.form(K((-2, -3), (4, -5.4), (7.4, -4), (7.6, 3), (4, 4.6), (-2, 3)), r, 3, lo + .02)
+    def gem(x, y): f.slab([(x - 4.6, y - 1.4), (x - 2.4, y - 4.4), (x + 2.6, y - 4.4), (x + 4.8, y - 1.4), (x, y + 5)], RUBY, .6, .5); f.stroke([(x - 4, y - 1.4), (x + 4.4, y - 1.4)], RUBY[3], .5); f.stroke([(x - 1.6, y - 1), (x, y + 3.6)], RUBY[1], .5); f.flat((np.abs(X - x + 1.8) < .8) & (np.abs(Y - y + 3) < .7), RUBY[3])
+    def cuff(e, w, lo): u = math.atan2(w[1] - e[1], w[0] - e[0]); c, s = math.cos(u), math.sin(u); f.form([(w[0] + c * a_ - s * b_, w[1] + s * a_ + c * b_) for a_, b_ in ((-7, -4.4), (2, -5.6), (.4, -2.4), (3, .4), (.6, 2.6), (2, 6), (-7, 4.6))], OIL, 3, lo, line=OIL[1])
+    def boot(an, fa, bl, lo):
+        q = at(an); K = lambda *L: [(q[0] + u * math.cos(fa) - v * math.sin(fa), min(GROUND + .4, q[1] + u * math.sin(fa) + v * math.cos(fa))) + tuple(z) for u, v, *z in L]
+        if bl > .05: f.slab(K((-10, 1.4), (-13 - 12 * bl, 1.6), (-14 - 20 * bl, 5.4), (-11, 7)), STEEL, .72, 0, .3); f.stroke(K((-12, 6), (-13 - 17 * bl, 5)), STEEL[3], .6)
+        f.form(K((-4, -9), (5, -9), (5.6, 0), (7, 5), (6, 8), (-6, 8), (-14, 8), (-16.4, 5), (-13, 1), (-6, -1)), BOOT, 4, lo); f.stroke(K((-16, 6), (-6, 6.4), (6.4, 6)), BOOT[0], .8); f.form(K((-6.4, -11), (6.4, -11), (7, -6.4), (-6.6, -5.4)), BOOT, 2, lo + .16); f.limb(K((-7.4, 0), (-2, 1.4), (5.6, .6)), (1., 1., 1.), BOOT, -.2, n=10); r = K((-3.4, .8))[0]; f.flat((np.abs(X - r[0]) < 1.7) & (np.abs(Y - r[1]) < 1.5), OIL[4]); f.flat((np.abs(X - r[0]) < .6) & (np.abs(Y - r[1]) < .5), OIL[1])
+    def leg(hip, kn, an, fa, bl, lo): f.limb([at(hip), ((at(hip)[0] + at(kn)[0]) / 2, (at(hip)[1] + at(kn)[1]) / 2 - 2), at(kn), (at(an)[0], at(an)[1] - 6)], (6.4, 6.2, 5.2, 3.4), PANTS, lo, n=34); boot(an, fa, bl, lo)
+    if ML < .8: leg((p['hip'][0] - 7, p['hip'][1]), p['k2'], p['a2'], p['fa2'], 0, -.16)
+    a, e, w = at((-15, -44)), at(p['e2']), at(p['h2']); f.limb([a, ((a[0] + e[0]) / 2, (a[1] + e[1]) / 2 + 1), e, w], (6., 5.4, 4.4, 3.2), OIL, -.2, n=34); cuff(e, w, -.12); hand(w, p['ha2'], p['sp2'], p['cu2'], -.04, False)
+    # coat: it hangs from the hood and hides how thin he is
+    H_ = [(-23, -23), (-19, -17), (-12, -21), (-4, -13), (4, -17), (13, -8), (21, -13), (31, -6), (35, -17)]; m = f.form(P((-20, -48), (-24, -36), *[(x + hm * (1 + (y + 20) * .02), y) + ((1,) if k % 2 else ()) for k, (x, y) in enumerate(H_)], (32 + hm * .5, -32), (24, -48), (4, -54)), OIL, 10, -.12, .1)
+    for s_, e_, k in (((-8, -44), (-12, -21), 1), ((3, -42), (5, -17), 0), ((14, -44), (22, -13), 1)): L = P(s_, ((s_[0] + e_[0]) / 2 + 1.6, (s_[1] + e_[1]) / 2), (e_[0] + hm, e_[1])); f.stroke(L, OIL[k], 1.); f.stroke([(x + 1.6, y) for x, y in L], OIL[4], .5)
+    if p['bag']:                                                   # the pocket, and what is not his
+        q = lambda *L: P(*[(x + hm * .6, y) for x, y in L]); f.limb(q((17, -28), (19, -40)), (1., 1.), STEEL, .1, n=10); r = q((19.4, -42))[0]; f.orb(r[0], r[1], 2.6, 3.4, STEEL, .1); f.form(q((22, -28), (23, -36), (26, -40), (27, -35), (29.6, -39), (29.6, -28)), OIL, 2, .3)
+        f.form(q((12, -31), (22, -29.4), (32, -31), (32, -19), (22, -15), (13, -19)), OIL, 4, .04); f.stroke(q((12.6, -28), (22, -26.4), (31.6, -28)), OIL[1], .7)
+        for k in range(7): r = q((14 + k * 2.2, -28 + 5.6 * math.sin(k * math.pi / 6) + k * .1))[0]; f.orb(r[0], r[1], 1.5, 1.4, PEARL, .1)
+    if ML < .8:
+        leg(p['hip'], p['k'], p['a'], p['fa'], p['blade'], .06); r = at(p['k']); f.slab([(r[0] - 3, r[1] - 3), (r[0] + 3, r[1] - 2.4), (r[0] + 2.4, r[1] + 3), (r[0] - 2.8, r[1] + 2.6)], BOOT, .5); [f.flat((np.abs(X - r[0] - u) < .6) & (np.abs(Y - r[1] - v) < .6), BOOT[4]) for u, v in ((-3, -3), (3, -2), (2, 3), (-3, 3))]
+    # the hood: it is the rest of him
+    hd = about((0, -46), p['head'][2], p['head'][:2]); K = lambda *L: P(*[hd(q) for q in L]); tx, ty = p['tip']
+    T_ = lambda k: (tx * k, ty * k)
+    m = f.form(K((-31, -47), (-35, -58), (-34, -71), (-27, -83), (-14, -90), (-4, -88), (6, -90), (18, -87 + ty * .2), (31 + tx * .4, -80 + ty * .4), (43 + tx * .8, -68 + ty * .8), (48 + tx, -52 + ty, 1), (38 + tx * .8, -60 + ty * .8), (29 + tx * .4, -67 + ty * .4), (23, -66), (24, -55), (18, -45), (4, -39), (-18, -40)), OIL, 12, -.04 , .16, add=-.16 * np.clip((Y - P((0, -62))[0][1]) / 24, 0, 1))
+    for L, c, w_ in ((((-19, -82), (-6, -79), (10, -80), (28 + tx * .4, -73 + ty * .4)), 1, 1.1), (((-12, -86), (-2, -83), (8, -85.6)), 1, .8), (((-8, -72), (2, -75), (13, -73), (22, -67)), 1, .8), (((-9, -44), (6, -48), (20, -58)), 1, 1.), (((-6, -52), (4, -56), (10, -57)), 1, .7), (((30 + tx * .5, -76 + ty * .5), (38 + tx * .8, -67 + ty * .8), (45 + tx, -56 + ty)), 1, .7)): L = K(*L); f.stroke(L, OIL[c], w_, m); f.stroke([(x + .3, y + 1.7) for x, y in L], OIL[4], .55, m)
+    for x, y, n in ((-3, -46, 5), (13, -50, 6), (22, -61, 4), (33 + tx * .6, -66 + ty * .6, 4)): q = K((x, y))[0]; f.flat(tube([(q[0], q[1] - n), (q[0], q[1])], (.5, 1.2), 8)[0] & m, WATER[2]); f.flat((np.abs(X - q[0] + .2) < .6) & (np.abs(Y - q[1]) < .6) & m, WATER[3])          # it never dries
+    f.slab(K((3, -69), (14, -68), (12, -59), (2, -60)), PANTS, .7); [f.stroke(K(*L), OIL[5], .5) for L in (((2, -67), (4.6, -69.6)), ((7, -70), (8, -66.6)), ((15, -67), (12, -65.6)), ((13.6, -61), (10.4, -60)), ((6, -58), (6.6, -61.4)))]
+    f.form(K((-32, -47), (-37.6, -52), (-36, -58), (-38, -65), (-34, -72), (-31, -78), (-24, -79.6), (-18, -82), (-12, -76), (-8, -72), (-6, -65), (-8, -58), (-7, -52), (-13, -46), (-17, -41.6), (-25, -42.4)), OIL, 3, .14); h = ring(K((-31, -49), (-33.6, -59), (-31, -70), (-23.6, -76), (-14.6, -73), (-10, -64), (-11, -53.6), (-17, -47), (-25, -45.4))); f.flat(h, DARK[0]); f.flat(h & (noise(X * .4, Y * .4, 3) > .62), DARK[1])
+    ey = p['eyes']; lx, ly = p['look']
+    for x, y, r_ in ((-28, -62.6, 4.), (-18, -62, 5.4)):
+        q = K((x, y))[0]; f.flat((np.hypot(X - q[0], Y - q[1]) < r_ + .8) & h, SKIN[1])
+        if ey > .1: g = (np.hypot(X - q[0], (Y - q[1]) / min(1, ey)) < r_) & h; f.flat(g, DARK[0]); g &= (Y - q[1]) > -r_ * (.62 + .3 * p['whistle'] + .4 * p['fear']) + (.34 - .5 * p['whistle'] - .6 * p['fear']) * (X - q[0]) * (1 if x < -22 else -1); f.glow(np.where(g, (1.12 - .55 * np.hypot(X - q[0] + 1, Y - q[1] + 1) / r_), 0), EYE); f.flat(g & (np.hypot((X - q[0] - lx * r_ * .38), Y - q[1] - ly * r_ * .4) < r_ * .40), DARK[0])
+        else: f.stroke([(q[0] - r_, q[1]), (q[0], q[1] + 1.2), (q[0] + r_, q[1])], DARK[0], .7)
+    g = p['grin']
+    if p['whistle'] > .3: q = K((-26, -50.6))[0]; f.orb(q[0], q[1], 2.9, 2.7, SKIN, .06); f.flat(np.hypot(X - q[0] + .6, Y - q[1]) < 1.2, DARK[0])
+    elif g > .05: L = K((-30, -53 - g), (-25, -50.4 + g), (-17, -50 + g), (-12.4, -55 - g)); f.limb(L, (.6, 1.1 + .8 * g, 1.2 + .9 * g, .5), PEARL, .3, n=30, line=DARK[0]); [f.stroke([(curve(L, u)[0], curve(L, u)[1] - 2), (curve(L, u)[0], curve(L, u)[1] + 2)], DARK[0], .4) for u in (.22, .38, .54, .7, .84)]; q = curve(L, .46); f.flat((np.abs(X - q[0]) < 1.) & (np.abs(Y - q[1]) < 1.3), OIL[4])
+    f.form(K((-22, -60), (-29, -58.4), (-37, -56), (-42, -52.6), (-37, -52.4), (-28, -53.6), (-21, -55)), SKIN, 3, .06); q = K((-40, -53.4))[0]; f.orb(q[0], q[1], 1.8, 1.6, SKIN, .1)
+    # near arm: a sleeve too short, and what he has just found
+    if ML < .8:
+        a, e, w = at((11, -46)), at(p['e']), at(p['h']); f.limb([a, ((a[0] + e[0]) / 2 + 1, (a[1] + e[1]) / 2), e, ((w[0] + e[0]) / 2, (w[1] + e[1]) / 2 + .6), w], (7.6, 7.4, 5.8, 4.8, 4.), OIL, .06, n=36); cuff(e, w, .10); f.stroke([(a[0] - 2, a[1] + 4), (e[0] - 1, e[1] - 1), ((e[0] + w[0]) / 2, (e[1] + w[1]) / 2 + 1)], OIL[1], .8); hand(w, p['ha'], p['sp'], p['cu'], .04, True)
+        if p['loot']: c, s = math.cos(p['ha']), math.sin(p['ha']); q = (w[0] + 14 * c - 11 * s, w[1] + 14 * s + 11 * c); gem(q[0], q[1])
+    dr = p['drip']                                                 # one drop from the point of the hood, always
+    if dr >= 0: q = K((43 + tx, -66 + ty))[0]; y = q[1] + 2 + (GROUND - q[1] - 3) * dr ** 2; f.flat(tube([(q[0], y - 1.6), (q[0], y)], (.7, 1.4), 8)[0], WATER[2]) if dr < 1 else [f.flat(np.hypot(X - q[0] - u, Y - GROUND + v) < .8, WATER[3]) for u, v in ((-3, 3), (3, 4), (0, 2))]
+    for kind, x, y, t in p['bits']:                                # what falls out of his pockets
+        x, y = CX + x, min(GROUND - 1.6, GROUND + y)
+        if kind == 0: f.orb(x, y, .9 + 2.4 * abs(math.cos(t)), 2.6 if y < GROUND - 2 else 1.4, OIL, .2)
+        elif kind == 1: f.orb(x, y, 1.6, 1.5, PEARL, .1)
+        elif kind == 3: gem(x, min(GROUND - 4, y))
+        else: f.limb([(x - 6 * math.cos(t), y - 6 * math.sin(t)), (x + 3 * math.cos(t), y + 3 * math.sin(t))], (.9, .9), STEEL, .1, n=10); f.orb(x + 5 * math.cos(t), y + 5 * math.sin(t), 2.8, 2., STEEL, .1, rot=t)
+    f.p = p; return f
+def idle(i):
+    t, b, l, l2, l3 = sway(i); own = {13: .3, 14: .7, 15: 1., 16: 1., 17: 1., 18: 1., 19: .8, 20: .4}.get(i, 0)          # he looks at you, and then at what he has got: you can see him comparing
+    return figure(w=2 * t, sq=1 + .014 * b, lean=.8 * l, head=(-.8 * l2 + .6 * own, .5 * l, .03 * l2 - .07 * own), tip=(1.6 * l3, 2.2 * l3 + .6), look=(-1 + .9 * own, .15 + .8 * own), grin=.5 + .7 * own, eyes={8: .4, 9: .05, 10: .5}.get(i, 1.), h=(-16 + .5 * l2 + own, -30 - .6 * b - 2.4 * own), ha=2.75 + .10 * own, h2=(-45 - 1.2 * l2 + 2 * own, -41 - .9 * l), ha2=3.35 + .06 * l3, e2=(-32, -31 - .4 * l), sp2=.7 + .12 * l2, hem=.8 * l3, drip=(i - 2) / 6 if 2 <= i <= 8 else -1)
+AT = steps(BASE, None, dict(x=3, lean=4, sq=.94, head=(1, 1, .05), tip=(3, 2), grin=1., w=.1, h=(-10, -30), e=(12, -28), h2=(-38, -34), e2=(-28, -28), look=(-1, 0), hem=1), dict(x=6, lean=8, sq=.88, head=(2, 2, .10), tip=(5, 4), k=(-9, -34), a=(4, -14), fa=.25, blade=.35, h=(-4, -36), ha=3., h2=(-30, -30), sp2=.3, cu2=.6, w=.2, hem=2), dict(x=9, y=3, lean=14, sq=.98, head=(2, 0, .14), tip=(-2, 8), k=(-12, -42), a=(2, -27), fa=.55, blade=1., e=(26, -40), h=(24, -58), ha=4.7, e2=(-24, -46), h2=(-38, -58), ha2=3.9, sp2=1., cu2=0., k2=(-3, -20), a2=(-2, -5), grin=1.2, w=.3, hem=-2),
+    dict(x=-22, y=17, lean=13, sq=1., head=(2, 0, .05), tip=(9, -14), k=(-17, -38), a=(-40, -42), fa=.45, e=(24, -40), h=(20, -56), ha=4.6, e2=(-18, -52), h2=(-28, -66), ha2=4.2, k2=(-2, -14), a2=(14, -10), fa2=-.6, w=.4, hem=10), dict(x=-34, y=13, lean=11, sq=.98, head=(0, 0, -.04), tip=(12, -18), k=(-22, -41), a=(-52, -50), fa=.62, e=(26, -38), h=(26, -52), ha=4.9, h2=(-22, -68), ha2=4.5, k2=(0, -14), a2=(18, -9), fa2=-.8, w=.5, hem=15), dict(x=-35, y=9, lean=9, tip=(9, -10), k=(-22, -38), a=(-50, -43), fa=.5, a2=(18, -7), k2=(2, -14), hem=11, w=.55),
+    dict(x=-26, y=0, lean=-3, sq=.84, wide=1.04, head=(-1, 2, -.05), tip=(2, 6), k=(-9, -30), a=(-4, -9), fa=0., blade=.5, k2=(-16, -26), a2=(-22, -9), fa2=0., e=(16, -28), h=(0, -30), ha=3.1, e2=(-32, -36), h2=(-46, -46), ha2=3.6, grin=.8, w=.6, hem=-2), dict(x=-12, y=2, lean=2, sq=.98, wide=1., head=(0, 0, .02), tip=(-2, 2), blade=.1, k=(-7, -30), a=(4, -6), k2=(-17, -26), a2=(-11, -12), fa2=.3, e=(10, -28), h=(-12, -31), ha=2.8, h2=(-43, -42), ha2=3.4, sp2=.7, cu2=.1, w=.7, hem=-1), dict(x=-2, y=0, lean=.5, sq=.99, head=(0, 0, 0.), tip=(1, 1), blade=0., a=(3, -8), a2=(-14, -8), fa2=0., h=(-15.6, -30), e=BASE['e'], h2=(-44.6, -41), ha2=3.35, grin=.6, w=.85, hem=0))
+def attack(i):
+    f = idle(0) if i == 0 else figure(**AT[i])
+    if i == 3: sparks(f, [(CX - 12, GROUND - 26, 1.3), (CX - 20, GROUND - 32, .9)], STEELARC)
+    if i == 4: [sweep(f, CX - 26, GROUND - 82 + 3 * k, 58 - 6 * k, 1.2, 2.75, 3.6, .95 - .15 * k, STEELARC) for k in range(3)]; dust(f, CX + 4, GROUND - 1, 6, 20, .8, 3, WATER)
+    if i == 5: [sweep(f, CX - 46, GROUND - 88 + 3 * k, 74 - 7 * k, 1.7, 2.85, 3.2, .7, STEELARC) for k in range(2)]; f.glow(blast(CX - 122, GROUND - 78, 15, 1., 3) * (~f.solid), EYE); sparks(f, [(CX - 122 + 24 * math.cos(k * 1.1 + 2), GROUND - 78 + 20 * math.sin(k * 1.1 + 2), 1.2) for k in range(6)], STEELARC)
+    if i == 6: f.glow(blast(CX - 122, GROUND - 76, 15, .34, 4) * (~f.solid), EYE)
+    if i == 7: dust(f, CX - 28, GROUND - 1, 7, 26, .8, 3, WATER)
+    return f
+UPR = dict(y=12, hip=(9, -22), k=(3, -10), a=(4, 4), k2=(-9, -10), a2=(-10, 4))
+CT = steps(BASE, None, dict(sq=.97, eyes=1., look=(.9, 0), grin=.3, h=(-6, -31), e=(13, -28), h2=(-34, -36), e2=(-27, -30), w=.1, fear=.4), dict(UPR, y=6, k=(0, -20), a=(4, -2), k2=(-14, -18), a2=(-12, -2), sq=1., grin=0., whistle=1., fear=0., look=(-.9, -.5), h=(12, -30), ha=1.2, e=(20, -34), cu=1., h2=(-20, -26), e2=(-22, -34), tip=(2, 4), w=.2), dict(UPR, sq=1.02, head=(0, -2, .10), look=(.2, -.9), h=(20, -25), ha=1.4, e=(23, -37), loot=0, h2=(-8, -24), e2=(-16, -34), tip=(-1, 4)), dict(head=(-1, -2, .14), fa=.35, tip=(3, 0)), dict(head=(1, -2, .08), fa=0., tip=(-2, 3), look=(.6, -.8)), dict(head=(-1, -3, .15), fa=.35, tip=(3, -1)), dict(head=(1, -2, .08), fa=0., tip=(-2, 3), look=(-.4, -.9)), dict(head=(-1, -2, .13), fa=.35, tip=(2, 0)), dict(y=8, k=(0, -16), a=(4, 0), k2=(-13, -15), a2=(-12, 0), fa=0., head=(0, -1, .05), look=(-1, 0), eyes=.6, tip=(0, 2)), dict(y=1, hip=BASE['hip'], k=(-6, -30), a=(3, -8), k2=(-18, -27), a2=(-14, -8), whistle=0., grin=1.1, eyes=.9, head=(0, 0, 0.), h=(-10, -30), e=(10, -28), ha=2.6, cu=.6, loot=1, h2=(-40, -39), e2=(-30, -31), sq=.98, tip=(0, 1)), None)
+def note(f, x, y, k, two):
+    z = [(x, y)] + ([(x + 7, y - 1)] if two else []); hot = np.zeros((H, W))
+    for a, b in z: hot = np.maximum(hot, np.where(((X - a) / 2.3) ** 2 + ((Y - b) / 1.8) ** 2 < 1, 1., 0)); hot = np.maximum(hot, np.where((np.abs(X - a - 1.8) < .7) & (Y < b) & (Y > b - 9), 1., 0))
+    hot = np.maximum(hot, np.where((X > x + 1.2) & (X < x + (9.6 if two else 5.4)) & (np.abs(Y - y + 9 + (0 if two else -.6 * (X - x - 1.2))) < 1.1), 1., 0)); f.glow(hot * k, EYE)
+def cast(i):
+    if i in (0, 11): return idle(0)
+    f = figure(**CT[i])
+    for k in range(4):
+        q = (i - 3 - 1.5 * k) / 5
+        if 0 < q < 1: note(f, CX - 50 - 24 * q + 5 * math.sin(q * 9 + k * 2), GROUND - 72 - 44 * q, .95 - .55 * q * q, k % 2)
+    if 4 <= i <= 8: sparks(f, [(CX + 22 + 7 * math.cos(k * 2.1 + i), GROUND - 42 + 6 * math.sin(k * 2.1 + i), 1.2 if (k + i) % 2 else .8) for k in range(3)], RUBY)
+    return f
+HT = steps(BASE, dict(x=7, lean=16, sq=.98, head=(3, -2, .22), tip=(10, -12), fear=1., grin=1.2, look=(0, 0), e=(27, -36), h=(31, -54), ha=4.9, sp=1., cu=0., loot=0, e2=(-30, -46), h2=(-42, -60), ha2=3.9, sp2=1.1, cu2=0., k=(-9, -33), a=(0, -14), fa=.4, hem=-4, w=.1, bits=((3, -26, -66, 0), (0, 34, -56, .5), (1, -14, -50, 0), (2, 40, -44, .6))), dict(x=14, lean=21, sq=.95, head=(4, -1, .34), tip=(14, -16), h=(35, -62), h2=(-36, -70), a=(-2, -19), fa=.6, hem=-6, bag=0, w=.2, bits=((3, -34, -78, 0), (0, 46, -66, 1.3), (1, -24, -64, 0), (1, 30, -70, 0), (2, 54, -52, 1.6))), dict(x=12, lean=8, sq=.94, head=(2, 1, .08), tip=(2, 8), e=(10, -28), h=(-14, -36), ha=3.0, h2=(-40, -54), ha2=3.6, k=(-7, -30), a=(3, -8), fa=0., hem=3, w=.3, bits=((3, -38, -58, 0), (0, 56, -40, 2.2), (1, -30, -40, 0), (1, 38, -46, 0), (2, 62, -30, 2.8))), dict(x=6, lean=-4, sq=.92, head=(-1, 2, -.06), tip=(-3, 4), fear=.5, look=(-1, .5), grin=.4, e=(6, -28), h=(-20, -36), ha=2.9, h2=(-46, -44), ha2=3.2, hem=2, w=.4, bits=((3, -38, -40, 0), (0, 62, -8, 3.), (1, -34, -10, 0), (2, 68, -4, 3.1))),
+    dict(x=3, lean=-2, sq=.96, head=(0, 1, -.02), tip=(0, 2), fear=0., loot=1, e=(6, -30), h=(-20, -34), ha=2.8, sp=.35, cu=.55, h2=(-44, -40), sp2=.7, cu2=.15, bag=1, hem=0, w=.6, bits=((0, 64, -1, 0), (1, -36, -1, 0))), dict(x=1, lean=0, sq=.985, head=(0, 0, 0.), tip=(0, 1), e=BASE['e'], h=(-17, -30.6), grin=.7, h2=BASE['h2'], ha2=3.35, w=.8, bits=()), None)
+def hurt(i): return idle(0) if i == 6 else figure(**HT[i])
+END = ((3, -40, -1, 0), (0, 56, -1, 0), (1, -52, -1, 0), (1, 44, -1, 0), (2, 64, -1, 3.14), (0, -62, -1, 0))
+DT = steps(BASE, dict(HT[0]), dict(HT[1]), dict(HT[2], bag=0), dict(x=9, lean=2, sq=.96, head=(0, 1, -.03), tip=(-3, 6), fear=.9, look=(-.6, .9), grin=0., loot=0, bag=0, e=(6, -28), h=(-17, -33), ha=2.8, sp=1., cu=0., e2=(-30, -38), h2=(-46, -42), ha2=2.9, sp2=1., cu2=0., melt=.2, w=.4, drip=.5, bits=((3, -40, -22, 0), (0, 56, -10, 2.8), (1, -48, -14, 0), (1, 42, -20, 0), (2, 62, -6, 3.))), dict(x=6, lean=-5, sq=.84, wide=1.05, head=(0, 2, -.08), tip=(-2, 6), melt=.45, w=.5, h=(-20, -26), ha=2.7, h2=(-50, -32), ha2=2.9, bits=END), dict(x=4, lean=-8, sq=.70, wide=1.10, head=(-1, 3, -.10), melt=.65, w=.6, eyes=.9, h=(-22, -18), h2=(-52, -24), drip=-1), dict(x=2, sq=.58, wide=1.12, lean=-6, head=(-1, 8, -.10), melt=.85, fear=.6, w=.7, e2=(-32, -26), h2=(-50, -26), ha2=3.3, tip=(2, 2)), dict(x=1, sq=.46, wide=1.12, head=(0, 12, -.06), melt=1., eyes=.9, fear=.3, h2=(-46, -30), ha2=3.9, cu2=.2, w=.8, tip=(6, -8)), dict(sq=.38, head=(0, 15, -.04), melt=1.1, eyes=.8, fear=0., w=.9, h2=(-44, -26), ha2=4.1, cu2=.5, look=(-1, .6), tip=(9, -12)), dict(sq=.34, head=(0, 17, -.02), melt=1.15, eyes=.7, look=(-1, .2), e2=(-32, -12), h2=(-42, -14)), dict(sq=.32, eyes=.05, e2=(-30, -6), h2=(-40, -6)), dict(eyes=.6, sq=.31), dict(eyes=.03))
+def death(i):
+    f = figure(**DT[min(i, len(DT) - 1)])
+    if 5 <= i <= 7: dust(f, CX, GROUND - 1, 8, 40, .7 - .15 * (i - 5), 3, WATER)
+    if i >= 6: x, y = CX - 41, GROUND - 6; sparks(f, [(x, y, 1.4 if i % 2 else .9)], RUBY)
+    f.gone = {11: .10, 12: .27, 13: .47, 14: .68, 15: .90, 16: 9}.get(i, 0); return f
+CLIPS = dict(idle=(idle, 24), attack=(attack, 10), cast=(cast, 12), hurt=(hurt, 7), death=(death, 17)); STRIKES = dict(attack=[5]); VOICE, LIGHT, BITS = 'imp', EYE, OIL

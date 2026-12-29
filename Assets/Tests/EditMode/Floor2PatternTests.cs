@@ -177,11 +177,11 @@ namespace LastWish.Tests
                 Assert.That(g.Synergy, Is.Not.Empty);
             }
             Assert.That(EnemyCatalog.Floor2Groups.Count(g => g.Members.Any(m => !EnemyCatalog.IsExpansion(m))), Is.GreaterThanOrEqualTo(3), "mixed with originals");
-            Assert.That(EnemyCatalog.FloorBossKeys(2), Is.EqualTo(new[] { "nigromante", "hidra", "reina_espejos", "kraken" }));
+            Assert.That(EnemyCatalog.FloorBossKeys(2).Before(), Is.EqualTo(new[] { "nigromante", "hidra", "reina_espejos", "kraken" }));
             var boss = EnemyCatalog.CreateBoss("hidra", 2);
             Assert.That(boss.Single().Id, Is.EqualTo("boss_f2"));
-            Assert.That(EnemyCatalog.FloorElites(2), Is.EqualTo(new[] { "verdugo", "bruja", "gargola", "minotauro", "escorpion", "paladin", "condesa", "sacerdote", "tortuga", "ettin" }));
-            Assert.That(EnemyCatalog.FloorElites(1).Count, Is.EqualTo(9));
+            Assert.That(EnemyCatalog.FloorElites(2).Before(), Is.EqualTo(new[] { "verdugo", "bruja", "gargola", "minotauro", "escorpion", "paladin", "condesa", "sacerdote", "tortuga", "ettin" }));
+            Assert.That(EnemyCatalog.FloorElites(1).Before().Count, Is.EqualTo(9));
         }
 
         [Test] public void PruebasListsKeepTheirIndicesAndAddFloorTwoAtTheEnd()
@@ -196,14 +196,14 @@ namespace LastWish.Tests
             Assert.That(EnemyCatalog.EncounterLabel(124 + CrowdProbe.Fights, x), Is.EqualTo("Al azar"));
             Assert.That(EnemyCatalog.CreateEncounter(36, 2, "r", x).Single().Definition.Ai, Is.EqualTo("ilusionista"));
             Assert.That(EnemyCatalog.CreateEncounter(41, 2, "r", x).Select(e => e.Definition.Ai), Is.EqualTo(new[] { "sombra", "sombra" }));
-            Assert.That(EnemyCatalog.EliteList(x).Count, Is.EqualTo(26));
+            Assert.That(EnemyCatalog.EliteList(x).Count, Is.EqualTo(26 + CrowdProbe.Elites));
             Assert.That(EnemyCatalog.EliteLabel(6, x), Is.EqualTo("Rey Rata"));
             Assert.That(EnemyCatalog.EliteLabel(9, x), Is.EqualTo("Paladín Caído (piso 2)"));
-            Assert.That(EnemyCatalog.BossKeys(x).Count, Is.EqualTo(22));
+            Assert.That(EnemyCatalog.BossKeys(x).Count, Is.EqualTo(22 + CrowdProbe.Bosses));
             Assert.That(EnemyCatalog.BossLabel(6, x), Is.EqualTo("Los Hermanos Lápida"));
             Assert.That(EnemyCatalog.BossLabel(7, x), Is.EqualTo("El Nigromante (piso 2)"));
             Assert.That(EnemyCatalog.BossLabel(9, x), Is.EqualTo("La Reina de los Espejos (piso 2)"));
-            Assert.That(EnemyCatalog.BossLabel(23, x), Is.EqualTo("Por semilla"));
+            Assert.That(EnemyCatalog.BossLabel(23 + CrowdProbe.Bosses, x), Is.EqualTo("Por semilla"));
             Assert.That(EnemyCatalog.EncounterTotal(EnemyRoster.Original), Is.EqualTo(17), "the original list never changes");
             Assert.That(EnemyCatalog.EliteList(EnemyRoster.Original).Count, Is.EqualTo(5));
         }

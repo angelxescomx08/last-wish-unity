@@ -1,0 +1,76 @@
+"""Signo de Interrogación: a neon sign that has lost its sentence. Its dot has an eye and does not know either; when it finds the answer it becomes an exclamation mark, on top of you."""
+import kit; CANVAS = (300, 172, 174, 148); kit.canvas(*CANVAS)
+from kit import *
+PLUM = ramp('12081e', '2e1444', '562668', '8a4690', 'c486b8', 'f2cfe0'); BRASS = ramp('3a1c10', '94601c', 'dca83c', 'fff2a8'); CORD = ramp('0a0912', '262536', '4e4e66', '9090a8'); PLUG = ramp('5c4a58', 'baa694', 'f0e2c2', 'fffdf0'); BALL = ramp('8a7a96', 'd4c8cc', 'fbf4e6'); PINK = ramp('5a0c4a', 'c01e80', 'ff5cae', 'ffb8dc', 'fff4fa'); AMBER = ramp('6a1c0c', 'd85418', 'ffa834', 'ffe28a', 'fffbe4'); CYAN = ramp('0c3a5a', '1a86ac', '4adce0', 'b6fbf0', 'f6fffc')
+PALETTE = PLUM + BRASS + CORD + PLUG + BALL
+#  hk: the hook, from the stem to its tip; wd: how wide it is along; dot: where the dot is, and how big; neon: its colour; on: how bright; off: the pieces of tube that do not light; eye, look, lid; cord: the cable; plug: how it is turned
+HOOK = ((1., -36.), (3., -47.), (13., -57.), (23., -71.), (17., -88.), (-3., -96.), (-22., -88.), (-29., -72.))
+CORD0 = ((9., -8.), (17., -2.), (28., -3.), (33., -12.), (41., -12.), (46., -5.))
+BASE = dict(hk=HOOK, wd=(6.4, 6.6, 7.6, 8.6, 8.8, 8.6, 8.4, 7.6), dot=(0., -12., 12.4), neon=0, on=1., off=(), eye=.80, look=(-2.6, .6), brow=0., cord=CORD0, plug=.2, roll=0., t=0., neck=1.)
+def figure(**kw):
+    p = dict(BASE); p.update(kw); f = Fig(); G = lambda q: (CX + q[0], min(GROUND + .4, GROUND + q[1])); LIT = (PINK, AMBER, CYAN)[p['neon']]; dx, dy, dr = p['dot']; dx, dy = CX + dx, min(GROUND + .4 - dr, GROUND + dy)
+    # the cable, that is plugged nowhere
+    c = [G((x, min(-1.6, y))) for x, y in p['cord']]; f.limb(c, (1.9, 1.7, 1.7), CORD, .08, n=60); e = c[-1]; J = about(e, p['plug']); Q = lambda *L: [J((e[0] + a, e[1] + b)) for a, b in L]
+    f.slab(Q((9, -3.2), (14.4, -3.2), (14.4, -1.4), (9, -1.4)), BRASS, .7); f.slab(Q((9, 1.4), (14.4, 1.4), (14.4, 3.2), (9, 3.2)), BRASS, .5); f.form(Q((-1, -2), (3, -4.6), (9.6, -5.2), (10.4, 0), (9.6, 5.2), (3, 4.6), (-1, 2)), PLUG, 3, .10); f.stroke(Q((3.4, -4), (3.4, 4)), PLUG[0], .7)
+    # the hook: a box of sheet metal, open at the front, with the tube inside
+    P = [G(q) for q in p['hk']]; m, v, at_, d = tube(P, p['wd'], 90 if len(P) < 9 else 170); m &= Y < GROUND + .6
+    f.limb([(dx, dy - dr + 2), ((dx + P[0][0]) / 2 - 1.5, (dy - dr + P[0][1]) / 2 + 2), P[0]], (2.6, 2.2, 2.8), CORD, .1, lambda q, e_: -.3 * ((q * 5) % 1 < .4), n=20) if p['neck'] > .1 else None
+    side = np.zeros((H, W), bool)
+    for k in range(1, 6): side |= np.roll(np.roll(m, k, 1), int(k * .6), 0)
+    side &= Y < GROUND + .6; f.part(side, PLUM, .20 + .10 * (noise(X * .2, Y * .2, 3) - .5) + .16 * np.clip((np.roll(d, 5, 1) - .7), 0, .3)); f.flat(np.roll(np.roll(m, 5, 1), 3, 0) & ~np.roll(np.roll(m, 4, 1), 2, 0) & side, PLUM[3])
+    f.part(m, PLUM, np.where(d > .74, .34 + .62 * v, .30 - .16 * v + .10 * (noise(X * .25, Y * .25, 6) - .5)), line=PLUM[0]); inner = m & (d <= .74); f.flat(grow(inner) & m & ~inner & (v < .55), PLUM[0])
+    for k in range(9): z = curve(P, .03 + k * .1175); z2 = curve(P, .05 + k * .1175); g = math.atan2(z2[1] - z[1], z2[0] - z[0]); w = np.interp(k / 8., np.linspace(0, 1, len(p['wd'])), p['wd']) - 1.1; [f.flat(np.hypot(X - z[0] + math.sin(g) * w * s, Y - z[1] - math.cos(g) * w * s) < .8, BRASS[2]) for s in (-1, 1)]
+    on = np.full((H, W), float(p['on']))
+    for a, b in p['off']: on[(at_ > a) & (at_ < b)] = .0
+    tb = inner & (at_ > .035) & (at_ < .975); near = np.exp(-(d / .42) ** 2); f.flat(tb & (d < .30), CORD[2]); f.glow(np.where(tb, np.where(d < .30, .72 + .34 * (d < .16), .40 * near) * on, 0), LIT)
+    for q in (.20, .42, .64, .86): z = curve(P, q); z2 = curve(P, q + .02); g = math.atan2(z2[1] - z[1], z2[0] - z[0]); f.flat(m & (np.abs((X - z[0]) * math.cos(g) + (Y - z[1]) * math.sin(g)) < .9) & (np.abs(-(X - z[0]) * math.sin(g) + (Y - z[1]) * math.cos(g)) < 3.2), BRASS[1])      # the clips of the tube
+    # the dot: a ball of the same sheet metal, and all of its front is an eye
+    b = np.hypot(X - dx, Y - dy) < dr; sd = np.zeros((H, W), bool)
+    for k in range(1, 5): sd |= np.roll(np.roll(b, k, 1), int(k * .5), 0)
+    sd &= Y < GROUND + .6; f.part(sd, PLUM, .22); bm, nx, ny = f.orb(dx, dy, dr, dr, PLUM, .06); r0 = np.hypot(X - dx + .6, Y - dy); f.flat((r0 < dr - 1.6) & (r0 >= dr - 3.1), BRASS[1]); f.flat((r0 < dr - 1.6) & (r0 >= dr - 3.1) & (X + Y < dx + dy - 3), BRASS[3]); f.flat((r0 < dr - 1.6) & (r0 >= dr - 3.1) & (X + Y >= dx + dy - 3) & (X + Y < dx + dy + 6), BRASS[2])
+    ey = r0 < dr - 3.1; ex, ey_ = dx - .6 + p['look'][0], dy + p['look'][1]; o, br = p['eye'], p['brow']; f.ink(ey, BALL, .92 - .5 * (r0 / dr) ** 2 - .16 * ((Y - dy) < -dr * .3)); q = np.hypot(X - ex, Y - ey_); ir = ey & (q < dr * .44); f.glow(np.where(ir, np.where(q > dr * .33, .34, .50) * max(.3, p['on']), 0), LIT); f.flat(ey & (q < dr * .22 + .4), CORD[0]); f.flat(ey & (np.hypot(X - ex + 2.2, Y - ey_ + 2.4) < 1.1), BALL[2])
+    y0 = dy - (dr - 3.1) * (2 * o - 1.) + br * .34 * (X - dx); y1 = dy + (dr - 3.1) * (.55 + .5 * o); up, dn = ey & (Y < y0), ey & (Y > y1); f.ink(up, PLUM, .74 - .035 * (Y - dy + dr)); f.ink(dn, PLUM, .40); f.flat(ey & (np.abs(Y - y0) < .8), PLUM[0]); f.flat(dn & (Y < y1 + 1), PLUM[0])
+    f.p = p; return f
+def shove(L, k, l1, l2, l3, up=0.):                                # the hook bends like a reed: what is further from the stem arrives later
+    return tuple((x + k * (l1 * min(j, 3) * .5 + l2 * max(0, min(j - 2, 3)) * .5 + l3 * max(0, j - 4) * .6), y - up * j / 7.) for j, (x, y) in enumerate(L))
+def bar(a, b, bow=0.):                                             # an answer: the hook as straight as it gets
+    n = math.hypot(b[0] - a[0], b[1] - a[1]) or 1; return tuple((a[0] + (b[0] - a[0]) * j / 7. - (b[1] - a[1]) / n * bow * math.sin(math.pi * j / 7.), a[1] + (b[1] - a[1]) * j / 7. + (b[0] - a[0]) / n * bow * math.sin(math.pi * j / 7.)) for j in range(8))
+def whorl(cx, cy, a0, r0=20., r1=37., da=.60): return tuple((cx + math.cos(a0 + da * j) * (r0 + (r1 - r0) * j / 17.), cy + math.sin(a0 + da * j) * (r0 + (r1 - r0) * j / 17.)) for j in range(18))
+def idle(i):
+    t, b, l, l2, l3 = sway(i); wag = math.sin(tau * 2 * t); up = 9 <= i <= 14                                # it looks at what it carries on top: nothing, still a question
+    return figure(hk=shove(HOOK, 1., 1.0 * l, 1.1 * l2, 1.2 * l3, 1.6 * b), dot=(0, -12 - .3 * b, 12.4), eye={4: .5, 5: .08, 6: .55, 9: .9, 16: .45, 17: .1, 18: .6}.get(i, 1. if up else .80), look=(.6, -3.) if up else (-2.6, .6), off={7: ((.5, .8),), 8: ((0, 1),), 10: ((.5, .8),), 20: ((.02, .3),)}.get(i, ()),
+                  on={20: .8}.get(i, 1.), cord=((9., -8.), (17., -2.), (28., -3. - .8 * wag), (33., -12. - 2.2 * wag), (41., -12. - 3.4 * wag), (46., -5. - 3.6 * wag)), plug=.2 - .38 * math.sin(tau * 2 * t - .8), t=t)
+THIN = (5., 5.8, 6.8, 7.8, 8.8, 9.8, 10.4, 10.4)
+AT = steps(BASE, None, dict(hk=((1., -34.), (6., -42.), (18., -49.), (30., -60.), (29., -76.), (13., -85.), (-6., -81.), (-14., -67.)), eye=.55, brow=.5, cord=((9., -8.), (17., -2.), (28., -2.), (35., -7.), (43., -8.), (49., -3.)), plug=.1), dict(hk=((4., -31.), (13., -37.), (27., -41.), (40., -50.), (43., -65.), (31., -76.), (14., -75.), (4., -65.)), dot=(4, -11.4, 12.4), eye=.45, brow=.8, look=(-3., .6), off=((.3, .55),), neck=1.), dict(hk=bar((12., -34.), (47., -101.), 5), wd=THIN, dot=(6, -12, 12.4), neon=1, eye=1., brow=1., off=(), cord=((14., -8.), (22., -2.), (32., -4.), (38., -13.), (46., -17.), (54., -13.)), plug=-.4),
+    dict(hk=bar((-17., -45.), (-62., -106.), 9), dot=(-13., -23., 12.4), eye=1.1, look=(-3.4, 1.6), cord=((-4., -20.), (6., -14.), (17., -14.), (26., -6.), (37., -9.), (45., -3.)), plug=.5), dict(hk=bar((-44., -23.), (-118., -13.), -3), dot=(-26., -19., 12.4), eye=1.15, look=(-3.4, .2), cord=((-17., -17.), (-6., -20.), (6., -18.), (16., -10.), (27., -12.), (36., -20.)), plug=-.7, on=1.2), dict(hk=bar((-43., -21.), (-116., -17.), 4), dot=(-25., -13., 12.4), eye=.7, brow=.7, on=1., cord=((-16., -11.), (-6., -4.), (6., -3.), (16., -5.), (26., -3.), (34., -4.)), plug=.1),
+    dict(hk=((-21., -38.), (-26., -51.), (-31., -64.), (-37., -77.), (-46., -87.), (-59., -91.), (-73., -86.), (-81., -75.)), wd=BASE['wd'], neon=0, dot=(-18., -12.6, 12.4), eye=.8, brow=.2, look=(-1., -2.), off=((.55, 1.),), cord=((-9., -9.), (0., -2.), (11., -2.), (20., -10.), (29., -12.), (36., -6.)), plug=.2), dict(hk=((-8., -37.), (-6., -49.), (2., -60.), (7., -74.), (-1., -90.), (-19., -96.), (-36., -87.), (-42., -71.)), dot=(-8., -12., 12.4), off=((.2, .4),), look=(-2.6, .6), cord=((1., -8.), (9., -2.), (20., -2.), (28., -10.), (37., -9.), (43., -4.))), dict(hk=shove(HOOK, 1., .8, 1.6, 2.), dot=(-1., -12., 12.4), off=(), brow=0., cord=CORD0))
+def attack(i):
+    f = idle(0) if i == 0 else figure(**AT[i]); keep = ~f.solid
+    if i == 4: own, was = f.light.copy(), f.lit.copy(); sweep(f, CX - 6, GROUND - 24, 100, 5.4, 3.95, 17, .8, AMBER); f.light[f.solid] = own[f.solid]; f.lit = np.where(f.solid, was, f.lit)
+    if i == 5:
+        f.glow(blast(CX - 118, GROUND - 14, 25, 1.1, 4) * keep, AMBER); dust(f, CX - 100, GROUND - 1, 8, 36, 1., 3)
+        for x, y in ((-140, -48), (-122, -56), (-104, -54)): u, v = CX + x, GROUND + y; f.glow((np.abs(X - u + (Y - v) * (x + 122) * -.018) < 1.7 - .06 * (Y - v)) * (Y > v - 6) * (Y < v + 6) * .95 * keep, AMBER); f.glow((np.hypot(X - u, Y - v - 10) < 1.7) * .95 * keep, AMBER)     # !!!
+    if i == 6: dust(f, CX - 100, GROUND - 2, 8, 42, .7, 3)
+    f.air &= Y < GROUND + 1; f.lit &= Y < GROUND + 1; return f
+CORDUP = ((8., -34.), (24., -20.), (36., -4.), (47., -3.), (55., -9.), (62., -5.))
+CT = steps(BASE, None, dict(hk=((2., -35.), (9., -44.), (22., -52.), (30., -66.), (22., -82.), (3., -88.), (-15., -80.), (-20., -65.)), eye=.5, look=(-1., -2.), off=((.4, .7),)), dict(hk=((9., -26.), (21., -33.), (31., -46.), (30., -63.), (17., -76.), (-2., -77.), (-17., -67.), (-22., -52.)), dot=(0., -17., 12.4), wd=(5.6,) * 8, eye=.4, off=((0, .5),), neck=0., cord=((9., -13.), (20., -5.), (32., -3.), (40., -9.), (49., -9.), (55., -4.))), dict(hk=whorl(0, -36, .6, 17, 31), dot=(0., -36., 12.4), eye=.2, neon=2, off=((0, .3), (.6, .8)), cord=CORDUP), dict(hk=whorl(0, -42, 1.0, 20, 38), dot=(0., -42., 13.4), wd=(6.,) * 8, eye=1.1, on=1.2, off=(), look=(-3., .4)), dict(hk=whorl(0, -41, 1.9, 19, 36.4), eye=.75, on=1., look=(-3., .4)), dict(hk=whorl(0, -41, 2.8, 19, 36.6)), dict(hk=whorl(0, -41, 3.7, 19, 36.6), eye=.7), dict(hk=whorl(0, -41, 4.6, 19, 36.4), eye=.6),
+    dict(hk=((9., -26.), (21., -33.), (31., -46.), (30., -63.), (17., -76.), (-2., -77.), (-17., -67.), (-22., -52.)), dot=(0., -17., 12.4), neon=0, off=((.3, .7),), eye=.4, look=(-1, -2), cord=((9., -13.), (20., -5.), (32., -3.), (40., -9.), (49., -9.), (55., -4.))), dict(hk=((1., -36.), (4., -47.), (15., -57.), (25., -71.), (19., -90.), (-2., -99.), (-23., -92.), (-32., -76.)), wd=BASE['wd'], dot=(0., -12., 12.4), neck=1., off=(), eye=.9, look=(-2.6, .6), cord=CORD0), None)
+def cast(i):
+    if i in (0, 11): return idle(0)
+    f = figure(**CT[i]); keep = ~f.solid
+    if i == 4: f.glow(blast(CX, GROUND - 42, 66, .62, 6, .94) * keep, CYAN); f.lit &= Y < GROUND + 1
+    if 5 <= i <= 8: sparks(f, [(CX + math.cos(k * tau / 9 + i * .5) * (52 + 4 * (k % 2) + 2 * (i - 5)), GROUND - 41 + math.sin(k * tau / 9 + i * .5) * (45 + 4 * (k % 2)), 1.2) for k in range(9)], CYAN); f.lit &= Y < GROUND + 1
+    return f
+HT = steps(BASE, dict(hk=((8., -37.), (3., -50.), (24., -53.), (22., -72.), (44., -78.), (30., -95.), (9., -103.), (-6., -92.)), dot=(5., -13., 12.4), eye=1.2, look=(1.4, -1.4), brow=-.4, off=((.2, .35), (.6, .9)), cord=((14., -11.), (22., -14.), (33., -20.), (40., -30.), (50., -31.), (58., -24.)), plug=.6, wd=(6.4, 6.6, 7., 7.6, 7.8, 7.8, 7.6, 7.)), dict(hk=((14., -36.), (8., -50.), (31., -52.), (30., -71.), (54., -74.), (42., -92.), (22., -102.), (6., -94.)), dot=(11., -14., 12.4), eye=1.25, look=(2.4, -.6), off=((0, 1),), cord=((20., -12.), (29., -18.), (40., -22.), (48., -32.), (58., -31.), (66., -22.))), dict(hk=((10., -34.), (12., -45.), (24., -52.), (36., -64.), (33., -82.), (15., -91.), (-5., -85.), (-13., -70.)), wd=BASE['wd'], dot=(9., -12., 12.4), eye=.5, look=(0., 1.), off=((.45, .75),), cord=((18., -8.), (26., -2.), (37., -3.), (44., -11.), (52., -10.), (58., -4.)), plug=.2),
+    dict(hk=((6., -36.), (7., -47.), (16., -58.), (25., -72.), (18., -90.), (-3., -97.), (-23., -88.), (-31., -72.)), dot=(5., -12., 12.4), eye=.7, look=(-2.4, 0.), brow=.8, off=((0, 1),)), dict(hk=shove(HOOK, 1., .8, -.5, -1.), dot=(2., -12., 12.4), off=(), cord=CORD0, brow=.5, look=(-2.6, .6)), dict(hk=shove(HOOK, 1., .3, .2, .4), dot=(1., -12., 12.4), eye=.8, brow=.2, off=((.6, .8),)), None)
+def hurt(i): return idle(0) if i == 6 else figure(**HT[i])
+LAID = ((20., -7.), (30., -6.6), (41., -7.), (52., -9.), (62., -15.), (74., -17.), (84., -11.), (92., -7.6))
+DT = steps(BASE, dict(HT[0]), dict(HT[1]), dict(hk=((8., -36.), (10., -47.), (20., -57.), (30., -71.), (24., -88.), (4., -96.), (-15., -88.), (-22., -72.)), wd=BASE['wd'], dot=(6., -12., 12.4), eye=1.1, look=(0., -3.), brow=-.6, off=((.1, .3), (.5, .7)), cord=((15., -8.), (23., -2.), (34., -2.), (42., -6.), (50., -6.), (57., -2.)), plug=.1), dict(hk=((8., -35.), (13., -45.), (25., -53.), (38., -64.), (39., -81.), (25., -93.), (5., -92.), (-7., -80.)), off=((0, .5), (.8, 1)), look=(1.4, -3.)), dict(hk=((10., -33.), (19., -40.), (32., -44.), (46., -53.), (52., -68.), (45., -83.), (28., -90.), (12., -85.)), off=((.0, .12), (.3, 1)), look=(2.4, -2.4), neck=1.), dict(hk=((15., -27.), (26., -30.), (38., -31.), (52., -36.), (64., -45.), (68., -59.), (60., -71.), (46., -74.)), off=((0, 1),), on=.7, look=(3., -1.4), neck=0.), dict(hk=((18., -13.), (29., -13.), (41., -13.), (54., -17.), (66., -24.), (77., -31.), (84., -42.), (82., -53.)), off=((.2, 1),), look=(3.4, .4), cord=((15., -14.), (25., -24.), (38., -25.), (48., -22.), (56., -29.), (62., -38.)), plug=-.5, wd=(6.4, 6.6, 7.2, 8., 8., 7.8, 7.4, 7.)),
+    dict(hk=LAID, off=((0, .4), (.55, 1)), look=(3.4, .8), eye=1., cord=((15., -14.), (24., -21.), (36., -21.), (46., -17.), (56., -20.), (65., -26.)), plug=.35, brow=-.9, on=.6), dict(off=((0, 1),), look=(0., 2.), eye=.7), dict(look=(-2.4, .6), eye=.6, on=.5), dict(eye=.35), dict(eye=.12), dict(eye=.0))
+def death(i):
+    f = figure(**DT[min(i, len(DT) - 1)])
+    if i in (3, 4, 5, 7):                                          # a short circuit
+        z = curve([(CX + x, GROUND + y) for x, y in DT[i]['hk']], (.45, .7, .25, 0, .5)[i - 3]); f.glow(bolt(z, (z[0] - 13 + 7 * (i % 3), z[1] - 15), i, 4, 1.1, 2), CYAN); sparks(f, [(z[0] + math.cos(k * 1.3 + i) * (7 + 3 * k), z[1] + math.sin(k * 1.3 + i) * (5 + 2 * k), 1.1) for k in range(6)], AMBER)
+    if i in (8, 9): dust(f, CX + 52, GROUND - 1, 8, 42, 1.1 - .4 * (i - 8), 6); f.air &= Y < GROUND + 1
+    f.gone = {11: .10, 12: .27, 13: .47, 14: .68, 15: .90, 16: 9}.get(i, 0); return f
+CLIPS = dict(idle=(idle, 24), attack=(attack, 10), cast=(cast, 12), hurt=(hurt, 7), death=(death, 17)); STRIKES = dict(attack=[5]); VOICE, LIGHT, BITS = 'phylactery', PINK, PLUM

@@ -176,13 +176,13 @@ namespace LastWish.Tests
             }
             Assert.That(EnemyCatalog.Floor3Groups.Count(g => g.Members.Any(m => !EnemyCatalog.IsExpansion(m))), Is.GreaterThanOrEqualTo(3), "mixed with originals");
             Assert.That(EnemyCatalog.Floor3Groups.Count(g => g.Members.Contains("abanderado")), Is.GreaterThanOrEqualTo(3), "the Abanderado comes with company");
-            Assert.That(EnemyCatalog.FloorBossKeys(3), Is.EqualTo(new[] { "liche", "relojero", "dragona", "invierno" }));
+            Assert.That(EnemyCatalog.FloorBossKeys(3).Before(), Is.EqualTo(new[] { "liche", "relojero", "dragona", "invierno" }));
             Assert.That(EnemyCatalog.CreateBoss("dragona", 3).Single().Id, Is.EqualTo("boss_f3"));
             var lich = EnemyCatalog.CreateBoss("liche", 3);
             Assert.That(lich.Select(e => (e.Id, e.Definition.Ai)), Is.EqualTo(new[] { ("boss_f3", "liche"), ("boss_f3_e1", "filacteria") }));
             Assert.That(lich[1].PaysGold, Is.True); Assert.That(lich[1].Summoned, Is.False);
             Assert.That(EnemyField.Fits(1, 1), Is.True);
-            Assert.That(EnemyCatalog.FloorElites(3), Is.EqualTo(new[] { "verdugo", "bruja", "gargola", "minotauro", "escorpion", "comandante", "wendigo", "cronomante", "mamut", "esfinge" }));
+            Assert.That(EnemyCatalog.FloorElites(3).Before(), Is.EqualTo(new[] { "verdugo", "bruja", "gargola", "minotauro", "escorpion", "comandante", "wendigo", "cronomante", "mamut", "esfinge" }));
         }
 
         [Test] public void PruebasListsKeepFloorThreeAfterFloorTwo()
@@ -196,10 +196,10 @@ namespace LastWish.Tests
             Assert.That(EnemyCatalog.EncounterLabel(54, x), Is.EqualTo("Grupo: Vanguardia Infernal (piso 3)"));
             Assert.That(EnemyCatalog.CreateEncounter(43, 3, "r", x).Single().Definition.Ai, Is.EqualTo("abanderado"), "Pruebas can test it alone");
             Assert.That(EnemyCatalog.CreateEncounter(52, 3, "r", x).Select(e => e.Definition.Ai), Is.EqualTo(new[] { "anima", "arcanista" }));
-            Assert.That(EnemyCatalog.EliteList(x).Count, Is.EqualTo(26));
+            Assert.That(EnemyCatalog.EliteList(x).Count, Is.EqualTo(26 + CrowdProbe.Elites));
             Assert.That(EnemyCatalog.EliteLabel(11, x), Is.EqualTo("Sumo Sacerdote del Abismo (piso 2)"));
             Assert.That(EnemyCatalog.EliteLabel(12, x), Is.EqualTo("Comandante de la Ciudadela (piso 3)"));
-            Assert.That(EnemyCatalog.BossKeys(x).Count, Is.EqualTo(22));
+            Assert.That(EnemyCatalog.BossKeys(x).Count, Is.EqualTo(22 + CrowdProbe.Bosses));
             Assert.That(EnemyCatalog.BossLabel(10, x), Is.EqualTo("El Rey Liche (piso 3)"));
             Assert.That(EnemyCatalog.BossLabel(12, x), Is.EqualTo("La Dragona de Escarcha (piso 3)"));
             Assert.That(EnemyCatalog.BossFightFloor("lapida"), Is.EqualTo(1));

@@ -1958,8 +1958,8 @@ code (the same commands Unity executes), not from the Unity editor.
 ## The fire of each floor, and the first batch of the long list (2026-12-28)
 
 * **Campfire** (`RoomKind.Camp`, `RunState.Camp`, `Scenes/CampScene`): one per floor of the menu run; a rest gives back 30 % of her life, once; leaving without resting keeps it lit until the floor is over, also in a saved run. `CampTests`.
-* **Towards 400 enemies**, in batches: `Tools/SpriteEnemies/roster.json` holds the rules of 271; only those with a drawing of their own (`<id>.sprite`) go into `EnemyCatalog.Crowd.Generated.cs`. First batch: 12 normals of floors 1 and 2, 141 enemies in all.
-  Ten new statuses are ready in the rules (Manía, Gula, Envidia, Pellejo Duro, Mártir, Escurridizo, Sueño, Astillas, Fisgoneo, Grietas); some still wait for their first owner. `CrowdTests`, docs/enemies.md «La lista larga».
+* **400 enemies** (user, 2026-12-28: «hay que llegar yo creo que a unos 400»): the 271 of `Tools/SpriteEnemies/roster.json`, each one drawn whole in its own file (`<id>.py`, `<id>.sprite`), go into `EnemyCatalog.Crowd.Generated.cs` with `Tools/GenerateCrowd.py`: 205 normals, 38 elites, 28 bosses and 34 groups.
+  Ten new statuses (Manía, Gula, Envidia, Pellejo Duro, Mártir, Escurridizo, Sueño, Astillas, Fisgoneo, Grietas). `look.py` shows and checks a drawing, frames are remembered on disk (`kit.rendered`) and several enemies can be packed at once. Somebody so tall that its head reaches its own name has a dark plate behind it (`EntityWidget.DrawEnemy`, `covered`). `CrowdTests`, docs/enemies.md «La lista larga».
 
 ## Event expansion (2026-10-31)
 

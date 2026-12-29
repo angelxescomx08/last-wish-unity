@@ -1,5 +1,5 @@
 """La Dama del Pasillo: she appears so that you look at her. If you do not, she comes closer."""
-import kit; CANVAS = (248, 166, 156, 148); kit.canvas(*CANVAS)
+import kit; CANVAS = (248, 172, 156, 154); kit.canvas(*CANVAS)
 from kit import *
 SILK = ramp('1c2140', '3f4a78', '7684ae', 'b2c0d8', 'e2ecf2', 'ffffff'); SKIN = ramp('2c3454', '66789c', 'a4b8cc', 'dce8ea'); HAIR = ramp('07060f', '14132a', '272646', '474672', '7472a4'); SASH = ramp('2a1238', '5a2460', '94407e', 'd878a4'); MAW = ramp('08060e', '1e0f24'); COLD = ramp('14406a', '2a86b8', '6ad8ee', 'd0fbff'); MIST = ramp('2a3458', '45557e', '6a7ea6', '9cb0cc')
 PALETTE = SILK + SKIN + HAIR + SASH + MAW + MIST

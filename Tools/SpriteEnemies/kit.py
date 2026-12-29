@@ -47,14 +47,27 @@ HEXED = ramp('3a0f38', '8a1f5c', 'd63a6e', 'ff8a7a', 'ffe0c0')
 ARCANE = ramp('2a1560', '5b2fb0', '9a5cf0', 'd6a8ff', 'fff2ff')
 
 
+_NOISE = {}
+
+
 def noise(x, y, s=0):
-    x, y = np.asarray(x, float), np.asarray(y, float)
+    """Smooth grain 0..1. The same field asked again (the texture of a skin, frame after frame) is remembered."""
+    x, y = np.asarray(x, float), np.asarray(y, float); key = None
+    if x.size > 256: key = (x.shape, y.shape, hash(x.tobytes()), hash(y.tobytes()), s); old = _NOISE.get(key)
+    if key is not None and old is not None: return old.copy()
     xi, yi = np.floor(x).astype(np.int64), np.floor(y).astype(np.int64); fx, fy = x - xi, y - yi
     fx, fy = fx * fx * (3 - 2 * fx), fy * fy * (3 - 2 * fy)
     def h(a, b):
         n = (a * 374761393 + b * 668265263 + s * 974711) & 0xffffffff; n = ((n ^ (n >> 13)) * 1274126177) & 0xffffffff
         return ((n ^ (n >> 16)) & 0xffff) / 65535
-    return (h(xi, yi) * (1 - fx) + h(xi + 1, yi) * fx) * (1 - fy) + (h(xi, yi + 1) * (1 - fx) + h(xi + 1, yi + 1) * fx) * fy
+    x0, y0 = (int(xi.min()), int(yi.min())) if xi.size else (0, 0); w, t = (int(xi.max()) - x0 + 2, int(yi.max()) - y0 + 2) if xi.size else (0, 0)
+    if x.size > 256 and w * t < x.size:                       # few knots under many pixels: each one is worked out once
+        T = h(np.arange(x0, x0 + w)[None, :], np.arange(y0, y0 + t)[:, None]).ravel(); q = (yi - y0) * w + (xi - x0); out = (T[q] * (1 - fx) + T[q + 1] * fx) * (1 - fy) + (T[q + w] * (1 - fx) + T[q + w + 1] * fx) * fy
+    else: out = (h(xi, yi) * (1 - fx) + h(xi + 1, yi) * fx) * (1 - fy) + (h(xi, yi + 1) * (1 - fx) + h(xi + 1, yi + 1) * fx) * fy
+    if key is not None:
+        if len(_NOISE) > 80: _NOISE.clear()
+        _NOISE[key] = out.copy() if isinstance(out, np.ndarray) else out
+    return out
 
 
 def curve(pts, t):                                            # Catmull-Rom through the points, t 0..1
@@ -66,10 +79,14 @@ def curve(pts, t):                                            # Catmull-Rom thro
 
 def ball(cx, cy, rx, ry=None, rot=0.):
     """Round mass: (inside, light 0..1, nx, ny) with the normals on the screen."""
-    ry = rx if ry is None else ry; c, s = math.cos(rot), math.sin(rot); dx, dy = X - cx, Y - cy
-    a, b = (dx * c + dy * s) / rx, (-dx * s + dy * c) / ry; d = a * a + b * b; m = d < 1
-    nx, ny = a * c - b * s, a * s + b * c; nz = np.sqrt(np.clip(1 - d, 0, 1))
-    return m, np.clip(.30 + .62 * (nx * LX + ny * LY + nz * LZ), 0, 1), nx, ny
+    ry = rx if ry is None else ry; c, s = math.cos(rot), math.sin(rot); R = max(abs(rx), abs(ry)); g = (H, W) == X.shape and ZOOM == 1 and R < 60 and abs(cx) < 9999 and abs(cy) < 9999
+    q = (slice(max(0, int(cy - R) - 3), max(0, int(cy + R) + 4)), slice(max(0, int(cx - R) - 3), max(0, int(cx + R) + 4))) if g else (slice(None), slice(None))
+    dx, dy = X[q] - cx, Y[q] - cy; a, b = (dx * c + dy * s) / rx, (-dx * s + dy * c) / ry; d = a * a + b * b; m = d < 1
+    nx, ny = a * c - b * s, a * s + b * c; nz = np.sqrt(np.clip(1 - d, 0, 1)); v = np.clip(.30 + .62 * (nx * LX + ny * LY + nz * LZ), 0, 1)
+    if not g: return m, v, nx, ny
+    out = np.zeros((H, W), bool), np.zeros((H, W)), np.zeros((H, W)), np.zeros((H, W))
+    for o, k in zip(out, (m, v, nx, ny)): o[q] = k
+    return out
 
 
 def box(x0, y0, x1, y1):
@@ -180,9 +197,8 @@ class Fig:
         s.light = np.zeros((H, W, 3), np.uint8); s.lit = np.zeros((H, W), bool); s.norim = np.zeros((H, W), bool); s.air = np.zeros((H, W), bool); s.airrgb = np.zeros((H, W, 3), np.uint8); s.over = np.zeros((H, W), bool)
 
     def ink(s, m, r, v, dith=.5):
-        n = len(r); k = np.clip(np.floor(np.clip(v, 0, .999) * n + (BAYER - .5) * dith), 0, n - 1).astype(int)
-        if np.ndim(k) == 0: k = np.full((H, W), k)
-        s.rgb[m] = np.array(r, np.uint8)[k[m]]; s.solid |= m; s.lit &= ~m
+        n = len(r); v = np.broadcast_to(v, m.shape)[m] if np.ndim(v) else v; k = np.clip(np.floor(np.clip(v, 0, .999) * n + (BAYER[m] - .5) * dith), 0, n - 1).astype(int)
+        s.rgb[m] = np.array(r, np.uint8)[k]; s.solid |= m; s.lit &= ~m
 
     def part(s, m, r, v, dith=.5, line=None):
         """A piece of the same label map laid over the rest: a dark line where it passes in front."""
@@ -338,16 +354,26 @@ def preview(frames, name, scale=2, cols=6, crop=None, bg=(38, 34, 58)):
 def ease(k): k = min(1., max(0., k)); return k * k * (3 - 2 * k)
 
 
+_MARK = {}
+
+
+def rendered(mod, clip, i):
+    """One finished frame: (figure, light). It is remembered on disk (temporary folder) under the text of its file and of this one, so
+    looking at it, checking it and packing it draw it only once. The first two of `hurt` and `death` are the blow: the figure lights up."""
+    import hashlib, os, tempfile
+    if mod.__name__ not in _MARK: _MARK[mod.__name__] = hashlib.md5(b''.join(open(p, 'rb').read() for p in (mod.__file__, __file__))).hexdigest()
+    home = os.path.join(tempfile.gettempdir(), 'last-wish-frames', mod.__name__, _MARK[mod.__name__]); path = os.path.join(home, f'{clip}_{i}.npz')
+    try:
+        with np.load(path) as z: return z['a'], z['b']
+    except Exception: pass
+    f = mod.CLIPS[clip][0](i); fig, light = finish(f, rimtop=getattr(f, 'rimtop', 0), palette=mod.PALETTE, flash={0: .8, 1: .35}.get(i, 0) if clip in ('hurt', 'death') else 0); k = getattr(f, 'gone', 0)
+    if k: fade(fig, light, k)
+    try:
+        os.makedirs(home, exist_ok=True); tmp = f'{path}.{os.getpid()}.npz'; np.savez_compressed(tmp, a=fig, b=light); os.replace(tmp, path)
+    except OSError: pass
+    return fig, light
+
+
 def frames(mod, only=None):
-    """Every frame of every clip: {clip: [(figure, light)]}. The first two of `hurt` and `death` are the blow: the figure lights up."""
-    canvas(*getattr(mod, 'CANVAS', ())); out = {}
-    for name, (fn, n) in mod.CLIPS.items():
-        if only and name not in only: continue
-        row = []
-        for i in range(n):
-            f = fn(i); fig, light = finish(f, rimtop=getattr(f, 'rimtop', 0), palette=mod.PALETTE, flash={0: .8, 1: .35}.get(i, 0) if name in ('hurt', 'death') else 0)
-            k = getattr(f, 'gone', 0)
-            if k: fade(fig, light, k)
-            row.append((fig, light))
-        out[name] = row
-    return out
+    """Every frame of every clip: {clip: [(figure, light)]}."""
+    canvas(*getattr(mod, 'CANVAS', ())); return {name: [rendered(mod, name, i) for i in range(n)] for name, (_, n) in mod.CLIPS.items() if not only or name in only}

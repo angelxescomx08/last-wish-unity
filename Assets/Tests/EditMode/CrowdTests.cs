@@ -263,5 +263,9 @@ namespace LastWish.Tests
         public static bool PhaseTwo(this EnemyState e) => e.PhaseTwo;
         /// <summary>How many fights of the roster are in Pruebas, after everybody else's: they grow with each batch that gets its drawings.</summary>
         public static int Fights => EnemyCatalog.CrowdDefinitions.Count(d => !d.Boss && !d.Elite) + EnemyCatalog.CrowdGroups.Count;
+        public static int Elites => EnemyCatalog.CrowdDefinitions.Count(d => d.Elite);
+        public static int Bosses => EnemyCatalog.CrowdDefinitions.Count(d => d.Boss);
+        /// <summary>A list of the catalogue without them: who was there before.</summary>
+        public static List<string> Before(this IEnumerable<string> ais) => ais.Where(a => EnemyCatalog.CrowdDefinitions.All(d => d.Ai != a)).ToList();
     }
 }

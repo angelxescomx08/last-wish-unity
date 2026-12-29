@@ -4,7 +4,7 @@
 
 It overwrites the .sprite: once somebody has retouched one in the editor, do not pack it again; export.py is enough.
 """
-import json, os, subprocess, sys
+import json, os, subprocess, sys, tempfile
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 CLI = os.environ.get('SPRITE_CLI', 'sprite'); KEYS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'
@@ -22,6 +22,8 @@ def moves(e):
     """Which clip each move plays: a blow, a big blow (elites and bosses) or magic."""
     clip = lambda code, big=False: 'cast' if not any(w[0] == 'a' and w[1:].isdigit() for w in code.split()) else 'heavy' if e['size'] != 'n' and (big or int(next(w for w in code.split() if w[0] == 'a' and w[1:].isdigit())[1:]) >= 15 and ' x' not in ' ' + code) else 'attack'
     out = {f"{e['id']}_{chr(97 + j)}": clip(m.split('|')[2]) for j, m in enumerate(e['moves'])}
+    if e.get('big'):                                                          # the roster says which moves the big drawing tells (else: a single blow of 15 or more)
+        for q in out: out[q] = out[q] if out[q] == 'cast' else 'heavy' if q[-1] in e['big'] else 'attack'
     if e.get('final'): out[e['id'] + '_final'] = clip(e['final'].split('|')[2], True)
     if 'Slumber:' in e['start']: out[e['id'] + '_sleep'] = 'cast'
     if 'Flight:' in e['start']: out[e['id'] + '_fly'] = 'cast' if e['size'] == 'n' else 'attack'
@@ -57,12 +59,11 @@ def trim(name, F, m):
             p = [np.zeros((y1 - y0, x1 - x0, 4), np.uint8) for _ in (a, b)]
             for q, g in zip(p, (a, b)): g = g[y0:y1, x0:x1]; q[:g.shape[0], :g.shape[1]] = g; q[0] = q[-1] = 0; q[:, 0] = q[:, -1] = 0
             out[c].append(tuple(p))
-    path = os.path.join(HERE, 'enemies.json'); lock = path + '.lock'
+    path = os.path.join(HERE, 'enemies.json'); lock = os.path.join(tempfile.gettempdir(), 'last-wish-enemies.lock')          # several can be packed at the same time
     import fcntl
     with open(lock, 'w') as l:
         fcntl.flock(l, fcntl.LOCK_EX); specs = json.load(open(path, encoding='utf-8')); old = specs.get(name, {}); specs[name] = {**old, 'anchor': [int(m.CANVAS[2] - x0), int(m.CANVAS[3] - y0)], 'clips': {c: len(f) for c, f in F.items()}, 'strikes': m.STRIKES, 'moves': old.get('moves', {}), **spec(name, m)}
         open(path, 'w', encoding='utf-8', newline='\n').write('{\n' + ',\n'.join(f' {json.dumps(n)}: {json.dumps(specs[n], ensure_ascii=False)}' for n in ALL if n in specs) + '\n}\n')
-    os.path.exists(lock) and os.remove(lock)
     return out
 
 

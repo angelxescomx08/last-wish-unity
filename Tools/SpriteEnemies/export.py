@@ -58,8 +58,8 @@ def indexed(sheet):
 
 
 def compact(name, spec):
-    """The ones of roster.json, hundreds of them: every clip one after the other, ten cells to a row and none empty; the halo at half the size (it is a blur); and where their light comes from, measured on the drawing."""
-    F = read(os.path.join(HERE, name + '.sprite')); h, w = F[0][0].shape[:2]; clips = spec['clips']; ten = 10; rows = -(-len(F) // ten); anchor = spec['anchor']
+    """The ones of roster.json, hundreds of them: every clip one after the other, ten cells to a row (fewer if the sheet would pass the 4096 px a phone can hold) and none empty; the halo at half the size (it is a blur); and where their light comes from, measured on the drawing."""
+    F = read(os.path.join(HERE, name + '.sprite')); h, w = F[0][0].shape[:2]; clips = spec['clips']; ten = min(10, 4096 // w); rows = -(-len(F) // ten); anchor = spec['anchor']
     if sum(clips.values()) != len(F): raise SystemExit(f'{name}: {len(F)} frames, the clips add up to {sum(clips.values())}')
     sheet = np.zeros((h * rows, w * ten, 4), np.uint8); light = np.zeros((h // 2 * rows, w // 2 * ten, 3), np.uint8); k = 0; anim = {}
     for clip, n in clips.items():
@@ -68,7 +68,7 @@ def compact(name, spec):
             a, b = F[k]; y, x = divmod(k, ten); k += 1; cell = a.copy(); on = b[..., 3] > 0; cell[on] = b[on]; sheet[y * h:(y + 1) * h, x * w:(x + 1) * w] = cell
             g = halo(b)[..., :3].astype(np.uint16); light[y * h // 2:(y + 1) * h // 2, x * w // 2:(x + 1) * w // 2] = ((g[::2, ::2] + g[1::2, ::2] + g[::2, 1::2] + g[1::2, 1::2] + 2) // 4).astype(np.uint8)
     on = [(a[..., 3] > 0) | (b[..., 3] > 0) for a, b in F]; solid = lambda r: np.where(r >= 5)[0]; ys, xs = solid(on[0].sum(1)), solid(on[0].sum(0)); fy, fx = np.where(on[0]); top = int(ys.min()); tall = anchor[1] - top; P = lambda x, y: [int(round((x - anchor[0]) * SCALE)), int(round((y - anchor[1]) * SCALE))]
-    e = F[0][1][..., 3] > 0; e[int(top + tall * .62):] = False; ey, ex = np.where(e); eyes = P(ex.mean(), ey.mean()) if len(ex) > 3 else P(fx[fy < top + tall * .3].mean(), top + tall * .2); g = F[anim['attack']['first'] + 4][0][..., 3] > 0; gy, gx = np.where(g); claw = P(gx.min() + 4, gy[gx < gx.min() + 8].mean()); low = fx[fy > fy.max() - tall * .18]
+    e = F[0][1][..., 3] > 0; e[int(top + tall * .62):] = False; ey, ex = np.where(e); eyes = P(ex.mean(), ey.mean()) if len(ex) > 3 else P(fx[fy < top + tall * .3].mean(), top + tall * .2); g = next(z for z in (F[anim['attack']['first'] + k][0][..., 3] > 0 for k in (4, 5, 6, 3, 0)) if z.any()); gy, gx = np.where(g); claw = P(gx.min() + 4, gy[gx < gx.min() + 8].mean()); low = fx[fy > fy.max() - tall * .18]
     d = dict(cell_w=w, cell_h=h, columns=ten, anchor=anchor, scale=SCALE, sheet=f'{name}_sheet.png', halo=dict(sheet=f'{name}_halo.png', gain=HALO_GAIN, shrink=2), animations=anim, events={c: dict(strikes=s) for c, s in spec['strikes'].items()}, moves=spec['moves'], sounds=spec['sounds'])
     d.update({q: spec[q] for q in ('terminal', 'boss', 'elite') if q in spec})
     d.update(top_native=max(0, min(int(np.where(m.sum(1) >= 5)[0].min()) for m in on[:clips['idle']])), idle_bbox_native=[int(xs.min()), top, int(xs.max()) + 1, int(ys.max()) + 1],
